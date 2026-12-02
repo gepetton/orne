@@ -26,7 +26,7 @@ export function PersonalOrderTrades({ id, products, onClose }: ReceiptProps) {
   return <FeatureDialog title="체결 상세" className="personal-receipt personal-receipt-desktop" onClose={onClose}>
     {receipt.error && <p className="feature-dialog-content" role="alert">{receipt.error} <button className="feature-text-link" type="button" onClick={receipt.reload}>다시 불러오기</button></p>}
     {receipt.data && !selected && <p className="feature-dialog-content">이 주문의 체결 기록이 없습니다.</p>}
-    {tradeIds.length > 1 && <label className="personal-receipt-picker">
+    {tradeIds.length > 1 && <label className="personal-receipt-picker flex items-center justify-between gap-3">
       체결 건
       <select value={selected} onChange={event => setSelection(event.target.value)}>
         {tradeIds.map((tradeId, index) => <option key={tradeId} value={tradeId}>{index + 1} / {tradeIds.length}</option>)}
@@ -59,7 +59,7 @@ function PersonalTradeReceipt({ id, products, amountFirst = false }: { id: strin
   const total = <ReceiptRow label="체결금액" value={trade.notional} unit={trade.currency} variant="total" />
 
   return <div className="personal-receipt-body">
-    <div className="personal-receipt-asset">
+    <div className="personal-receipt-asset flex items-center gap-2.5">
       <HomeAssetIcon symbol={personalAsset(trade)?.icon ?? 'market-index'} size={32} />
       <div>
         <h3>{instrumentName(trade.instrumentId)}{' '}
@@ -91,7 +91,7 @@ function PersonalTradeReceipt({ id, products, amountFirst = false }: { id: strin
     </div>
     {trade.fills.length > 0 && <details className="personal-receipt-disclosure">
       <summary>호가별 체결 내역</summary>
-      <table className="personal-receipt-fills">
+      <table className="personal-receipt-fills w-full table-fixed">
         <thead><tr><th scope="col">체결가</th><th scope="col">수량</th><th scope="col">금액</th></tr></thead>
         <tbody>{trade.fills.map((fill, index) => <tr key={index}>
           <td title={fill.price}>{receiptValue(detailDecimal(fill.price, 8), trade.currency)}</td>

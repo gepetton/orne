@@ -14,10 +14,6 @@
   .personal-receipt header button:hover { background: var(--ob-surface-subtle); }
   .personal-receipt-body { padding: 20px 24px 10px; }
   .personal-receipt-picker {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
     margin: 14px 24px 0;
     font-size: 13px;
     color: var(--ob-text-muted);
@@ -31,7 +27,7 @@
     color: var(--ob-text);
     font-variant-numeric: tabular-nums;
   }
-  .personal-receipt-asset { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .personal-receipt-asset { margin-bottom: 16px; }
   .personal-receipt-asset h3 { font-size: 17px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
   .personal-receipt-direction { margin-inline-start: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
   .personal-receipt-direction [data-side="BUY"] { color: var(--ob-market-up); }
@@ -85,7 +81,6 @@
   :is(.personal-receipt-disclosure, .personal-receipt-holdings) p { color: var(--ob-text-muted); font-size: 12px; line-height: 1.6; }
   .personal-receipt-holdings { padding-block: 6px 10px; }
   .personal-receipt-holdings p { margin-top: 6px; }
-  .personal-receipt-fills { width: 100%; table-layout: fixed; }
   .personal-receipt-fills :is(th, td) { padding: 7px 3px; text-align: right; font-size: 12px; overflow-wrap: anywhere; }
   .personal-receipt-fills th { border-bottom: 1px solid var(--ob-border); color: var(--ob-text-muted); font-weight: 500; }
   .personal-receipt-fills th:nth-child(2) { width: 20%; }
