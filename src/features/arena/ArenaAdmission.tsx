@@ -49,18 +49,18 @@ export function ArenaAdmission({ competition, signedIn, account, banner = false,
   if (!competition.registrationOpen) return <span>참가 접수가 종료됐어요.</span>
   const steps = <div className="arena-admission">
     {profile.loading ? null : profile.error ? <p role="alert">{profile.error} <button onClick={profile.reload}>다시 확인</button></p> : !nickname ? <p role="status">닉네임을 확인할 수 없어요. <button onClick={profile.reload}>다시 확인</button></p> : <>
-      <div className="arena-admission-notice">
+      <div className="arena-admission-notice grid gap-2">
         <p>대회에 참가하면 닉네임 <strong>‘{nickname}’</strong>, 순위, 수익률이 순위표에 공개돼요.</p>
         <p>누구나 대회가 끝난 뒤에도 순위표를 볼 수 있어요. 회원 탈퇴 시 순위표에서 닉네임이 삭제돼요.</p>
       </div>
-      <div className="arena-admission-actions">
+      <div className="arena-admission-actions flex flex-wrap justify-end gap-2">
         {banner
           ? <button type="button" className="feature-button" disabled={busy} onClick={() => setOpen(false)}>취소</button>
           : !busy && <Link className="feature-button" to={competitionHref(competition.id)}>취소</Link>}
         <button type="button" className={banner ? 'feature-button primary' : 'feature-button light'} disabled={busy} onClick={() => void join(uncertain)}>{busy ? '확인 중…' : uncertain ? '참가 결과 확인' : '공개에 동의하고 참가하기'}</button>
       </div>
     </>}
-    {banner && (profile.loading || profile.error || !nickname) && <div className="arena-admission-actions">
+    {banner && (profile.loading || profile.error || !nickname) && <div className="arena-admission-actions flex flex-wrap justify-end gap-2">
       <button type="button" className="feature-button" disabled={busy} onClick={() => setOpen(false)}>취소</button>
     </div>}
     {error && <p role="alert">{error}</p>}

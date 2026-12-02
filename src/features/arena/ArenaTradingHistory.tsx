@@ -5,7 +5,7 @@ import './arena-terminal-activity.css'
 
 export function HistoryRecord({ name, summary, date, children }: { name: string; summary: ReactNode; date: string; children: ReactNode }) {
   return <li>
-    <div className="arena-history-name"><strong>{name}</strong><small>{summary}</small><time dateTime={date}>{arenaDate(date)}</time></div>
+    <div className="arena-history-name min-w-0 text-[14px] wrap-anywhere"><strong>{name}</strong><small>{summary}</small><time dateTime={date}>{arenaDate(date)}</time></div>
     <div className="activity-record-value">{children}</div>
   </li>
 }

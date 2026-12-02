@@ -110,7 +110,7 @@ export function ArenaExitOrders({ products, member, id, kind, name, parents, mar
           const price = (value: string) => <CompactAmount value={value} unit={o.currency} priceTick={product?.priceTick ?? null} />
           const triggerPrice = o.triggerPrice ?? o.triggerBid
           return <li key={o.id} className="py-2">
-          <div className="arena-history-name">
+          <div className="arena-history-name min-w-0 text-[14px] wrap-anywhere">
             <strong>{name(o.productRuleId)}</strong>
             <small>손절 {o.stopLoss ? price(o.stopLoss) : '미설정'} / 익절 {o.takeProfit ? price(o.takeProfit) : '미설정'}</small>
           </div>

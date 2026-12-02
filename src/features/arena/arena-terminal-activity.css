@@ -8,7 +8,6 @@
   .arena-activity-layout .activity-table button { cursor:pointer; }
   .arena-activity-layout .activity-table button.activity-asset { padding:6px 0; min-width:0; background:none; color:inherit; font-size:inherit; text-align:left; }
   .arena-activity-layout .activity-asset .home-asset-icon { flex:none; }
-  .arena-history-name { min-width:0; font-size:14px; overflow-wrap:anywhere; }
   .arena-history-name strong { font-weight:600; }
   .arena-history-name time { display:block; color:var(--terminal-muted); font-size:11px; }
   .arena-activity-layout .activity-record-value small { line-height:1.6; }
