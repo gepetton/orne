@@ -12,7 +12,7 @@ import { HomeAssetIcon } from '../market/HomeAssetIcon'
 import { ArenaPromo } from '../../shared/promotions/ArenaPromo'
 import { ShareActions } from '../market/AssetShareActions'
 import { PersonalOrderTrades, PersonalTradeDetail } from './PersonalTradeDetail'
-import './personal-trading-activity.css'
+import '../../shared/trading/trading-activity.css'
 
 const tabs = ['보유 종목', '주문 내역', '체결 내역'] as const
 const OrderMoney = Decimal.clone({ precision: 120 })

@@ -13,7 +13,7 @@ import { accountPath, competitionHref, competitionPath, tradeHref, arenaPercent,
 import { useArenaRead, useCompetition } from '../../lib/arena/use-arena'
 import { ArenaAdmission } from './ArenaAdmission'
 import { PortfolioVisibility } from './PortfolioVisibility'
-import '../../shared/ui/feature-pages.css'
+import '../../shared/ui/feature-layout.css'
 import './arena-page.css'
 import './arena-trading-page.css'
 

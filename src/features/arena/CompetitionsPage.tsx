@@ -4,7 +4,7 @@ import { useArenaRead, useCompetition } from '../../lib/arena/use-arena'
 import { ArenaAdmission } from './ArenaAdmission'
 import { ArenaPublicLeaderboard } from './ArenaPublicLeaderboard'
 import { ArenaRules } from './ArenaRules'
-import '../../shared/ui/feature-pages.css'
+import '../../shared/ui/feature-layout.css'
 import './arena-page.css'
 
 export function CompetitionsPage({ signedIn, backgroundOnly = false }: { signedIn: boolean; backgroundOnly?: boolean }) {

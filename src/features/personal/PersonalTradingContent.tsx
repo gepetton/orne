@@ -9,7 +9,7 @@ import { PersonalTradingActivity, PersonalPageControl as PageControl } from './P
 import { PersonalOrderTicket } from './PersonalOrderTicket'
 import { TradingInstrumentList } from '../../shared/trading/TradingInstrumentList'
 import { TradingMarketAnalysis } from '../../shared/trading/TradingMarketAnalysis'
-import '../../shared/trading/arena-trading.css'
+import '../../shared/trading/trading-terminal.css'
 
 const desktopLayout = () => window.matchMedia('(min-width: 1024px)')
 function subscribeLayout(listener: () => void) {

@@ -3,7 +3,7 @@ import { detailAssets } from '../../lib/detail-assets'
 import { MarketDataProvider } from '../../lib/market/context'
 import LiveAssetDetail from '../../features/market/LiveAssetDetail'
 import { LiveMarketQuote } from '../../features/market/LiveMarketQuote'
-import './arena-trading.css'
+import './trading-terminal.css'
 
 const assets = ['demo-smsn-usdc', 'demo-sk-hynix', 'demo-koru-usd', 'demo-soxl-usd']
   .flatMap(id => detailAssets.filter(asset => asset.id === id))

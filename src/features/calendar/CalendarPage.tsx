@@ -5,7 +5,7 @@ import { countries } from './calendar-demo'
 import { CalendarMonthPicker } from './CalendarMonthPicker'
 import { Icon } from '../../shared/ui/ui'
 import { kstDay, releaseDay, releaseStatus, releaseTime, useCalendarApi, type Release } from './calendar-api'
-import '../../shared/ui/feature-pages.css'
+import '../../shared/ui/feature-layout.css'
 
 const dateKey = (date: Date) => date.toISOString().slice(0, 10)
 const dateLabel = (date: Date) => `${date.getUTCMonth() + 1}.${String(date.getUTCDate()).padStart(2, '0')}`

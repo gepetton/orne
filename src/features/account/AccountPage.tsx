@@ -5,7 +5,7 @@ import { WithdrawalDialog } from './WithdrawalDialog'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
 import { useMemberProfile } from '../../lib/account/profile-context'
 import { ProfileAvatar } from '../../shared/ui/ProfileAvatar'
-import '../../shared/ui/feature-pages.css'
+import '../../shared/ui/feature-layout.css'
 import './my-page.css'
 import './account-page.css'
 

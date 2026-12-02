@@ -3,7 +3,7 @@ import useEmblaCarousel from 'embla-carousel-react'
 import { MarketShareBanner } from '../../shared/promotions/MarketShareBanner'
 import { ArenaPromo } from '../../shared/promotions/ArenaPromo'
 import { OrneIcon } from '../../shared/icons/OrneIcon'
-import './market-promotions.css'
+import '../../shared/promotions/market-promotions.css'
 
 const reducedMotion = '(prefers-reduced-motion: reduce)'
 const desktopWidth = '(min-width: 768px)'

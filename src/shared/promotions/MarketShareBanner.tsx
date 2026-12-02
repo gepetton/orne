@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import '../../features/market/market-promotions.css'
+import './market-promotions.css'
 
 export function MarketShareBanner() {
   return <Link to="/markets/demo-sk-hynix" className="market-share-banner" aria-label="SK하이닉스 현재가 보기">

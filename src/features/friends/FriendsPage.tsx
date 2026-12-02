@@ -7,7 +7,7 @@ import { useMemberProfile } from '../../lib/account/profile-context'
 import { memberError } from '../../lib/account/api'
 import { friendAction, friendPage, type FriendAction, type FriendPage, type FriendPerson } from './friends-api'
 import { useFriends } from './friends-context'
-import '../../shared/ui/feature-pages.css'
+import '../../shared/ui/feature-layout.css'
 import './friends-page.css'
 const tabs = [{ id: 'list', label: '내 친구' }, { id: 'find', label: '친구 찾기' }, { id: 'requests', label: '요청' }]
 export function FriendsPage({ signedIn }: { signedIn: boolean }) {

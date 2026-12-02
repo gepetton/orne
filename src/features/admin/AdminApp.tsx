@@ -10,7 +10,7 @@ import { AdminFinance } from './AdminFinance'
 import { AdminLiveCompetitions } from './AdminLiveCompetitions'
 import { AdminPersonalProducts } from './AdminPersonalProducts'
 import { ReadState } from './AdminLiveUI'
-import '../../shared/ui/feature-pages.css'
+import '../../shared/ui/feature-layout.css'
 import './admin.css'
 const navigation = [
   { to: '/admin', label: '운영 현황', icon: 'chart-no-axes-column-increasing' },

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './ui'
-import '../../features/market/price-guide-popover.css'
+import './info-popover.css'
 
 export function InfoPopover({ label, title, className = '', iconOnly = false, hover = false, children }: {
   label: string; title: string; className?: string; iconOnly?: boolean; hover?: boolean

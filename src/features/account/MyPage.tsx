@@ -7,7 +7,7 @@ import { ArenaPerformanceDialog } from '../arena/ArenaPerformanceDialog'
 import { MyCompetitionHistory } from './MyCompetitionHistory'
 import { MyFriends } from './MyFriends'
 import { ProfileAvatar } from '../../shared/ui/ProfileAvatar'
-import '../../shared/ui/feature-pages.css'
+import '../../shared/ui/feature-layout.css'
 import './my-page.css'
 export function MyPage({ signedIn }: { signedIn: boolean }) {
   const profile = useMemberProfile()

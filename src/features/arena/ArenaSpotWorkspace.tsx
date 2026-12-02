@@ -23,7 +23,7 @@ import { useHeldSpotProduct } from '../../lib/arena/use-held-spot-product'
 import { instrumentName, personalQuantityUnit, isEnergyTradingProduct, sortTradingProducts, personalAsset } from '../../lib/personal/api'
 import { ArenaOrderTicket } from './ArenaOrderTicket'
 import { TradingMarketAnalysis } from '../../shared/trading/TradingMarketAnalysis'
-import '../../shared/trading/arena-trading.css'
+import '../../shared/trading/trading-terminal.css'
 
 export function ArenaSpotWorkspace({ member, competitionId: id, account, buyingPowerLabel, performance, performanceIds, visibilityControl, revision, refresh }: { member: string; competitionId: string; account: Account; buyingPowerLabel: string; performance: ReactNode; performanceIds: string[]; visibilityControl: ReactNode; revision: number; refresh: () => void }) {
   const products = useTradingPage<Product>(id, 'spot-products', revision)

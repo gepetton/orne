@@ -2,7 +2,7 @@
 
 ## 구조
 
-React와 TypeScript를 사용하며 Vite로 빌드한다. 화면과 공통 컴포넌트는 `src/components/`, 데이터 접근과 도메인 로직은 `src/lib/`, 정적 파일과 라이선스는 `public/`에 둔다. Vercel 진입점은 `middleware.ts`다.
+React와 TypeScript를 사용하며 Vite로 빌드한다. 화면과 관련 CSS는 `src/features/<기능>/`, 여러 기능에서 쓰는 UI·차트·거래 컴포넌트는 `src/shared/`에 둔다. 데이터 접근과 도메인 로직은 `src/lib/`, 정적 파일과 라이선스는 `public/`에 둔다. Vercel 진입점은 `middleware.ts`다.
 
 ## 개발과 검증
 
