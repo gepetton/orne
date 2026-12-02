@@ -45,7 +45,7 @@
   .admin-tabs button { @apply flex items-center gap-1.5 pb-3 text-[13px]; border-bottom:2px solid transparent; color:var(--ad-muted); }
   .admin-tabs button[aria-pressed='true'] { @apply font-semibold; border-color:var(--ad-accent); color:var(--ad-accent); }
   .admin-tabs button span { @apply text-[10px] px-1.5 rounded; background:var(--ad-tint); }
-  .admin-table-panel { @apply rounded-xl overflow-hidden; border:1px solid var(--ad-line); background:var(--ad-surface); }
+  .admin-table-panel { border:1px solid var(--ad-line); background:var(--ad-surface); }
   .admin-table-scroll { overflow-x:auto; }
   .admin-table { @apply w-full text-left text-xs; border-collapse:collapse; }
   .admin-table th { @apply px-3 py-2.5 text-xs font-medium whitespace-nowrap; color:var(--ad-muted); border-block:1px solid var(--ad-line); }
@@ -57,7 +57,6 @@
   .admin-table strong { @apply font-semibold; }
   .admin-table td > span { @apply leading-relaxed; }
   .admin-table-footer { @apply flex items-center justify-between gap-4 py-2.5 text-xs; color:var(--ad-muted); }
-  .admin-table-controls { @apply flex flex-wrap items-center gap-2; }
   .admin-table-controls .admin-button { @apply h-8; }
   .admin-table-controls .admin-text-button { @apply mr-2; }
   .admin-table-footer strong { color:var(--ad-text); }
@@ -91,7 +90,6 @@
   .admin-form :is(input:read-only,select:disabled) { background:var(--ad-canvas); color:var(--ad-muted); }
   .admin-form textarea { @apply min-h-20; resize:vertical; }
   .admin-form label small,.admin-helper { @apply text-xs leading-relaxed font-normal; color:var(--ad-muted); }
-  .admin-form-grid { @apply grid grid-cols-2 gap-4; }
   .admin-form-actions { @apply flex justify-end gap-2 pt-4 mt-1; border-top:1px solid var(--ad-line); }
   .admin-error { @apply text-xs; color:var(--ad-danger); }
   .admin-note { @apply py-1 pl-3 text-xs leading-relaxed; border-left:2px solid var(--ad-line); color:var(--ad-muted); }
@@ -130,7 +128,6 @@
   .admin-live-metrics dd { @apply flex items-baseline gap-2; }
   .admin-live-metrics strong { @apply text-[18px] font-semibold; }
   .admin-live-metrics small { @apply text-[11px]; color:var(--ad-muted); }
-  .admin-system-usage-grid { @apply grid-cols-4; }
   .admin-system-measurements dd { @apply flex flex-wrap items-baseline gap-2; color:var(--ad-muted); }
   .admin-system-measurements strong { @apply text-xs font-semibold; color:var(--ad-text); }
   .admin-json { @apply text-xs p-3 mt-2 max-w-xl max-h-80 overflow-auto whitespace-pre-wrap break-all; background:var(--ad-canvas); }

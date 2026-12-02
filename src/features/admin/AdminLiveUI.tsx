@@ -29,7 +29,7 @@ export function PagedTable<T>({ path, cursorParam = 'after', columns, rowKey, la
     <DataTable items={read.data.items} columns={columns} label={label} rowKey={rowKey} />
     <div className="admin-table-footer">
       <span>{cursors.length + 1}페이지 ({read.data.items.length}개)</span>
-      <div className="admin-table-controls">
+      <div className="admin-table-controls flex flex-wrap items-center gap-2">
         <button className="admin-text-button" onClick={read.retry}>새로고침</button>
         <button className="admin-button" disabled={!cursors.length} onClick={() => setCursors(v => v.slice(0, -1))}>이전 페이지</button>
         <button className="admin-button" disabled={read.data.nextCursor === null} onClick={() => { if (read.data?.nextCursor != null) setCursors(v => [...v, read.data!.nextCursor!]) }}>다음 페이지</button>
