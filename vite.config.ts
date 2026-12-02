@@ -154,6 +154,23 @@ export default defineConfig(({ command, mode }) => {
           return { cacheDir: `node_modules/.vite-${config.server?.port ?? 5174}` }
         },
       },
+      {
+        name: 'orne-style-layer-order',
+        transformIndexHtml: {
+          order: 'pre',
+          handler() {
+            // Preserve the existing order of Preflight and components in each entry point.
+            const foundation = command === 'serve'
+              ? 'properties, theme, base, components'
+              : 'components, properties, theme, base'
+            return [{
+              tag: 'style',
+              children: `@layer ${foundation}, feature-components, utilities, legacy-overrides;`,
+              injectTo: 'head-prepend',
+            }]
+          },
+        },
+      },
       react(), tailwindcss(), privateMarketViews(env, development, mobilePreview, previewHost),
     ],
     server: {
