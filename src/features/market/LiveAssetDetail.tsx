@@ -152,7 +152,7 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
     <div className="terminal-current-quote"><LiveMarketQuote id={asset.id} showComparison showKrw />{guide}</div>
   </header>{chart}</div>
   return <article className="asset-detail detail-redesign detail-instrument mx-auto" data-market={asset.id} data-currency={quote.currency}>
-    <div className="detail-layout"><div className="detail-primary">
+    <div className="detail-layout"><div className="detail-primary min-w-0">
       <div className="detail-identity mb-3 flex items-center gap-3">
         <MarketDetailBack />
         <div className="detail-asset-logo"><HomeAssetIcon symbol={asset.icon} size={46} /></div>

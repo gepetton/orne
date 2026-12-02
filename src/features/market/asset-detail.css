@@ -1,6 +1,5 @@
 .detail-redesign { max-width: 1200px; padding: 0; }
 .detail-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-items: start; }
-.detail-primary { min-width: 0; }
 .detail-redesign .detail-identity { margin-bottom: 20px; }
 .detail-redesign .detail-identity h1 { font-size: 28px; font-weight: 650; letter-spacing: -.8px; }
 .detail-redesign .detail-market-pair { font-family: inherit; }
