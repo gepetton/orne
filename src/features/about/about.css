@@ -62,7 +62,7 @@
   @keyframes l2-glass-arrive { from { opacity:0; translate:0 16px; } to { opacity:1; translate:0 0; } }
   .l2-phone { width:300px; height:590px; border:1px solid var(--orne-color-afbac7); border-radius:46px; padding:7px; background:linear-gradient(100deg,var(--orne-color-c9d1d9),var(--orne-color-fafcfe) 30%,var(--orne-color-e4e9ed) 75%,var(--orne-color-a6b2c0)); box-shadow:0 35px 80px var(--orne-color-213d6626),inset 0 0 0 2px var(--orne-color-ffffff); }
   .l2-phone-screen { height:100%; background:var(--orne-color-ffffff); border:3px solid var(--orne-color-26313b); border-radius:39px; overflow:hidden; }
-  .l2-phone-status { position:relative; @apply flex items-center justify-between; height:44px; padding:0 23px; font-size:10px; font-weight:650; }
+  .l2-phone-status { position:relative; height:44px; padding:0 23px; font-size:10px; font-weight:650; }
   .l2-island { position:absolute; left:calc(50% - 39px); top:11px; height:20px; width:78px; background:var(--orne-color-202831); border-radius:20px; }
   .l2-section { padding:170px 0; }
   .l2-split { display:grid; grid-template-columns:1fr 1fr; gap:100px; align-items:center; }

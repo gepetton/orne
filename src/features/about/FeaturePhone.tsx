@@ -139,7 +139,7 @@ export function FeaturePhone({ feature, motion }: { feature: Feature; motion: bo
 
   return <div ref={root} className="fp-stage" data-running={running} data-seen={seen || !motion} data-feature={feature} data-phase={phase} role="img" aria-label={`${titles[feature]} 앱 사용 과정 미리보기`}>
     <div className="l2-phone"><div className="l2-phone-screen fp-screen" aria-hidden="true">
-      <div className="l2-phone-status"><span>21:00</span><span className="l2-island" /><span>● ▰</span></div>
+      <div className="l2-phone-status flex items-center justify-between"><span>21:00</span><span className="l2-island" /><span>● ▰</span></div>
       <div className="fp-app-header"><img src="/assets/brand/on-family/orne_symbol_color_1024.png" width="23" height="23" alt="" /><b>오르네</b></div>
       <div className="fp-tabs">{(['practice', 'arena', 'market'] as const).map(item => <span key={item} data-active={item === feature}>{titles[item]}</span>)}</div>
       <div className="fp-content">{feature === 'practice' ? <PracticePreview phase={phase} /> : feature === 'arena' ? <ArenaPreview phase={phase} /> : <MarketPreview phase={phase} />}</div>
