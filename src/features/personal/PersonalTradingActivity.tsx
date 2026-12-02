@@ -241,7 +241,7 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
       <p className="activity-note">한국 시간 기준 · 상세에서 체결 가격과 당시 손익을 확인할 수 있어요.</p>
     </section>}
     </div>
-    {desktop && <aside className="activity-promo"><ArenaPromo compact /></aside>}
+    {desktop && <aside className="activity-promo min-w-0"><ArenaPromo compact /></aside>}
     {receipt?.kind === 'order' && <PersonalOrderTrades key={receipt.id} products={products} id={receipt.id} onClose={() => setReceipt(null)} />}
     {receipt?.kind === 'trade' && <PersonalTradeDetail key={receipt.id} products={products} id={receipt.id} onClose={() => setReceipt(null)} />}
   </section>

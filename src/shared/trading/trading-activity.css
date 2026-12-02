@@ -53,7 +53,7 @@
   .activity-error { padding:14px 8px 0; font-size:12px; }
   .activity-split { display:grid; grid-template-columns:minmax(0,58fr) minmax(0,42fr); align-items:start; gap:24px; }
   .activity-split .activity-history { min-width:0; }
-  .activity-promo { min-width:0; margin-top:16px; }
+  .activity-promo { margin-top:16px; }
   .activity-split .activity-holdings { min-width:0; padding-top:12px; }
   .activity-split .activity-tabbar { display:flex; align-items:center; min-height:56px; }
   .activity-summary-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:4px 0 16px; border-bottom:1px solid var(--terminal-line); }
