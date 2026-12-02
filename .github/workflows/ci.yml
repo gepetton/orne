@@ -1,0 +1,27 @@
+name: Frontend CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Market, practice and Arena smoke tests
+        run: |
+          npx playwright test --config playwright.market.config.ts -g 'home uses real response currencies'
+          npx playwright test --config playwright.personal.config.ts -g 'market, practice and both Arena modes'
+          npx playwright test --config playwright.arena.config.ts -g 'live performance applies'

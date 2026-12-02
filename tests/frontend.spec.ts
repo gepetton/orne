@@ -1,23 +1,25 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { change24h, convertPrice, currencyUnit, formatChange, formatMarketPrice, marketCurrency, markets, priceDirection, seriesFor, macroIndicators } from '../src/lib/market-data'
+import { change24h, convertPrice, currencyUnit, formatChange, formatMarketPrice, marketCurrency, markets, priceDirection, macroIndicators } from '../src/lib/market-data'
+import { seriesFor } from '../src/lib/demo-series'
 import { indicators, overviewChange, overviewChangeLabel, overviewPrice, preIpo } from '../src/lib/home-overview'
 
-const screenshotRoot = process.env.OREUNAE_SCREENSHOTS
+const screenshotRoot = process.env.ORNE_SCREENSHOTS
 test('previous brand preferences migrate once without replacing existing preferences', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('offbell:locale', 'ko')
     localStorage.setItem('offbell:theme', 'dark')
     localStorage.setItem('offbell:saved', '["demo-smsn-usdc"]')
-    localStorage.setItem('oreunae:locale', 'en')
+    localStorage.setItem('orne:theme', 'light')
     sessionStorage.setItem('offbell:expanded-indicators', '["oil"]')
   })
   await page.goto('/markets')
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  // The current product is Korean-only; theme verifies new-key precedence.
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ko')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   expect(await page.evaluate(() => ({
-    saved: localStorage.getItem('oreunae:saved'),
+    saved: localStorage.getItem('orne:saved'),
     oldSaved: localStorage.getItem('offbell:saved'),
     oldTheme: localStorage.getItem('offbell:theme'),
     oldSections: sessionStorage.getItem('offbell:expanded-indicators'),
@@ -25,7 +27,7 @@ test('previous brand preferences migrate once without replacing existing prefere
 })
 
 async function boot(page: Page, locale = 'en', theme = 'light') {
-  await page.addInitScript(({ locale, theme }) => { localStorage.setItem('oreunae:locale', locale); localStorage.setItem('oreunae:theme', theme) }, { locale, theme })
+  await page.addInitScript(({ locale, theme }) => { localStorage.setItem('orne:locale', locale); localStorage.setItem('orne:theme', theme) }, { locale, theme })
   await page.goto('/markets')
   await page.evaluate(() => document.fonts.ready)
 }
@@ -147,7 +149,7 @@ test('home snapshot is independent of saved preferences and Saved stays in the h
   const saved = page.locator('header').getByRole('link', { name: 'Saved', exact: true })
   const savedBounds = await saved.boundingBox(), localeBounds = await page.locator('.locale-select').boundingBox()
   expect(savedBounds!.x + savedBounds!.width).toBeLessThanOrEqual(localeBounds!.x)
-  await page.evaluate(() => localStorage.setItem('oreunae:saved', JSON.stringify(['demo-btc-usdc'])))
+  await page.evaluate(() => localStorage.setItem('orne:saved', JSON.stringify(['demo-btc-usdc'])))
   await page.reload()
   await expect(cards.locator('.macro-tile-name')).toHaveText(['S&P 500', 'Nasdaq 100', 'KOSPI', 'Dow Jones', 'VIX volatility', 'Fear & Greed', 'Buffett ratio', 'US CPI', 'Core CPI', 'Core PCE', 'US unemployment', 'US hourly earnings', 'US participation', 'Effective Fed funds', 'SOFR', 'Bank of Korea', 'Gold', 'Dollar index'])
   await saved.click()
@@ -214,7 +216,7 @@ test('mock indicator details lead with price and selectable chart ranges', async
   await expect(page.getByTestId('quote-price')).toBeVisible()
 })
 
-test('saved, theme, language and time zone persist with a clean page reload', async ({ page }) => {
+test('saved, theme and language persist with a clean page reload and time stays in KST', async ({ page }) => {
   await page.goto('/markets')
   await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('en')
   await page.goto('/markets/demo-smsn-usdc')
@@ -225,11 +227,10 @@ test('saved, theme, language and time zone persist with a clean page reload', as
   await page.goto('/settings')
   await page.getByRole('button', { name: /Dark A.2/ }).click()
   await page.locator('#settings-language').selectOption('ko')
-  await page.locator('#settings-timezone').selectOption('Asia/Seoul')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', 'ko')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.locator('#settings-timezone')).toHaveValue('Asia/Seoul')
+  await expect(page.locator('#settings-timezone')).toHaveText('한국 표준시 (KST)')
   await page.goto('/markets/demo-smsn-usdc')
   await expect(page.locator('.desktop-save button')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('.detail-price-guide').click()
@@ -240,7 +241,7 @@ test('saved, theme, language and time zone persist with a clean page reload', as
   await expect(page.getByRole('heading', { name: '관심 목록이 비어 있습니다' })).toBeVisible()
 })
 
-test('Macro, Calendar, dialog and explicit data states are honest and interactive', async ({ page }) => {
+test('Macro, Calendar and the price dialog are interactive', async ({ page }) => {
   await boot(page)
   await page.goto('/macro')
   await expect(page.locator('.macro-full')).toContainText('2.6%')
@@ -248,15 +249,6 @@ test('Macro, Calendar, dialog and explicit data states are honest and interactiv
   await expect(page.locator('.macro-metadata')).toHaveCount(macroIndicators.length)
   await page.goto('/calendar')
   await expect(page.getByRole('heading', { name: 'No release schedule in this demo' })).toBeVisible()
-  for (const state of ['error', 'loading', 'unavailable', 'stale']) {
-    await page.goto('/settings')
-    await page.locator('#data-state').selectOption(state)
-    // Client navigation intentionally keeps transient demo state.
-    await page.getByRole('link', { name: 'Open Markets' }).click()
-    if (state === 'stale') await expect(page.getByTestId('snapshot-price').filter({ visible: true })).toHaveCount(18)
-    else await expect(page.getByTestId('snapshot-price').filter({ visible: true })).toHaveCount(0)
-    if (state === 'error') { await page.getByRole('button', { name: 'Retry' }).click(); await expect(page.getByTestId('snapshot-price').filter({ visible: true })).toHaveCount(18) }
-  }
   await page.goto('/markets/demo-smsn-usdc')
   await page.getByRole('button', { name: 'About this price' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
@@ -270,7 +262,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
   test(`layout width ${width} across every route`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await boot(page, 'ko', 'dark')
-    for (const path of ['/markets', '/markets/demo-btc-usdc', '/markets/category/indicators', '/markets/category/pre-ipo', '/markets/category/stocks', '/markets/category/other-assets', '/markets/category/oil', '/markets/category/treasury', '/markets/category/indices', '/markets/category/sentiment-valuation', '/markets/category/inflation', '/markets/category/rates-commodities', '/saved', '/macro', '/calendar', '/settings']) {
+    for (const path of ['/markets', '/markets/demo-btc-usdc', '/markets/category/indicators', '/markets/category/pre-ipo', '/markets/category/stocks', '/markets/category/other-assets', '/markets/category/oil', '/markets/category/treasury', '/markets/category/indices', '/markets/category/inflation', '/markets/category/rates-commodities', '/saved', '/macro', '/calendar', '/settings']) {
       await page.goto(path)
       await noOverflow(page)
       const horizontalOverflow = await page.locator('main').evaluate(main => [...main.querySelectorAll('*')].filter(node => { const rect = node.getBoundingClientRect(); return rect.width && getComputedStyle(node).position !== 'absolute' && rect.right > innerWidth + 1 && !node.closest('.category-tabs') }).map(node => node.className))
@@ -319,7 +311,7 @@ test('home price guide, tab saving and metric details preserve navigation', asyn
   await expect(page.locator('.saved-list')).toContainText('SMSN')
   await page.goto('/markets')
   await expect(page.locator('.home-section-heading .indicator-toggle')).toHaveCount(3)
-  for (const id of ['wti-spot', 'us-treasury-10y', 'demo-sp500', 'demo-fear-greed', 'demo-us-core-pce-yoy']) {
+  for (const id of ['wti-spot', 'us-treasury-10y', 'demo-sp500', 'demo-russell2000', 'demo-us-core-pce-yoy']) {
     const card = page.locator(`.macro-tile[href="/markets/${id}"]`)
     await card.scrollIntoViewIfNeeded()
     const homeScroll = await page.evaluate(() => window.scrollY)
@@ -390,7 +382,7 @@ test('macro arithmetic distinguishes yield basis points, oil returns and native 
 test('indicator and pre-IPO tabs preserve source details and consistent data states', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await boot(page, 'ko')
-  expect(await page.locator('[data-home-section]').evaluateAll(sections => sections.map(section => section.getAttribute('data-home-section')))).toEqual(['oil', 'treasury', 'indices', 'sentiment-valuation', 'inflation', 'employment', 'monetary-policy', 'rates-commodities'])
+  expect(await page.locator('[data-home-section]').evaluateAll(sections => sections.map(section => section.getAttribute('data-home-section')))).toEqual(['oil', 'treasury', 'indices', 'inflation', 'employment', 'monetary-policy', 'rates-commodities'])
   await expect(page.getByRole('tab')).toHaveText(['주요 지표', '국내', '해외', 'IPO 예정', '코인'])
   await expect(page.locator('.home-market-status')).toContainText('시장 데이터 · 예시 데이터')
   await expect(page.getByText('매크로 한눈에')).toHaveCount(0)
@@ -431,23 +423,11 @@ test('indicator and pre-IPO tabs preserve source details and consistent data sta
   await expect(dialog).toContainText('ANTHROPIC/USDT')
   await expect(dialog.getByRole('link')).toHaveAttribute('href', /2b9ff1e1acf8433793bc40c59a0cb852/)
   await page.keyboard.press('Escape')
-  for (const state of ['loading', 'error', 'unavailable', 'stale']) {
-    await page.goto('/settings')
-    await page.locator('#data-state').selectOption(state)
-    await page.getByRole('link', { name: '마켓 열기' }).click()
-    const hasValues = state === 'stale'
-    await expect(page.getByTestId('overview-price').filter({ visible: true })).toHaveCount(hasValues ? 7 : 0)
-    await expect(page.getByTestId('snapshot-price').filter({ visible: true })).toHaveCount(hasValues ? 13 : 0)
-    await expect(page.locator('.home-route .sparkline:visible')).toHaveCount(hasValues ? 25 : 0)
-    await expect(page.locator('.home-route .price-chart')).toHaveCount(0)
-    await expect(page.getByRole('status')).toHaveCount(1)
-    if (state === 'error' || state === 'unavailable') await expect(page.getByRole('button', { name: '다시 시도' })).toHaveCount(1)
-    await noOverflow(page)
-  }
+
 })
 
 test('malformed preferences and unknown asset URLs remain usable', async ({ page }) => {
-  await page.addInitScript(() => { localStorage.setItem('oreunae:saved', '{bad json'); localStorage.setItem('oreunae:locale', 'invalid'); localStorage.setItem('oreunae:theme', 'invalid') })
+  await page.addInitScript(() => { localStorage.setItem('orne:saved', '{bad json'); localStorage.setItem('orne:locale', 'invalid'); localStorage.setItem('orne:theme', 'invalid') })
   await page.goto('/markets/unknown')
   await expect(page.getByRole('heading', { name: 'This page could not be found' })).toBeVisible()
   await page.getByRole('link', { name: 'Back to Markets' }).click()

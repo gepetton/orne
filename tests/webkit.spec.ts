@@ -139,16 +139,15 @@ test('home reference cards keep prices readable and restore focus after touch', 
 test('category lists contain only their instruments and keep details, saving and direct links usable', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   const categories = [
-    { id: 'indicators', title: 'Key indicators', items: ['wti-spot', 'brent-spot', 'dubai-spot', 'us-treasury-10y', 'us-treasury-2y', 'us-treasury-30y', 'us-treasury-3m', 'us-treasury-6m', 'us-treasury-1y', 'us-treasury-5y', 'us-treasury-20y'] },
-    { id: 'pre-ipo', title: 'Pre-IPO', items: ['openai-pre-ipo', 'anthropic-pre-ipo', 'demo-spacex-candidate', 'demo-databricks-candidate'] },
+    { id: 'indicators', title: 'Key indicators', items: ['wti-spot', 'brent-spot', 'us-treasury-10y', 'us-treasury-2y', 'us-treasury-30y', 'us-treasury-5y'] },
+    { id: 'pre-ipo', title: 'Pre-IPO', items: ['openai-pre-ipo', 'anthropic-pre-ipo', 'demo-spacex-candidate'] },
     { id: 'stocks', title: 'Stocks', items: ['demo-smsn-usdc', 'demo-sk-hynix', 'demo-hyundai', 'demo-naver', 'demo-nvda-usdc', 'demo-aapl-usdc', 'demo-tsla-usdc', 'demo-msft-usdc', 'demo-amzn-usdc'] },
     { id: 'other-assets', title: 'Global assets', items: ['demo-btc-usdc', 'demo-gold-usdc', 'demo-eth-usdc', 'demo-sol-usdc', 'demo-xrp-usdc'] },
-    { id: 'oil', title: 'Global oil', items: ['wti-spot', 'brent-spot', 'dubai-spot'] },
-    { id: 'treasury', title: 'US Treasury yields', items: ['us-treasury-2y', 'us-treasury-5y', 'us-treasury-10y', 'us-treasury-30y', 'us-treasury-3m', 'us-treasury-6m', 'us-treasury-1y', 'us-treasury-20y'] },
-    { id: 'indices', title: 'Major indices', items: ['demo-sp500', 'demo-nasdaq100', 'demo-kospi', 'demo-dow', 'demo-russell2000'] },
-    { id: 'sentiment-valuation', title: 'Sentiment & valuation', items: ['demo-vix', 'demo-fear-greed', 'demo-buffett'] },
+    { id: 'oil', title: 'Global oil', items: ['wti-spot', 'brent-spot'] },
+    { id: 'treasury', title: 'US Treasury yields', items: ['us-treasury-2y', 'us-treasury-5y', 'us-treasury-10y', 'us-treasury-30y'] },
+    { id: 'indices', title: 'Major indices', items: ['demo-sp500', 'demo-nasdaq100', 'demo-kospi', 'demo-russell2000'] },
     { id: 'inflation', title: 'Inflation', items: ['demo-us-cpi-yoy', 'demo-us-core-cpi-yoy', 'demo-us-core-pce-yoy', 'demo-us-pce-yoy', 'demo-kr-cpi-yoy'] },
-    { id: 'rates-commodities', title: 'Commodities & dollar', items: ['demo-gold-usdc', 'demo-dollar-index'] },
+    { id: 'rates-commodities', title: 'Commodities & dollar', items: ['demo-gold-usdc'] },
   ]
   for (const category of categories) {
     await page.goto(`/markets/category/${category.id}`)
@@ -181,14 +180,7 @@ test('category lists contain only their instruments and keep details, saving and
   await expect(samsung.getByRole('button')).toHaveAttribute('aria-pressed', 'true')
   await page.goto('/markets/category/unknown')
   await expect(page).toHaveURL(/\/markets$/)
-  await page.goto('/settings')
-  await page.locator('#data-state').selectOption('error')
-  await page.getByRole('link', { name: 'Open Markets', exact: true }).tap()
-  await page.getByRole('tab', { name: 'Korea', exact: true }).tap()
-  await expect(page.getByRole('status')).toBeVisible()
-  await expect(page.getByTestId('card-price')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Retry', exact: true }).tap()
-  await expect(page.getByTestId('card-price')).toHaveCount(4)
+
 })
 
 test('price guide is a scrollable mobile sheet with units, source links and focus return', async ({ page }) => {

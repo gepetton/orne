@@ -1,19 +1,20 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { assetChangeLabel, assetSeries, assetUnit, assetValue, detailAssets } from '../src/lib/detail-assets'
+import { assetChangeLabel, assetUnit, assetValue, detailAssets } from '../src/lib/detail-assets'
+import { assetSeries } from '../src/lib/demo-series'
 
 test.use({ hasTouch: true })
 const tabs = ['indicators', 'domestic', 'overseas', 'pre-ipo', 'crypto']
 const members: Record<string, string[]> = {
-  indicators: ['wti-spot', 'brent-spot', 'dubai-spot', 'us-treasury-2y', 'us-treasury-5y', 'us-treasury-10y', 'us-treasury-30y', 'demo-sp500', 'demo-nasdaq100', 'demo-kospi', 'demo-dow', 'demo-vix', 'demo-fear-greed', 'demo-buffett', 'demo-us-cpi-yoy', 'demo-us-core-cpi-yoy', 'demo-us-core-pce-yoy', 'demo-us-unemployment', 'demo-us-wage-yoy', 'demo-us-participation', 'demo-us-effr', 'demo-us-sofr', 'demo-bok-policy', 'demo-gold-usdc', 'demo-dollar-index'],
-  domestic: ['demo-smsn-usdc', 'demo-sk-hynix', 'demo-hyundai', 'demo-naver'], overseas: ['demo-nvda-usdc', 'demo-aapl-usdc', 'demo-tsla-usdc', 'demo-msft-usdc', 'demo-amzn-usdc'], 'pre-ipo': ['openai-pre-ipo', 'anthropic-pre-ipo', 'demo-spacex-candidate', 'demo-databricks-candidate'], crypto: ['demo-btc-usdc', 'demo-eth-usdc', 'demo-sol-usdc', 'demo-xrp-usdc'],
+  indicators: ['wti-spot', 'brent-spot', 'us-treasury-2y', 'us-treasury-5y', 'us-treasury-10y', 'us-treasury-30y', 'demo-sp500', 'demo-nasdaq100', 'demo-kospi', 'demo-us-cpi-yoy', 'demo-us-core-cpi-yoy', 'demo-us-core-pce-yoy', 'demo-us-unemployment', 'demo-us-effr', 'demo-us-sofr', 'demo-bok-policy', 'demo-gold-usdc'],
+  domestic: ['demo-smsn-usdc', 'demo-sk-hynix', 'demo-hyundai', 'demo-naver'], overseas: ['demo-nvda-usdc', 'demo-aapl-usdc', 'demo-tsla-usdc', 'demo-msft-usdc', 'demo-amzn-usdc'], 'pre-ipo': ['openai-pre-ipo', 'anthropic-pre-ipo', 'demo-spacex-candidate'], crypto: ['demo-btc-usdc', 'demo-eth-usdc', 'demo-sol-usdc', 'demo-xrp-usdc'],
 }
 
 for (const theme of ['light', 'dark']) for (const locale of ['ko', 'en']) {
   test(`home tabs fit, filter and remain accessible: ${theme} ${locale}`, async ({ page }) => {
     test.setTimeout(60_000)
     await page.addInitScript(({ theme, locale }) => {
-      localStorage.setItem('oreunae:theme', theme); localStorage.setItem('oreunae:locale', locale)
+      localStorage.setItem('orne:theme', theme); localStorage.setItem('orne:locale', locale)
     }, { theme, locale })
     await page.goto('/markets')
     const errors: string[] = []
@@ -136,7 +137,7 @@ test('snapshot indices preserve point units, synthetic periods, detail routes an
 })
 
 for (const locale of ['ko', 'en']) test(`sticky tabs and ten-character metric prices stay usable: ${locale}`, async ({ page }) => {
-  await page.addInitScript(locale => localStorage.setItem('oreunae:locale', locale), locale)
+  await page.addInitScript(locale => localStorage.setItem('orne:locale', locale), locale)
   // Exercise a larger quote through the fixture import, without changing the saved demo.
   await page.route('**/src/data/market-indices.json*', async route => {
     const response = await route.fetch()

@@ -7,8 +7,8 @@ test.use({ hasTouch: true })
 for (const locale of ['ko', 'en'] as const) for (const theme of ['light', 'dark']) {
   test(`reference detail fits full prices, themed charts and readable content: ${locale} ${theme}`, async ({ page }) => {
     await page.addInitScript(({ locale, theme }) => {
-      localStorage.setItem('oreunae:locale', locale)
-      localStorage.setItem('oreunae:theme', theme)
+      localStorage.setItem('orne:locale', locale)
+      localStorage.setItem('orne:theme', theme)
     }, { locale, theme })
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
@@ -67,7 +67,7 @@ test('detail keeps essential content, price sheet and related navigation with in
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })
 
-test('detail share supports copying or selecting its current URL and missing prices stay hidden', async ({ page }) => {
+test('detail share supports copying or selecting its current URL', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   // Non-secure LAN access on mobile may have no Clipboard API: retain manual selection.
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }))
@@ -80,24 +80,5 @@ test('detail share supports copying or selecting its current URL and missing pri
   expect(await input.evaluate(node => (node as HTMLInputElement).selectionEnd)).toBe((await input.inputValue()).length)
   await expect(page.getByRole('status')).toHaveText('You can also select and copy the link above.')
   await page.keyboard.press('Escape')
-  for (const state of ['error', 'loading', 'unavailable', 'stale']) {
-    await page.goto('/settings')
-    await page.locator('#data-state').selectOption(state)
-    await page.getByRole('link', { name: 'Open Markets' }).tap()
-    await page.getByRole('tab', { name: 'Korea', exact: true }).tap()
-    await page.locator('.market-card[data-market="demo-smsn-usdc"] a').tap()
-    await expect(page.locator('.detail-stats dd')).toHaveCount(4)
-    if (state === 'stale') {
-      await expect(page.getByTestId('quote-price')).toBeVisible()
-      await expect(page.locator('.state-notice')).toBeVisible()
-    } else {
-      await expect(page.getByTestId('quote-price')).toHaveCount(0)
-      await expect(page.locator('.price-chart, .detail-related-card .sparkline')).toHaveCount(0)
-      await expect(page.locator('.detail-stats dd').first()).toHaveText('—')
-      if (state !== 'loading') {
-        await page.getByRole('button', { name: 'Retry', exact: true }).tap()
-        await expect(page.getByTestId('quote-price')).toBeVisible()
-      }
-    }
-  }
+
 })

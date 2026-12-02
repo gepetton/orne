@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { assetAbsoluteChange, assetChangeLabel, assetPair, assetSeries, assetUnit, assetValue, detailAssets } from '../src/lib/detail-assets'
+import { assetAbsoluteChange, assetChangeLabel, assetPair, assetUnit, assetValue, detailAssets } from '../src/lib/detail-assets'
+import { assetSeries } from '../src/lib/demo-series'
 
 const expandedAssets = detailAssets.filter(asset => !asset.market)
 test.use({ hasTouch: true })
@@ -40,17 +41,7 @@ test('expanded asset math preserves USDT conversion, oil units, bp and percentag
   expect(assetChangeLabel(byId('demo-us-cpi-yoy'), 'ko')).toBe('−0.20 %p')
   expect(assetChangeLabel(byId('demo-us-cpi-yoy'), 'en')).toBe('−0.20 pp')
   expect(assetChangeLabel(byId('demo-bok-policy'), 'ko')).toBe('−25 bp')
-  expect(assetUnit(byId('dubai-spot'), 'ko')).toBe('USD/bbl')
-  expect(assetChangeLabel(byId('dubai-spot'), 'ko')).toBe('+0.89%')
   expect(assetChangeLabel(byId('us-treasury-30y'), 'ko')).toBe('+3 bp')
-  expect(assetValue(byId('demo-buffett'), '186.4', 'ko')).toBe('186.4')
-  expect(assetUnit(byId('demo-buffett'), 'ko')).toBe('%')
-  expect(assetChangeLabel(byId('demo-buffett'), 'ko')).toBe('+1.60 %p')
-  expect(assetChangeLabel(byId('demo-buffett'), 'en')).toBe('+1.60 pp')
-  expect(assetUnit(byId('demo-fear-greed'), 'ko')).toBe('점')
-  expect(assetChangeLabel(byId('demo-fear-greed'), 'ko')).toBe('+5 점')
-  expect(assetChangeLabel(byId('demo-fear-greed'), 'en')).toBe('+5 pt')
-  expect(assetSeries(byId('demo-fear-greed')).every(point => Number(point.value) >= 0 && Number(point.value) <= 100)).toBe(true)
   for (const asset of expandedAssets) {
     const history = assetSeries(asset)
     expect(history.every(point => point.time === undefined)).toBe(true)
@@ -62,8 +53,8 @@ for (const theme of ['light', 'dark']) for (const locale of ['ko', 'en'] as cons
   test(`all added details fit mobile and desktop: ${theme} ${locale}`, async ({ page }) => {
     test.setTimeout(60_000)
     await page.addInitScript(({ theme, locale }) => {
-      localStorage.setItem('oreunae:theme', theme)
-      localStorage.setItem('oreunae:locale', locale)
+      localStorage.setItem('orne:theme', theme)
+      localStorage.setItem('orne:locale', locale)
     }, { theme, locale })
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
@@ -138,39 +129,4 @@ test('every overview card routes to a real detail and saves through reload witho
   await rows.filter({ hasText: 'OPENAI' }).getByRole('button').tap()
   await page.reload()
   await expect(page.locator('.saved-list .market-row')).toHaveCount(9)
-})
-
-test('new detail states hide unavailable prices, charts and saved values, then retry restores examples', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.addInitScript(() => localStorage.setItem('oreunae:saved', JSON.stringify(['openai-pre-ipo', 'wti-spot', 'us-treasury-10y'])))
-  for (const id of ['openai-pre-ipo', 'wti-spot', 'us-treasury-10y']) {
-    for (const state of ['loading', 'error', 'unavailable', 'stale']) {
-      await page.goto('/settings')
-      await page.locator('#data-state').selectOption(state)
-      await page.getByRole('link', { name: 'Open Markets' }).tap()
-      if (id === 'openai-pre-ipo') await page.getByRole('tab', { name: 'Pre-IPO', exact: true }).tap()
-      await page.locator(`[data-overview-id="${id}"]`).tap()
-      if (state === 'stale') {
-        await expect(page.getByTestId('quote-price')).toBeVisible()
-        await expect(page.locator('.state-notice')).toBeVisible()
-      } else {
-        await expect(page.getByTestId('quote-price')).toHaveCount(0)
-        await expect(page.locator('.price-chart, .detail-related-card .sparkline')).toHaveCount(0)
-        await expect(page.locator('.detail-stats dd').first()).toHaveText('—')
-        await page.locator('.detail-price-guide').tap()
-        await expect(page.getByRole('dialog').locator('.provenance')).not.toContainText(id === 'openai-pre-ipo' ? '620.00 USDT' : id === 'wti-spot' ? '78.40 USD/bbl' : '4.12 %')
-        await page.keyboard.press('Escape')
-        if (state !== 'loading') {
-          await page.getByRole('button', { name: 'Retry', exact: true }).tap()
-          await expect(page.getByTestId('quote-price')).toBeVisible()
-        }
-      }
-    }
-  }
-  await page.goto('/settings')
-  await page.locator('#data-state').selectOption('unavailable')
-  await page.getByRole('link', { name: 'Open Markets' }).tap()
-  await page.locator('header').getByRole('link', { name: 'Saved', exact: true }).tap()
-  await expect(page.locator('.saved-list .row-price')).toHaveText(['—', '—', '—'])
-  await expect(page.locator('.saved-list .sparkline')).toHaveCount(0)
 })

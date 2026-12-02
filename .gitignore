@@ -8,6 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.vercel/
 dist
 dist-ssr
 *.local
@@ -37,3 +38,8 @@ test-results/
 *.njsproj
 *.sln
 *.sw?
+
+# Generated Python and browser-test outputs
+__pycache__/
+*.py[cod]
+blob-report/
