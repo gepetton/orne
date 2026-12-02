@@ -40,9 +40,7 @@
 .policy-facts > div { display:grid; grid-template-columns:minmax(82px,1fr) minmax(0,4fr); gap:12px; padding:8px 0; border-bottom:1px solid var(--ob-border); font-size:14px; line-height:1.75; }
 .policy-facts dt { font-weight:600; color:var(--ob-text); }
 .policy-facts dd { margin:0; color:var(--ob-text-muted); overflow-wrap:anywhere; }
-.policy-source-links { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:10px; font-size:13px; }
 .policy-attribution { padding-top:20px; border-top:1px solid var(--ob-border); }
-.policy-market-link { display:inline-flex; min-height:44px; align-items:center; margin-top:24px; font-size:13px; }
 @media(max-width:767px) {
   .site-footer:has(.site-footer-service) .site-footer-notice { margin-bottom:12px; }
   .site-footer-bottom:has(.site-footer-service) {

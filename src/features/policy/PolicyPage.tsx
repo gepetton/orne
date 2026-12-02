@@ -49,7 +49,7 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
         </div>)}
       </dl> : null}
       {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-      {section.sources?.length ? <ul className="policy-source-links">
+      {section.sources?.length ? <ul className="policy-source-links mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]">
         {section.sources.map(source => <li key={source.href}>{source.href.startsWith('/')
           ? <Link to={source.href}>{source.label}</Link>
           : <a href={source.href} target={source.href.startsWith('mailto:') ? undefined : '_blank'} rel="noreferrer">{source.label}</a>}</li>)}
@@ -58,7 +58,7 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
     {page === 'privacy' && version === null && !draft && <aside aria-labelledby="privacy-operation-title">
       <h2 id="privacy-operation-title">{privacyOperationNotice.title}</h2>
       {privacyOperationNotice.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-      <ul className="policy-source-links">
+      <ul className="policy-source-links mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]">
         {privacyOperationNotice.sources.map(source => <li key={source.href}><a href={source.href} target="_blank" rel="noreferrer">{source.label}</a></li>)}
       </ul>
     </aside>}
@@ -67,6 +67,6 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
         <h2>차트 라이선스</h2>
         <p>TradingView Lightweight Charts™<br />Copyright © 2025 <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView, Inc.</a><br /><a href="/licenses/lightweight-charts-LICENSE.txt">Apache 2.0 라이선스</a> · <a href="/licenses/lightweight-charts-NOTICE.txt">저작권 고지</a></p>
       </section>
-      : <Link className="policy-market-link" to="/">마켓 보기</Link>}
+      : <Link className="policy-market-link mt-6 inline-flex min-h-11 items-center text-[13px]" to="/">마켓 보기</Link>}
   </article>
 }
