@@ -1,8 +1,176 @@
+import { open } from 'node:fs/promises'
+import type { ServerResponse } from 'node:http'
+import { request as requestHttps } from 'node:https'
+import { BlockList } from 'node:net'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
+import { maxMarketFxViewBytes } from './src/lib/market/market-fx-view-format.js'
+import {
+  domesticKrwHistoryPath, domesticKrwSources, domesticKrwStreamPath,
+  domesticMinuteHistoryPath, domesticMinuteQuery, domesticStockStreamPath,
+} from './src/lib/market/domestic-stock-view-format.js'
+import { isMarketViewPath, marketFxViewPath, marketViewRequestError, marketViewResponse, readPrivateMarketView } from './market-fx-view.js'
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  server: { host: '127.0.0.1', port: 5174, strictPort: true },
+async function readLocalFxView(path: string) {
+  const file = await open(path, 'r')
+  try {
+    if (!(await file.stat()).isFile()) return null
+    const buffer = Buffer.alloc(maxMarketFxViewBytes + 1)
+    const { bytesRead } = await file.read(buffer, 0, buffer.length, 0)
+    if (bytesRead > maxMarketFxViewBytes) return null
+    return new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, bytesRead))
+  } finally { await file.close() }
+}
+
+const domesticFeedTargets = new Map([
+  [domesticStockStreamPath, '/_market-view/domestic-stocks-stream'],
+  [domesticMinuteHistoryPath, '/_market-view/domestic-stock-minute-bars'],
+  [domesticKrwStreamPath, '/_market-view/domestic-krw-stream'],
+  [domesticKrwHistoryPath, '/_market-view/domestic-krw-minute-bars'],
+])
+
+function proxyDomesticStockFeed(env: Record<string, string>, res: ServerResponse, target: string, query: URLSearchParams, history: boolean) {
+  function unavailable() {
+    if (res.destroyed || res.writableEnded) return
+    if (!res.headersSent) res.writeHead(503, { 'Cache-Control': 'no-store' })
+    res.end()
+  }
+  const token = env.ORNE_MARKET_FX_VIEW_TOKEN
+  let origin: URL
+  try { origin = new URL(env.VITE_API_BASE_URL ?? '') }
+  catch { return unavailable() }
+  if (!token || !origin || origin.protocol !== 'https:' || origin.href !== origin.origin + '/') return unavailable()
+  const upstreamUrl = new URL(target, origin)
+  upstreamUrl.search = query.toString()
+  const contentType = history ? 'application/json' : 'text/event-stream'
+  const upstream = requestHttps(upstreamUrl, {
+    headers: { Accept: contentType, Authorization: `Bearer ${token}` },
+  }, response => {
+    if (response.statusCode === 429) {
+      response.resume()
+      const delay = response.headers['retry-after']
+      res.writeHead(429, { 'Cache-Control': 'no-store', ...(delay && { 'Retry-After': delay }) }).end()
+      return
+    }
+    if (response.statusCode !== 200 || response.headers['content-type']?.split(';')[0].trim().toLowerCase() !== contentType
+      || (history && Number(response.headers['content-length']) > 65_536)) {
+      response.destroy()
+      unavailable()
+      return
+    }
+    res.writeHead(200, {
+      'Content-Type': contentType, 'Cache-Control': 'private, no-store, no-transform',
+      'X-Accel-Buffering': 'no', 'Cross-Origin-Resource-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff',
+    })
+    res.flushHeaders()
+    response.on('error', unavailable)
+    response.on('aborted', unavailable)
+    response.pipe(res)
+  })
+  upstream.on('error', unavailable)
+  upstream.setTimeout(history ? 5_000 : 28_000, () => { upstream.destroy(); unavailable() })
+  res.once('close', () => upstream.destroy())
+  upstream.end()
+}
+
+function privateMarketViews(env: Record<string, string>, development: boolean, mobilePreview: boolean, httpsPreviewHost?: string): Plugin {
+  const tailnet = new BlockList()
+  tailnet.addSubnet('100.64.0.0', 10, 'ipv4')
+  const middleware: Connect.NextHandleFunction = async (req, res, next) => {
+    const target = req.url ?? ''
+    const path = target.split('?')[0]
+    const feedTarget = development ? domesticFeedTargets.get(path) : undefined
+    if (!path || (!feedTarget && !isMarketViewPath(path))) return next()
+    const url = new URL(target, 'http://localhost')
+    const requestHeaders = new Headers()
+    for (const [name, value] of Object.entries(req.headers)) {
+      if (value !== undefined) requestHeaders.set(name, Array.isArray(value) ? value.join(',') : value)
+    }
+    if (req.headers.host) url.host = req.headers.host
+    const { localAddress, localPort, remoteAddress } = req.socket
+    const mobileView = mobilePreview && localPort === 5175 && !!localAddress && !!remoteAddress &&
+      tailnet.check(localAddress) && tailnet.check(remoteAddress) && req.headers.host === `${localAddress}:${localPort}`
+    const servedView = httpsPreviewHost && req.headers.host === httpsPreviewHost &&
+      localAddress === '127.0.0.1' && remoteAddress === '127.0.0.1'
+    if (servedView) url.protocol = 'https:'
+    if (!mobileView && !servedView && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) {
+      res.writeHead(403, { 'Cache-Control': 'no-store' }).end()
+      return
+    }
+    const read = () => {
+      if (path === marketFxViewPath && (env.ORNE_MARKET_FX_VIEW_FILE || !env.ORNE_MARKET_FX_VIEW_URL)) {
+        return readLocalFxView(env.ORNE_MARKET_FX_VIEW_FILE || join(homedir(), '.cache/orne/market-fx-view.html'))
+      }
+      return readPrivateMarketView(path, env)
+    }
+    const history = path === domesticMinuteHistoryPath || path === domesticKrwHistoryPath
+    const cursor = history ? domesticMinuteQuery(url.searchParams, path === domesticKrwHistoryPath) : null
+    const picker = url.searchParams.get('instrument')
+    const selectionAllowed = url.searchParams.size === 0 ||
+      (url.searchParams.size === 1 && picker !== null && domesticKrwSources.has(picker))
+    const response = feedTarget
+      ? marketViewRequestError(url, req.method ?? '', requestHeaders, false, mobileView,
+        url.pathname === path && (history ? cursor !== null : path !== domesticKrwStreamPath || selectionAllowed),
+        history || path === domesticKrwStreamPath)
+      : await marketViewResponse(url, req.method ?? '', requestHeaders, read, false, mobileView)
+    if (!response && feedTarget) {
+      const query = cursor ? new URLSearchParams({ instrument: cursor.instrument, before: String(cursor.before) })
+        : picker && path === domesticKrwStreamPath ? new URLSearchParams({ instrument: picker }) : new URLSearchParams()
+      return proxyDomesticStockFeed(env, res, feedTarget, query, history)
+    }
+    if (!response) return next()
+    res.statusCode = response.status
+    response.headers.forEach((value, name) => res.setHeader(name, value))
+    res.end(await response.text())
+  }
+
+  return {
+    name: 'private-market-views',
+    configureServer(server) { server.middlewares.use(middleware) },
+    configurePreviewServer(server) { server.middlewares.use(middleware) },
+  }
+}
+
+export default defineConfig(({ command, mode }) => {
+  const env = loadEnv(mode, process.cwd(), ['ORNE_MARKET_FX_VIEW_', 'ORNE_DOMESTIC_STOCK_VIEW_URL', 'VITE_API_BASE_URL'])
+  const development = command === 'serve' && mode === 'development'
+  const mobilePreview = development && process.env.ORNE_MOBILE_PREVIEW === '1'
+  const previewHost = mobilePreview ? process.env.ORNE_MOBILE_PREVIEW_HTTPS_HOST : undefined
+  if (previewHost && !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.ts\.net$/.test(previewHost)) {
+    throw new Error('ORNE_MOBILE_PREVIEW_HTTPS_HOST must be an exact Tailscale DNS hostname')
+  }
+  const publicMarketPaths = '^/api/v1/(indices/kospi-estimate|fx/reference-rates|macro/snapshot|macro/series/[a-z0-9-]+/observations|instruments/reference-prices(/stream)?|instruments/binance(%3A|:)[A-Z0-9]+/(reference-price|reference-bars|bars|candles))(\\?|$)'
+  return {
+    define: { 'import.meta.env.ORNE_MOBILE_PREVIEW': JSON.stringify(mobilePreview) },
+    plugins: [
+      {
+        name: 'per-server-dependency-cache',
+        apply: 'serve',
+        config(config) {
+          // Concurrent Vite servers must not replace each other's optimized chart dependency.
+          return { cacheDir: `node_modules/.vite-${config.server?.port ?? 5174}` }
+        },
+      },
+      react(), tailwindcss(), privateMarketViews(env, development, mobilePreview, previewHost),
+    ],
+    server: {
+      host: '127.0.0.1', port: 5174, strictPort: true,
+      allowedHosts: previewHost ? [previewHost] : undefined,
+      proxy: mobilePreview ? {
+        [publicMarketPaths]: {
+          target: env.VITE_API_BASE_URL,
+          changeOrigin: true,
+          bypass: req => req.method === 'GET' ? undefined : false,
+          configure(proxy) {
+            proxy.on('proxyReq', upstream => {
+              for (const header of ['origin', 'referer', 'authorization', 'cookie']) upstream.removeHeader(header)
+            })
+          },
+        },
+      } : undefined,
+    },
+  }
 })

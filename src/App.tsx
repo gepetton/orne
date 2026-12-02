@@ -1,4 +1,7 @@
-import { useLayoutEffect } from 'react'
+import { MemberProfileProvider } from './lib/account/MemberProfileProvider'
+import './App.css'
+import './components/app-header.css'
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import {
   Link,
   Navigate,
@@ -6,27 +9,62 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
   useNavigationType,
   useParams,
 } from 'react-router-dom'
 import {
   MacroSnapshot,
-  MarketList,
 } from './components/MarketPanels'
-import { EmptyState, Icon, SampleBadge } from './components/ui'
+import { EmptyState, Icon } from './components/ui'
 import { HomeOverview, MarketCategoryPage } from './components/HomeOverview'
 import { AssetDetail } from './components/AssetDetail'
-import { OreunaeIcon } from './components/icons/OreunaeIcon'
-import { detailAssets } from './lib/detail-assets'
-import type { DataState, Locale } from './lib/market-data'
+import { useAuth } from './lib/auth/use-auth'
+import { logout, safeLoginReturn, savedLoginReturn, startLogin } from './lib/auth/session'
+import { SignupPage } from './components/SignupPage'
+import { LoginPage } from './components/LoginPage'
+import { HeaderProfileMenu } from './components/HeaderProfileMenu'
+import { domesticMarketInstrument } from './lib/market/domestic-stock-quotes'
+import { SiteFooter } from './components/SiteFooter'
+import { PolicyPage } from './components/PolicyPage'
+import { priceSourcesTitle } from './lib/policy-content'
+import { CalendarPage, CalendarEventPage } from './components/features/CalendarPage'
+import { FeatureLoginGate } from './components/features/FeatureLoginGate'
+import { MyPage } from './components/features/MyPage'
+import { MemberOverview } from './components/features/MemberOverview'
+import { RejoinPage } from './components/RejoinPage'
+import { AccountPage } from './components/features/AccountPage'
+import { FriendsPage } from './components/features/friends/FriendsPage'
+import { FriendRequestBadge } from './components/features/friends/FriendRequestBadge'
+import { FriendsProvider } from './components/features/friends/FriendsProvider'
+import { marketPageAssets } from './lib/detail-assets'
+import { isSummaryOnlyMarket } from './lib/market/api'
 import { usePreferences } from './lib/preferences-context'
-import stateFixture from './data/states.json'
-import type { TextKey } from './lib/preferences-context'
-import './App.css'
+
+const PersonalTradingPage = lazy(() => import('./components/features/PersonalTradingPage').then(module => ({ default: module.PersonalTradingPage })))
+const PublicTradingBackground = lazy(() => import('./components/features/PublicTradingBackground').then(module => ({ default: module.PublicTradingBackground })))
+const CompetitionsPage = lazy(() => import('./components/features/CompetitionsPage').then(module => ({ default: module.CompetitionsPage })))
+const ArenaTradingPage = lazy(() => import('./components/features/ArenaTradingPage').then(module => ({ default: module.ArenaTradingPage })))
+const AdminApp = lazy(() => import('./components/admin/AdminApp'))
+const AboutPage = lazy(() => import('./components/about/AboutPage'))
+
+const pageTitles: Record<string, string> = {
+  '/about': '오르네 소개',
+  '/': '마켓', '/markets': '마켓', '/calendar': '경제 캘린더',
+  '/practice': '모의매매', '/competitions': 'Arena', '/competitions/trade': 'Arena 거래',
+  '/me': '내 활동', '/me/overview': '내 정보', '/me/account': '계정 관리', '/friends': '친구', '/login': '로그인', '/auth/callback': '로그인', '/signup': '회원가입',
+  '/macro': '경제지표', '/settings': '설정',
+  '/privacy': '개인정보 처리방침', '/privacy-collection': '개인정보 수집·이용 안내', '/terms': '이용약관', '/disclaimer': '면책 안내',
+  '/data-sources': priceSourcesTitle,
+  '/admin': '관리자', '/admin/members': '관리자 - 회원',
+  '/admin/catalog': '관리자 - 종목·지표', '/admin/sources': '관리자 - 데이터 원천',
+  '/admin/competitions': '관리자 - 월간 대회', '/admin/bots': '관리자 - 봇',
+  '/admin/activity': '관리자 - 변경 이력', '/admin/finance': '관리자 - 금융 운영', '/admin/usage': '관리자 - 호출량·한도',
+}
 
 const scrollPositions = new Map<string, number>()
 try {
-  const saved = JSON.parse(sessionStorage.getItem('oreunae:scroll') ?? '{}')
+  const saved = JSON.parse(sessionStorage.getItem('orne:scroll') ?? '{}')
   for (const [key, value] of Object.entries(saved)) {
     if (typeof value === 'number' && Number.isFinite(value) && value >= 0) scrollPositions.set(key, value)
   }
@@ -35,11 +73,12 @@ function ScrollMemory() {
   const location = useLocation(),
     action = useNavigationType()
   const positionKey = `${location.pathname}${location.search}:${location.key}`
+  const preserveScroll = location.state?.preserveScroll === true
   useLayoutEffect(() => {
     const previous = history.scrollRestoration
     history.scrollRestoration = 'manual'
     const persist = () => {
-      try { sessionStorage.setItem('oreunae:scroll', JSON.stringify(Object.fromEntries(scrollPositions))) } catch { /* Optional session state. */ }
+      try { sessionStorage.setItem('orne:scroll', JSON.stringify(Object.fromEntries(scrollPositions))) } catch { /* Optional session state. */ }
     }
     window.addEventListener('pagehide', persist)
     return () => {
@@ -49,150 +88,75 @@ function ScrollMemory() {
   }, [])
   useLayoutEffect(() => {
     const position =
-      action === 'POP' ? scrollPositions.get(positionKey) || 0 : 0
+      action === 'POP' ? scrollPositions.get(positionKey) || 0 : preserveScroll ? window.scrollY : 0
     window.scrollTo(0, position)
     const remember = () => scrollPositions.set(positionKey, window.scrollY)
     remember()
     window.addEventListener('scroll', remember, { passive: true })
     return () => window.removeEventListener('scroll', remember)
-  }, [positionKey, action])
+  }, [positionKey, action, preserveScroll])
   return null
 }
-function Header() {
-  const { t, theme, setTheme, locale, setLocale } = usePreferences()
+function Header({ signedIn, onSignOut, authPending = false, loginGate = false }: { signedIn: boolean; onSignOut: () => void; authPending?: boolean; loginGate?: boolean }) {
   const location = useLocation()
-  const market = detailAssets.find((m) => location.pathname === `/markets/${m.id}`)
-  if (market) return null
-  return (
+  const accountTabActive = /^\/(?:me(?:\/(?:overview|account))?|friends)\/?$/.test(location.pathname)
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 8)
+  useLayoutEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [location.key])
+  return <>
+    <div className="mobile-status-surface" aria-hidden="true" />
     <header
-      className={`topbar h-[var(--ob-header)] fixed z-30 top-0 left-0 right-0 flex items-center py-0 px-7 gap-6 ${location.pathname === '/markets' || location.pathname === '/' ? 'bg-background/80' : 'bg-glass'} backdrop-blur-[20px] border-b border-b-glass-edge max-lg:py-0 max-lg:px-5 max-lg:gap-2 max-lg:border-b-0 max-xs:py-0 max-xs:px-3 ${location.pathname === '/markets' || location.pathname === '/' ? 'home-topbar' : ''}`}
+      data-login-gate={loginGate}
+      data-hide-mobile-header={/^\/(?:markets\/[^/]+|practice|competitions(?:\/trade)?)\/?$/.test(location.pathname)}
+      data-scrolled={scrolled}
+      className={`app-header topbar h-[var(--ob-header)] fixed z-30 top-0 left-0 right-0 flex items-center py-0 px-7 gap-6 ${location.pathname === '/markets' || location.pathname === '/' ? 'bg-background/80' : 'bg-glass'} backdrop-blur-[20px] border-b border-b-glass-edge max-lg:py-0 max-lg:px-5 max-lg:gap-2 max-lg:border-b-0 max-xs:py-0 max-xs:px-3 ${location.pathname === '/markets' || location.pathname === '/' ? 'home-topbar' : ''}`}
     >
-      <Link to="/markets" className="brand" aria-label="OREUNAE">
-        <img
-          src={`/assets/brand/logo-${theme}.svg`}
-          alt="OREUNAE"
-          width="128"
-          height="31"
-        />
+      <Link to="/" className="brand" aria-label="ORNE">
+        <span className="app-brand-lockup"><img src="/assets/brand/on-family/orne_symbol_color_1024.png" alt="" width="28" height="28" /><span>오르네</span></span>
       </Link>
+      <nav className="app-primary-nav" aria-label="서비스 메뉴">
+        <Link to="/" className={location.pathname === '/' || location.pathname.startsWith('/markets') ? 'active' : undefined} aria-current={location.pathname === '/' || location.pathname.startsWith('/markets') ? 'page' : undefined}><Icon name="chart-no-axes-combined" className="mobile-tab-icon" />마켓</Link>
+        <NavLink to="/practice"><Icon name="coins" className="mobile-tab-icon" />모의매매</NavLink>
+        <NavLink to="/competitions" className="arena-nav" aria-label="오르네 Arena"><span className="relative"><img className="arena-nav-crown" src="/assets/icons/crown.svg" alt="" width="13" height="13" /><span className="arena-nav-word">Arena</span></span></NavLink>
+        <Link to="/me/overview" className="mobile-account-tab" aria-current={accountTabActive ? 'page' : undefined}>
+          <span className="relative">
+            <Icon name="user-round" className="mobile-tab-icon" />
+            {signedIn && <FriendRequestBadge className="absolute -top-1 left-[calc(100%-4px)]" />}
+          </span>
+          내 정보
+        </Link>
+      </nav>
       <div className="header-controls">
-        <span className="header-sample mr-1 max-lg:hidden">
-          <SampleBadge />
-        </span>
-        <div className="header-actions">
-          <NavLink
-            to="/calendar"
-            aria-label={t('economicCalendar')}
-            title={t('economicCalendar')}
-            className={({ isActive }) => `ob-button ghost header-action ${isActive ? 'active' : ''}`}
-          >
-            <OreunaeIcon name="calendar" className="ob-icon" size={21} />
-          </NavLink>
-          <NavLink
-            to="/saved"
-            aria-label={t('watchlist')}
-            title={t('watchlist')}
-            className={({ isActive }) => `ob-button ghost header-action ${isActive ? 'active' : ''}`}
-          >
-            <OreunaeIcon name="watchlist" className="ob-icon" size={21} />
-            <span className="hidden md:inline">{t('saved')}</span>
-          </NavLink>
-          <label className="locale-select flex items-center relative gap-2 min-h-11 max-md:gap-1.5">
-            <OreunaeIcon name="language" className="ob-icon" size={21} />
-            <select
-              aria-label={t('language')}
-              value={locale}
-              onChange={(event) => setLocale(event.target.value as Locale)}
-            >
-              <option value="en">EN</option>
-              <option value="ko">KO</option>
-            </select>
-            <OreunaeIcon name="chevron-down" className="ob-icon" size={14} />
-          </label>
-        </div>
-        <button
-          className="ob-button ghost icon-button theme-toggle"
-          aria-label={t(theme === 'light' ? 'dark' : 'light')}
-          onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-        >
-          <Icon name={theme === 'light' ? 'sun' : 'moon'} />
-        </button>
+        <Link className="header-about" to="/about">서비스 소개</Link>
+        {authPending ? <span aria-hidden="true" className="h-[34px] w-[34px] rounded-full bg-line/60" /> : signedIn ? <HeaderProfileMenu key={location.key} onSignOut={onSignOut} /> : <Link className="header-login" to="/login" state={{ returnTo: location.pathname + location.search + location.hash }}>로그인</Link>}
       </div>
     </header>
-  )
+  </>
 }
 function MarketsPage() {
   const { id } = useParams()
-  const chosen = detailAssets.find((asset) => asset.id === id)
   if (!id) return <HomeOverview />
+  if (isSummaryOnlyMarket(id)) return <Navigate to="/" replace />
+  const chosen = marketPageAssets.find((asset) => asset.id === id)
   if (!chosen) return <NotFound />
   return <AssetDetail key={chosen.id} asset={chosen} />
 }
-function SavedPage() {
-  const { t, saved } = usePreferences()
-  const selected = detailAssets.filter((asset) => saved.includes(asset.id))
-  return (
-    <div className="standard-page">
-      {selected.length ? (
-        <MarketList assets={selected} savedPage />
-      ) : (
-        <section className="ob-card">
-          <EmptyState
-            icon="star"
-            title={t('noSaved')}
-            description={t('savedHelp')}
-          >
-            <Link className="ob-button primary" to="/markets">
-              {t('allMarkets')}
-              <Icon name="arrow-up-right" />
-            </Link>
-          </EmptyState>
-        </section>
-      )}
-      <p className="page-footnote">{t('savedHelp')}</p>
-    </div>
-  )
-}
 function MacroPage() {
-  const { t } = usePreferences()
   return (
     <div className="standard-page">
       <MacroSnapshot full />
-      <p className="page-footnote">{t('demoFooter')}</p>
-    </div>
-  )
-}
-function CalendarPage() {
-  const { t } = usePreferences()
-  return (
-    <div className="standard-page">
-      <h1 className="mb-3 text-[19px] md:text-[21px] font-bold tracking-[-.5px]">{t('economicCalendar')}</h1>
-      <section className="ob-card calendar-empty">
-        <EmptyState
-          icon="calendar-days"
-          title={t('noEvents')}
-          description={t('noEventsHelp')}
-        >
-          <Link className="ob-button" to="/markets">
-            {t('keyIndicators')}
-            <Icon name="arrow-up-right" />
-          </Link>
-        </EmptyState>
-      </section>
     </div>
   )
 }
 function SettingsPage() {
   const {
     t,
-    locale,
-    setLocale,
     theme,
     setTheme,
-    timezone,
-    setTimezone,
-    dataState,
-    setDataState,
   } = usePreferences()
   return (
     <div className="standard-page settings-page">
@@ -229,57 +193,10 @@ function SettingsPage() {
       <section className="ob-card">
         <h2>{t('preferences')}</h2>
         <div className="setting-row flex items-center justify-between gap-6 py-4 px-0 border-t border-t-line max-md:gap-3 max-md:text-[13px]">
-          <label htmlFor="settings-language">
-            <Icon name="globe" />
-            {t('language')}
-          </label>
-          <select
-            className="ob-input"
-            id="settings-language"
-            value={locale}
-            onChange={(event) => setLocale(event.target.value as Locale)}
-          >
-            <option value="en">English</option>
-            <option value="ko">한국어</option>
-          </select>
-        </div>
-        <div className="setting-row flex items-center justify-between gap-6 py-4 px-0 border-t border-t-line max-md:gap-3 max-md:text-[13px]">
-          <label htmlFor="settings-timezone">{t('timezone')}</label>
-          <select
-            className="ob-input"
-            id="settings-timezone"
-            value={timezone}
-            onChange={(event) => setTimezone(event.target.value)}
-          >
-            <option value="UTC">UTC</option>
-            <option value="Asia/Seoul">Asia/Seoul · KST</option>
-          </select>
+          <span>{t('timezone')}</span>
+          <span id="settings-timezone" className="text-muted">한국 표준시 (KST)</span>
         </div>
         <p className="muted-caption">{t('localPreferences')}</p>
-      </section>
-      <section className="ob-card">
-        <h2>{t('demoStates')}</h2>
-        <p className="settings-description">{t('demoStatesHelp')}</p>
-        <div className="setting-row flex items-center justify-between gap-6 py-4 px-0 border-t border-t-line max-md:gap-3 max-md:text-[13px]">
-          <label htmlFor="data-state">{t('sampleData')}</label>
-          <select
-            className="ob-input"
-            id="data-state"
-            value={dataState}
-            onChange={(event) => setDataState(event.target.value as DataState)}
-          >
-            <option value="demo">{t('demoNormal')}</option>
-            {stateFixture.states.map((state) => (
-              <option value={state.id} key={state.id}>
-                {t(state.labelKey as TextKey)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <Link className="ob-button" to="/markets">
-          {t('openMarkets')}
-          <Icon name="arrow-up-right" />
-        </Link>
       </section>
     </div>
   )
@@ -293,7 +210,7 @@ function NotFound() {
         title={t('notFound')}
         description={t('notFoundHelp')}
       >
-        <Link to="/markets" className="ob-button primary">
+        <Link to="/" className="ob-button primary">
           {t('backToMarkets')}
         </Link>
       </EmptyState>
@@ -302,45 +219,107 @@ function NotFound() {
 }
 export default function App() {
   const { t } = usePreferences()
-  const { pathname } = useLocation()
+  const { pathname, search, hash, state: navigationState } = useLocation()
+  const navigate = useNavigate()
+  useEffect(() => {
+    const path = pathname.replace(/\/$/, '') || '/'
+    const asset = marketPageAssets.find(item => `/markets/${item.id}` === path)
+    const title = (path.startsWith('/calendar/') ? '경제 일정' : undefined) ?? asset?.name.ko ?? pageTitles[path] ?? (path.startsWith('/markets/category/') ? '마켓' : '')
+    document.title = path === '/about' ? '오르네 소개' : title ? `${title} | 오르네` : '오르네'
+  }, [pathname])
+  const auth = useAuth()
+  const signedIn = auth.user !== null
+  const loginReturn = safeLoginReturn(navigationState?.returnTo)
+  const signOut = async () => { await logout(); navigate('/', { replace: true }) }
+  if (auth.loading && ['/login', '/signup', '/auth/callback', '/me', '/me/overview', '/me/account', '/friends'].includes(pathname)) {
+    if (['/login', '/signup', '/auth/callback'].includes(pathname)) return <LoginPage busy onSignIn={() => {}} />
+    return <>
+      <Header signedIn={false} authPending onSignOut={() => {}} />
+      <main className="mx-auto max-w-[1200px] px-7 pt-[calc(var(--ob-header)_+_40px)] pb-16 min-h-[70vh]" aria-busy="true" aria-label="페이지 불러오는 중">
+        <div aria-hidden="true" className="space-y-8">
+          <div className="h-8 w-32 rounded bg-line/60" />
+          <div className="h-40 rounded-xl bg-line/30" />
+          <div className="h-5 w-48 rounded bg-line/50" />
+          {[0, 1, 2].map(row => <div key={row} className="flex gap-6 items-center py-3"><div className="h-10 w-10 rounded-full bg-line/40"/><div className="h-4 w-48 rounded bg-line/40"/><div className="ml-auto h-4 w-24 rounded bg-line/40"/></div>)}
+        </div>
+      </main>
+      <SiteFooter />
+    </>
+  }
   const isHome = pathname === '/markets' || pathname === '/'
-  const isDetail = detailAssets.some(asset => pathname === `/markets/${asset.id}`)
+  const marketDetailId = /^\/markets\/([^/]+)\/?$/.exec(pathname)?.[1]
+  const showDomesticFxCredit = /^\/(?:practice|competitions\/trade)\/?$/.test(pathname) || Boolean(marketDetailId && domesticMarketInstrument(marketDetailId)) || /^\/markets\/category\/(?:domestic|stocks)\/?$/.test(pathname)
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return <><ScrollMemory /><Suspense fallback={null}><AdminApp /></Suspense></>
+  if (pathname === '/signup') {
+    const preview = import.meta.env.DEV && new URLSearchParams(search).get('preview') === '1'
+    if (!preview && signedIn) return <Navigate to={savedLoginReturn()} replace />
+    if (!preview && !auth.needsSignup) return <Navigate to="/login" replace />
+    return <><ScrollMemory /><SignupPage preview={preview} busy={auth.busy} error={auth.error} onCancel={signOut} /></>
+  }
+  if (pathname === '/login' || pathname === '/auth/callback') {
+    if (auth.needsRejoin) return <RejoinPage busy={auth.busy} error={auth.error} onCancel={signOut} />
+    if (auth.needsSignup) return <Navigate to="/signup" replace />
+    const destination = pathname === '/auth/callback' ? savedLoginReturn() : loginReturn
+    return signedIn ? <Navigate to={destination} replace /> : <><ScrollMemory /><LoginPage onSignIn={provider => { void startLogin(provider, destination) }} busy={auth.busy} error={auth.error} notice={navigationState?.notice === '탈퇴가 완료됐어요.' ? navigationState.notice : undefined} /></>
+  }
+  if (['/landing', '/landing/', '/landing2', '/landing2/'].includes(pathname)) {
+    return <Navigate to={`/about${search}${hash}`} replace />
+  }
+  if (pathname === '/about' || pathname === '/about/') {
+    return <><ScrollMemory /><Suspense fallback={<main className="min-h-screen bg-white" aria-label="서비스 소개" aria-busy="true" />}><AboutPage /></Suspense></>
+  }
+  const standalonePolicy = ['privacy', 'privacy-collection', 'terms', 'disclaimer', 'data-sources']
+    .find(page => pathname.replace(/\/$/, '') === `/${page}`)
+  if (standalonePolicy) {
+    return <><ScrollMemory /><main id="main-content" className="main-content min-h-screen px-7 py-6"><PolicyPage page={standalonePolicy} /></main></>
+  }
+  const loginGateVisible = (!signedIn || auth.loading) && /^\/(practice|competitions(?:\/trade)?|calendar(?:\/[^/]+)?)\/?$/.test(pathname)
   return (
-    <>
+    <MemberProfileProvider key={auth.user?.member.id || 'signed-out'} memberId={auth.user?.member.id || null}>
+    <FriendsProvider key={auth.user?.member.id || 'signed-out'} memberId={auth.user?.member.id || null}>
       <ScrollMemory />
-      <a className="skip-link" href="#main-content">
+      <a className="skip-link" href="#main-content" inert={loginGateVisible} aria-hidden={loginGateVisible || undefined}>
         {t('skipContent')}
       </a>
-      <Header />
+      <Header signedIn={signedIn} authPending={auth.loading} loginGate={loginGateVisible} onSignOut={() => { void signOut() }} />
       <main
-        className={`main-content ${isHome ? 'pt-[var(--ob-header)] pb-[calc(var(--ob-home-nav-height)_+_28px_+_env(safe-area-inset-bottom))]' : 'pt-[calc(var(--ob-header)_+_24px)] max-lg:pt-[calc(var(--ob-header)_+_6px)] pb-[calc(24px_+_env(safe-area-inset-bottom))]'} px-7 max-lg:px-5 max-xs:pl-4 max-xs:pr-4`}
+        className={`main-content ${isHome ? 'pt-[var(--ob-header)] pb-[calc(24px_+_env(safe-area-inset-bottom))]' : 'pt-[calc(var(--ob-header)_+_24px)] max-lg:pt-[calc(var(--ob-header)_+_6px)] pb-[calc(24px_+_env(safe-area-inset-bottom))]'} px-7 max-lg:px-5 max-xs:pl-4 max-xs:pr-4`}
         id="main-content"
       >
-        <Routes>
-          <Route path="/" element={<Navigate to="/markets" replace />} />
-          <Route
-            path="/markets"
-            element={<MarketsPage />}
-          />
-          <Route
-            path="/markets/:id"
-            element={<MarketsPage />}
-          />
-          <Route path="/markets/category/:section" element={<MarketCategoryPage />} />
-          <Route path="/saved" element={<SavedPage />} />
-          <Route path="/macro" element={<MacroPage />} />
-          <Route path="/calendar" element={<CalendarPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-        {!isDetail && <footer className="page-utilities max-w-280 mx-auto flex items-center justify-between gap-3 pt-4 mt-5 border-t border-line">
-          <SampleBadge />
-          <Link to="/settings">
-            <Icon name="settings" />
-            {t('settings')}
-          </Link>
-        </footer>}
+        {auth.error && <p role="alert" className="mb-4 text-sm">{auth.error}</p>}
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/" element={<MarketsPage />} />
+            <Route
+              path="/markets"
+              element={<Navigate to={{ pathname: '/', search, hash }} replace />}
+            />
+            <Route
+              path="/markets/:id"
+              element={<MarketsPage />}
+            />
+            <Route path="/markets/category/:section" element={<MarketCategoryPage />} />
+            <Route path="/practice" element={<FeatureLoginGate feature="practice" signedIn={signedIn} pending={auth.loading} background={<PublicTradingBackground />}><PersonalTradingPage /></FeatureLoginGate>} />
+            <Route path="/competitions" element={<FeatureLoginGate feature="arena" signedIn={signedIn} pending={auth.loading} background={<CompetitionsPage signedIn={false} backgroundOnly />}><CompetitionsPage signedIn={signedIn} /></FeatureLoginGate>} />
+            <Route path="/competitions/trade" element={<FeatureLoginGate feature="arena" signedIn={signedIn} pending={auth.loading} background={<CompetitionsPage signedIn={false} backgroundOnly />}><ArenaTradingPage signedIn={signedIn} /></FeatureLoginGate>} />
+            <Route path="/me/account" element={<AccountPage login={auth.user ? { provider: auth.user.provider, signedInAt: auth.user.member.lastLoginAt } : null} signedIn={signedIn} onSignOut={() => { void signOut() }} />} />
+            <Route path="/me/overview" element={<MemberOverview signedIn={signedIn} />} />
+            <Route path="/me" element={<MyPage signedIn={signedIn} />} />
+            <Route path="/friends" element={<FriendsPage signedIn={signedIn} />} />
+            <Route path="/saved" element={<Navigate to="/" replace />} />
+            <Route path="/macro" element={<MacroPage />} />
+            <Route path="/calendar" element={<FeatureLoginGate feature="calendar" signedIn={signedIn} pending={auth.loading}><CalendarPage /></FeatureLoginGate>} />
+            <Route path="/calendar/:eventId" element={<FeatureLoginGate feature="calendar" signedIn={signedIn} pending={auth.loading}><CalendarEventPage /></FeatureLoginGate>} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/contact" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
-    </>
+      <SiteFooter inert={loginGateVisible} homeFx={pathname === '/'} domesticFx={showDomesticFxCredit}>
+        <Link className="mobile-about-link" to="/about">서비스 소개</Link>
+      </SiteFooter>
+    </FriendsProvider>
+    </MemberProfileProvider>
   )
 }

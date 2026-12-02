@@ -1,0 +1,86 @@
+@reference "../../App.css";
+
+@layer components {
+  .personal-activity { color:#243b4a; padding-bottom:24px; font-variant-numeric:tabular-nums; }
+  .activity-tabbar { display:flex; gap:28px; border-bottom:1px solid var(--terminal-line); }
+  .activity-tabbar [role=tab] { position:relative; padding:22px 0 18px; color:var(--terminal-muted); font-size:15px; font-weight:600; cursor:pointer; white-space:nowrap; }
+  .activity-tabbar [aria-selected=true] { color:#243b4a; }
+  .activity-tabbar [aria-selected=true]::after { position:absolute; content:''; bottom:-1px; left:0; right:0; height:2px; background:currentColor; border-radius:2px; }
+  .personal-activity :is(button,[role=tabpanel]):focus-visible { outline:2px solid #527d97; outline-offset:4px; border-radius:4px; }
+  .activity-tabbar [role=tab]:hover { color:#243b4a; }
+  .personal-activity [role=tabpanel] { min-height:230px; }
+  .activity-table-scroll { overflow-x:auto; }
+  .activity-table { width:100%; border-collapse:collapse; white-space:nowrap; }
+  .activity-table th { padding:18px 16px 12px; color:var(--terminal-muted); font-size:12px; font-weight:400; text-align:right; }
+  .activity-table td { padding:18px 16px; text-align:right; font-size:13px; vertical-align:middle; border-bottom:1px solid var(--terminal-line); }
+  .activity-table :is(th,td):first-child { text-align:left; padding-left:8px; }
+  .activity-table :is(th,td):last-child { padding-right:8px; }
+  .activity-table tbody tr:hover { background:color-mix(in srgb, #243b4a 2%, transparent); }
+  .activity-table small { display:block; font-size:11px; color:var(--terminal-muted); margin-top:5px; font-weight:400; }
+  .activity-asset { display:flex; align-items:center; gap:10px; min-width:170px; }
+  .activity-asset strong { font-size:14px; font-weight:600; }
+  .activity-asset .home-asset-icon { width:28px; height:28px; flex-shrink:0; }
+  .activity-asset small { margin-top:3px; }
+  .activity-amount { font-weight:550; }
+  .activity-currency { font-size:11px; font-weight:400; color:var(--terminal-muted); }
+  .activity-amount[data-direction=up], .activity-side[data-side=BUY] { color:#e34957; }
+  .activity-amount[data-direction=down], .activity-side[data-side=SELL] { color:#3182f6; }
+  .activity-table small .activity-amount { font-weight:400; }
+  .activity-order-time { color:var(--terminal-muted); font-size:10px; margin:7px 0 0 38px; }
+  .activity-order-time small { display:inline; font-size:inherit; margin-left:5px; }
+  .activity-status { display:inline-flex; align-items:center; min-height:27px; padding:4px 9px; background:color-mix(in srgb, #243b4a 4%, transparent); color:var(--terminal-muted); font-size:11px; border-radius:6px; }
+  .activity-status[data-waiting=true] { color:#527d97; background:color-mix(in srgb, #527d97 9%, transparent); }
+  .activity-action { padding:8px 12px; border:1px solid var(--terminal-line); border-radius:7px; font-size:12px; cursor:pointer; }
+  .activity-action:hover { background:color-mix(in srgb, #243b4a 4%, transparent); }
+  .activity-action:disabled { cursor:wait; opacity:.5; }
+  .activity-detail { display:inline-flex; align-items:center; gap:9px; padding:8px 0 8px 10px; color:var(--terminal-muted); font-size:12px; cursor:pointer; }
+  .activity-detail:hover { color:#243b4a; }
+  .activity-detail span { font-size:20px; line-height:1; }
+  .activity-empty { min-height:195px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; }
+  .activity-empty strong { font-size:14px; font-weight:550; }
+  .activity-empty p { font-size:12px; color:var(--terminal-muted); }
+  .activity-note { color:var(--terminal-muted); font-size:11px; line-height:1.7; margin:14px 8px 0; }
+  .activity-page-control:empty { display:none; }
+  .activity-page-control { margin:16px 8px; font-size:12px; }
+  .activity-page-control .feature-button { margin-top:8px; }
+  .activity-order-filter { display:flex; justify-content:flex-end; padding-block:8px; }
+  .activity-order-filter select { max-width:100%; min-height:32px; padding:0 8px; border:1px solid var(--terminal-line); border-radius:6px; font-size:12px; cursor:pointer; }
+  .activity-order-pages { display:flex; justify-content:center; align-items:center; gap:8px; margin-top:12px; font-size:12px; }
+  .activity-order-pages button { min-height:32px; padding-inline:10px; border-radius:6px; cursor:pointer; }
+  .activity-order-pages button:hover:not(:disabled) { background:color-mix(in srgb, currentColor 6%, transparent); }
+  .activity-order-pages button:disabled { opacity:.45; cursor:default; }
+  .activity-order-pages > span { min-width:20px; text-align:center; font-weight:600; }
+  .activity-order-filter select:focus-visible, .activity-order-pages button:focus-visible { outline:2px solid #527d97; outline-offset:2px; }
+  .activity-error { padding:14px 8px 0; font-size:12px; }
+  .activity-split { display:grid; grid-template-columns:minmax(0,58fr) minmax(0,42fr); align-items:start; gap:24px; }
+  .activity-split .activity-history { min-width:0; }
+  .activity-promo { min-width:0; margin-top:16px; }
+  .activity-split .activity-holdings { min-width:0; padding-top:12px; }
+  .activity-split .activity-tabbar { display:flex; align-items:center; min-height:56px; }
+  .activity-summary-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:4px 0 16px; border-bottom:1px solid var(--terminal-line); }
+  .feature-page .activity-summary { display:flex; flex-wrap:wrap; gap:8px 28px; align-items:flex-end; margin:0; }
+  .activity-summary-header .detail-share-actions { margin-inline-start:auto; }
+  .activity-summary-header > .asset-share-feedback { @apply sr-only; }
+  .feature-page .activity-summary > div { display:block; padding:0; border:0; }
+  .activity-summary dt { font-size:12px; color:var(--terminal-muted); }
+  .activity-summary dd { margin:4px 0 0; min-height:28px; display:flex; align-items:baseline; gap:4px; font-size:16px; }
+  .activity-summary > div:first-child dd { font-size:24px; font-weight:650; letter-spacing:-.02em; }
+  .activity-summary > div:first-child .activity-amount { font-weight:inherit; }
+  .activity-missing { color:var(--terminal-muted); }
+  .activity-holding-rows tr:has(button.activity-asset) { cursor:pointer; }
+  .activity-holding-table :is(td, th) { padding-inline:8px; }
+  .activity-holding-table th { padding-block:12px 9px; }
+  .activity-holding-table td { padding-block:11px; }
+  .activity-split .activity-asset { min-width:0; }
+  .activity-split .activity-tabbar [role=tab] { align-self:stretch; padding:0; }
+  .activity-records { list-style:none; padding:0; margin:0; }
+  .activity-records li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--terminal-line); }
+  .activity-records .activity-asset :is(strong, .activity-order-direction) { overflow-wrap:anywhere; }
+  .activity-records time small { display:inline; margin-left:4px; font-size:inherit; }
+  .activity-records small { display:block; margin-top:3px; font-size:11px; color:var(--terminal-muted); }
+  .activity-record-value { text-align:right; font-size:13px; overflow-wrap:anywhere; }
+  .activity-order-price-label { color:var(--terminal-muted); font-size:11px; }
+  .activity-record-value .activity-action { border:0; padding:1px 0 1px 7px; font-size:inherit; }
+  .activity-record-value .activity-detail { padding:1px 0 1px 7px; gap:4px; font-size:inherit; }
+  .activity-record-value .activity-detail span { font-size:14px; }
+}

@@ -1,0 +1,100 @@
+@layer components {
+  .arena-exit-trigger {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0;
+    background: transparent;
+    color: var(--ob-text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .arena-exit-trigger svg { color: var(--terminal-muted); }
+  .arena-exit-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .feature-dialog.arena-exit-panel {
+    position: fixed;
+    inset: auto;
+    z-index: 100;
+    margin: 0;
+    width: 320px;
+    overscroll-behavior: contain;
+    border-radius: 12px;
+  }
+  .arena-exit-panel > header { padding: 16px 16px 0; }
+  .arena-exit-panel > .feature-dialog-content { padding: 8px 16px 16px; }
+  .arena-exit-panel .exit-field, .exit-review > div {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    margin-block: 8px;
+    font-size: 13px;
+  }
+  .exit-field > span:first-child, .exit-review dt { color: var(--ob-text-muted); }
+  .exit-field input, .exit-field select, .exit-number {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--ob-border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-variant-numeric: tabular-nums;
+  }
+  .exit-field input, .exit-review dd { text-align: right; }
+  .exit-number { display: flex; align-items: baseline; gap: 6px; }
+  .exit-number input { border: none; padding: 0; }
+  .exit-number small, .exit-note, .exit-available { color: var(--ob-text-muted); font-size: 12px; }
+  .exit-available { text-align: right; }
+  .exit-mode { display: flex; padding: 3px; margin-block: 14px 8px; border-radius: 7px; background: #f2f4f6; }
+  .exit-mode button { flex: 1; padding: 5px; border-radius: 5px; font-size: 13px; cursor: pointer; }
+  .exit-mode button[aria-pressed=true] { background: white; font-weight: 600; }
+  .exit-review dd { font-variant-numeric: tabular-nums; }
+  .exit-confirm { width: 100%; margin-block: 12px; }
+  .arena-exit-history { border-top: 1px solid var(--ob-border); padding-top: 8px; }
+  .arena-exit-history summary { cursor: pointer; font-weight: 500; }
+  @media (min-width: 1024px) {
+    .feature-dialog.arena-exit-panel[data-compact] { width: 250px; }
+  }
+  .entry-condition-control, .entry-condition-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .entry-condition-control { min-height: 44px; }
+  .entry-condition-control .arena-exit-trigger {
+    align-self: center;
+    min-height: 34px;
+    padding: 0 9px;
+    border: 1px solid var(--ob-border);
+    border-radius: 6px;
+    background: var(--ob-surface);
+  }
+  .entry-condition-summary { font-size: 12px; color: var(--ob-text-muted); min-width: 0; }
+  .entry-condition-summary strong { font-weight: 600; color: var(--ob-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  @media (pointer: coarse) {
+    .entry-condition-control .arena-exit-trigger { min-height: 44px; }
+  }
+  .entry-condition-fields .exit-mode { margin: 0 0 2px; }
+  .entry-condition-fields { display: grid; gap: 6px; padding: 12px 14px; }
+  .entry-condition-fields .exit-field { grid-template-columns: 36px minmax(0, 1fr) 40px; margin: 0; }
+  .entry-condition-fields .exit-field input { padding: 4px 8px; }
+  .entry-condition-fields .exit-field small { white-space: nowrap; color: var(--ob-text-muted); font-size: 12px; }
+  .entry-condition-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+  .entry-condition-actions .feature-button { height: 32px; }
+  @media (max-width: 1023px) {
+    .feature-dialog.arena-exit-panel {
+      inset: auto 0 var(--sheet-bottom, 0px);
+      width: 100%;
+      max-width: none;
+      max-height: min(85dvh, var(--sheet-height, 85dvh));
+      padding-bottom: env(safe-area-inset-bottom);
+      border-radius: 16px 16px 0 0;
+    }
+  }
+  .arena-exit-trigger:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .arena-exit-trigger:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 3px; }
+  .feature-dialog-content ul.arena-conditional-history { padding: 0; list-style: none; }
+}

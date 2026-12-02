@@ -1,0 +1,36 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
+import { maintenanceAccessPath } from '../lib/site/maintenance-policy'
+
+const enabled = import.meta.env.PROD || import.meta.env.VITE_MAINTENANCE_CHECK === 'true'
+export function SiteMaintenanceGate({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  const bypass = maintenanceAccessPath(pathname)
+  const [state, setState] = useState<{ path: string; maintenance: boolean } | null>(null)
+  useEffect(() => {
+    if (!enabled || bypass) return
+    let stopped = false, busy = false
+    const controller = new AbortController()
+    async function check() {
+      if (busy || document.hidden || stopped) return
+      busy = true
+      let maintenance = true
+      try {
+        const response = await fetch('/site-status.json', { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4000)]) })
+        if (response.ok) maintenance = (await response.json()).maintenance !== false
+      } catch { /* Keep the website closed when availability cannot be verified. */ }
+      if (!stopped) setState({ path: pathname, maintenance })
+      busy = false
+    }
+    void check()
+    const timer = window.setInterval(() => { void check() }, 30000)
+    const resume = () => { void check() }
+    window.addEventListener('focus', resume)
+    document.addEventListener('visibilitychange', resume)
+    return () => { stopped = true; controller.abort(); clearInterval(timer); window.removeEventListener('focus', resume); document.removeEventListener('visibilitychange', resume) }
+  }, [pathname, bypass])
+  if (!enabled || bypass) return children
+  if (state?.path !== pathname) return <main className="min-h-screen bg-white" aria-label="서비스 상태 확인" aria-busy="true" />
+  if (!state.maintenance) return children
+  return <main className="min-h-screen grid place-items-center bg-white p-6 text-center text-[#0b1f3b]"><section className="w-full max-w-[440px] rounded-3xl border border-[#edf0f3] px-6 py-12 shadow-[0_12px_48px_rgb(11_31_59_/_5%)]"><p className="mb-5 text-sm font-semibold text-[#657184]">오르네</p><h1 className="mb-[18px] text-[26px] font-bold tracking-[-.04em]">서비스 점검 중입니다</h1><p className="text-[15px] leading-[1.85] text-[#657184]">잠시 서비스를 정비하고 있어요.<br />점검이 끝나면 다시 이용하실 수 있습니다.</p></section></main>
+}

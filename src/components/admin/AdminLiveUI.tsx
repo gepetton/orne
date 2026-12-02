@@ -1,0 +1,39 @@
+import { useState, type ReactNode } from 'react'
+import { adminError, type AdminPage, useAdminRead } from '../../lib/admin/api'
+import { useAdminCommands } from '../../lib/admin/command-context'
+type DataColumn<T> = { label: string; numeric?: boolean; render: (item: T) => ReactNode }
+
+export function ReadState({ read }: { read: { loading: boolean; error?: unknown; retry: () => void } }) {
+  if (read.loading) return null
+  if (read.error) return <div className="admin-read-state admin-error" role="alert"><span>{adminError(read.error)}</span><button className="admin-button" onClick={read.retry}>다시 불러오기</button></div>
+  return null
+}
+
+export function DataTable<T>({ items, columns, label, rowKey }: { items: T[]; columns: DataColumn<T>[]; label: string; rowKey: (item: T) => string }) {
+  return <div className="admin-table-scroll"><table className="admin-table">
+    <caption className="sr-only">{label}</caption>
+    <thead><tr>{columns.map(c => <th key={c.label} className={c.numeric ? 'admin-cell-number' : undefined} scope="col">{c.label}</th>)}</tr></thead>
+    <tbody>
+      {items.map(item => <tr key={rowKey(item)}>{columns.map(c => <td key={c.label} className={c.numeric ? 'admin-cell-number' : undefined}>{c.render(item)}</td>)}</tr>)}
+      {!items.length && <tr><td colSpan={columns.length} className="admin-table-empty">등록된 항목이 없습니다.</td></tr>}
+    </tbody>
+  </table></div>
+}
+
+export function PagedTable<T>({ path, cursorParam = 'after', columns, rowKey, label }: { path: string; cursorParam?: string; columns: DataColumn<T>[]; rowKey: (item: T) => string; label: string }) {
+  const { revision } = useAdminCommands()
+  const [cursors, setCursors] = useState<(string | number)[]>([])
+  const cursor = cursors.at(-1)
+  const read = useAdminRead<AdminPage<T>>(`${path}${path.includes('?') ? '&' : '?'}limit=20${cursor === undefined ? '' : `&${cursorParam}=${encodeURIComponent(cursor)}`}`, revision)
+  return <div><ReadState read={read} />{read.data && <>
+    <DataTable items={read.data.items} columns={columns} label={label} rowKey={rowKey} />
+    <div className="admin-table-footer">
+      <span>{cursors.length + 1}페이지 ({read.data.items.length}개)</span>
+      <div className="admin-table-controls">
+        <button className="admin-text-button" onClick={read.retry}>새로고침</button>
+        <button className="admin-button" disabled={!cursors.length} onClick={() => setCursors(v => v.slice(0, -1))}>이전 페이지</button>
+        <button className="admin-button" disabled={read.data.nextCursor === null} onClick={() => { if (read.data?.nextCursor != null) setCursors(v => [...v, read.data!.nextCursor!]) }}>다음 페이지</button>
+      </div>
+    </div>
+  </>}</div>
+}

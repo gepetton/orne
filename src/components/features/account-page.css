@@ -1,0 +1,40 @@
+@reference "../../App.css";
+@layer components {
+.account-page { max-width:860px; }
+.account-layout { margin-top:34px; }
+.account-section { padding:0 0 30px;margin-bottom:30px;border-bottom:1px solid #e5ecf1;scroll-margin-top:95px; }
+.account-section > header { margin-bottom:23px; }
+.account-section > header h2 { font-size:17px; }
+.account-section > header p { font-size:12px;color:#8b9eaa;margin-top:7px; }
+.account-error { color:#b65b5b;font-size:12px;margin-top:15px; }
+.account-provider { display:flex;align-items:center;gap:13px;padding:18px;background:#f7f9fb;border:1px solid #e6edf2;border-radius:10px; }
+.provider-symbol { width:40px;height:40px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;background:white;border:1px solid #e7edf1;color:#718997;font-size:16px; }
+.provider-symbol.kakao { background:#fee500;border:0;color:#251e14;font-weight:700; }
+.account-provider h3 { font-size:14px; }
+.account-provider p { font-size:11px;color:#8b9fab;margin-top:5px; }
+.account-status { margin-left:auto;font-size:10px;color:#617f91;border:1px solid #d9e5ed;border-radius:4px;padding:4px 7px;background:#f0f5f8; }
+.account-content .account-login-facts { margin-top:13px; }
+.account-content .account-login-facts > div { padding:15px 0;font-size:12px; }
+.account-login-facts dd { text-align:right;color:#4e697b; }
+.account-login-facts small { display:block;font-size:10px;color:#8fa3b0;margin-top:5px; }
+.account-logout-row { display:flex;justify-content:space-between;align-items:center;margin-top:20px;gap:20px; }
+.account-logout-row p { font-size:11px;color:#8a9da9; }
+.account-logout-row .feature-button { height:35px;font-size:11px; }
+.account-resource-links { display:grid;grid-template-columns:1fr 1fr;gap:14px; }
+.account-resource-links a { display:flex;justify-content:space-between;align-items:center;border:1px solid #e5ecf1;padding:16px;border-radius:8px;font-size:12px;color:#547285; }
+.account-resource-links small { display:block;margin-top:6px;font-size:10px;color:#96a8b5; }
+.account-withdraw { border-bottom:0;margin-bottom:0; }
+.account-withdraw-row { display:flex;align-items:center;justify-content:space-between;gap:24px; }
+.account-withdraw-row p { color:#8a9daa;font-size:12px;line-height:1.9; }
+.account-withdraw-row .feature-button { color:#ab6666;height:35px;font-size:11px;border-color:#eadbdb; }
+.account-dialog-actions { display:flex;justify-content:flex-end;gap:10px;margin-top:24px; }
+.feature-dialog-content .account-preview-notice { background:#f3f7fa;border:1px solid #e4edf3;border-radius:7px;padding:12px;font-size:12px;line-height:1.7;color:#647f91;margin-top:0; }
+.withdraw-fact { border-bottom:1px solid #e8eef2;padding:15px 0; }
+.withdraw-fact h3 { font-size:13px;margin:0; }
+.withdraw-fact p { font-size:12px;line-height:1.8;margin-bottom:0; }
+.withdraw-ack { display:flex;align-items:flex-start;gap:9px;font-size:12px;color:#6e8798;line-height:1.8;margin-top:19px;cursor:pointer; }
+.withdraw-ack input { margin-top:4px;accent-color:#527d97; }
+.feature-button.account-danger-button { color:white;background:#ad6262;border-color:#ad6262; }
+}
+
+.account-initial { width:56px;height:56px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#eaf1f5;color:#527d97;font-size:23px;font-weight:500; }

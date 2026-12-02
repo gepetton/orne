@@ -1,13 +1,11 @@
 import Decimal from 'decimal.js'
 import marketFixture from '../data/markets.json' with { type: 'json' }
-import historyFixture from '../data/history.json' with { type: 'json' }
 import macroFixture from '../data/macro.json' with { type: 'json' }
 import displayRates from '../data/display-rates.json' with { type: 'json' }
 
 export type Locale = 'en' | 'ko'
 export type DisplayCurrency = 'KRW' | 'USD'
 export type Period = '1H' | '24H' | '1W' | '1M' | '1Y'
-export type DataState = 'demo' | 'loading' | 'error' | 'unavailable' | 'stale'
 export interface Market {
   id: string
   symbol: string
@@ -31,7 +29,6 @@ export const macroIndicators = macroFixture.indicators
 export const periods: Period[] = ['1H', '24H', '1W', '1M', '1Y']
 export const categories = ['all', 'us', 'korea', 'crypto', 'commodities'] as const
 export type Category = typeof categories[number]
-const history: Record<string, { intraday: Point[]; daily: Point[] }> = historyFixture.series
 export const change24h = (market: Market) => new Decimal(market.price).div(market.prev24h).minus(1).times(100).toDecimalPlaces(2).toNumber()
 export const priceDirection = (change: number) => change > 0 ? 'up' : change < 0 ? 'down' : 'flat'
 export function formatNumber(value: string | number, locale: Locale, decimals = 2) {
@@ -57,13 +54,6 @@ export function formatMarketPrice(market: Market, value: string | number, locale
 export function formatChange(market: Market, locale: Locale) {
   const value = change24h(market)
   return `${value < 0 ? '−' : value > 0 ? '+' : ''}${formatNumber(Math.abs(value), locale)}%`
-}
-export function seriesFor(marketId: string, period: Period): Point[] {
-  const source = history[marketId]
-  const points = period === '1H' || period === '24H' ? source.intraday : source.daily
-  const duration = { '1H': 3600000, '24H': 86400000, '1W': 7 * 86400000, '1M': 30 * 86400000, '1Y': 365 * 86400000 }[period]
-  const cutoff = Date.parse(points.at(-1)!.time) - duration
-  return points.filter(point => Date.parse(point.time) >= cutoff)
 }
 export function formatTime(time: string, locale: Locale, timezone: string, includeDate = false) {
   return new Intl.DateTimeFormat(locale === 'ko' ? 'ko-KR' : 'en-GB', {

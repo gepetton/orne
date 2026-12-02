@@ -1,6 +1,6 @@
 @import 'tailwindcss' source('.');
 @import '../public/tokens/tokens.css' layer(base);
-@import './components/icons/oreunae-icons.css';
+@import './components/icons/orne-icons.css';
 
 /* Keep the handoff tokens as the source for both themes. */
 @theme inline {
@@ -35,6 +35,8 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @layer base {
+  :root, [data-theme='light'] { --ob-background: #ffffff; }
+  [data-theme='dark'] { --ob-background: #10191f; }
   :root {
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -171,10 +173,8 @@
       );
   }
   body {
-    background-image: var(--ob-ambient);
-    background-attachment: fixed;
+    background: var(--ob-background);
   }
-  body:has(.home-tabs-page) { background-image: var(--ob-home-ambient); }
 }
 
 /* Shared controls and composed financial panels; page layout lives in JSX. */
@@ -322,12 +322,6 @@
   .home-status-dot {
     @apply size-2 rounded-full shrink-0 bg-muted;
   }
-  .home-reference-badge {
-    @apply inline-flex items-center justify-center gap-1.5 min-h-11 -my-1 shrink-0 text-muted hover:text-foreground text-[11px] pl-2;
-  }
-  .home-reference-badge .ob-icon {
-    @apply size-3.5 text-muted;
-  }
   .home-sections {
     @apply flex flex-col gap-[18px] md:gap-[25px];
   }
@@ -431,7 +425,6 @@
   .home-asset-icon > svg {
     @apply size-6;
   }
-  .home-asset-monogram { @apply text-[16px]; }
   .home-asset-icon.asset-samsung {
     @apply bg-[#034bd9];
   }
@@ -447,7 +440,6 @@
   }
   .asset-bitcoin img {
     @apply size-full;
-    filter: invert(59%) sepia(90%) saturate(2000%) hue-rotate(359deg) brightness(101%) contrast(102%);
   }
   .home-asset-icon.asset-gold {
     background-color: var(--ob-marker-fill);
@@ -812,12 +804,8 @@
   .setting-row .ob-input {
     @apply w-auto max-w-[60%] text-[13px];
   }
-  .muted-caption,
-  .settings-description {
+  .muted-caption {
     @apply text-muted text-[12px] leading-[1.8];
-  }
-  .settings-description {
-    @apply mb-4;
   }
   .about-dialog::backdrop {
     @apply bg-[#11141288];
@@ -837,9 +825,6 @@
   }
   .about-dialog > .ob-button {
     @apply w-full;
-  }
-  .state-notice {
-    @apply flex items-center gap-2 bg-surface-subtle p-2.5 rounded-lg text-[12px] mt-4 text-muted;
   }
   .quote-state .empty-state {
     @apply min-h-[345px];
@@ -1044,9 +1029,6 @@
     }
     .is-detail .period-selector button {
       @apply flex-1 py-2 px-2.5 text-[12px];
-    }
-    .is-detail .state-notice {
-      @apply order-1;
     }
     .mobile-detail-content {
       @apply block;
@@ -1514,15 +1496,6 @@
   .detail-data-list dd {
     @apply m-0 text-right font-medium min-w-0;
   }
-  .detail-price-guide {
-    @apply inline-flex items-center gap-1.5 min-h-11 mt-1 text-[12px] font-medium text-muted;
-  }
-  .detail-price-guide .ob-icon {
-    @apply size-4;
-  }
-  .detail-price-guide .ob-icon:last-child {
-    @apply size-3.5;
-  }
   .detail-content-section {
     @apply pt-5 pb-1;
   }
@@ -1583,54 +1556,23 @@
   .home-tabs-page { @apply max-w-240; }
   .main-content:has(> .home-tabs-page) > .page-utilities { @apply max-w-240; }
   .home-tabs-page .home-market-status { @apply min-h-11 mb-0 text-[11px] max-xs:text-[10px]; }
-  .home-tabs-page .home-reference-badge { @apply my-0 px-0 gap-1 underline-offset-4 hover:underline; }
   html:has(.home-tabs-page) {
-    scroll-padding-top: calc(var(--ob-header) + 12px);
-    scroll-padding-bottom: calc(var(--ob-home-nav-height) + 28px + env(safe-area-inset-bottom));
+    scroll-padding-top: calc(var(--ob-header) + 64px);
+    scroll-padding-bottom: 24px;
   }
-  .home-bottom-navigation {
-    @apply fixed z-40 inset-x-3 mx-auto max-w-[540px] rounded-full border;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    transition: transform 240ms cubic-bezier(.22, 1, .36, 1), opacity 180ms ease;
+  .home-top-navigation {
+    @apply sticky z-20 mb-5 border-b border-line bg-background;
+    top: var(--ob-header);
   }
-  .home-bottom-navigation[data-hidden='true'] {
-    transform: translateY(calc(100% + 24px + env(safe-area-inset-bottom)));
-    @apply opacity-0 pointer-events-none;
-  }
-  .home-tabs { @apply relative isolate grid grid-cols-5 p-[5px] rounded-full; }
-  .home-bottom-navigation {
-    background: #f3f6ed;
-    border-color: rgb(255 255 255 / .64);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / .88), inset 0 -1px 0 rgb(255 255 255 / .24), 0 8px 28px rgb(23 45 23 / .1), 0 1px 4px rgb(23 45 23 / .04);
-  }
-  [data-theme='dark'] .home-bottom-navigation {
-    background: #242e27;
-    border-color: rgb(220 243 203 / .24);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), inset 0 -1px 0 rgb(255 255 255 / .05), 0 8px 28px rgb(0 0 0 / .26);
-  }
-  @supports ((backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))) {
-    .home-bottom-navigation {
-      background: linear-gradient(145deg, rgb(255 255 255 / .46), rgb(240 248 229 / .26));
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
-      backdrop-filter: blur(18px) saturate(160%);
-    }
-    [data-theme='dark'] .home-bottom-navigation { background: linear-gradient(145deg, rgb(39 53 42 / .58), rgb(20 31 23 / .42)); }
-  }
+  .home-tabs { @apply flex items-center gap-5 md:gap-8; }
   .home-tabs [role='tab'] {
-    @apply relative z-10 flex flex-col items-center justify-center gap-0.5 min-w-0 px-1 rounded-full text-[11px] leading-[14px] font-medium text-muted cursor-pointer;
-    min-height: calc(var(--ob-home-nav-height) - 12px);
+    @apply relative flex items-center justify-center min-h-12 px-0 border-b-2 border-transparent text-[13px] md:text-[15px] font-medium text-muted cursor-pointer whitespace-nowrap;
   }
-  .home-tabs [role='tab'] .ob-icon { @apply size-[22px]; }
-  .home-tabs [role='tab'] > span { @apply whitespace-nowrap; }
-  .home-tabs-page .home-tabs [role='tab'][aria-selected='true'] { @apply bg-transparent text-[#172719] font-[650] shadow-none; }
-  [data-theme='dark'] .home-tabs-page .home-tabs [role='tab'][aria-selected='true'] { @apply text-[#e6f6d3]; }
-  @media (prefers-reduced-motion: reduce) {
-    .home-bottom-navigation { transition: none; }
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    .home-bottom-navigation { background: #f3f6ed; -webkit-backdrop-filter: none; backdrop-filter: none; }
-    [data-theme='dark'] .home-bottom-navigation { background: #242e27; }
-  }
+  .home-tabs [role='tab']:hover { @apply text-foreground; }
+  .home-tabs [role='tab']:focus-visible { outline:2px solid #527D97; outline-offset:-2px; }
+  .home-tabs-page .home-tabs [role='tab'][aria-selected='true'] { color:#466F8C; border-bottom-color:#527D97; font-weight:700; }
+  [data-theme='dark'] .home-tabs-page .home-tabs [role='tab'][aria-selected='true'] { color:#A3C0D0; border-bottom-color:#A3C0D0; }
+  @media (max-width:374px) { .home-tabs { gap:16px; } }
   .home-tabs-page .home-sections { @apply gap-[18px] md:gap-[22px]; }
   .home-tabs-page .home-section-heading { @apply min-h-6 mb-2.5; }
   .home-tabs-page .home-section-heading h2 { @apply text-[14px] leading-5 font-bold tracking-[-.2px]; }
@@ -1677,7 +1619,7 @@
   [data-theme='dark'] .banner-arrow { @apply bg-[#b1d584]/40 text-white; }
   [data-theme='dark'] .home-perspective { @apply bg-[#232f23]/65 border-[#71836a]/20; }
   [data-theme='dark'] .perspective-icon { @apply bg-[#40552b]/50 text-[#c8ed84]; }
-  [data-theme='dark'] .home-tabs-page .home-asset-icon:not(:has(img)):not(.oreunae-icon-badge) { @apply bg-[#343e39] text-[#eef4ec]; }
+  [data-theme='dark'] .home-tabs-page .home-asset-icon:not(:has(img)):not(.orne-icon-badge) { @apply bg-[#343e39] text-[#eef4ec]; }
   @media (max-width: 359px) {
     .home-tabs [role='tab'] { @apply text-[11px]; }
     .home-tabs-page .home-indicator-card { @apply px-2.5; }
@@ -1699,10 +1641,11 @@
   .indicator-section-card { @apply p-0 rounded-[20px] overflow-hidden; }
   .macro-tile-grid { @apply flex flex-col; }
   .macro-tile {
-    @apply relative grid items-center gap-3 min-w-0 min-h-[60px] pl-4 pr-7 py-2.5 border-t border-line/55 transition-colors hover:bg-selection/20;
+    @apply relative grid items-center gap-3 min-w-0 min-h-[60px] pl-4 pr-7 py-2.5 border-t border-line/55 transition-colors;
     grid-template-columns: minmax(0, 1fr) max-content 52px;
     scroll-margin-top: calc(var(--ob-header) + 66px);
   }
+  :where(a).macro-tile:hover { @apply bg-selection/20; }
   .macro-tile:first-child { @apply border-t-0; }
   .macro-tile-identity, .macro-tile-label { display: contents; }
   .macro-tile-icon, .macro-tile-ticker { @apply hidden; }
@@ -1800,7 +1743,7 @@
       @apply relative;
       transition: transform 300ms var(--home-hover-ease), box-shadow 220ms ease, border-color 180ms ease;
     }
-    .home-tabs-page :is(.home-asset-card, .indicator-section .macro-tile):hover {
+    .home-tabs-page :is(.home-asset-card, .indicator-section :where(a).macro-tile):hover {
       @apply z-10 border-focus/30;
       box-shadow: var(--ob-glass-shadow), var(--home-hover-shadow);
     }
@@ -1814,18 +1757,18 @@
       @apply overflow-visible;
     }
     @media (prefers-reduced-motion: no-preference) {
-      .home-tabs-page :is(.home-asset-card, .indicator-section .macro-tile):hover {
+      .home-tabs-page :is(.home-asset-card, .indicator-section :where(a).macro-tile):hover {
         transform: translateY(-4px) scale(1.008);
       }
       .home-tabs-page .home-tabs [role='tab']:hover {
         transform: translateY(-3px) scale(1.015);
       }
       /* Bridge the lifted bottom edge so a stationary cursor never flickers. */
-      .home-tabs-page :is(.home-asset-card, .indicator-section .macro-tile, .home-tabs [role='tab'])::before {
+      .home-tabs-page :is(.home-asset-card, .indicator-section :where(a).macro-tile, .home-tabs [role='tab'])::before {
         content: '';
         @apply absolute inset-x-0 top-full h-1.5;
       }
-      .home-tabs-page :is(.home-asset-card, .indicator-section .macro-tile, .home-tabs [role='tab']):active {
+      .home-tabs-page :is(.home-asset-card, .indicator-section :where(a).macro-tile, .home-tabs [role='tab']):active {
         transform: translateY(-1px) scale(.995);
         transition-duration: 100ms;
       }
@@ -1928,7 +1871,6 @@
   .home-asset-icon.is-brand img { @apply object-contain; }
   .home-tabs-page .home-asset-card .home-asset-icon.asset-naver img { @apply size-[18px]; }
   [data-theme='dark'] .home-asset-icon.is-brand img { filter: invert(1); }
-  [data-theme='dark'] .home-asset-icon.asset-bitcoin img { filter: invert(59%) sepia(90%) saturate(2000%) hue-rotate(359deg) brightness(101%) contrast(102%); }
   .home-tabs-page .home-card-chevron,
   .home-tabs-page .snapshot-chevron { @apply size-3.5 opacity-[.65]; stroke-width: 1.8; }
   .home-tabs-page .home-tabs [role='tab'] .ob-icon { stroke-width: 1.9; }
@@ -1952,7 +1894,7 @@
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
   }
-  [data-theme] .home-tabs-page .home-asset-icon:not(:has(img)):not(.oreunae-icon-badge) {
+  [data-theme] .home-tabs-page .home-asset-icon:not(:has(img)):not(.orne-icon-badge) {
     background-color: var(--ob-marker-fill);
     color: var(--ob-text);
   }
@@ -1992,7 +1934,7 @@
     }
     /* Safari can retain :hover after a tap; touch feedback has an explicit end. */
     .home-tabs-page .home-asset-card:hover { @apply border-glass-edge; box-shadow: var(--ob-glass-shadow); }
-    .home-tabs-page .indicator-section .macro-tile:hover { @apply bg-glass; }
+    .home-tabs-page .indicator-section :where(a).macro-tile:hover { @apply bg-glass; }
     .home-tabs-page .indicator-section .macro-tile { transition: background-color 150ms ease; }
     .home-tabs-page .indicator-section .macro-tile[data-touch-pressed] { @apply bg-selection/35; }
     .home-tabs-page .home-asset-card[data-touch-pressed] {
@@ -2009,3 +1951,5 @@
     }
   }
 }
+
+.market-krw-equivalent { display:inline-flex; align-items:center; flex-shrink:0; font-size:12px; font-weight:400; letter-spacing:0; line-height:1.5; color:var(--ob-text-muted); white-space:nowrap; }

@@ -1,0 +1,52 @@
+@reference "../../App.css";
+
+@layer components {
+  .feature-login-gate { @apply mx-auto max-w-[1200px]; min-height: clamp(560px, calc(100svh - 180px), 760px); }
+  .feature-login-preview { @apply select-none pointer-events-none; }
+  .feature-login-overlay { @apply fixed inset-x-0 bottom-0 z-[25]; top: var(--ob-header); }
+  .feature-login-veil { @apply absolute inset-0; background: rgb(0 0 0 / 56%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .feature-login-content { @apply absolute inset-0 flex flex-col items-center justify-center text-center px-6; color: #fff; }
+  .feature-login-panel { display: contents; }
+  .feature-login-content h1 { @apply m-0 text-2xl font-semibold tracking-[-0.04em]; }
+  .feature-login-content p { @apply mt-3 mb-7 text-sm leading-6; color: #fff; }
+  .feature-login-button { @apply inline-flex h-11 min-w-40 items-center justify-center rounded-xl px-8 text-sm font-semibold transition-colors; background: #0b1f3b; color: #fff; }
+  .feature-login-button:hover { background: #153458; }
+  .feature-login-button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+  .feature-login-pending { @apply flex h-12 w-12 items-center justify-center; }
+  .feature-login-spinner { @apply block h-6 w-6 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin; color: #fff; }
+  .guest-trading-market { @apply min-w-0 px-4 pt-4; }
+  .guest-trading-order { @apply p-5; }
+  .guest-trading-order h2 { @apply mb-5 text-lg font-semibold; }
+  .guest-trading-order label { @apply mb-5 block text-xs text-muted; }
+  .guest-trading-order input { @apply mt-2 block h-11 w-full rounded-lg border border-line bg-transparent px-3; }
+
+  @media (max-width: 767px) {
+    .feature-login-gate:is([data-feature='practice'], [data-feature='arena']) {
+      & .feature-login-veil {
+        background: rgb(0 0 0 / 32%);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+      & .feature-login-content { padding: 16px; }
+      & .feature-login-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: min(100%, 300px);
+        max-height: 100%;
+        padding: 20px;
+        overflow-y: auto;
+        border: 1px solid var(--ob-border);
+        border-radius: 14px;
+        background: var(--ob-surface);
+        color: var(--ob-text);
+      }
+      & .feature-login-panel h1 { font-size: 20px; line-height: 1.4; word-break: keep-all; }
+      & .feature-login-panel p { margin: 6px 0 18px; color: var(--ob-text-muted); word-break: keep-all; }
+      & .feature-login-button { flex-shrink: 0; }
+      & .feature-login-button:focus-visible { outline-color: #527d97; }
+      & .feature-login-pending { border-radius: 12px; background: var(--ob-surface); }
+      & .feature-login-spinner { color: var(--ob-text-muted); }
+    }
+  }
+}

@@ -15,15 +15,6 @@ export function Icon({
     </svg>
   )
 }
-export function SampleBadge() {
-  const { t } = usePreferences()
-  return (
-    <span className="ob-badge sample-badge inline-flex gap-1.5 items-center font-medium whitespace-nowrap">
-      <span className="sample-dot w-1 h-1 rounded-full bg-muted max-md:hidden" />
-      {t('sampleData')}
-    </span>
-  )
-}
 export function SaveButton({
   market,
   label = false,

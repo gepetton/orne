@@ -1,0 +1,100 @@
+import { orderPriceErrors } from "../account/order-price-filters"
+import type { OrderPriceFilters } from "../account/order-price-filters"
+import { memberApi, MemberApiError, memberError } from '../account/api'
+import { marketPageAssets } from '../detail-assets'
+import { marketBinding } from '../market/api'
+export const personalPath = '/me/personal-account'
+export type Page<T> = { items: T[]; nextCursor: string | number | null }
+export type Product = OrderPriceFilters & { id: string; code: string; marketId: string; assetId: string; currency: string; unit: string; quantityStep: string; maxQuantity: string; feeRate: string }
+export type Position = { marketId: string; instrumentId: string; currency: string; unit: string; quantity: string; availableQuantity: string; reservedQuantity: string; averageEntryPrice: string | null }
+export type Valuation = { position: Position; productId?: string | null; sellOnlyProduct?: Product | null; status: string; reason: string | null; value: { netProceeds: string; unrealizedNet: string; netReturnPercent?: string | null } | null; reporting: { status: string; netProceedsKrw: string | null; unrealizedNetKrw: string | null; assetPnlKrw: string | null; fxPnlKrw: string | null } | null }
+export type ValuationSummary = {
+  evaluatedAt: string; currency: 'KRW'; positionCount: number; status: 'available' | 'partial' | 'unavailable' | 'empty'
+  netProceedsKrw: string | null; remainingBasisKrw: string | null; unrealizedNetKrw: string | null; netReturnPercent: string | null
+  availableBuyAmountKrw?: string | null
+}
+export type Order = { id: string; sequence: number; clientKey: string; productId: string; currency?: string; side: string; type: string; status: string; reason: string | null; quantity: string; inputAmount?: string | null; filledQuantity: string; remainingQuantity: string; cancelledQuantity: string; limitPrice: string | null; createdAt: string }
+export type Trade = { id: string; instrumentId: string; marketId: string; side: string; quantity: string; notional: string; fee: string; currency: string; executedAt: string }
+export type TradeDetail = Trade & {
+  unit: string; allocatedCost: string; allocatedBuyFee: string; realizedGross: string; realizedNet: string
+  remainingQuantity: string; remainingCost: string; remainingBuyFee: string
+  fills: { price: string; quantity: string; notional: string }[]
+}
+export type TradeReporting = {
+  tradeId: string; status: string; reason: string | null; method: string | null; rate: string | null
+  marketId: string | null; sourceAt: string | null; receivedAt: string | null
+  remainingBasisKrw: string | null; realizedNetKrw: string | null
+  realizedAssetPnlKrw: string | null; realizedFxPnlKrw: string | null
+}
+export type OrderRequest = { clientKey: string; productId: string; side: 'buy' | 'sell'; type: 'market' | 'limit'; timeInForce: 'IOC' | 'GTC'; mode: 'simulation'; limitPrice?: string } & ({ quantity: string; amount?: never } | { amount: string; quantity?: never })
+export type Receipt = { order: Order; tradeIds: string[] }
+function tradingAsset(instrumentId: string) {
+  const binding = marketBinding(instrumentId)
+  if (!binding) return undefined
+  // The old contract keeps its own identifier and symbol in trade records.
+  const asset = marketPageAssets.find(asset => instrumentId === 'binance:ANTHROPICUSDT'
+    ? asset.id === 'anthropic-pre-ipo' : marketBinding(asset.id)?.instrumentId === instrumentId)
+  // Keep the retired IWM product readable in trading history.
+  const retiredIwm = instrumentId === 'binance:IWMUSDT'
+  const name = asset?.name ?? (retiredIwm ? { ko: 'IWM ETF', en: 'IWM ETF' } : undefined)
+  const usesShareQuantity = asset?.id === 'openai-pre-ipo' || retiredIwm || asset?.category === 'koreanStocks' || asset?.category === 'usStocks'
+  return name ? { id: instrumentId, name, symbol: binding.symbol, icon: asset?.icon ?? 'market-index', usesShareQuantity } : undefined
+}
+// Arena uses the execution venue's marketId in products, icons and valuation legs.
+const domesticDisplayIds = new Map([
+  ['hl-smsn', 'binance:SAMSUNGUSDT'],
+  ['hl-skhx', 'binance:SKHYNIXUSDT'],
+  ['hl-hyundai', 'binance:HYUNDAIUSDT'],
+])
+export function personalAsset({ marketId }: Pick<Product, 'marketId'>) {
+  const displayId = domesticDisplayIds.get(marketId) ?? (marketId.startsWith('binance-')
+    ? `binance:${marketId.slice('binance-'.length).toUpperCase()}USDT` : undefined)
+  return displayId ? tradingAsset(displayId) : undefined
+}
+export function personalQuantityUnit(product: { marketId: string; unit?: string }) {
+  if (personalAsset(product)?.usesShareQuantity) return '주'
+  return product.unit === 'quoted_contract_unit' || product.unit === 'contract' ? '계약' : product.unit ?? ''
+}
+type TradingIdentity = { assetId: string; marketId: string; instrumentId?: string }
+// Energy contracts leave the entry lineup; existing holdings retain sell access.
+export const isEnergyTradingProduct = (product: TradingIdentity) =>
+  ['cl', 'bz', 'natgas'].includes(product.assetId.toLowerCase())
+  || ['binance-cl', 'binance-bz', 'binance-natgas'].includes(product.marketId)
+  || ['binance:CLUSDT', 'binance:BZUSDT', 'binance:NATGASUSDT'].includes(product.instrumentId ?? '')
+export const isTradingProductVisible = (product: TradingIdentity) =>
+  !['btc', 'iwm'].includes(product.assetId.toLowerCase())
+  && !['binance-btc', 'binance-iwm'].includes(product.marketId)
+  && !['binance:BTCUSDT', 'binance:IWMUSDT'].includes(product.instrumentId ?? '')
+  && !isEnergyTradingProduct(product)
+export const isPersonalTradingProduct = (product: TradingIdentity) =>
+  isTradingProductVisible(product) && personalAsset(product)?.usesShareQuantity === true
+const tradingPriority: Record<string, number> = { 'binance-samsung': 0, 'hl-smsn': 0, 'binance-skhynix': 1, 'hl-skhx': 1, 'binance-koru': 2, 'binance-soxl': 3, 'binance-xau': 5 }
+export const sortTradingProducts = <T extends { marketId: string }>(products: readonly T[]): T[] =>
+  [...products].sort((a, b) => (tradingPriority[a.marketId] ?? 4) - (tradingPriority[b.marketId] ?? 4))
+export const tradingSymbol = (product: { marketId: string; instrumentId?: string }) => {
+  const symbol = (product.instrumentId ? marketBinding(product.instrumentId)?.symbol : undefined) ?? personalAsset(product)?.symbol
+  return symbol?.split('/')[0]
+}
+export const instrumentName = (id: string) => tradingAsset(id)?.name.ko ?? id
+export const orderStatus = (order: Order) => ({ open: '대기 중', filled: '전량 체결', partially_filled: Number(order.remainingQuantity) > 0 ? '부분 체결 · 대기 중' : '부분 체결 · 잔량 취소', cancelled: '취소' }[order.status] ?? order.status)
+export function personalError(error: unknown) {
+  if (error instanceof MemberApiError) {
+    if (['EXECUTION_FX_STALE', 'EXECUTION_FX_MISSING', 'EXECUTION_FX_INPUT_TIME_SKEW', 'PERSONAL_FX_STALE', 'PERSONAL_FX_MISSING', 'PERSONAL_FX_INPUT_TIME_SKEW'].includes(error.code)) {
+      return '환율 갱신을 기다리고 있어요. 잠시 후 다시 주문해 주세요.'
+    }
+    const messages: Record<string, string> = { ...orderPriceErrors, PERSONAL_PRODUCT_DISABLED: '거래가 중지된 상품입니다.', INSUFFICIENT_PERSONAL_AVAILABLE_QUANTITY: '매도 가능한 수량이 부족합니다. 미체결 주문의 예약 수량을 확인해 주세요.', INVALID_PERSONAL_QUANTITY: '상품의 최소 단위와 최대 수량을 확인해 주세요.', PERSONAL_ORDER_KEY_CONFLICT: '기존 주문과 요청 내용이 다릅니다. 주문 내역을 확인해 주세요.' }
+    return messages[error.code] ?? `${memberError(error)} (${error.code})`
+  }
+  return '응답을 확인하지 못했습니다. 같은 주문으로 다시 확인해 주세요.'
+}
+const pendingKey = (member: string) => `orne:personal:pending:${member}`
+export function readPending(member: string): OrderRequest | null {
+  const raw = sessionStorage.getItem(pendingKey(member))
+  if (!raw) return null
+  const parsed = JSON.parse(raw) as OrderRequest
+  if (!parsed.clientKey || !parsed.productId || parsed.mode !== 'simulation') throw new Error('INVALID_PENDING_ORDER')
+  return parsed
+}
+export function savePending(member: string, order: OrderRequest) { sessionStorage.setItem(pendingKey(member), JSON.stringify(order)) }
+export function clearPending(member: string) { sessionStorage.removeItem(pendingKey(member)) }
+export function submitPersonal(order: OrderRequest) { return memberApi<Receipt>(`${personalPath}/orders`, { method: 'POST', body: order }) }

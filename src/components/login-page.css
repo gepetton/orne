@@ -1,0 +1,34 @@
+.login-page { min-height: 400px; padding: 80px 28px 48px; color: #1b252d; }
+.login-description, .login-policy { color: #66717c; }
+.social-login { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 52px; border-radius: 8px; cursor: pointer; transition: box-shadow 150ms; }
+.social-login:hover { box-shadow: 0 0 0 3px rgb(82 125 151 / 12%); }
+.social-login:focus-visible, .login-page a:focus-visible { outline: 2px solid #527d97; outline-offset: 4px; }
+.social-login-kakao { background: #fee500; border: 1px solid #fee500; }
+.social-login-google { background: #fff; border: 1px solid #747775; color: #1f1f1f; font-size: 14px; font-weight: 500; }
+.social-login img { flex-shrink: 0; }
+.login-policy a { color: #46535e; text-decoration: underline; text-underline-offset: 3px; }
+.login-browse { color: #426980; }
+.login-browse:hover { text-decoration: underline; text-underline-offset: 4px; }
+[data-theme='dark'] .login-page { color: #e5eaf0; }
+[data-theme='dark'] .login-description, [data-theme='dark'] .login-policy { color: #a2adba; }
+[data-theme='dark'] .login-policy a, [data-theme='dark'] .login-browse { color: #a3c5dc; }
+@media (max-width: 640px) { .login-page { min-height: 500px; padding: 36px 4px 16px; } }
+@media (prefers-reduced-motion: reduce) { .social-login { transition: none; } }
+
+.login-shell { min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; }
+.login-footer a:focus-visible { outline: 2px solid #527d97; outline-offset: 4px; }
+.login-footer { padding: 20px 28px 24px; text-align: center; color: #66717c; }
+.login-footer nav { display: flex; justify-content: center; gap: 24px; }
+.login-footer a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
+.login-footer a:hover { color: #426980; text-decoration: underline; text-underline-offset: 3px; }
+.login-footer small { display: block; margin-top: 4px; font-size: 12px; }
+[data-theme='dark'] .login-footer { color: #a2adba; }
+
+.login-wordmark { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 50px; }
+.login-wordmark img { display: block; object-fit: contain; }
+
+.social-login { position: relative; }
+.social-login:disabled { cursor: wait; }
+.social-login-spinner { position: absolute; right: 18px; width: 16px; height: 16px; border: 2px solid rgb(31 31 31 / 20%); border-top-color: #1f1f1f; border-radius: 50%; animation: login-spin 700ms linear infinite; }
+@keyframes login-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .social-login-spinner { animation: none; } }

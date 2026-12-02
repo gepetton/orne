@@ -1,23 +1,21 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import en from '../locales/en.json'
 import ko from '../locales/ko.json'
 import { detailAssets } from './detail-assets'
-import type { DataState, Locale } from './market-data'
 
 import { Context } from './preferences-context'
 
 type Theme = 'light' | 'dark'
 function readPreference(key: string) {
   try {
-    return localStorage.getItem(`oreunae:${key}`)
+    return localStorage.getItem(`orne:${key}`)
   } catch {
     return null
   }
 }
 function persist(key: string, value: string) {
   try {
-    localStorage.setItem(`oreunae:${key}`, value)
+    localStorage.setItem(`orne:${key}`, value)
   } catch {
     /* Preferences remain usable in memory when storage is unavailable. */
   }
@@ -36,22 +34,11 @@ function initialSaved(): string[] {
   }
 }
 export function PreferencesProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocale] = useState<Locale>(() => {
-    const value = readPreference('locale')
-    return value === 'ko' || value === 'en'
-      ? value
-      : navigator.language.startsWith('ko')
-        ? 'ko'
-        : 'en'
-  })
+  const locale = 'ko' as const
   const [theme, setTheme] = useState<Theme>(() =>
     readPreference('theme') === 'dark' ? 'dark' : 'light',
   )
-  const [timezone, setTimezone] = useState(() =>
-    readPreference('timezone') === 'Asia/Seoul' ? 'Asia/Seoul' : 'UTC',
-  )
   const [saved, setSaved] = useState(initialSaved)
-  const [dataState, setDataState] = useState<DataState>('demo')
   useLayoutEffect(() => {
     document.documentElement.lang = locale
     persist('locale', locale)
@@ -60,12 +47,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = theme
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'light' ? '#F6F7F2' : '#111412')
+      ?.setAttribute('content', theme === 'light' ? '#ffffff' : '#10191f')
     persist('theme', theme)
   }, [theme])
-  useEffect(() => {
-    persist('timezone', timezone)
-  }, [timezone])
   useEffect(() => {
     persist('saved', JSON.stringify(saved))
   }, [saved])
@@ -78,16 +62,12 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     <Context
       value={{
         locale,
-        setLocale,
         theme,
         setTheme,
-        timezone,
-        setTimezone,
+        timezone: 'Asia/Seoul',
         saved,
         toggleSaved,
-        dataState,
-        setDataState,
-        t: (key) => (locale === 'ko' ? ko : en)[key],
+        t: (key) => ko[key],
       }}
     >
       {children}

@@ -1,0 +1,8 @@
+.env
+.env.*
+*.local
+*.log
+tests/
+test-results/
+playwright-report/
+AGENTS.md

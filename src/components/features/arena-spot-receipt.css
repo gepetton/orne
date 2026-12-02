@@ -1,0 +1,18 @@
+.spot-receipt-total,
+.spot-receipt-values > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.spot-receipt-total { padding: 8px 0 16px; }
+.spot-receipt-total span, .spot-receipt-values dt { font-size: 13px; color: var(--ob-text-muted); flex-shrink: 0; }
+.spot-receipt-total strong { font-size: clamp(20px, 5vw, 26px); line-height: 1.3; letter-spacing: -.035em; }
+.spot-receipt-values { display: grid; gap: 9px; margin: 0; }
+.spot-receipt-values dd, .spot-receipt-total strong { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.spot-receipt-values dd { font-size: 14px; font-weight: 500; }
+.spot-receipt-values + .spot-receipt-values { margin-top: 9px; }
+
+.futures-receipt .futures-receipt-entry { margin-top: 18px; }
+.futures-receipt .activity-detail { margin-top: 16px; }
+.futures-receipt .spot-receipt-values:empty { display: none; }

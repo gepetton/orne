@@ -1,15 +1,14 @@
 import { createContext, useContext } from 'react'
-import type { DataState, Locale } from './market-data'
-import en from '../locales/en.json'
+import type { Locale } from './market-data'
+import ko from '../locales/ko.json'
 
 type Theme = 'light' | 'dark'
-export type TextKey = keyof typeof en
+export type TextKey = keyof typeof ko
 export interface Preferences {
-  locale: Locale; setLocale: (value: Locale) => void
+  locale: Locale
   theme: Theme; setTheme: (value: Theme) => void
-  timezone: string; setTimezone: (value: string) => void
+  timezone: 'Asia/Seoul'
   saved: string[]; toggleSaved: (id: string) => void
-  dataState: DataState; setDataState: (value: DataState) => void
   t: (key: TextKey) => string
 }
 export const Context = createContext<Preferences | null>(null)

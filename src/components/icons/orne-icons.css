@@ -1,0 +1,46 @@
+/* Category color is identity, NOT price direction. No icon drop shadows. */
+.orne-icon-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0; vertical-align: middle; line-height: 1;
+  color: var(--orne-icon-ink); background: var(--orne-icon-bg);
+}
+.orne-icon-badge > svg { display: block; flex-shrink: 0; }
+.orne-icon-badge[data-category="energy"] { --orne-icon-ink: #A65F2B; --orne-icon-bg: #F6EDE5; }
+.orne-icon-badge[data-category="gold"] { --orne-icon-ink: #8C6C20; --orne-icon-bg: #F7F0DC; }
+.orne-icon-badge[data-category="silver"] { --orne-icon-ink: #606E7C; --orne-icon-bg: #EDF0F4; }
+.orne-icon-badge[data-category="copper"] { --orne-icon-ink: #A75E49; --orne-icon-bg: #F8EDE7; }
+.orne-icon-badge[data-category="agriculture"] { --orne-icon-ink: #527B43; --orne-icon-bg: #EDF3E7; }
+.orne-icon-badge[data-category="indices"] { --orne-icon-ink: #44734E; --orne-icon-bg: #EDF4EA; }
+.orne-icon-badge[data-category="rates"] { --orne-icon-ink: #496E9B; --orne-icon-bg: #EBF0F8; }
+.orne-icon-badge[data-category="fx"] { --orne-icon-ink: #227B76; --orne-icon-bg: #E7F3F0; }
+.orne-icon-badge[data-category="sentiment"] { --orne-icon-ink: #795D9F; --orne-icon-bg: #F0EBF6; }
+.orne-icon-badge[data-category="inflation"] { --orne-icon-ink: #AA594F; --orne-icon-bg: #F8ECE8; }
+.orne-icon-badge[data-category="employment"] { --orne-icon-ink: #32758A; --orne-icon-bg: #E7F1F5; }
+.orne-icon-badge[data-category="growth"] { --orne-icon-ink: #606BA5; --orne-icon-bg: #ECEDF9; }
+.orne-icon-badge[data-category="utility"] { --orne-icon-ink: #52615B; --orne-icon-bg: #EFF3EF; }
+[data-theme="dark"] .orne-icon-badge[data-category="energy"], .dark .orne-icon-badge[data-category="energy"], .orne-icon-badge[data-category="energy"][data-orne-theme="dark"] { --orne-icon-ink: #E3A16A; --orne-icon-bg: #30261F; }
+[data-theme="dark"] .orne-icon-badge[data-category="gold"], .dark .orne-icon-badge[data-category="gold"], .orne-icon-badge[data-category="gold"][data-orne-theme="dark"] { --orne-icon-ink: #DCC173; --orne-icon-bg: #2D291C; }
+[data-theme="dark"] .orne-icon-badge[data-category="silver"], .dark .orne-icon-badge[data-category="silver"], .orne-icon-badge[data-category="silver"][data-orne-theme="dark"] { --orne-icon-ink: #B4C0CC; --orne-icon-bg: #242A32; }
+[data-theme="dark"] .orne-icon-badge[data-category="copper"], .dark .orne-icon-badge[data-category="copper"], .orne-icon-badge[data-category="copper"][data-orne-theme="dark"] { --orne-icon-ink: #E0A38C; --orne-icon-bg: #32241F; }
+[data-theme="dark"] .orne-icon-badge[data-category="agriculture"], .dark .orne-icon-badge[data-category="agriculture"], .orne-icon-badge[data-category="agriculture"][data-orne-theme="dark"] { --orne-icon-ink: #A6CC86; --orne-icon-bg: #24301F; }
+[data-theme="dark"] .orne-icon-badge[data-category="indices"], .dark .orne-icon-badge[data-category="indices"], .orne-icon-badge[data-category="indices"][data-orne-theme="dark"] { --orne-icon-ink: #A1CA95; --orne-icon-bg: #233025; }
+[data-theme="dark"] .orne-icon-badge[data-category="rates"], .dark .orne-icon-badge[data-category="rates"], .orne-icon-badge[data-category="rates"][data-orne-theme="dark"] { --orne-icon-ink: #9CBCE5; --orne-icon-bg: #222B38; }
+[data-theme="dark"] .orne-icon-badge[data-category="fx"], .dark .orne-icon-badge[data-category="fx"], .orne-icon-badge[data-category="fx"][data-orne-theme="dark"] { --orne-icon-ink: #89C9C0; --orne-icon-bg: #1D302E; }
+[data-theme="dark"] .orne-icon-badge[data-category="sentiment"], .dark .orne-icon-badge[data-category="sentiment"], .orne-icon-badge[data-category="sentiment"][data-orne-theme="dark"] { --orne-icon-ink: #C2A8E2; --orne-icon-bg: #2D2638; }
+[data-theme="dark"] .orne-icon-badge[data-category="inflation"], .dark .orne-icon-badge[data-category="inflation"], .orne-icon-badge[data-category="inflation"][data-orne-theme="dark"] { --orne-icon-ink: #E4AAA0; --orne-icon-bg: #342423; }
+[data-theme="dark"] .orne-icon-badge[data-category="employment"], .dark .orne-icon-badge[data-category="employment"], .orne-icon-badge[data-category="employment"][data-orne-theme="dark"] { --orne-icon-ink: #91C9D8; --orne-icon-bg: #1F2D33; }
+[data-theme="dark"] .orne-icon-badge[data-category="growth"], .dark .orne-icon-badge[data-category="growth"], .orne-icon-badge[data-category="growth"][data-orne-theme="dark"] { --orne-icon-ink: #ADB8EB; --orne-icon-bg: #262938; }
+[data-theme="dark"] .orne-icon-badge[data-category="utility"], .dark .orne-icon-badge[data-category="utility"], .orne-icon-badge[data-category="utility"][data-orne-theme="dark"] { --orne-icon-ink: #C4CFC6; --orne-icon-bg: #29332C; }
+[data-theme] .orne-icon-badge[data-category="energy"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="energy"][data-orne-theme="light"], .orne-icon-badge[data-category="energy"][data-orne-theme="light"] { --orne-icon-ink: #A65F2B; --orne-icon-bg: #F6EDE5; }
+[data-theme] .orne-icon-badge[data-category="gold"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="gold"][data-orne-theme="light"], .orne-icon-badge[data-category="gold"][data-orne-theme="light"] { --orne-icon-ink: #8C6C20; --orne-icon-bg: #F7F0DC; }
+[data-theme] .orne-icon-badge[data-category="silver"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="silver"][data-orne-theme="light"], .orne-icon-badge[data-category="silver"][data-orne-theme="light"] { --orne-icon-ink: #606E7C; --orne-icon-bg: #EDF0F4; }
+[data-theme] .orne-icon-badge[data-category="copper"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="copper"][data-orne-theme="light"], .orne-icon-badge[data-category="copper"][data-orne-theme="light"] { --orne-icon-ink: #A75E49; --orne-icon-bg: #F8EDE7; }
+[data-theme] .orne-icon-badge[data-category="agriculture"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="agriculture"][data-orne-theme="light"], .orne-icon-badge[data-category="agriculture"][data-orne-theme="light"] { --orne-icon-ink: #527B43; --orne-icon-bg: #EDF3E7; }
+[data-theme] .orne-icon-badge[data-category="indices"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="indices"][data-orne-theme="light"], .orne-icon-badge[data-category="indices"][data-orne-theme="light"] { --orne-icon-ink: #44734E; --orne-icon-bg: #EDF4EA; }
+[data-theme] .orne-icon-badge[data-category="rates"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="rates"][data-orne-theme="light"], .orne-icon-badge[data-category="rates"][data-orne-theme="light"] { --orne-icon-ink: #496E9B; --orne-icon-bg: #EBF0F8; }
+[data-theme] .orne-icon-badge[data-category="fx"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="fx"][data-orne-theme="light"], .orne-icon-badge[data-category="fx"][data-orne-theme="light"] { --orne-icon-ink: #227B76; --orne-icon-bg: #E7F3F0; }
+[data-theme] .orne-icon-badge[data-category="sentiment"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="sentiment"][data-orne-theme="light"], .orne-icon-badge[data-category="sentiment"][data-orne-theme="light"] { --orne-icon-ink: #795D9F; --orne-icon-bg: #F0EBF6; }
+[data-theme] .orne-icon-badge[data-category="inflation"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="inflation"][data-orne-theme="light"], .orne-icon-badge[data-category="inflation"][data-orne-theme="light"] { --orne-icon-ink: #AA594F; --orne-icon-bg: #F8ECE8; }
+[data-theme] .orne-icon-badge[data-category="employment"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="employment"][data-orne-theme="light"], .orne-icon-badge[data-category="employment"][data-orne-theme="light"] { --orne-icon-ink: #32758A; --orne-icon-bg: #E7F1F5; }
+[data-theme] .orne-icon-badge[data-category="growth"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="growth"][data-orne-theme="light"], .orne-icon-badge[data-category="growth"][data-orne-theme="light"] { --orne-icon-ink: #606BA5; --orne-icon-bg: #ECEDF9; }
+[data-theme] .orne-icon-badge[data-category="utility"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="utility"][data-orne-theme="light"], .orne-icon-badge[data-category="utility"][data-orne-theme="light"] { --orne-icon-ink: #52615B; --orne-icon-bg: #EFF3EF; }

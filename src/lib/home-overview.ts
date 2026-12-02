@@ -5,7 +5,7 @@ import type { Locale } from './market-data'
 
 export interface OverviewItem {
   id: string
-  kind: 'oil' | 'gas' | 'yield' | 'pre-ipo'
+  kind: 'oil' | 'gas' | 'commodity' | 'yield' | 'pre-ipo' | 'stock'
   name: Record<Locale, string>
   value: string
   previous: string
@@ -14,6 +14,8 @@ export interface OverviewItem {
   url?: string
   pair?: string
   contract?: string
+  icon?: string
+  unit?: string
   symbol?: string
   candidate?: boolean
 }

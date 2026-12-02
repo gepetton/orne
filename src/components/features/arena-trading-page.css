@@ -1,0 +1,85 @@
+@reference "../../App.css";
+
+@layer components {
+  .arena-terminal-toolbar {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:8px;
+  }
+  .arena-home-link, .arena-trade-modes button {
+    display:inline-flex;
+    align-items:center;
+    min-height:44px;
+    font-size:14px;
+    font-weight:600;
+  }
+  .arena-trade-modes { display:flex; gap:16px; margin-left:auto; }
+  .arena-activity-header { display:flex; align-items:baseline; gap:24px; border-bottom:1px solid var(--terminal-line); }
+  .arena-activity-header .activity-tabbar { gap:inherit; border-bottom:0; }
+  .arena-visibility-control { margin-inline-start:auto; text-align:right; }
+  .arena-visibility-actions { display:inline-flex; align-items:center; font-size:13px; color:var(--terminal-muted); white-space:nowrap; }
+  .arena-visibility-control [role=switch] { display:inline-flex; align-items:center; gap:8px; min-height:44px; color:var(--terminal-muted); font-size:13px; white-space:nowrap; cursor:pointer; }
+  .arena-visibility-control [role=switch]:disabled { opacity:.6; cursor:default; }
+  .arena-visibility-control [role=alert] { font-size:12px; }
+  @media (max-width:540px) {
+    .arena-activity-header { gap:12px; }
+    .arena-terminal-toolbar { flex-wrap:wrap; column-gap:10px; row-gap:0; }
+    .arena-trade-modes { gap:10px; }
+  }
+  .arena-trade-modes button {
+    border-bottom:2px solid transparent;
+    color:var(--ob-text-muted);
+    cursor:pointer;
+  }
+  .arena-trade-modes button[aria-pressed=true] { color:var(--ob-text); border-color:currentColor; }
+  .arena-order-column { display:flex; flex-direction:column; align-self:stretch; min-width:0; }
+  .arena-order-column > .terminal-ticket { flex:1; }
+}
+
+
+.arena-performance-row { display:grid; gap:12px; margin:16px 0; }
+.arena-trading-page dl.arena-equity { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,.8fr); align-items:start; gap:12px; margin:0; }
+.arena-equity > div { container-type:inline-size; min-width:0; }
+.arena-equity > div:not(:first-child) dd { white-space:nowrap; }
+.arena-equity dd { overflow-wrap:anywhere; }
+.arena-trading-page .arena-equity > div { display:block; padding:0; border:0; }
+.arena-equity dt { color:var(--ob-text-muted); font-size:13px; }
+.arena-equity dd { margin:4px 0 0; font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; }
+.arena-equity > div:first-child dd { font-size:23px; }
+.arena-activity-promo { display:none; }
+@media (min-width:1024px) {
+  .arena-activity-promo { display:block; }
+  .arena-activity-promo .market-share-banner { min-height:88px; padding:8px 14px; }
+  .arena-activity-promo .market-share-copy h2 { font-size:18px; }
+  .arena-activity-promo .market-share-copy p { margin:2px 0 6px; font-size:12px; }
+  .arena-activity-promo .market-share-card { height:78px; width:36%; }
+}
+
+.arena-rank-share { display:grid; grid-template-columns:auto max-content; justify-content:start; align-items:center; gap:4px 12px; }
+.arena-rank-share h3 { margin:0; color:var(--ob-text-muted); font-size:13px; font-weight:500; }
+.arena-rank-share .asset-share-feedback { grid-column:1 / -1; min-width:0; text-align:start; }
+@media (min-width:1024px) {
+  .arena-performance-row { grid-template-columns:minmax(0,1fr) 125px; align-items:start; }
+  .arena-rank-share { grid-template-columns:minmax(0,1fr); gap:2px; padding-inline-start:12px; border-inline-start:1px solid var(--terminal-line); }
+}
+.arena-rank-share .detail-share-actions { gap:0; }
+.arena-rank-share .detail-share-actions .detail-share { display:inline-grid; place-items:center; width:36px; height:36px; padding:0; background:transparent; border:0; box-shadow:none; }
+.arena-rank-share .detail-social-share img { width:22px; height:22px; object-fit:contain; }
+.arena-rank-share .detail-copy-link svg { display:none; }
+.arena-rank-share .detail-copy-link .detail-link-glyph { display:block; width:19px; height:19px; }
+.arena-rank-share .detail-share:disabled { opacity:.45; }
+@media (pointer:coarse) {
+  .arena-rank-share .detail-share-actions .detail-share { width:44px; height:44px; }
+}
+
+.arena-visibility-actions .price-guide-trigger {
+  --price-guide-trigger-color:currentColor;
+  --price-guide-trigger-active-color:currentColor;
+  padding-inline-start:3px;
+  justify-content:flex-start;
+  width:24px;
+  min-height:44px;
+}
+.arena-visibility-actions .price-guide-trigger .ob-icon { width:13px; height:13px; }

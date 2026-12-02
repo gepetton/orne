@@ -17,7 +17,7 @@ export function useTouchFeedback() {
       if (event.pointerType === 'mouse' || !event.isPrimary || event.button !== 0) return
       const target = event.target
       if (!(target instanceof Element) || target.closest('.save-button')) return
-      const element = target.closest('.home-tabs [role="tab"], .home-asset-card, .indicator-section .macro-tile')
+      const element = target.closest('.home-tabs [role="tab"], .home-asset-card, .indicator-section a.macro-tile')
       if (!element || !root.contains(element)) return
       press = { element, pointerId: event.pointerId, x: event.clientX, y: event.clientY }
       element.setAttribute('data-touch-pressed', '')

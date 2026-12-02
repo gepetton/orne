@@ -1,0 +1,76 @@
+import { useLayoutEffect, useRef } from 'react'
+import { KrwEquivalent } from './KrwEquivalent'
+import { currencyLabel } from '../lib/currency'
+import { QuoteSkeleton } from './QuoteSkeleton'
+import { AnimatedMarketPrice } from './AnimatedMarketPrice'
+import { useLiveQuote } from '../lib/market/state'
+import { liveChange, marketPriceDecimals } from '../lib/market/api'
+export function LiveMarketQuote({ id, compact = false, summary = false, fitCard = false, animatePrice = true, showComparison = false, showKrw = false }: { id: string; compact?: boolean; summary?: boolean; fitCard?: boolean; animatePrice?: boolean; showComparison?: boolean; showKrw?: boolean }) {
+  const quote = useLiveQuote(id)
+  const isCompact = compact || summary
+  const missing = quote.value === null
+  const decimals = marketPriceDecimals(id, quote.currency)
+  const row = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const element = row.current
+    if (!fitCard || missing || !element) return
+    const desktop = window.matchMedia('(min-width: 1024px)')
+    let observer: ResizeObserver | undefined
+    let frame = 0
+    const fit = () => {
+      element.style.removeProperty('--quote-scale')
+      const width = element.clientWidth
+      const gap = Number.parseFloat(getComputedStyle(element).columnGap) || 0
+      const priceWidth = element.firstElementChild?.getBoundingClientRect().width ?? 0
+      const changeWidth = element.lastElementChild === element.firstElementChild ? 0 : element.lastElementChild?.getBoundingClientRect().width ?? 0
+      if (width > gap + changeWidth && priceWidth > 0) {
+        const scale = Math.min(1, (width - gap - changeWidth - 1) / priceWidth)
+        element.style.setProperty('--quote-scale', String(Math.floor(scale * 1000) / 1000))
+      }
+    }
+    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit) }
+    const stopFitting = () => {
+      observer?.disconnect()
+      observer = undefined
+      cancelAnimationFrame(frame)
+      element.style.removeProperty('--quote-scale')
+    }
+    const syncFitting = () => {
+      if (!desktop.matches) {
+        stopFitting()
+        return
+      }
+      const desktopObserver = new ResizeObserver(schedule)
+      observer = desktopObserver
+      desktopObserver.observe(element)
+      Array.from(element.children).forEach(child => desktopObserver.observe(child))
+      fit()
+    }
+    desktop.addEventListener('change', syncFitting)
+    syncFitting()
+    return () => {
+      desktop.removeEventListener('change', syncFitting)
+      stopFitting()
+    }
+  }, [fitCard, missing, quote.delayed])
+  const change = quote.displayChange === undefined ? quote.percent : quote.displayChange
+  const formattedChange = liveChange(change, quote.changeUnit ?? '%')
+  const pairedChange = !summary && change !== null && (quote.changeUnit ?? '%') === '%'
+  const direction = quote.neutral || change === null ? '' : formattedChange.startsWith('+') ? 'market-up' : formattedChange.startsWith('-') ? 'market-down' : ''
+  return <span ref={row} className={isCompact ? 'market-headline-quote' : 'market-featured-quote'} data-live-quote={id} data-live-status={quote.status}>
+    {missing ? <QuoteSkeleton status={quote.status} compact={summary} /> : <>
+    <span className={isCompact ? 'market-headline-value numerals' : 'market-featured-value numerals'}>{!summary && quote.currency === 'USD' && <small>$</small>}<AnimatedMarketPrice key={`${id}:${quote.currency}`} value={quote.value!} decimals={decimals} animated={animatePrice} />{!summary && quote.currency !== 'USD' && quote.currency !== 'pt' && <small>{currencyLabel(quote.currency)}</small>}</span>
+    {showKrw && quote.currency === 'USD' && <KrwEquivalent id={id} />}
+    {(quote.domesticMarket || quote.delayed || summary) && change === null ? null : <span className={`market-featured-change numerals ${direction}`}>
+      <span className="quote-change-prefix">{!summary && quote.absolute !== null && !quote.neutral && <span data-testid="quote-absolute">{liveChange(quote.absolute, '', decimals)}</span>}{pairedChange && '('}</span>
+      {formattedChange}{pairedChange && <span className="quote-change-suffix">)</span>}
+    </span>}
+    {showComparison && change !== null && quote.sessionCloseComparison && <span className="market-quote-comparison">{quote.comparison}</span>}
+    </>}
+  </span>
+}
+
+export function LiveMarketNotices({ id }: { id: string }) {
+  const quote = useLiveQuote(id)
+  return <div>{quote.notices.map(notice => <p className="feature-footnote" key={notice}>{notice}</p>)}</div>
+}

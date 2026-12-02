@@ -1,0 +1,21 @@
+@layer components {
+  .arena-activity-layout { display:grid; gap:20px; color:var(--ob-text); }
+  .arena-activity-layout > section { min-width:0; }
+  .arena-activity-heading { display:flex; align-items:center; min-height:56px; margin:0; border-bottom:1px solid var(--terminal-line); font-size:15px; font-weight:600; }
+  .arena-activity-layout .activity-empty { min-height:144px; }
+  .arena-activity-layout .activity-table { white-space:normal; overflow-wrap:anywhere; }
+  .arena-activity-layout .activity-table :is(th,td) { padding-inline:6px; }
+  .arena-activity-layout .activity-table button { cursor:pointer; }
+  .arena-activity-layout .activity-table button.activity-asset { padding:6px 0; min-width:0; background:none; color:inherit; font-size:inherit; text-align:left; }
+  .arena-activity-layout .activity-asset .home-asset-icon { flex:none; }
+  .arena-history-group h3 { margin:14px 0 0; color:var(--terminal-muted); font-size:12px; font-weight:500; }
+  .arena-history-name { min-width:0; font-size:14px; overflow-wrap:anywhere; }
+  .arena-history-name strong { font-weight:600; }
+  .arena-history-name time { display:block; color:var(--terminal-muted); font-size:11px; }
+  .arena-activity-layout .activity-record-value small { line-height:1.6; }
+  .arena-activity-layout .activity-record-value button { padding:5px 0; }
+  .arena-terminal > .terminal-activity:has(.feature-toolbar) { overflow-x:auto; }
+  @media (min-width:1024px) {
+    .arena-activity-layout { grid-template-columns:minmax(0,58fr) minmax(0,42fr); align-items:start; gap:24px; }
+  }
+}

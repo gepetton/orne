@@ -1,0 +1,96 @@
+@reference "../../../App.css";
+
+@layer components {
+  .friends-page {
+    @apply max-w-[960px] pt-4 text-foreground;
+    --ob-surface: #fff;
+    --ob-surface-subtle: #f3f5f7;
+    --ob-text: #1b252d;
+    --ob-text-muted: #5c6873;
+    --ob-border: #e5e7eb;
+    --ob-focus: #527d97;
+  }
+  [data-theme='dark'] .friends-page {
+    --ob-surface: #10191f;
+    --ob-surface-subtle: #1b2933;
+    --ob-text: #e7edf3;
+    --ob-text-muted: #aab6c1;
+    --ob-border: #2d3a43;
+    --ob-focus: #a3c5dc;
+  }
+  .friends-page .feature-button { @apply border-line bg-surface text-foreground; }
+  .friends-page .feature-button:hover:not(:disabled) { @apply bg-surface-subtle; }
+  .friends-page .feature-button.primary { @apply border-foreground bg-foreground text-surface; }
+  .friends-page .feature-button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ob-text) 86%, var(--ob-surface)); }
+  .friends-page :is(button, a):focus-visible { outline-color: var(--ob-focus); }
+  .friends-page .feature-dialog { @apply border-line bg-surface text-foreground; }
+  .friends-page .feature-dialog > header { @apply border-line; }
+  .friends-page .friends-confirm > p { @apply text-muted; }
+  .friends-page .feature-heading { @apply mb-6 items-center; }
+  .friends-manage-link { @apply inline-flex min-h-11 items-center text-[13px] text-muted; }
+  .friends-manage-link:hover, .friends-manage-link[aria-current] { @apply text-foreground underline underline-offset-4; }
+  .friends-layout { @apply grid items-start gap-10; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); }
+  .friends-sidebar { @apply min-w-0; }
+  .friends-identity { @apply grid items-center gap-x-3 gap-y-1 rounded-xl bg-surface-subtle p-4; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .friends-identity-name, .friends-person-name { @apply grid min-w-0 gap-1; }
+  .friends-identity-name > span, .friends-person-name small { @apply text-xs text-muted; }
+  .friends-identity-name strong, .friends-person-name strong { @apply text-[15px] leading-snug font-semibold text-foreground; overflow-wrap: anywhere; }
+  .friends-identity-name strong { user-select: all; }
+  .friends-copy { @apply min-h-11 cursor-pointer px-1 text-xs font-medium text-foreground; }
+  .friends-manual-copy { @apply col-span-full text-xs text-muted; }
+  .friends-tabs { @apply mt-4 grid gap-1; }
+  .friends-tabs > a { @apply flex min-h-11 items-center gap-2 rounded-lg px-4 text-[15px] font-medium text-muted; }
+  .friends-tabs > a[aria-current] { @apply bg-surface-subtle text-foreground font-bold; }
+  .friends-count { @apply rounded-full bg-foreground px-1.5 text-[11px] font-semibold text-surface; }
+  .friends-content { @apply min-w-0; }
+  .friends-section-heading h2 { @apply my-0 text-lg font-bold; }
+  .friends-search { @apply mt-4 flex gap-2; }
+  .friends-search-field { @apply flex min-w-0 flex-1 items-center gap-2.5 rounded-lg bg-surface-subtle px-3.5 text-muted; min-height:44px; }
+  .friends-search-field:focus-within { outline: 2px solid var(--ob-focus); }
+  .friends-search-field svg { @apply size-4 shrink-0; }
+  .friends-search-field input { @apply w-full min-w-0 bg-transparent py-2 text-[15px] text-foreground outline-none; }
+  .friends-search-field input::placeholder { color:var(--ob-text-muted); }
+  .friends-search > .feature-button { @apply min-h-11 px-5; }
+  .friends-feedback, .friends-error { @apply mt-3 text-[13px] text-muted; }
+  .friends-feedback:empty { margin:0; }
+  .friends-error { color:var(--ob-text); }
+  .friends-error button { @apply cursor-pointer underline; }
+  .friends-request-tabs { @apply mt-3 inline-flex gap-1 rounded-lg bg-surface-subtle p-1; }
+  .friends-request-tabs button { @apply min-h-9 cursor-pointer rounded-md px-3 text-[13px] text-muted; }
+  .friends-request-tabs button[aria-pressed=true] { @apply bg-surface font-semibold text-foreground; }
+  .friends-list { @apply m-0 mt-3 list-none p-0; }
+  .friends-person { @apply grid min-h-16 items-center gap-3 py-2; grid-template-columns:auto minmax(0, 1fr) auto; }
+  .friends-person + .friends-person { border-top:1px solid var(--ob-border); }
+  .friends-avatar { @apply flex size-10 items-center justify-center rounded-full bg-surface-subtle text-sm font-semibold text-foreground; }
+  .friends-identity .friends-avatar { @apply bg-surface; }
+  .friends-row-actions { @apply flex items-center justify-end gap-1.5; }
+  .friends-row-actions .feature-button, .friends-text-action { @apply min-h-10 px-2.5 text-[13px]; }
+  .friends-text-action { @apply cursor-pointer text-muted; }
+  .friends-more { @apply relative; }
+  .friends-more-trigger { @apply flex size-10 cursor-pointer items-center justify-center rounded-md text-lg text-muted; }
+  .friends-more-trigger:hover, .friends-more-trigger[aria-expanded=true] { @apply bg-surface-subtle; }
+  .friends-more-options { @apply absolute right-0 top-full z-10 w-32 rounded-lg border border-line bg-surface p-1 shadow-sm; }
+  .friends-more-options button { @apply block min-h-10 w-full cursor-pointer rounded px-3 text-left text-[13px] text-foreground; }
+  .friends-more-options button:hover { @apply bg-surface-subtle; }
+  .friends-empty { @apply grid justify-items-center gap-3 px-2 py-14 text-center text-muted; }
+  .friends-empty svg { @apply size-6; }
+  .friends-empty h3 { @apply text-[15px] font-medium; }
+  .friends-pagination { @apply mt-6 flex items-center justify-center gap-4 text-[13px]; }
+  .friends-pagination button { @apply min-h-11 cursor-pointer px-2; }
+  .friends-pagination button:disabled { @apply cursor-default opacity-40; }
+  .friends-confirm > p { @apply leading-7; }
+  .friends-confirm > p + p { @apply mt-2 text-[13px] text-muted; }
+  .friends-confirm > div { @apply mt-6 flex justify-end gap-2; }
+  @media (max-width: 767px) {
+    .friends-page { @apply pt-1; }
+    .friends-page .feature-heading { @apply mb-3; }
+    .friends-layout { @apply block; }
+    .friends-tabs { @apply mb-5 mt-2 flex gap-5 border-b border-line; }
+    .friends-tabs > a { @apply rounded-none border-b-2 border-transparent px-0; }
+    .friends-tabs > a[aria-current] { @apply border-foreground bg-transparent; }
+    .friends-person { @apply gap-2; }
+    .friends-row-actions { @apply gap-0; }
+    .friends-row-actions .feature-button, .friends-text-action, .friends-more-trigger { @apply min-h-11; }
+    .friends-more-trigger { @apply w-11; }
+  }
+}

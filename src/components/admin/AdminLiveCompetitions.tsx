@@ -1,0 +1,30 @@
+import { useState } from 'react'
+import { adminTime, adminValue } from '../../lib/admin/api'
+import { useAdminCommands } from '../../lib/admin/command-context'
+import { stateLabels } from '../../lib/admin/fields'
+import { FeatureDialog } from '../features/FeatureDialog'
+import { PageHeading } from './AdminUI'
+import { PagedTable } from './AdminLiveUI'
+import { AdminCompetitionProducts } from './AdminCompetitionProducts'
+import type { Competition as Contest } from '../../lib/admin/products'
+function ContestEditor({ contest, onClose }: { contest: Contest | null; onClose: () => void }) {
+  const { propose } = useAdminCommands()
+  const [month, setMonth] = useState(''), [capital, setCapital] = useState(''), [name, setName] = useState(contest?.name ?? '')
+  return <FeatureDialog title={contest ? '대회 이름 변경' : '월간 대회 초안'} onClose={onClose}><form className="admin-dialog-body admin-form" onSubmit={e => { e.preventDefault(); propose({ title: contest ? '대회 이름 변경' : '월간 대회 초안 생성', path: '/admin/competitions/commands', body: { action: contest ? 'rename' : 'create-monthly', competitionId: contest?.id ?? null, expectedVersion: contest?.version ?? null, data: contest ? { name: name.trim() } : { month, initialCapital: capital } } }); onClose() }}>
+    {contest ? <label>대회 이름<input required maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label> : <><label>대회 월<input type="month" required value={month} onChange={e => setMonth(e.target.value)} /></label><label>원화 시작금<input required inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" value={capital} onChange={e => setCapital(e.target.value)} /></label><p className="admin-note">초안 생성 후 거래 상품을 등록하고 대회를 공개할 수 있습니다.</p></>}
+    <div className="admin-form-actions"><button type="button" className="admin-button" onClick={onClose}>취소</button><button type="submit" className="admin-button primary">변경 내용 확인</button></div>
+  </form></FeatureDialog>
+}
+export function AdminLiveCompetitions() {
+  const { propose, locked } = useAdminCommands()
+  const [editor, setEditor] = useState<{ contest: Contest | null } | null>(null)
+  const [publish, setPublish] = useState<Contest | null>(null), [deadline, setDeadline] = useState('')
+  const [selected, setSelected] = useState<Contest | null>(null)
+  function action(c: Contest, action: string, title: string) { propose({ title, path: '/admin/competitions/commands', body: { action, competitionId: c.id, expectedVersion: c.version, data: {} } }) }
+  return <><PageHeading title="월간 대회"><button className="admin-button primary" disabled={locked} onClick={() => setEditor({ contest: null })}>초안 생성</button></PageHeading>
+    <PagedTable<Contest> path="/competitions" rowKey={r => r.id} label="월간 대회 목록" columns={[{ label: '대회', render: r => <span><strong>{r.name}</strong><small>{r.id}</small></span> }, { label: '기간 (KST)', render: r => <span>{adminTime(r.startsAt)}<small>~ {adminTime(r.endsAt)}</small></span> }, { label: '시작금 (KRW)', numeric: true, render: r => adminValue(r.initialCapital) }, { label: '상태', render: r => <span>{stateLabels[r.status] ?? r.status}<small>버전 {r.version}</small></span> }, { label: '관리', render: r => <div className="flex flex-wrap gap-3"><button className="admin-text-button" onClick={() => setSelected(r)}>거래 상품</button>{r.status === 'draft' && <><button className="admin-text-button" disabled={locked} onClick={() => setEditor({ contest: r })}>이름 변경</button><button className="admin-text-button" disabled={locked} onClick={() => { setPublish(r); setDeadline(r.endsAt) }}>공개</button></>}{r.status === 'registration' && <button className="admin-text-button" disabled={locked} onClick={() => action(r, 'start', '대회 시작')}>시작</button>}{['draft', 'registration'].includes(r.status) && <button className="admin-text-button" disabled={locked} onClick={() => action(r, 'cancel', '대회 취소')}>취소</button>}{r.status === 'running' && <button className="admin-text-button" disabled={locked} onClick={() => action(r, 'complete', '대회 종료 처리')}>종료 처리</button>}</div> }]} />
+    {editor && <ContestEditor contest={editor.contest} onClose={() => setEditor(null)} />}
+    {publish && <FeatureDialog title="대회 공개" onClose={() => setPublish(null)}><form className="admin-dialog-body admin-form" onSubmit={e => { e.preventDefault(); propose({ title: '대회 공개', path: '/admin/competitions/commands', body: { action: 'publish', competitionId: publish.id, expectedVersion: publish.version, data: { registrationClosesAt: deadline } } }); setPublish(null) }}><p><strong>{publish.name}</strong></p><p className="admin-helper">상품 규칙과 참가 조건을 확인한 뒤 공개하세요.</p><label>참가 마감 (시간대 포함 ISO 8601)<input required value={deadline} onChange={e => setDeadline(e.target.value)} placeholder="2026-12-01T00:00:00+09:00" /></label><button className="admin-button primary" type="submit">공개 내용 확인</button></form></FeatureDialog>}
+    {selected && <AdminCompetitionProducts key={selected.id} id={selected.id} />}
+  </>
+}
