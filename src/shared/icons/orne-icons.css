@@ -1,4 +1,5 @@
 /* Category color is identity, NOT price direction. No icon drop shadows. */
+@layer legacy-overrides {
 .orne-icon-badge {
   display: inline-flex; align-items: center; justify-content: center;
   flex-shrink: 0; vertical-align: middle; line-height: 1;
@@ -44,3 +45,4 @@
 [data-theme] .orne-icon-badge[data-category="employment"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="employment"][data-orne-theme="light"], .orne-icon-badge[data-category="employment"][data-orne-theme="light"] { --orne-icon-ink: var(--orne-color-32758a); --orne-icon-bg: var(--orne-color-e7f1f5); }
 [data-theme] .orne-icon-badge[data-category="growth"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="growth"][data-orne-theme="light"], .orne-icon-badge[data-category="growth"][data-orne-theme="light"] { --orne-icon-ink: var(--orne-color-606ba5); --orne-icon-bg: var(--orne-color-ecedf9); }
 [data-theme] .orne-icon-badge[data-category="utility"][data-orne-theme="light"], .dark .orne-icon-badge[data-category="utility"][data-orne-theme="light"], .orne-icon-badge[data-category="utility"][data-orne-theme="light"] { --orne-icon-ink: var(--orne-color-52615b); --orne-icon-bg: var(--orne-color-eff3ef); }
+}

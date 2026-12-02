@@ -1,3 +1,4 @@
+@layer legacy-overrides {
 .detail-redesign { max-width: 1200px; padding: 0; }
 .detail-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-items: start; }
 .detail-redesign .detail-identity { margin-bottom: 20px; }
@@ -40,8 +41,6 @@
 [data-theme='dark'] .detail-redesign .detail-periods button[aria-pressed='true'] { background: var(--orne-color-233743); color: var(--orne-color-bed6e6); }
 @media (max-width: 1023px) { .detail-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; } .detail-redesign .detail-sidebar { padding-left: 0; border-left: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; } .detail-redesign .detail-data-section { margin-top: 0; } }
 @media (max-width: 640px) { .detail-redesign .detail-sidebar { grid-template-columns: 1fr; } .detail-redesign .detail-identity h1 { font-size: 24px; } .detail-redesign .detail-price { font-size: 34px; } .detail-redesign .detail-price-row { gap: 8px; } .detail-redesign .detail-periods { gap: 0; } .detail-redesign .detail-periods button { padding-inline: 8px; } }
-
-/* Quiet price chart with direct mouse inspection. */
 .detail-redesign .detail-periods button { flex: 0 0 auto; }
 .detail-redesign .chart-grid { stroke-dasharray: none; opacity: .26; }
 .detail-redesign .chart-axis-label { font-size: 10px; opacity: .8; }
@@ -55,8 +54,6 @@
 [data-theme='dark'] .detail-redesign .chart-point-tooltip text { fill: var(--orne-color-d7e2ea); }
 
 .detail-redesign .detail-share { flex-shrink: 0; background: transparent; border: 1px solid var(--ob-border); border-radius: 6px; }
-
-/* Detail content follows the chart; no secondary sidebar. */
 .detail-redesign .detail-content-section { margin-top:32px; }
 .detail-redesign .detail-content-section h2 { font-size:16px; font-weight:600; }
 .detail-redesign .detail-related-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; }
@@ -124,9 +121,6 @@
   .detail-redesign .candle-chart:not(:fullscreen) .candle-canvas { height:calc(360px + var(--candle-extra-height, 0px)); }
   .detail-redesign .detail-price small { font-size:inherit; font-weight:inherit; color:inherit; }
 }
-
-
-/* Reverse the chart table's column placement only, preserving plot and label direction. */
 .candle-axis-at-edge table { direction: rtl; }
 .candle-axis-at-edge td { direction: ltr; }
 
@@ -154,4 +148,11 @@
   }
   .main-content:has(.asset-detail) + .site-footer .site-footer-policies { gap: 0 12px; }
   .main-content:has(.asset-detail) + .site-footer .site-footer-bottom a { font-size: 12px; }
-}
+} }
+
+/* Quiet price chart with direct mouse inspection. */
+
+/* Detail content follows the chart; no secondary sidebar. */
+
+
+/* Reverse the chart table's column placement only, preserving plot and label direction. */

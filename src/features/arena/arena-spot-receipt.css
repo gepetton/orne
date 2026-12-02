@@ -1,3 +1,4 @@
+@layer feature-components {
 .spot-receipt-total,
 .spot-receipt-values > div {
   display: flex;
@@ -16,3 +17,4 @@
 .futures-receipt .futures-receipt-entry { margin-top: 18px; }
 .futures-receipt .activity-detail { margin-top: 16px; }
 .futures-receipt .spot-receipt-values:empty { display: none; }
+}

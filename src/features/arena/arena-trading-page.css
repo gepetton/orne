@@ -39,6 +39,7 @@
 }
 
 
+@layer legacy-overrides{
 .arena-performance-row { display:grid; gap:12px; margin:16px 0; }
 .arena-trading-page dl.arena-equity { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,.8fr); align-items:start; gap:12px; margin:0; }
 .arena-equity > div { container-type:inline-size; min-width:0; }
@@ -83,3 +84,4 @@
   min-height:44px;
 }
 .arena-visibility-actions .price-guide-trigger .ob-icon { width:13px; height:13px; }
+}

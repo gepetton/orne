@@ -1,3 +1,4 @@
+@layer feature-components {
 :root {
   --price-guide-trigger-color: var(--ob-text-muted);
   --price-guide-trigger-active-color: var(--ob-text);
@@ -57,3 +58,4 @@
 .applied-fx-details dl { margin:6px 0 0; font-size:11px; color:var(--ob-text-muted); }
 .applied-fx-details dl > div { display:flex; justify-content:space-between; gap:8px; }
 .applied-fx-details dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+}

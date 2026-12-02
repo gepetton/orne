@@ -27,6 +27,12 @@ async function sourceFiles(directory) {
 function checkCss(file, source) {
   if (tokenFiles.has(relative(root, file))) return
   const stylesheet = postcss.parse(source, { from: file })
+  if (relative(root, file).startsWith('src/')) {
+    for (const node of stylesheet.nodes) {
+      const conditional = node.type === 'atrule' && ['media', 'supports', 'container', 'scope'].includes(node.name)
+      if (node.type === 'rule' || conditional) report(file, node.source.start.line, 'Put stylesheet rules in a named layer.')
+    }
+  }
   stylesheet.walkDecls(declaration => {
     // URL fragments and literal text are not style colors.
     const value = declaration.value.replace(/url\([^)]*\)/gi, '')

@@ -160,14 +160,11 @@
 }
 
 /* Scope chart sizing to Arena; the asset detail chart keeps its existing controls and scale. */
+@layer legacy-overrides{
 .arena-terminal .candle-chart { margin-top:6px; }
 .arena-terminal .candle-canvas { height:calc(350px + var(--candle-extra-height, 0px)); }
 .arena-terminal .candle-chart:fullscreen .candle-canvas { height:calc(100dvh - 205px); }
-
-/* Receipt labels sit above exact decimal values; generic definition rows use flex. */
 .feature-page .personal-trade-detail dl > div { display:block; min-width:0; padding:0; border:0; }
-
-/* Compact home quote styles inside the personal trading instrument list. */
 @media (min-width:1024px) {
   .terminal-quote-heading { display:flex; align-items:center; flex-wrap:wrap; column-gap:10px; row-gap:2px; }
   .terminal-quote-heading h2 { flex-shrink:0; }
@@ -240,3 +237,8 @@
 .personal-order-review-actions .terminal-submit[data-side=buy] { background:var(--orne-color-c53242); }
 .personal-order-review-actions .terminal-submit[data-side=sell] { background:var(--orne-color-185bc6); }
 .personal-order-review-actions .terminal-submit:hover:enabled { filter:brightness(.93); }
+}
+
+/* Receipt labels sit above exact decimal values; generic definition rows use flex. */
+
+/* Compact home quote styles inside the personal trading instrument list. */

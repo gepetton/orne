@@ -1,3 +1,4 @@
+@layer legacy-overrides {
 .detail-redesign .detail-identity:has(.detail-share-actions) { flex-wrap:wrap; }
 .detail-share-actions { display:inline-flex; align-items:center; gap:8px; flex-shrink:0; }
 .detail-share-actions .detail-social-share { display:none; }
@@ -65,4 +66,4 @@
 }
 .kakao-card-body button:disabled { opacity:.55; cursor:wait; }
 .kakao-card-send { display:flex; align-items:center; justify-content:center; gap:8px; }
-.kakao-card-send img { width:24px; height:24px; object-fit:contain; }
+.kakao-card-send img { width:24px; height:24px; object-fit:contain; } }

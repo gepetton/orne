@@ -156,6 +156,7 @@
 }
 
 
+@layer legacy-overrides{
 .calendar-event-link { font-size:13px; font-weight:500; line-height:1.6; }
 .calendar-event-link:hover { text-decoration:underline; text-underline-offset:3px; }
 .calendar-detail-page { max-width:1120px; padding-top:24px; }
@@ -168,11 +169,13 @@
 .event-detail-body { display:flex; flex-direction:column; gap:28px; padding-top:28px; }
 .event-detail-body section { scroll-margin-top:96px; }
 .event-detail-body h2 { font-size:19px; line-height:1.5; font-weight:650; letter-spacing:-.5px; margin:0 0 20px; }
+}
 @keyframes calendar-detail-arrive { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
 
 /* Calendar editorial fixtures: flat sections and numerical tables. */
 
 /* Keep definition-list resets scoped: generic feature-page dl rows are horizontal. */
+@layer legacy-overrides{
 .calendar-detail-page { max-width:1040px; }
 .event-detail-status { font-size:12px; font-weight:600; }
 .calendar-detail-page .event-release-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:32px; margin:24px 0 0; padding:22px 0; border-top:1px solid var(--orne-color-e2e8ed); border-bottom:1px solid var(--orne-color-e2e8ed); font-variant-numeric:tabular-nums; }
@@ -181,12 +184,13 @@
 .event-detail-body:focus-visible { outline:2px solid var(--orne-color-527d97); outline-offset:6px; }
 .calendar-detail-page .event-detail-info dl { margin:0; }
 .calendar-detail-page .event-detail-info dl > div { display:block; padding:0; border:0; min-width:0; }
-
-/* Surprise direction compares values with forecasts, not investment outcomes. */
 .feature-page [data-surprise="above"] { color:var(--orne-color-d63c4a); }
 .feature-page [data-surprise="below"] { color:var(--orne-color-2877d4); }
-
-/* Stored schedule view: four columns, no result/consensus columns. */
 .calendar-page .calendar-live-table th:nth-child(4),
 .calendar-page .calendar-live-table td:nth-child(4) { width:140px; text-align:left; }
 .calendar-page .calendar-live-table tbody tr { cursor:default; }
+}
+
+/* Surprise direction compares values with forecasts, not investment outcomes. */
+
+/* Stored schedule view: four columns, no result/consensus columns. */

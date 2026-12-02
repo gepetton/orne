@@ -1,3 +1,4 @@
+@layer feature-components {
 .login-page { min-height: 400px; padding: 80px 28px 48px; color: var(--orne-color-1b252d); }
 .login-description { color: var(--orne-color-66717c); }
 .social-login { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 52px; border-radius: 8px; cursor: pointer; transition: box-shadow 150ms; }
@@ -28,6 +29,7 @@
 
 .social-login { position: relative; }
 .social-login:disabled { cursor: wait; }
-.social-login-spinner { position: absolute; right: 18px; width: 16px; height: 16px; border: 2px solid var(--orne-color-rgb-31-31-31-20); border-top-color: var(--orne-color-1f1f1f); border-radius: 50%; animation: login-spin 700ms linear infinite; }
+.social-login-spinner { position: absolute; right: 18px; width: 16px; height: 16px; border: 2px solid var(--orne-color-rgb-31-31-31-20); border-top-color: var(--orne-color-1f1f1f); border-radius: 50%; animation: login-spin 700ms linear infinite; } }
 @keyframes login-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .social-login-spinner { animation: none; } }
+@layer feature-components {
+@media (prefers-reduced-motion: reduce) { .social-login-spinner { animation: none; } } }

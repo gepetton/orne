@@ -1,3 +1,4 @@
+@layer legacy-overrides {
 .app-header {
   --ob-header: 64px;
   height: 64px;
@@ -59,7 +60,9 @@ body:has(.app-header) { --ob-header: 64px; }
 .app-primary-nav .arena-nav { color: var(--orne-color-805724); }
 .arena-nav-crown { position:absolute; left:-1px; bottom:calc(100% - 8px); transform:rotate(-12deg); pointer-events:none; }
 .arena-nav-word { font-size: 17px; font-weight: 750; letter-spacing: -.6px; animation: arena-word-pulse 2.4s ease-in-out infinite; }
+}
 @keyframes arena-word-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .85; } }
+@layer legacy-overrides {
 [data-theme='dark'] .app-primary-nav .arena-nav { color: var(--orne-color-e4c18b); }
 @media (min-width: 768px) {
   .app-header[data-login-gate='true'] .app-primary-nav .arena-nav { color: var(--orne-color-ffffff); }
@@ -89,7 +92,6 @@ body:has(.app-header) { --ob-header: 64px; }
 .header-profile { position:relative; }
 .header-profile-trigger { display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:5px;border-radius:50%;background:transparent;cursor:pointer; }
 .header-avatar { display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:34px;height:34px;overflow:hidden;border-radius:50%;background:var(--orne-color-eaf0f4);color:var(--orne-color-3d5d73);font-size:14px;font-weight:600; }
-/* A visible ring belongs to the header trigger, not the avatar inside the menu. */
 .header-profile-trigger .header-avatar { outline:1.5px solid var(--orne-color-a7b4be);outline-offset:2px;transition:outline-color 140ms; }
 .header-profile-trigger:hover .header-avatar,.header-profile-trigger[aria-expanded='true'] .header-avatar { outline-color:var(--orne-color-527d97); }
 [data-theme='dark'] .header-profile-trigger .header-avatar { outline-color:var(--orne-color-708493); }
@@ -107,7 +109,10 @@ body:has(.app-header) { --ob-header: 64px; }
 [data-theme='dark'] .header-profile-dropdown { background:var(--orne-color-1b252d);color:var(--orne-color-e7edf3); }
 [data-theme='dark'] .header-profile-dropdown :is(a,button):hover { background:var(--orne-color-2b3742); }
 [data-theme='dark'] :is(.header-profile-identity,.header-profile-exit) { border-color:var(--orne-color-34424d); }
+}
+/* A visible ring belongs to the header trigger, not the avatar inside the menu. */
 @keyframes profile-menu-enter { from { opacity:0;transform:translateY(-4px); } to { opacity:1;transform:translateY(0); } }
+@layer legacy-overrides {
 @media (prefers-reduced-motion:reduce) { .header-profile-dropdown { animation:none; } .header-profile-trigger .header-avatar { transition:none; } }
 
 .mobile-status-surface,
@@ -224,4 +229,5 @@ body:has(.app-header) { --ob-header: 64px; }
   html:has(.app-header) { scroll-padding: 8px 0 calc(64px + env(safe-area-inset-bottom, 0px)); }
   body:has(.terminal-quantity input:focus) .app-primary-nav { display: none; }
   .site-footer .mobile-about-link { display: inline-flex; }
+}
 }

@@ -1,3 +1,4 @@
+@layer feature-components {
 .home-asset-icon.etf-icon {
   container-type: inline-size;
 }
@@ -30,4 +31,5 @@
   content: attr(data-second-line);
   font-size: 34cqi;
   font-variant-numeric: tabular-nums;
+}
 }

@@ -1,3 +1,4 @@
+@layer legacy-overrides {
 .candle-chart { margin-top:24px; min-width:0; background:var(--orne-color-ffffff); color:var(--ob-text); }
 .candle-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--ob-line); }
 .candle-chart [role=group]:not(.candle-canvas) { display:flex; align-items:center; gap:4px; }
@@ -73,8 +74,6 @@
 .candle-ranges { min-width:0; overflow-x:auto; flex:0 1 auto; white-space:nowrap; }
 .candle-ranges button,.candle-expand { flex-shrink:0; }
 @media(max-width:640px) { .candle-toolbar { gap:4px; } .candle-interval { max-width:74px; min-height:40px; font-size:12px; padding:6px 4px; } .candle-ranges button { font-size:12px; } }
-
-/* Price inspection and controls share one compact desktop row. */
 .candle-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; padding:6px 0; border-bottom:1px solid var(--ob-line); }
 .candle-heading .candle-legend { padding-top:0; font-size:10px; gap:8px; flex-wrap:nowrap; white-space:nowrap; }
 .candle-heading .candle-legend>span { gap:6px; flex-wrap:nowrap; }
@@ -82,5 +81,7 @@
 .candle-heading .candle-toolbar button { min-width:26px; min-height:32px; padding:4px 6px; font-size:10px; }
 .candle-heading .candle-interval { font-size:10px; min-height:32px; padding:4px; max-width:66px; }
 .candle-heading .candle-ranges { gap:2px; }
-@media(max-width:640px) { .candle-heading .candle-legend { flex-wrap:wrap; white-space:normal; } .candle-heading .candle-legend>span { flex-wrap:wrap; } .candle-heading .candle-toolbar button,.candle-heading .candle-interval { min-height:40px; } }
+@media(max-width:640px) { .candle-heading .candle-legend { flex-wrap:wrap; white-space:normal; } .candle-heading .candle-legend>span { flex-wrap:wrap; } .candle-heading .candle-toolbar button,.candle-heading .candle-interval { min-height:40px; } } }
+
+/* Price inspection and controls share one compact desktop row. */
 

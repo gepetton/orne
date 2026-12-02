@@ -126,6 +126,7 @@
 }
 
 /* The shared footer is unlayered; scope this surface to the about page. */
+@layer legacy-overrides{
 .about-page > .site-footer {
   --footer-background:var(--orne-color-03101b);
   --footer-text:var(--orne-color-e2edf2);
@@ -135,4 +136,5 @@
   border-top:0;
   background:var(--footer-background);
   color:var(--footer-text);
+}
 }

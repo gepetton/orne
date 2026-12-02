@@ -1,3 +1,4 @@
+@layer legacy-overrides {
 [data-theme="light"] { --footer-background:var(--ob-background,var(--orne-color-ffffff)); --footer-text:var(--orne-color-1b252d); --footer-muted:var(--orne-color-66717c); --footer-border:var(--orne-color-e1e5e9); --footer-accent:var(--orne-color-426980); }
 [data-theme="dark"] { --footer-background:var(--ob-background,var(--orne-color-10191f)); --footer-text:var(--orne-color-e5eaf0); --footer-muted:var(--orne-color-a2adba); --footer-border:var(--orne-color-303a45); --footer-accent:var(--orne-color-a3c5dc); }
 #root:has(> main + .site-footer) {
@@ -67,4 +68,4 @@
   .main-content:has(> .market-redesign) + .site-footer .site-footer-notice { margin-top:0; }
 }
 @media(max-width:640px) { .site-footer { padding:0 20px; } .site-footer-inner { padding-top:12px; } .site-footer-policies { gap:0 16px; } .site-footer-bottom > small { flex-basis:100%; margin-top:8px; } .policy-page { margin-top:24px; } .policy-page h1 { font-size:25px; } }
-@media(prefers-reduced-motion:reduce) { .site-footer * { scroll-behavior:auto; } }
+@media(prefers-reduced-motion:reduce) { .site-footer * { scroll-behavior:auto; } } }

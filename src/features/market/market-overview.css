@@ -1,4 +1,5 @@
 /* Market overview: flat sections and a selected instrument chart. */
+@layer legacy-overrides {
 .market-redesign {
   --market-line: var(--orne-color-e5e7eb);
   --market-hover: var(--orne-color-f3f5f7);
@@ -88,8 +89,6 @@ body:has(.market-redesign) .page-utilities { max-width: 1200px; }
 }
 
 .market-featured-value { border-radius: 4px; }
-
-/* Desktop overview: stocks on the left, commodities on the right. */
 @media (min-width: 1024px) {
   .market-spotlight { display: grid; grid-template-columns: 3fr 2fr; grid-template-rows: min-content 1fr; gap: 24px 28px; align-items: start; margin-bottom: 28px; }
   .market-spotlight-group:first-child { grid-column: 1; grid-row: 1 / span 2; }
@@ -166,8 +165,6 @@ body:has(.market-redesign) .page-utilities { max-width: 1200px; }
   .market-redesign .macro-tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .market-featured-quote { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
-
-/* Desktop overview hierarchy and optical logo sizing. */
 @media (min-width: 1024px) {
   .market-redesign { --market-secondary: var(--orne-color-5c6873); }
   [data-theme='dark'] .market-redesign { --market-secondary: var(--orne-color-aab6c1); }
@@ -226,10 +223,6 @@ body:has(.market-redesign) .page-utilities { max-width: 1200px; }
   .market-bottom-summary .market-summary-basis { display:block; font-size:10px; line-height:14px; color:var(--ob-text-muted); }
   .market-bottom-summary .home-empty-value { grid-column:2 / -1; text-align:right; }
 }
-
-/* Live rows combine price and change in one data cell. */
-
-/* Fit the price while keeping changes consistently sized and right-aligned. */
 @media (min-width: 1024px) {
   .market-featured-item .market-featured-quote { flex-direction:row; flex-wrap:nowrap; align-items:baseline; gap:4px; height:27px; }
   .market-featured-item .market-featured-value { flex-shrink:0; font-size:calc(clamp(16px, 10cqi, 22px) * var(--quote-scale, 1)); }
@@ -245,10 +238,19 @@ body:has(.market-redesign) .page-utilities { max-width: 1200px; }
   .market-featured-item[data-pre-ipo=true] .market-featured-logo { display:inline-flex; position:relative; flex-shrink:0; }
   .market-featured-item .market-ipo-label { display:block; position:absolute; top:-13px; left:0; white-space:nowrap; font-size:9px; line-height:11px; font-weight:500; color:var(--market-secondary); }
 }
-
-/* Currency units follow the current price typography on desktop. */
 @media (min-width:1024px) {
   .market-featured-value small,
   .market-redesign .market-featured-value small,
   .market-headline-value small { font-size:inherit; font-weight:inherit; color:inherit; }
 }
+}
+
+/* Desktop overview: stocks on the left, commodities on the right. */
+
+/* Desktop overview hierarchy and optical logo sizing. */
+
+/* Live rows combine price and change in one data cell. */
+
+/* Fit the price while keeping changes consistently sized and right-aligned. */
+
+/* Currency units follow the current price typography on desktop. */

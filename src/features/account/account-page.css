@@ -36,4 +36,6 @@
 .feature-button.account-danger-button { color:white;background:var(--orne-color-ad6262);border-color:var(--orne-color-ad6262); }
 }
 
+@layer legacy-overrides{
 .account-initial { width:56px;height:56px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--orne-color-eaf1f5);color:var(--orne-color-527d97);font-size:23px;font-weight:500; }
+}
