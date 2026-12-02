@@ -11,9 +11,9 @@
   .signup-main input[type='checkbox'] { appearance: none; flex: 0 0 22px; width: 22px; height: 22px; margin: 0; border: 1.5px solid var(--orne-color-a7b2bc); border-radius: 6px; background: var(--signup-paper); cursor: pointer; transition: background 140ms, border-color 140ms; }
   .signup-main input:checked, .signup-main input:indeterminate { border-color: var(--signup-accent); background: var(--signup-accent) center/16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4 10 4 4 8-8' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
   .signup-main input:indeterminate { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10h10' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
-  .signup-select-all { @apply flex cursor-pointer items-center gap-3; min-height: 62px; padding-bottom: 14px; border-bottom: 1px solid var(--signup-line); font-size: 17px; font-weight: 600; letter-spacing: -.025em; }
+  .signup-select-all { min-height: 62px; padding-bottom: 14px; border-bottom: 1px solid var(--signup-line); font-size: 17px; font-weight: 600; letter-spacing: -.025em; }
   .signup-agreements { padding-top: 12px; }
-  .signup-agreement-row { @apply flex items-center; min-height: 56px; }
+  .signup-agreement-row { min-height: 56px; }
   .signup-agreement-row label { @apply flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch; font-size: 15px; letter-spacing: -.025em; }
   .signup-agreement-row small { margin-right: 8px; font-size: 12px; color: var(--signup-muted); }
   .signup-read { @apply inline-flex shrink-0 cursor-pointer items-center justify-center; width: 44px; height: 44px; border-radius: 8px; color: var(--signup-muted); }

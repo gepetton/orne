@@ -45,20 +45,20 @@ export function SignupPage({ preview = false, busy = false, error, onCancel }: {
       }}>
         <fieldset disabled={working || !enabled || versionChanged}>
           <legend className="sr-only">가입 필수 약관 동의</legend>
-          {signupAgeConfirmationRequired && <label className="signup-select-all">
+          {signupAgeConfirmationRequired && <label className="signup-select-all flex cursor-pointer items-center gap-3">
             <input type="checkbox" required checked={ageConfirmed} onChange={event => setAgeConfirmed(event.target.checked)} />
             <span>만 14세 이상입니다</span>
           </label>}
-          <label className="signup-select-all">
+          <label className="signup-select-all flex cursor-pointer items-center gap-3">
             <input ref={allRef} type="checkbox" checked={all} onChange={event => { setTerms(event.target.checked); setCollection(event.target.checked); setNotice(false) }} />
             <span>아래 항목에 모두 동의해요</span>
           </label>
           <div className="signup-agreements">
-            <div className="signup-agreement-row">
+            <div className="signup-agreement-row flex items-center">
               <label><input type="checkbox" required checked={terms} onChange={event => { setTerms(event.target.checked); setNotice(false) }} /><span><small>필수</small>{' '}이용약관 동의</span></label>
               <a className="signup-read" aria-label="이용약관 읽기" href={signupDocumentPath('terms')} target="_blank" rel="noopener"><Arrow /></a>
             </div>
-            <div className="signup-agreement-row">
+            <div className="signup-agreement-row flex items-center">
               <label><input type="checkbox" required checked={collection} onChange={event => { setCollection(event.target.checked); setNotice(false) }} /><span><small>필수</small>{' '}개인정보 수집·이용 동의</span></label>
               <a className="signup-read" aria-label="개인정보 수집·이용 안내 읽기" href={signupDocumentPath('privacy-collection')} target="_blank" rel="noopener"><Arrow /></a>
             </div>
