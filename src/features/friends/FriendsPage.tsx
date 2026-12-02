@@ -18,7 +18,7 @@ export function FriendsPage({ signedIn }: { signedIn: boolean }) {
   return <div className="feature-page friends-page">
     <header className="feature-heading"><h1>친구</h1><Link className="friends-manage-link" to="?view=blocked" aria-current={view === 'blocked' ? 'page' : undefined}>차단 관리</Link></header>
     <div className="friends-layout">
-      <div className="friends-sidebar">
+      <div className="friends-sidebar min-w-0">
         <MyNickname />
         <nav className="friends-tabs" aria-label="친구 메뉴">{tabs.map(tab => <Link key={tab.id} to={`?view=${tab.id}`} aria-current={view === tab.id ? 'page' : undefined}>{tab.label}{tab.id === 'requests' && incomingCount > 0 && <span className="friends-count">{incomingCount}</span>}</Link>)}</nav>
       </div>
@@ -97,7 +97,7 @@ function FriendsContent({ view, initialQuery }: { view: string; initialQuery: st
     : view === 'list' ? '아직 추가한 친구가 없어요'
     : view === 'blocked' ? '차단한 사용자가 없어요'
     : direction === 'incoming' ? '받은 요청이 없어요' : '보낸 요청이 없어요'
-  return <section className="friends-content" aria-label={title} aria-busy={loading || busy}>
+  return <section className="friends-content min-w-0" aria-label={title} aria-busy={loading || busy}>
     <div className="friends-section-heading"><h2>{title}</h2></div>
     {view === 'requests' && <div className="friends-request-tabs" role="group" aria-label="요청 종류">{(['incoming', 'outgoing'] as const).map(value => <button key={value} disabled={busy} aria-pressed={direction === value} onClick={() => { setDirection(value); setCursors([null]); setQuery('') }}>{value === 'incoming' ? '받은 요청' : '보낸 요청'} {friends.summary?.[value] ?? ''}</button>)}</div>}
     {view !== 'blocked' && <form className="friends-search" role="search" onSubmit={event => { event.preventDefault(); const value = query.trim(); if (view === 'find' && value.length < 2) { setError('닉네임은 두 글자 이상 입력하세요.'); return } setSubmitted(value); setCursors([null]); setRetry(v => v + 1); setNotice('') }}>

@@ -30,7 +30,6 @@
   .friends-manage-link { @apply inline-flex min-h-11 items-center text-[13px] text-muted; }
   .friends-manage-link:hover, .friends-manage-link[aria-current] { @apply text-foreground underline underline-offset-4; }
   .friends-layout { @apply grid items-start gap-10; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); }
-  .friends-sidebar { @apply min-w-0; }
   .friends-identity { @apply grid items-center gap-x-3 gap-y-1 rounded-xl bg-surface-subtle p-4; grid-template-columns: auto minmax(0, 1fr) auto; }
   .friends-identity-name, .friends-person-name { @apply grid min-w-0 gap-1; }
   .friends-identity-name > span, .friends-person-name small { @apply text-xs text-muted; }
@@ -42,7 +41,6 @@
   .friends-tabs > a { @apply flex min-h-11 items-center gap-2 rounded-lg px-4 text-[15px] font-medium text-muted; }
   .friends-tabs > a[aria-current] { @apply bg-surface-subtle text-foreground font-bold; }
   .friends-count { @apply rounded-full bg-foreground px-1.5 text-[11px] font-semibold text-surface; }
-  .friends-content { @apply min-w-0; }
   .friends-section-heading h2 { @apply my-0 text-lg font-bold; }
   .friends-search { @apply mt-4 flex gap-2; }
   .friends-search-field { @apply flex min-w-0 flex-1 items-center gap-2.5 rounded-lg bg-surface-subtle px-3.5 text-muted; min-height:44px; }
