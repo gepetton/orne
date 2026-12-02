@@ -17,7 +17,7 @@ export function CalendarMonthPicker({ selected, onSelect, onClose }: {
   }
   return <FeatureDialog title="날짜 선택" onClose={onClose}>
     <div className="calendar-month-picker">
-      <div className="calendar-month-heading"><button aria-label="이전 달" onClick={() => move(-1)}>‹</button><strong aria-live="polite">{month.getUTCFullYear()}년 {month.getUTCMonth() + 1}월</strong><button aria-label="다음 달" onClick={() => move(1)}>›</button></div>
+      <div className="calendar-month-heading flex items-center justify-between"><button aria-label="이전 달" onClick={() => move(-1)}>‹</button><strong aria-live="polite">{month.getUTCFullYear()}년 {month.getUTCMonth() + 1}월</strong><button aria-label="다음 달" onClick={() => move(1)}>›</button></div>
       <div className="calendar-month-grid">
         {weekdays.map(day => <span className="calendar-weekday" key={day}>{day}</span>)}
         {dates.map(date => {
