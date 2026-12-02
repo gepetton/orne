@@ -4,16 +4,16 @@
   .feature-login-gate { @apply mx-auto max-w-[1200px]; min-height: clamp(560px, calc(100svh - 180px), 760px); }
   .feature-login-preview { @apply select-none pointer-events-none; }
   .feature-login-overlay { @apply fixed inset-x-0 bottom-0 z-[25]; top: var(--ob-header); }
-  .feature-login-veil { @apply absolute inset-0; background: var(--orne-color-rgb-0-0-0-56); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  .feature-login-content { @apply absolute inset-0 flex flex-col items-center justify-center text-center px-6; color: var(--orne-color-ffffff); }
+  .feature-login-veil { @apply absolute inset-0; background: color-mix(in srgb, var(--orne-ink) 56%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .feature-login-content { @apply absolute inset-0 flex flex-col items-center justify-center text-center px-6; color: var(--orne-paper); }
   .feature-login-panel { display: contents; }
   .feature-login-content h1 { @apply m-0 text-2xl font-semibold tracking-[-0.04em]; }
-  .feature-login-content p { @apply mt-3 mb-7 text-sm leading-6; color: var(--orne-color-ffffff); }
-  .feature-login-button { @apply inline-flex h-11 min-w-40 items-center justify-center rounded-xl px-8 text-sm font-semibold transition-colors; background: var(--orne-color-0b1f3b); color: var(--orne-color-ffffff); }
-  .feature-login-button:hover { background: var(--orne-color-153458); }
-  .feature-login-button:focus-visible { outline: 2px solid var(--orne-color-ffffff); outline-offset: 4px; }
+  .feature-login-content p { @apply mt-3 mb-7 text-sm leading-6; color: var(--orne-paper); }
+  .feature-login-button { @apply inline-flex h-11 min-w-40 items-center justify-center rounded-xl px-8 text-sm font-semibold transition-colors; background: var(--orne-brand-navy); color: var(--orne-paper); }
+  .feature-login-button:hover { background: var(--orne-surface-43); }
+  .feature-login-button:focus-visible { outline: 2px solid var(--orne-paper); outline-offset: 4px; }
   .feature-login-pending { @apply flex h-12 w-12 items-center justify-center; }
-  .feature-login-spinner { @apply block h-6 w-6 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin; color: var(--orne-color-ffffff); }
+  .feature-login-spinner { @apply block h-6 w-6 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin; color: var(--orne-paper); }
   .guest-trading-market { @apply min-w-0 px-4 pt-4; }
   .guest-trading-order { @apply p-5; }
   .guest-trading-order h2 { @apply mb-5 text-lg font-semibold; }
@@ -24,7 +24,7 @@
     .feature-login-preview { overflow-x: clip; }
     .feature-login-gate:is([data-feature='practice'], [data-feature='arena']) {
       & .feature-login-veil {
-        background: var(--orne-color-rgb-0-0-0-32);
+        background: color-mix(in srgb, var(--orne-ink) 32%, transparent);
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
       }
@@ -45,7 +45,7 @@
       & .feature-login-panel h1 { font-size: 20px; line-height: 1.4; word-break: keep-all; }
       & .feature-login-panel p { margin: 6px 0 18px; color: var(--ob-text-muted); word-break: keep-all; }
       & .feature-login-button { flex-shrink: 0; }
-      & .feature-login-button:focus-visible { outline-color: var(--orne-color-527d97); }
+      & .feature-login-button:focus-visible { outline-color: var(--orne-brand-steel); }
       & .feature-login-pending { border-radius: 12px; background: var(--ob-surface); }
       & .feature-login-spinner { color: var(--ob-text-muted); }
     }

@@ -6,17 +6,17 @@
     overflow: auto;
     margin: auto;
     padding: 0;
-    border: 1px solid var(--orne-color-rgb-27-37-45-7);
+    border: 1px solid color-mix(in srgb, var(--orne-brand-graphite) 7%, transparent);
     border-radius: 16px;
     background: white;
-    color: var(--orne-color-1b252d);
-    box-shadow: 0 8px 28px var(--orne-color-rgb-27-37-45-9);
+    color: var(--orne-brand-graphite);
+    box-shadow: 0 8px 28px color-mix(in srgb, var(--orne-brand-graphite) 9%, transparent);
   }
   .feature-dialog[data-variant="confirmation"] { width: 420px; }
-  .feature-dialog::backdrop { background: var(--orne-color-rgb-27-37-45-30); }
+  .feature-dialog::backdrop { background: color-mix(in srgb, var(--orne-brand-graphite) 30%, transparent); }
   .feature-dialog > header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:24px 24px 0; }
   .feature-dialog > header h2 { margin:0; font-size:18px; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
-  .feature-dialog > header button { flex:none; width:44px; height:44px; margin:-10px -10px -10px 0; font-size:24px; color:var(--orne-color-65737d); cursor:pointer; }
-  .feature-dialog button:focus-visible { outline:2px solid var(--orne-color-527d97); outline-offset:3px; }
+  .feature-dialog > header button { flex:none; width:44px; height:44px; margin:-10px -10px -10px 0; font-size:24px; color:var(--orne-text-65); cursor:pointer; }
+  .feature-dialog button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:3px; }
   .feature-dialog > .feature-dialog-content { padding:12px 24px 24px; font-size:14px; line-height:1.75; }
 }

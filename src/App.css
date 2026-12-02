@@ -36,25 +36,25 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @layer base {
-  :root, [data-theme='light'] { --ob-background: var(--orne-color-ffffff); }
-  [data-theme='dark'] { --ob-background: var(--orne-color-10191f); }
+  :root, [data-theme='light'] { --ob-background: var(--orne-paper); }
+  [data-theme='dark'] { --ob-background: var(--orne-surface-dark); }
   :root {
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     --ob-header: 56px;
     --ob-home-nav-height: 56px;
-    --ob-market-up: var(--orne-color-c5303f);
-    --ob-market-down: var(--orne-color-2563eb);
-    --ob-soft-glass-fill: var(--orne-color-rgb-255-255-255-70);
-    --ob-soft-glass-edge: var(--orne-color-rgb-255-255-255-72);
-    --ob-soft-glass-sheen: linear-gradient(145deg, var(--orne-color-rgb-255-255-255-12), transparent 65%);
-    --ob-soft-glass-shadow: inset 0 1px 0 var(--orne-color-rgb-255-255-255-55), 0 4px 16px var(--orne-color-rgb-31-48-32-018);
-    --ob-control-glass-fill: var(--orne-color-rgb-255-255-255-46);
-    --ob-control-glass-edge: var(--orne-color-rgb-255-255-255-72);
-    --ob-control-glass-shadow: inset 0 1px 0 var(--orne-color-rgb-255-255-255-65), 0 3px 12px var(--orne-color-rgb-31-48-32-025);
-    --ob-marker-fill: var(--orne-color-rgb-35-55-40-035);
-    --ob-home-ambient: radial-gradient(ellipse at 10% 22%, var(--orne-color-rgb-190-235-100-10), transparent 48%), radial-gradient(ellipse at 90% 55%, var(--orne-color-rgb-208-235-165-09), transparent 45%), radial-gradient(ellipse at 48% 88%, var(--orne-color-rgb-239-213-170-06), transparent 40%);
+    --ob-market-up: var(--orne-rise);
+    --ob-market-down: var(--orne-fall);
+    --ob-soft-glass-fill: color-mix(in srgb, var(--orne-paper) 70%, transparent);
+    --ob-soft-glass-edge: color-mix(in srgb, var(--orne-paper) 72%, transparent);
+    --ob-soft-glass-sheen: linear-gradient(145deg, color-mix(in srgb, var(--orne-paper) 12%, transparent), transparent 65%);
+    --ob-soft-glass-shadow: inset 0 1px 0 color-mix(in srgb, var(--orne-paper) 55%, transparent), 0 4px 16px color-mix(in srgb, var(--orne-accent-84) 1.8%, transparent);
+    --ob-control-glass-fill: color-mix(in srgb, var(--orne-paper) 46%, transparent);
+    --ob-control-glass-edge: color-mix(in srgb, var(--orne-paper) 72%, transparent);
+    --ob-control-glass-shadow: inset 0 1px 0 color-mix(in srgb, var(--orne-paper) 65%, transparent), 0 3px 12px color-mix(in srgb, var(--orne-accent-84) 2.5%, transparent);
+    --ob-marker-fill: color-mix(in srgb, var(--orne-surface-45) 3.5%, transparent);
+    --ob-home-ambient: radial-gradient(ellipse at 10% 22%, color-mix(in srgb, var(--orne-accent-26) 10%, transparent), transparent 48%), radial-gradient(ellipse at 90% 55%, color-mix(in srgb, var(--orne-accent-22) 9%, transparent), transparent 45%), radial-gradient(ellipse at 48% 88%, color-mix(in srgb, var(--orne-accent-27) 6%, transparent), transparent 40%);
   }
   body {
     @apply min-w-80 text-[14px] leading-[1.5];
@@ -109,67 +109,67 @@
     margin: auto;
   }
   :root {
-    --ob-glass-fill: var(--orne-color-rgb-255-255-255-0-64);
-    --ob-glass-edge: var(--orne-color-rgb-173-185-160-0-25);
+    --ob-glass-fill: color-mix(in srgb, var(--orne-paper) 64%, transparent);
+    --ob-glass-edge: color-mix(in srgb, var(--orne-border-18) 25%, transparent);
     --ob-glass-sheen: linear-gradient(
       135deg,
-      var(--orne-color-rgb-255-255-255-0-72),
-      var(--orne-color-rgb-255-255-255-0-08) 68%
+      color-mix(in srgb, var(--orne-paper) 72%, transparent),
+      color-mix(in srgb, var(--orne-paper) 8%, transparent) 68%
     );
     --ob-glass-shadow:
-      inset 0 1px 0 var(--orne-color-rgb-255-255-255-0-85), 0 5px 24px var(--orne-color-rgb-37-53-27-0-025);
+      inset 0 1px 0 color-mix(in srgb, var(--orne-paper) 85%, transparent), 0 5px 24px color-mix(in srgb, var(--orne-accent-78) 2.5%, transparent);
     --ob-accent-wash: linear-gradient(
       120deg,
-      var(--orne-color-rgb-241-249-210-0-7),
-      var(--orne-color-rgb-206-232-121-0-55)
+      color-mix(in srgb, var(--orne-accent-01) 70%, transparent),
+      color-mix(in srgb, var(--orne-surface-18) 55%, transparent)
     );
     --ob-ambient:
       radial-gradient(
         ellipse at 20% 12%,
-        var(--orne-color-rgb-214-224-192-0-14),
+        color-mix(in srgb, var(--orne-accent-25) 14%, transparent),
         transparent 55%
       ),
       radial-gradient(
         ellipse at 90% 80%,
-        var(--orne-color-rgb-255-255-255-0-72),
+        color-mix(in srgb, var(--orne-paper) 72%, transparent),
         transparent 65%
       );
   }
   [data-theme='dark'] {
-    --ob-soft-glass-fill: var(--orne-color-rgb-24-34-28-68);
-    --ob-soft-glass-edge: var(--orne-color-rgb-255-255-255-09);
-    --ob-soft-glass-sheen: linear-gradient(145deg, var(--orne-color-rgb-231-244-216-025), transparent 65%);
-    --ob-soft-glass-shadow: inset 0 1px 0 var(--orne-color-rgb-231-244-216-07), 0 4px 16px var(--orne-color-rgb-0-0-0-045);
-    --ob-control-glass-fill: var(--orne-color-rgb-28-42-32-54);
-    --ob-control-glass-edge: var(--orne-color-rgb-225-240-212-14);
-    --ob-control-glass-shadow: inset 0 1px 0 var(--orne-color-rgb-231-244-216-09), 0 3px 12px var(--orne-color-rgb-0-0-0-07);
-    --ob-marker-fill: var(--orne-color-rgb-216-238-201-045);
-    --ob-home-ambient: radial-gradient(ellipse at 10% 22%, var(--orne-color-rgb-125-168-67-085), transparent 48%), radial-gradient(ellipse at 90% 55%, var(--orne-color-rgb-124-166-124-055), transparent 45%), radial-gradient(ellipse at 48% 88%, var(--orne-color-rgb-178-144-92-035), transparent 40%);
-    --ob-market-up: var(--orne-color-ff8994);
-    --ob-market-down: var(--orne-color-82b1ff);
-    --ob-glass-fill: var(--orne-color-rgb-26-32-26-0-64);
-    --ob-glass-edge: var(--orne-color-rgb-184-206-156-0-14);
+    --ob-soft-glass-fill: color-mix(in srgb, var(--orne-surface-56) 68%, transparent);
+    --ob-soft-glass-edge: color-mix(in srgb, var(--orne-paper) 9%, transparent);
+    --ob-soft-glass-sheen: linear-gradient(145deg, color-mix(in srgb, var(--orne-accent-10) 2.5%, transparent), transparent 65%);
+    --ob-soft-glass-shadow: inset 0 1px 0 color-mix(in srgb, var(--orne-accent-10) 7%, transparent), 0 4px 16px color-mix(in srgb, var(--orne-ink) 4.5%, transparent);
+    --ob-control-glass-fill: color-mix(in srgb, var(--orne-surface-50) 54%, transparent);
+    --ob-control-glass-edge: color-mix(in srgb, var(--orne-border-04) 14%, transparent);
+    --ob-control-glass-shadow: inset 0 1px 0 color-mix(in srgb, var(--orne-accent-10) 9%, transparent), 0 3px 12px color-mix(in srgb, var(--orne-ink) 7%, transparent);
+    --ob-marker-fill: color-mix(in srgb, var(--orne-surface-14) 4.5%, transparent);
+    --ob-home-ambient: radial-gradient(ellipse at 10% 22%, color-mix(in srgb, var(--orne-accent-49) 8.5%, transparent), transparent 48%), radial-gradient(ellipse at 90% 55%, color-mix(in srgb, var(--orne-accent-48) 5.5%, transparent), transparent 45%), radial-gradient(ellipse at 48% 88%, color-mix(in srgb, var(--orne-accent-50) 3.5%, transparent), transparent 40%);
+    --ob-market-up: var(--orne-rise-01);
+    --ob-market-down: var(--orne-fall-01);
+    --ob-glass-fill: color-mix(in srgb, var(--orne-surface-58) 64%, transparent);
+    --ob-glass-edge: color-mix(in srgb, var(--orne-border-15) 14%, transparent);
     --ob-glass-sheen: linear-gradient(
       135deg,
-      var(--orne-color-rgb-224-240-200-0-045),
-      var(--orne-color-rgb-224-240-200-0) 70%
+      color-mix(in srgb, var(--orne-accent-19) 4.5%, transparent),
+      color-mix(in srgb, var(--orne-accent-19) 0%, transparent) 70%
     );
     --ob-glass-shadow:
-      inset 0 1px 0 var(--orne-color-rgb-225-242-199-0-06), 0 6px 28px var(--orne-color-rgb-0-0-0-0-07);
+      inset 0 1px 0 color-mix(in srgb, var(--orne-accent-19) 6%, transparent), 0 6px 28px color-mix(in srgb, var(--orne-ink) 7%, transparent);
     --ob-accent-wash: linear-gradient(
       120deg,
-      var(--orne-color-rgb-235-249-178-0-35),
-      var(--orne-color-rgb-214-238-132-0-06)
+      color-mix(in srgb, var(--orne-accent-05) 35%, transparent),
+      color-mix(in srgb, var(--orne-surface-17) 6%, transparent)
     );
     --ob-ambient:
       radial-gradient(
         ellipse at 18% 18%,
-        var(--orne-color-rgb-81-103-57-0-066),
+        color-mix(in srgb, var(--orne-accent-68) 6.6%, transparent),
         transparent 55%
       ),
       radial-gradient(
         ellipse at 95% 85%,
-        var(--orne-color-rgb-110-126-74-0-035),
+        color-mix(in srgb, var(--orne-accent-51) 3.5%, transparent),
         transparent 65%
       );
   }
@@ -190,7 +190,7 @@
     @apply border-transparent bg-none bg-transparent shadow-none;
   }
   .ob-button.primary {
-    @apply bg-accent bg-accent-wash border-accent text-accent-foreground shadow-[inset_0_1px_0_var(--orne-color-ffffff50)];
+    @apply bg-accent bg-accent-wash border-accent text-accent-foreground shadow-[inset_0_1px_0_color-mix(in_srgb,_var(--orne-paper)_31.3725490196%,_transparent)];
   }
   .ob-card {
     @apply min-w-0 p-6 border border-glass-edge rounded-card bg-glass bg-sheen shadow-glass backdrop-blur-[16px] max-xs:p-4;
@@ -252,10 +252,10 @@
     --ob-glass-shadow: var(--ob-soft-glass-shadow);
   }
   [data-theme='light'] .home-route {
-    --ob-text: var(--orne-color-111a20);
-    --ob-text-muted: var(--orne-color-65716e);
-    --ob-market-up: var(--orne-color-cf2440);
-    --ob-market-down: var(--orne-color-215eeb);
+    --ob-text: var(--orne-surface-dark);
+    --ob-text-muted: var(--orne-accent-59);
+    --ob-market-up: var(--orne-rise-02);
+    --ob-market-down: var(--orne-fall-02);
     color: var(--ob-text);
   }
   .home-market-status {
@@ -272,7 +272,7 @@
   }
   .market-card,
   .overview-card {
-    @apply px-3 py-2.5 md:p-3.5 rounded-2xl transition-[border-color,box-shadow] duration-150 hover:border-focus/40 hover:shadow-[inset_0_1px_0_var(--orne-color-ffffff35),0_8px_28px_var(--orne-color-25351b08)];
+    @apply px-3 py-2.5 md:p-3.5 rounded-2xl transition-[border-color,box-shadow] duration-150 hover:border-focus/40 hover:shadow-[inset_0_1px_0_color-mix(in_srgb,_var(--orne-paper)_20.7843137255%,_transparent),0_8px_28px_color-mix(in_srgb,_var(--orne-accent-78)_3.13725490196%,_transparent)];
   }
   .home-asset-grid {
     @apply grid grid-cols-1 xl:grid-cols-2 gap-2.5 md:gap-3;
@@ -350,17 +350,17 @@
     @apply border-glass-edge;
   }
   .home-asset-icon {
-    @apply size-8.5 flex items-center justify-center rounded-full shrink-0 bg-[var(--orne-color-eef0f1)] text-[color:var(--orne-color-111a20)];
+    @apply size-8.5 flex items-center justify-center rounded-full shrink-0 bg-[var(--orne-border-02)] text-[color:var(--orne-surface-dark)];
   }
   .home-asset-icon img,
   .home-asset-icon > svg {
     @apply size-6;
   }
   .home-asset-icon.asset-samsung {
-    @apply bg-[var(--orne-color-034bd9)];
+    @apply bg-[var(--orne-surface-34)];
   }
   .home-asset-icon.asset-nvidia {
-    @apply bg-[var(--orne-color-76b900)];
+    @apply bg-[var(--orne-surface-24)];
   }
   .asset-samsung img,
   .asset-nvidia img {
@@ -376,7 +376,7 @@
     background-color: var(--ob-marker-fill);
   }
   .home-asset-icon.asset-anthropic {
-    @apply bg-[var(--orne-color-f1e1d4)];
+    @apply bg-[var(--orne-surface-16)];
   }
   .asset-anthropic img {
     @apply size-5.5;
@@ -440,8 +440,8 @@
   .chart-line {
     @apply stroke-current;
   }
-  .chart-point-tooltip rect { fill: var(--orne-color-1c2822); opacity: .95; }
-  .chart-point-tooltip text { fill: var(--orne-color-ffffff); font-size: 10px; font-family: var(--ob-font-mono); }
+  .chart-point-tooltip rect { fill: var(--orne-accent-96); opacity: .95; }
+  .chart-point-tooltip text { fill: var(--orne-paper); font-size: 10px; font-family: var(--ob-font-mono); }
   .section-heading {
     @apply flex justify-between items-center gap-2 mb-4;
   }
@@ -571,32 +571,32 @@
     @apply border-2 border-positive p-[9px];
   }
   .theme-thumbnail {
-    @apply h-27.5 bg-[var(--orne-color-f6f7f2)] rounded-[7px] flex p-3 gap-2.5 border border-[color:var(--orne-color-dfe3d8)];
+    @apply h-27.5 bg-[var(--orne-surface-03)] rounded-[7px] flex p-3 gap-2.5 border border-[color:var(--orne-border-10)];
   }
   .theme-thumbnail > i {
-    @apply w-[22%] bg-[var(--orne-color-ffffff)] rounded;
+    @apply w-[22%] bg-[var(--orne-paper)] rounded;
   }
   .theme-thumbnail > span {
     @apply flex-1 flex flex-col gap-2;
   }
   .theme-thumbnail > span > i {
-    @apply h-[20%] rounded bg-[var(--orne-color-ffffff)];
+    @apply h-[20%] rounded bg-[var(--orne-paper)];
   }
   .theme-thumbnail > span > i:first-child {
-    @apply w-[45%] bg-[var(--orne-color-cee879)];
+    @apply w-[45%] bg-[var(--orne-surface-18)];
   }
   .theme-thumbnail > span > i:nth-child(2) {
     @apply flex-1;
   }
   .theme-thumbnail.dark {
-    @apply bg-[var(--orne-color-111412)] border-[color:var(--orne-color-30392e)];
+    @apply bg-[var(--orne-surface-62)] border-[color:var(--orne-border-32)];
   }
   .theme-thumbnail.dark > i,
   .theme-thumbnail.dark > span > i {
-    @apply bg-[var(--orne-color-20271f)];
+    @apply bg-[var(--orne-surface-51)];
   }
   .theme-thumbnail.dark > span > i:first-child {
-    @apply bg-[var(--orne-color-d6ee84)];
+    @apply bg-[var(--orne-surface-17)];
   }
   .theme-option-label {
     @apply flex items-center gap-2 mt-3 mx-1 mb-1;
@@ -761,7 +761,7 @@
     @apply min-h-9 py-1.5 px-6 text-[13px] whitespace-nowrap bg-glass bg-sheen border-glass-edge max-lg:min-h-11 max-lg:flex-1 max-md:flex-none max-md:basis-[calc((100%_-_18px)/4)] max-md:px-2;
   }
   [data-theme='dark'] .category-tabs button[aria-pressed='true'] {
-    @apply max-md:bg-selection/70 max-md:border-positive/60 max-md:text-positive max-md:shadow-[inset_0_1px_0_var(--orne-color-e1f2c728)];
+    @apply max-md:bg-selection/70 max-md:border-positive/60 max-md:text-positive max-md:shadow-[inset_0_1px_0_color-mix(in_srgb,_var(--orne-accent-19)_15.6862745098%,_transparent)];
   }
   .quote-heading {
     @apply flex justify-between items-start gap-3 max-xs:gap-1.5;
@@ -877,7 +877,7 @@
     @apply text-[16px] font-semibold tracking-[-.2px];
   }
   .asset-detail .detail-chart-card {
-    @apply px-1.5 py-2 md:px-2 md:py-2.5 rounded-[20px] shadow-[0_2px_12px_var(--orne-color-24351d05)];
+    @apply px-1.5 py-2 md:px-2 md:py-2.5 rounded-[20px] shadow-[0_2px_12px_color-mix(in_srgb,_var(--orne-accent-78)_1.96078431373%,_transparent)];
     border-color: color-mix(in srgb, var(--ob-border) 65%, transparent);
   }
   .asset-detail .price-chart {
@@ -954,9 +954,9 @@
     @apply relative flex items-center justify-center min-h-12 px-0 border-b-2 border-transparent text-[13px] md:text-[15px] font-medium text-muted cursor-pointer whitespace-nowrap;
   }
   .home-tabs [role='tab']:hover { @apply text-foreground; }
-  .home-tabs [role='tab']:focus-visible { outline:2px solid var(--orne-color-527d97); outline-offset:-2px; }
-  .home-tabs-page .home-tabs [role='tab'][aria-selected='true'] { color:var(--orne-color-466f8c); border-bottom-color:var(--orne-color-527d97); font-weight:700; }
-  [data-theme='dark'] .home-tabs-page .home-tabs [role='tab'][aria-selected='true'] { color:var(--orne-color-a3c0d0); border-bottom-color:var(--orne-color-a3c0d0); }
+  .home-tabs [role='tab']:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:-2px; }
+  .home-tabs-page .home-tabs [role='tab'][aria-selected='true'] { color:var(--orne-text-71); border-bottom-color:var(--orne-brand-steel); font-weight:700; }
+  [data-theme='dark'] .home-tabs-page .home-tabs [role='tab'][aria-selected='true'] { color:var(--orne-border-16); border-bottom-color:var(--orne-border-16); }
   @media (max-width:374px) { .home-tabs { gap:16px; } }
   .home-tabs-page .home-sections { @apply gap-[18px] md:gap-[22px]; }
   .home-tabs-page .home-section-heading { @apply min-h-6 mb-2.5; }
@@ -968,17 +968,17 @@
   .home-tabs-page .home-indicator-bottom .home-card-value { @apply text-[25px] leading-7 mb-0.5; }
   .home-tabs-page .home-indicator-bottom { @apply gap-1; }
   .home-brand-banner {
-    @apply relative isolate flex items-center gap-3 w-full min-h-[96px] overflow-hidden rounded-2xl border border-[color:var(--orne-color-dceecb)]/50 px-4 py-4 text-left text-[color:var(--orne-color-173b24)] bg-[var(--orne-color-eff8e7)] text-[16px];
-    background-image: linear-gradient(105deg, var(--orne-color-rgb-245-251-239-95), var(--orne-color-rgb-232-247-215-48));
+    @apply relative isolate flex items-center gap-3 w-full min-h-[96px] overflow-hidden rounded-2xl border border-[color:var(--orne-border-07)]/50 px-4 py-4 text-left text-[color:var(--orne-border-33)] bg-[var(--orne-border-01)] text-[16px];
+    background-image: linear-gradient(105deg, color-mix(in srgb, var(--orne-surface-01) 95%, transparent), color-mix(in srgb, var(--orne-surface-09) 48%, transparent));
   }
   .home-brand-banner > .ob-icon { @apply size-7 shrink-0 relative z-10; }
-  .home-perspective { @apply flex items-center gap-3 rounded-2xl bg-[var(--orne-color-eef5e8)]/65 border border-[color:var(--orne-color-e5eddd)]/60 px-3.5 py-4; }
+  .home-perspective { @apply flex items-center gap-3 rounded-2xl bg-[var(--orne-accent-07)]/65 border border-[color:var(--orne-border-06)]/60 px-3.5 py-4; }
   .home-brand-footer { @apply flex items-center gap-3 mt-7 text-[11px] text-muted; }
   .home-tabs-page .page-footnote { @apply mt-4 text-[10px]; }
-  [data-theme='dark'] .home-brand-banner { @apply bg-[var(--orne-color-223019)] border-[color:var(--orne-color-496136)]/25 text-[color:var(--orne-color-f1f6e9)]; background-image: linear-gradient(105deg, var(--orne-color-202b1c), var(--orne-color-1a261bc9)); }
-  [data-theme='dark'] .home-brand-banner > .ob-icon { @apply text-[color:var(--orne-color-c8ed84)]; }
-  [data-theme='dark'] .home-perspective { @apply bg-[var(--orne-color-232f23)]/65 border-[color:var(--orne-color-71836a)]/20; }
-  [data-theme='dark'] .home-tabs-page .home-asset-icon:not(:has(img)):not(.orne-icon-badge) { @apply bg-[var(--orne-color-343e39)] text-[color:var(--orne-color-eef4ec)]; }
+  [data-theme='dark'] .home-brand-banner { @apply bg-[var(--orne-surface-47)] border-[color:var(--orne-border-26)]/25 text-[color:var(--orne-accent-07)]; background-image: linear-gradient(105deg, var(--orne-surface-48), color-mix(in srgb, var(--orne-surface-54) 78.8235294118%, transparent)); }
+  [data-theme='dark'] .home-brand-banner > .ob-icon { @apply text-[color:var(--orne-text-04)]; }
+  [data-theme='dark'] .home-perspective { @apply bg-[var(--orne-surface-46)]/65 border-[color:var(--orne-border-21)]/20; }
+  [data-theme='dark'] .home-tabs-page .home-asset-icon:not(:has(img)):not(.orne-icon-badge) { @apply bg-[var(--orne-surface-38)] text-[color:var(--orne-accent-04)]; }
   @media (max-width: 359px) {
     .home-tabs [role='tab'] { @apply text-[11px]; }
     .home-tabs-page .home-indicator-card { @apply px-2.5; }
@@ -1051,7 +1051,7 @@
     .indicator-section .macro-tile-grid { @apply grid grid-cols-2 gap-3; }
     .indicator-section .macro-tile,
     .indicator-section .macro-tile:first-child {
-      @apply min-h-[108px] p-3 gap-x-2 gap-y-1.5 border border-glass-edge rounded-2xl bg-glass bg-sheen shadow-glass backdrop-blur-[16px] transition-[border-color,box-shadow] duration-150 hover:border-focus/40 hover:shadow-[inset_0_1px_0_var(--orne-color-ffffff35),0_8px_28px_var(--orne-color-25351b08)];
+      @apply min-h-[108px] p-3 gap-x-2 gap-y-1.5 border border-glass-edge rounded-2xl bg-glass bg-sheen shadow-glass backdrop-blur-[16px] transition-[border-color,box-shadow] duration-150 hover:border-focus/40 hover:shadow-[inset_0_1px_0_color-mix(in_srgb,_var(--orne-paper)_20.7843137255%,_transparent),0_8px_28px_color-mix(in_srgb,_var(--orne-accent-78)_3.13725490196%,_transparent)];
       grid-template-columns: max-content minmax(0, 1fr);
     }
     .indicator-section .macro-tile-identity { @apply col-span-2 flex items-center gap-2.5 min-w-0 pr-5; }
@@ -1086,10 +1086,10 @@
   @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
     .home-tabs-page {
       --home-hover-ease: cubic-bezier(.22, 1, .36, 1);
-      --home-hover-shadow: 0 12px 28px var(--orne-color-rgb-30-49-24-10), 0 3px 8px var(--orne-color-rgb-30-49-24-04);
+      --home-hover-shadow: 0 12px 28px color-mix(in srgb, var(--orne-accent-83) 10%, transparent), 0 3px 8px color-mix(in srgb, var(--orne-accent-83) 4%, transparent);
     }
     [data-theme='dark'] .home-tabs-page {
-      --home-hover-shadow: 0 14px 30px var(--orne-color-rgb-0-0-0-28), 0 0 0 1px var(--orne-color-rgb-199-237-140-10);
+      --home-hover-shadow: 0 14px 30px color-mix(in srgb, var(--orne-ink) 28%, transparent), 0 0 0 1px color-mix(in srgb, var(--orne-accent-23) 10%, transparent);
     }
     .home-tabs-page :is(.home-asset-card, .indicator-section .macro-tile) {
       @apply relative;
@@ -1189,7 +1189,7 @@
   .home-tabs-page .home-expandable-section .indicator-toggle-heading::after {
     content: '';
     @apply absolute -z-10 inset-x-0 inset-y-2.5 rounded-lg border border-glass-edge bg-glass bg-sheen;
-    box-shadow: inset 0 1px 0 var(--orne-color-rgb-255-255-255-08);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--orne-paper) 8%, transparent);
   }
   .home-tabs-page .home-expandable-section .indicator-expansion :is(.macro-tile-grid, .home-asset-grid) { @apply pt-2.5; }
 }
@@ -1267,7 +1267,7 @@
     .home-tabs-page .indicator-section .macro-tile[data-touch-pressed] { @apply bg-selection/35; }
     .home-tabs-page .home-asset-card[data-touch-pressed] {
       @apply border-focus/30;
-      box-shadow: inset 0 1px 0 var(--orne-color-rgb-255-255-255-12);
+      box-shadow: inset 0 1px 0 color-mix(in srgb, var(--orne-paper) 12%, transparent);
       transition-duration: 100ms;
     }
     @media (prefers-reduced-motion: no-preference) {

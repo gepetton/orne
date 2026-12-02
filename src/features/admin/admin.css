@@ -1,11 +1,11 @@
 @reference "../../App.css";
 @layer components {
   .admin-shell {
-    --ad-canvas:var(--orne-color-f6f7f9); --ad-surface:var(--orne-color-ffffff); --ad-text:var(--orne-color-1b252d); --ad-muted:var(--orne-color-526273); --ad-line:var(--orne-color-e1e5ea); --ad-tint:var(--orne-color-eef1f4); --ad-accent:var(--orne-color-30465b); --ad-danger:var(--orne-color-a73743);
+    --ad-canvas:var(--orne-surface-light); --ad-surface:var(--orne-paper); --ad-text:var(--orne-brand-graphite); --ad-muted:var(--orne-accent-67); --ad-line:var(--orne-border-light); --ad-tint:var(--orne-border-02); --ad-accent:var(--orne-accent-73); --ad-danger:var(--orne-status-02);
     @apply min-h-screen min-w-[1024px] text-[14px];
     background:var(--ad-canvas); color:var(--ad-text); font-variant-numeric:tabular-nums;
   }
-  [data-theme='dark'] .admin-shell { --ad-canvas:var(--orne-color-151a20); --ad-surface:var(--orne-color-1a2027); --ad-text:var(--orne-color-edf3f6); --ad-muted:var(--orne-color-a6b4c2); --ad-line:var(--orne-color-333d49); --ad-tint:var(--orne-color-262f39); --ad-accent:var(--orne-color-b0cbe1); --ad-danger:var(--orne-color-ffa7af); }
+  [data-theme='dark'] .admin-shell { --ad-canvas:var(--orne-surface-59); --ad-surface:var(--orne-surface-57); --ad-text:var(--orne-surface-12); --ad-muted:var(--orne-surface-22); --ad-line:var(--orne-border-30); --ad-tint:var(--orne-accent-79); --ad-accent:var(--orne-accent-30); --ad-danger:var(--orne-status-01); }
   .admin-shell .ob-icon { @apply w-[19px] h-[19px] shrink-0; }
   .admin-sidebar { @apply fixed inset-y-0 left-0 z-20 flex flex-col w-52 px-3 overflow-y-auto; background:var(--ad-canvas); border-right:1px solid var(--ad-line); }
   .admin-brand { @apply flex shrink-0 gap-2.5 items-center h-[68px] px-3 mb-4; }
@@ -64,18 +64,18 @@
   .admin-page-button:disabled { opacity:.3; }
   .admin-status { @apply inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-medium whitespace-nowrap leading-none; background:var(--ad-canvas); color:var(--ad-muted); }
   .admin-status i { @apply w-1 h-1 rounded-full; background:currentColor; }
-  .admin-status.status-active,.admin-status.status-normal,.admin-status.status-allowed { background:var(--orne-color-edf5f0); color:var(--orne-color-467660); }
-  .admin-status.status-review,.admin-status.status-delayed,.admin-status.status-conditional { background:var(--orne-color-fbf2e5); color:var(--orne-color-9b7137); }
-  .admin-status.status-suspended,.admin-status.status-failed,.admin-status.status-disallowed { background:var(--orne-color-fceef0); color:var(--orne-color-b24c59); }
+  .admin-status.status-active,.admin-status.status-normal,.admin-status.status-allowed { background:var(--orne-surface-07); color:var(--orne-text-70); }
+  .admin-status.status-review,.admin-status.status-delayed,.admin-status.status-conditional { background:var(--orne-surface-06); color:var(--orne-text-52); }
+  .admin-status.status-suspended,.admin-status.status-failed,.admin-status.status-disallowed { background:var(--orne-surface-11); color:var(--orne-text-69); }
   .admin-status.status-running,.admin-status.status-registration { background:var(--ad-tint); color:var(--ad-accent); }
-  .admin-status.status-draft { background:var(--orne-color-f0f2f4); color:var(--orne-color-667584); }
+  .admin-status.status-draft { background:var(--orne-border-02); color:var(--orne-text-62); }
   .admin-empty { @apply flex flex-col items-center justify-center py-12 gap-2 text-sm; color:var(--ad-muted); }
   .admin-empty strong { @apply text-sm font-medium; color:var(--ad-text); }
   .admin-empty span { @apply text-xs; }
   .admin-empty .ob-icon { @apply mb-1; }
   .admin-attention header > div { @apply flex items-center gap-2; }
-  .admin-toast { @apply fixed z-[60] bottom-7 right-8 flex items-center gap-3 rounded-lg px-4 py-3 text-xs max-w-[560px]; background:var(--orne-color-263b49); color:var(--orne-color-ffffff); box-shadow:0 4px 20px var(--orne-color-17252d20); }
-  .admin-toast > .ob-icon { @apply w-4 h-4; color:var(--orne-color-b9d3e3); }
+  .admin-toast { @apply fixed z-[60] bottom-7 right-8 flex items-center gap-3 rounded-lg px-4 py-3 text-xs max-w-[560px]; background:var(--orne-text-85); color:var(--orne-paper); box-shadow:0 4px 20px color-mix(in srgb, var(--orne-accent-97) 12.5490196078%, transparent); }
+  .admin-toast > .ob-icon { @apply w-4 h-4; color:var(--orne-text-06); }
   .admin-toast button { @apply ml-3; }
   .admin-toast button .ob-icon { @apply w-3.5 h-3.5; }
   .admin-shell button:focus-visible,.admin-shell a:focus-visible,.admin-shell select:focus-visible,.admin-dialog-body :is(input,select,textarea,button):focus-visible { outline:2px solid var(--ad-accent); outline-offset:3px; }
@@ -94,7 +94,7 @@
   .admin-error { @apply text-xs; color:var(--ad-danger); }
   .admin-note { @apply py-1 pl-3 text-xs leading-relaxed; border-left:2px solid var(--ad-line); color:var(--ad-muted); }
   .admin-checkbox { @apply flex items-center gap-2.5 text-xs font-normal leading-relaxed; }
-  .admin-checkbox input { accent-color:var(--orne-color-527d97); }
+  .admin-checkbox input { accent-color:var(--orne-brand-steel); }
   .admin-facts { @apply grid grid-cols-2 gap-x-6 gap-y-4 m-0; }
   .admin-facts dt { @apply text-[11px] mb-1.5; color:var(--ad-muted); }
   .admin-facts dd { @apply text-xs m-0; }

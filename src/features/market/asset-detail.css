@@ -15,8 +15,8 @@
 .detail-redesign .detail-chart-toolbar { margin: 0 0 14px; }
 .detail-redesign .detail-periods { display: flex; gap: 4px; background: transparent; padding: 0; border: 0; box-shadow: none; }
 .detail-redesign .detail-periods button { min-height: 36px; min-width: 44px; border: 0; border-radius: 5px; background: transparent; color: var(--ob-text-muted); font-size: 12px; padding: 0 12px; }
-.detail-redesign .detail-periods button[aria-pressed='true'] { background: var(--orne-color-edf2f6); color: var(--orne-color-365c76); box-shadow: none; font-weight: 600; }
-.detail-redesign .detail-periods button:focus-visible { outline: 2px solid var(--orne-color-527d97); outline-offset: 2px; }
+.detail-redesign .detail-periods button[aria-pressed='true'] { background: var(--orne-surface-12); color: var(--orne-text-80); box-shadow: none; font-weight: 600; }
+.detail-redesign .detail-periods button:focus-visible { outline: 2px solid var(--orne-brand-steel); outline-offset: 2px; }
 .detail-redesign .detail-chart-card { padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; backdrop-filter: none; }
 .detail-redesign .detail-stats { margin-top: 20px; background: transparent; border: 0; border-top: 1px solid var(--ob-border); border-bottom: 1px solid var(--ob-border); border-radius: 0; box-shadow: none; }
 .detail-redesign .detail-stats > div { padding: 16px 12px; }
@@ -38,7 +38,7 @@
 .detail-redesign .detail-data-section { margin-top: 28px; }
 .detail-redesign .detail-data-list { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 .detail-redesign .detail-data-list > div { padding: 12px 0; grid-template-columns: 70px minmax(0, 1fr); font-size: 12px; }
-[data-theme='dark'] .detail-redesign .detail-periods button[aria-pressed='true'] { background: var(--orne-color-233743); color: var(--orne-color-bed6e6); }
+[data-theme='dark'] .detail-redesign .detail-periods button[aria-pressed='true'] { background: var(--orne-surface-41); color: var(--orne-text-06); }
 @media (max-width: 1023px) { .detail-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; } .detail-redesign .detail-sidebar { padding-left: 0; border-left: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; } .detail-redesign .detail-data-section { margin-top: 0; } }
 @media (max-width: 640px) { .detail-redesign .detail-sidebar { grid-template-columns: 1fr; } .detail-redesign .detail-identity h1 { font-size: 24px; } .detail-redesign .detail-price { font-size: 34px; } .detail-redesign .detail-price-row { gap: 8px; } .detail-redesign .detail-periods { gap: 0; } .detail-redesign .detail-periods button { padding-inline: 8px; } }
 .detail-redesign .detail-periods button { flex: 0 0 auto; }
@@ -48,10 +48,10 @@
 .detail-redesign .chart-extreme-label { fill: var(--ob-text-muted); font-size: 11px; font-family: var(--ob-font-sans); }
 .detail-redesign .chart-crosshair { stroke-dasharray: none; opacity: .4; }
 .detail-redesign .chart-dot { fill: currentColor; stroke: var(--ob-background); stroke-width: 2px; }
-.detail-redesign .chart-point-tooltip rect { fill: var(--orne-color-edf1f5); opacity: 1; }
-.detail-redesign .chart-point-tooltip text { fill: var(--orne-color-4b5966); font-size: 10px; font-family: var(--ob-font-sans); }
-[data-theme='dark'] .detail-redesign .chart-point-tooltip rect { fill: var(--orne-color-293c4a); }
-[data-theme='dark'] .detail-redesign .chart-point-tooltip text { fill: var(--orne-color-d7e2ea); }
+.detail-redesign .chart-point-tooltip rect { fill: var(--orne-border-02); opacity: 1; }
+.detail-redesign .chart-point-tooltip text { fill: var(--orne-accent-71); font-size: 10px; font-family: var(--ob-font-sans); }
+[data-theme='dark'] .detail-redesign .chart-point-tooltip rect { fill: var(--orne-accent-75); }
+[data-theme='dark'] .detail-redesign .chart-point-tooltip text { fill: var(--orne-border-11); }
 
 .detail-redesign .detail-share { flex-shrink: 0; background: transparent; border: 1px solid var(--ob-border); border-radius: 6px; }
 .detail-redesign .detail-content-section { margin-top:32px; }
@@ -136,7 +136,7 @@
     color: inherit;
     cursor: pointer;
   }
-  .market-detail-back:focus-visible { outline: 2px solid var(--orne-color-527d97); }
+  .market-detail-back:focus-visible { outline: 2px solid var(--orne-brand-steel); }
   .detail-observation-identity { display: flex; align-items: center; gap: 8px; }
   .main-content:has(.asset-detail) + .site-footer {
     padding-inline: var(--mobile-page-gutter);

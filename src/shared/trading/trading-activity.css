@@ -1,13 +1,13 @@
 @reference "../../App.css";
 
 @layer components {
-  .personal-activity { color:var(--orne-color-243b4a); padding-bottom:24px; font-variant-numeric:tabular-nums; }
+  .personal-activity { color:var(--orne-text-85); padding-bottom:24px; font-variant-numeric:tabular-nums; }
   .activity-tabbar { display:flex; gap:28px; border-bottom:1px solid var(--terminal-line); }
   .activity-tabbar [role=tab] { position:relative; padding:22px 0 18px; color:var(--terminal-muted); font-size:15px; font-weight:600; cursor:pointer; white-space:nowrap; }
-  .activity-tabbar [aria-selected=true] { color:var(--orne-color-243b4a); }
+  .activity-tabbar [aria-selected=true] { color:var(--orne-text-85); }
   .activity-tabbar [aria-selected=true]::after { position:absolute; content:''; bottom:-1px; left:0; right:0; height:2px; background:currentColor; border-radius:2px; }
-  .personal-activity :is(button,[role=tabpanel]):focus-visible { outline:2px solid var(--orne-color-527d97); outline-offset:4px; border-radius:4px; }
-  .activity-tabbar [role=tab]:hover { color:var(--orne-color-243b4a); }
+  .personal-activity :is(button,[role=tabpanel]):focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:4px; border-radius:4px; }
+  .activity-tabbar [role=tab]:hover { color:var(--orne-text-85); }
   .personal-activity [role=tabpanel] { min-height:230px; }
   .activity-table-scroll { overflow-x:auto; }
   .activity-table { width:100%; border-collapse:collapse; white-space:nowrap; }
@@ -15,25 +15,25 @@
   .activity-table td { padding:18px 16px; text-align:right; font-size:13px; vertical-align:middle; border-bottom:1px solid var(--terminal-line); }
   .activity-table :is(th,td):first-child { text-align:left; padding-left:8px; }
   .activity-table :is(th,td):last-child { padding-right:8px; }
-  .activity-table tbody tr:hover { background:color-mix(in srgb, var(--orne-color-243b4a) 2%, transparent); }
+  .activity-table tbody tr:hover { background:color-mix(in srgb, var(--orne-text-85) 2%, transparent); }
   .activity-table small { display:block; font-size:11px; color:var(--terminal-muted); margin-top:5px; font-weight:400; }
   .activity-asset { display:flex; align-items:center; gap:10px; min-width:170px; }
   .activity-asset strong { font-size:14px; font-weight:600; }
   .activity-asset .home-asset-icon { width:28px; height:28px; flex-shrink:0; }
   .activity-asset small { margin-top:3px; }
   .activity-amount { font-weight:550; }
-  .activity-amount[data-direction=up], .activity-side[data-side=BUY] { color:var(--orne-color-e34957); }
-  .activity-amount[data-direction=down], .activity-side[data-side=SELL] { color:var(--orne-color-3182f6); }
+  .activity-amount[data-direction=up], .activity-side[data-side=BUY] { color:var(--orne-text-44); }
+  .activity-amount[data-direction=down], .activity-side[data-side=SELL] { color:var(--orne-text-36); }
   .activity-table small .activity-amount { font-weight:400; }
   .activity-order-time { color:var(--terminal-muted); font-size:10px; margin:7px 0 0 38px; }
   .activity-order-time small { display:inline; font-size:inherit; margin-left:5px; }
-  .activity-status { display:inline-flex; align-items:center; min-height:27px; padding:4px 9px; background:color-mix(in srgb, var(--orne-color-243b4a) 4%, transparent); color:var(--terminal-muted); font-size:11px; border-radius:6px; }
-  .activity-status[data-waiting=true] { color:var(--orne-color-527d97); background:color-mix(in srgb, var(--orne-color-527d97) 9%, transparent); }
+  .activity-status { display:inline-flex; align-items:center; min-height:27px; padding:4px 9px; background:color-mix(in srgb, var(--orne-text-85) 4%, transparent); color:var(--terminal-muted); font-size:11px; border-radius:6px; }
+  .activity-status[data-waiting=true] { color:var(--orne-brand-steel); background:color-mix(in srgb, var(--orne-brand-steel) 9%, transparent); }
   .activity-action { padding:8px 12px; border:1px solid var(--terminal-line); border-radius:7px; font-size:12px; cursor:pointer; }
-  .activity-action:hover { background:color-mix(in srgb, var(--orne-color-243b4a) 4%, transparent); }
+  .activity-action:hover { background:color-mix(in srgb, var(--orne-text-85) 4%, transparent); }
   .activity-action:disabled { cursor:wait; opacity:.5; }
   .activity-detail { display:inline-flex; align-items:center; gap:9px; padding:8px 0 8px 10px; color:var(--terminal-muted); font-size:12px; cursor:pointer; }
-  .activity-detail:hover { color:var(--orne-color-243b4a); }
+  .activity-detail:hover { color:var(--orne-text-85); }
   .activity-detail span { font-size:20px; line-height:1; }
   .activity-empty { min-height:195px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; }
   .activity-empty strong { font-size:14px; font-weight:550; }
@@ -49,7 +49,7 @@
   .activity-order-pages button:hover:not(:disabled) { background:color-mix(in srgb, currentColor 6%, transparent); }
   .activity-order-pages button:disabled { opacity:.45; cursor:default; }
   .activity-order-pages > span { min-width:20px; text-align:center; font-weight:600; }
-  .activity-order-filter select:focus-visible, .activity-order-pages button:focus-visible { outline:2px solid var(--orne-color-527d97); outline-offset:2px; }
+  .activity-order-filter select:focus-visible, .activity-order-pages button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:2px; }
   .activity-error { padding:14px 8px 0; font-size:12px; }
   .activity-split { display:grid; grid-template-columns:minmax(0,58fr) minmax(0,42fr); align-items:start; gap:24px; }
   .activity-split .activity-history { min-width:0; }

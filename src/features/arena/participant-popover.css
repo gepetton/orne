@@ -1,16 +1,16 @@
 @reference "../../App.css";
 
 @layer components {
-  .participant-popover { position:fixed; inset:auto; top:0; left:0; margin:0; width:320px; max-width:calc(100vw - 32px); max-height:calc(100vh - 96px); overflow:auto; padding:18px; visibility:hidden; border:1px solid var(--orne-color-dfe6eb); border-radius:10px; background:white; color:var(--orne-color-1b252d); box-shadow:0 8px 32px var(--orne-color-1b252d21); font-size:13px; }
+  .participant-popover { position:fixed; inset:auto; top:0; left:0; margin:0; width:320px; max-width:calc(100vw - 32px); max-height:calc(100vh - 96px); overflow:auto; padding:18px; visibility:hidden; border:1px solid var(--orne-border-09); border-radius:10px; background:white; color:var(--orne-brand-graphite); box-shadow:0 8px 32px color-mix(in srgb, var(--orne-brand-graphite) 12.9411764706%, transparent); font-size:13px; }
   .participant-popover > header { display:flex; align-items:center; justify-content:space-between; gap:16px; }
   .participant-popover > header > div { display:flex; align-items:center; gap:7px; }
   .participant-popover > header strong { font-size:16px; font-weight:650; }
-  .participant-popover > header span { font-size:10px; color:var(--orne-color-607d90); }
-  .participant-popover > header button { width:28px; height:28px; border-radius:4px; cursor:pointer; font-size:22px; line-height:1; color:var(--orne-color-71808b); }
-  .participant-popover > header button:hover { background:var(--orne-color-f1f5f7); }
-  .participant-popover button:focus-visible,.participant-popover a:focus-visible { outline:2px solid var(--orne-color-527d97); outline-offset:3px; }
-  .portfolio-privacy-switch { display:flex; align-items:center; width:38px; height:22px; padding:3px; border-radius:20px; background:var(--orne-color-a6b1b9); cursor:pointer; }
+  .participant-popover > header span { font-size:10px; color:var(--orne-text-48); }
+  .participant-popover > header button { width:28px; height:28px; border-radius:4px; cursor:pointer; font-size:22px; line-height:1; color:var(--orne-text-46); }
+  .participant-popover > header button:hover { background:var(--orne-surface-12); }
+  .participant-popover button:focus-visible,.participant-popover a:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:3px; }
+  .portfolio-privacy-switch { display:flex; align-items:center; width:38px; height:22px; padding:3px; border-radius:20px; background:var(--orne-border-19); cursor:pointer; }
   .portfolio-privacy-switch > span { display:block; width:16px; height:16px; border-radius:50%; background:white; }
-  [aria-checked=true] > .portfolio-privacy-switch { background:var(--orne-color-527d97); }
+  [aria-checked=true] > .portfolio-privacy-switch { background:var(--orne-brand-steel); }
   [aria-checked=true] > .portfolio-privacy-switch > span { transform:translateX(16px); }
 }

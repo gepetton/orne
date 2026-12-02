@@ -1,76 +1,76 @@
 @layer legacy-overrides {
-.candle-chart { margin-top:24px; min-width:0; background:var(--orne-color-ffffff); color:var(--ob-text); }
+.candle-chart { margin-top:24px; min-width:0; background:var(--orne-paper); color:var(--ob-text); }
 .candle-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--ob-line); }
 .candle-chart [role=group]:not(.candle-canvas) { display:flex; align-items:center; gap:4px; }
 .candle-chart button { border:0; background:transparent; border-radius:6px; min-width:36px; min-height:36px; padding:6px 10px; color:inherit; cursor:pointer; font-size:13px; font-weight:600; }
-.candle-chart button[aria-pressed=true] { background:var(--orne-color-72798514); color:var(--ob-text); }
-.candle-chart button:hover { background:var(--orne-color-72798514); }
-.candle-chart button:focus-visible,.candle-canvas:focus-visible { outline:2px solid var(--orne-color-527d97); outline-offset:2px; }
+.candle-chart button[aria-pressed=true] { background:color-mix(in srgb, var(--orne-text-53) 7.8431372549%, transparent); color:var(--ob-text); }
+.candle-chart button:hover { background:color-mix(in srgb, var(--orne-text-53) 7.8431372549%, transparent); }
+.candle-chart button:focus-visible,.candle-canvas:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:2px; }
 .candle-legend { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding-top:14px; font-size:11px; font-variant-numeric:tabular-nums; }
-.candle-legend time { color:var(--orne-color-828994); }
+.candle-legend time { color:var(--orne-text-30); }
 .candle-legend>span { display:flex; flex-wrap:wrap; gap:10px; }
 .candle-legend b { font-weight:500; }
 .candle-indicator-bar { display:flex; align-items:center; gap:12px; min-height:40px; font-size:11px; }
-.candle-indicator-bar > small { margin-left:auto; color:var(--orne-color-828994); font-size:10px; white-space:nowrap; }
-.candle-active-indicators { color:var(--orne-color-727985); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.candle-indicator-bar > small { margin-left:auto; color:var(--orne-text-30); font-size:10px; white-space:nowrap; }
+.candle-active-indicators { color:var(--orne-text-53); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .candle-active-indicator { display:inline-flex; gap:5px; margin-right:10px; }
 .candle-indicator-settings { position:relative; flex-shrink:0; }
 .candle-indicator-settings summary { display:flex; align-items:center; gap:6px; padding:6px 2px; cursor:pointer; list-style:none; font-weight:600; }
 .candle-indicator-settings summary::-webkit-details-marker { display:none; }
-.candle-indicator-settings summary:focus-visible { outline:2px solid var(--orne-color-527d97); outline-offset:3px; border-radius:3px; }
-.candle-indicator-menu { position:absolute; z-index:20; top:calc(100% + 4px); left:0; width:420px; max-height:60dvh; overflow:auto; margin:0; border:1px solid var(--ob-line); border-radius:10px; background:var(--orne-color-ffffff); box-shadow:0 8px 28px var(--orne-color-18233618); }
+.candle-indicator-settings summary:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:3px; border-radius:3px; }
+.candle-indicator-menu { position:absolute; z-index:20; top:calc(100% + 4px); left:0; width:420px; max-height:60dvh; overflow:auto; margin:0; border:1px solid var(--ob-line); border-radius:10px; background:var(--orne-paper); box-shadow:0 8px 28px color-mix(in srgb, var(--orne-accent-98) 9.41176470588%, transparent); }
 .candle-indicator-menu > header { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; border-bottom:1px solid var(--ob-line); }
 .candle-indicator-menu > header strong { font-size:13px; font-weight:650; }
-.candle-indicator-menu > header button,.indicator-setting-body footer button { font-size:11px; font-weight:500; color:var(--orne-color-727985); padding:4px 6px; min-height:28px; }
+.candle-indicator-menu > header button,.indicator-setting-body footer button { font-size:11px; font-weight:500; color:var(--orne-text-53); padding:4px 6px; min-height:28px; }
 .indicator-setting-section + .indicator-setting-section { border-top:1px solid var(--ob-line); }
 .indicator-setting-heading { display:flex; align-items:center; padding:6px 16px; gap:18px; }
 .indicator-setting-heading > button { flex:1; display:flex; align-items:center; text-align:left; gap:8px; min-height:38px; padding:4px 0; font-size:12px; border-radius:0; }
-.indicator-setting-heading > button:hover { background:transparent; color:var(--orne-color-527d97); }
-.indicator-setting-heading small { font-size:10px; font-weight:400; color:var(--orne-color-828994); }
+.indicator-setting-heading > button:hover { background:transparent; color:var(--orne-brand-steel); }
+.indicator-setting-heading small { font-size:10px; font-weight:400; color:var(--orne-text-30); }
 .indicator-disclosure { margin-left:auto; min-inline-size:3em; text-align:right; white-space:nowrap; color:var(--ob-text-muted); font-size:11px; }
-.candle-indicator-menu .indicator-switch { appearance:none; position:relative; width:30px; height:18px; flex-shrink:0; border:0; border-radius:12px; background:var(--orne-color-b7bec6); cursor:pointer; transition:background .15s; }
+.candle-indicator-menu .indicator-switch { appearance:none; position:relative; width:30px; height:18px; flex-shrink:0; border:0; border-radius:12px; background:var(--orne-surface-21); cursor:pointer; transition:background .15s; }
 .candle-indicator-menu .indicator-switch::after { content:''; position:absolute; width:14px; height:14px; left:2px; top:2px; border-radius:50%; background:white; transition:transform .15s; }
-.candle-indicator-menu .indicator-switch:checked { background:var(--orne-color-527d97); }
+.candle-indicator-menu .indicator-switch:checked { background:var(--orne-brand-steel); }
 .candle-indicator-menu .indicator-switch:checked::after { transform:translateX(12px); }
-.candle-indicator-menu input:focus-visible,.candle-indicator-menu select:focus-visible { outline:2px solid var(--orne-color-527d97); outline-offset:3px; }
+.candle-indicator-menu input:focus-visible,.candle-indicator-menu select:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:3px; }
 .indicator-setting-body { padding:2px 16px 10px; }
 .indicator-parameters { display:flex; gap:12px; padding:4px 0 16px; }
-.indicator-number { display:flex; flex-direction:column; gap:6px; min-width:0; flex:1; font-size:10px; color:var(--orne-color-727985); }
+.indicator-number { display:flex; flex-direction:column; gap:6px; min-width:0; flex:1; font-size:10px; color:var(--orne-text-53); }
 .indicator-number input,.indicator-line-row select { width:100%; min-width:0; min-height:30px; border:1px solid var(--ob-line); border-radius:4px; padding:4px 6px; background:transparent; color:var(--ob-text); font:inherit; font-size:11px; font-variant-numeric:tabular-nums; }
-.indicator-number input[aria-invalid=true] { border-color:var(--orne-color-d24b56); }
-.indicator-number small { color:var(--orne-color-d24b56); font-size:10px; }
+.indicator-number input[aria-invalid=true] { border-color:var(--orne-border-23); }
+.indicator-number small { color:var(--orne-border-23); font-size:10px; }
 .indicator-line-head,.indicator-line-row { display:grid; grid-template-columns:minmax(0,1fr) 64px 58px; align-items:center; gap:12px; }
 .indicator-line-head.has-period,.indicator-line-row.has-period { grid-template-columns:minmax(0,1fr) 62px 64px 58px; }
-.indicator-line-head { padding:8px 0; color:var(--orne-color-828994); font-size:10px; }
+.indicator-line-head { padding:8px 0; color:var(--orne-text-30); font-size:10px; }
 .indicator-line-row { min-height:42px; font-size:11px; }
 .indicator-line-toggle { display:flex; align-items:center; gap:7px; cursor:pointer; }
-.indicator-line-toggle input { appearance:auto; accent-color:var(--orne-color-527d97); width:14px; height:14px; flex-shrink:0; cursor:pointer; }
+.indicator-line-toggle input { appearance:auto; accent-color:var(--orne-brand-steel); width:14px; height:14px; flex-shrink:0; cursor:pointer; }
 .indicator-line-row > .indicator-number > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .indicator-line-colors { display:flex; gap:4px; }
 .candle-chart .indicator-color-trigger { display:grid; place-items:center; min-width:28px; width:28px; min-height:28px; height:28px; padding:4px; border:1px solid var(--ob-line); border-radius:5px; }
 .indicator-color-trigger > span { width:18px; height:18px; border-radius:3px; }
 .indicator-color-palette { grid-column:1 / -1; display:grid; grid-template-columns:repeat(7,1fr); gap:8px; margin:4px 0 10px; padding:10px 2px 2px; border:0; }
-.indicator-color-palette legend { padding:0; font-size:10px; color:var(--orne-color-727985); }
+.indicator-color-palette legend { padding:0; font-size:10px; color:var(--orne-text-53); }
 .indicator-color-palette label { display:flex; position:relative; flex-direction:column; align-items:center; gap:7px; padding:3px; cursor:pointer; }
 .indicator-color-palette input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
 .indicator-color-palette label > span { width:23px; height:23px; border-radius:50%; border:2px solid transparent; background-clip:content-box; }
 .indicator-color-palette input:checked + span { outline:2px solid var(--ob-text); outline-offset:1px; }
-.indicator-color-palette input:focus-visible + span { outline:2px solid var(--orne-color-527d97); outline-offset:3px; }
-.indicator-histogram-label { font-size:10px; color:var(--orne-color-828994); }
+.indicator-color-palette input:focus-visible + span { outline:2px solid var(--orne-brand-steel); outline-offset:3px; }
+.indicator-histogram-label { font-size:10px; color:var(--orne-text-30); }
 .indicator-setting-body footer { display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:12px; padding-top:8px; border-top:1px solid var(--ob-line); }
-.candle-indicator-empty { color:var(--orne-color-828994); font-size:11px; margin:0 0 8px; }
+.candle-indicator-empty { color:var(--orne-text-30); font-size:11px; margin:0 0 8px; }
 .candle-canvas { height:calc(430px + var(--candle-extra-height, 0px)); width:100%; isolation:isolate; }
-.candle-volume-note { color:var(--orne-color-828994); font-size:10px; text-align:right; padding-top:6px; }
+.candle-volume-note { color:var(--orne-text-30); font-size:10px; text-align:right; padding-top:6px; }
 .candle-chart:fullscreen { padding:20px 28px; overflow:auto; }
 .candle-chart:fullscreen .candle-canvas { height:calc(100dvh - 205px); }
-[data-theme=dark] .candle-chart { background:var(--orne-color-17191d); }
-[data-theme=dark] .candle-indicator-menu { background:var(--orne-color-202328); }
+[data-theme=dark] .candle-chart { background:var(--orne-surface-60); }
+[data-theme=dark] .candle-indicator-menu { background:var(--orne-surface-55); }
 @media(max-width:640px) { .candle-canvas { height:360px; } .candle-chart button { padding:6px; min-width:32px; min-height:40px; } .candle-chart:fullscreen { padding:12px; } }
 
 .candle-toolbar { flex-wrap:nowrap; justify-content:flex-end; }
-.candle-interval { flex-shrink:0; min-height:36px; max-width:88px; padding:6px 8px; border:0; border-radius:6px; background:var(--orne-color-72798514); color:inherit; font:inherit; font-size:13px; font-weight:600; }
+.candle-interval { flex-shrink:0; min-height:36px; max-width:88px; padding:6px 8px; border:0; border-radius:6px; background:color-mix(in srgb, var(--orne-text-53) 7.8431372549%, transparent); color:inherit; font:inherit; font-size:13px; font-weight:600; }
 .candle-interval option { background:var(--ob-background, white); color:var(--ob-text); }
-.candle-interval:focus-visible { outline:2px solid var(--orne-color-527d97); outline-offset:2px; }
+.candle-interval:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:2px; }
 .candle-ranges { min-width:0; overflow-x:auto; flex:0 1 auto; white-space:nowrap; }
 .candle-ranges button,.candle-expand { flex-shrink:0; }
 @media(max-width:640px) { .candle-toolbar { gap:4px; } .candle-interval { max-width:74px; min-height:40px; font-size:12px; padding:6px 4px; } .candle-ranges button { font-size:12px; } }

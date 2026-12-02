@@ -3,20 +3,20 @@
 @layer components {
   .friends-page {
     @apply max-w-[960px] pt-4 text-foreground;
-    --ob-surface: var(--orne-color-ffffff);
-    --ob-surface-subtle: var(--orne-color-f3f5f7);
-    --ob-text: var(--orne-color-1b252d);
-    --ob-text-muted: var(--orne-color-5c6873);
-    --ob-border: var(--orne-color-e5e7eb);
-    --ob-focus: var(--orne-color-527d97);
+    --ob-surface: var(--orne-paper);
+    --ob-surface-subtle: var(--orne-surface-04);
+    --ob-text: var(--orne-brand-graphite);
+    --ob-text-muted: var(--orne-accent-66);
+    --ob-border: var(--orne-border-light);
+    --ob-focus: var(--orne-brand-steel);
   }
   [data-theme='dark'] .friends-page {
-    --ob-surface: var(--orne-color-10191f);
-    --ob-surface-subtle: var(--orne-color-1b2933);
-    --ob-text: var(--orne-color-e7edf3);
-    --ob-text-muted: var(--orne-color-aab6c1);
-    --ob-border: var(--orne-color-2d3a43);
-    --ob-focus: var(--orne-color-a3c5dc);
+    --ob-surface: var(--orne-surface-dark);
+    --ob-surface-subtle: var(--orne-accent-94);
+    --ob-text: var(--orne-border-05);
+    --ob-text-muted: var(--orne-accent-41);
+    --ob-border: var(--orne-border-31);
+    --ob-focus: var(--orne-accent-33);
   }
   .friends-page .feature-button { @apply border-line bg-surface text-foreground; }
   .friends-page .feature-button:hover:not(:disabled) { @apply bg-surface-subtle; }

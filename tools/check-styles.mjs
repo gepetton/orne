@@ -9,6 +9,7 @@ const root = process.cwd()
 const design = await loadDesignSystem(await readFile('src/App.css', 'utf8'), { base: join(root, 'src') })
 const tokenFiles = new Set(['src/color-tokens.css', 'public/tokens/tokens.css'])
 const color = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{4}|[\da-f]{3})\b|\b(?:rgba?|hsla?|oklch|oklab)\(/i
+const valueNamedToken = /--(?:orne-color-[\w-]+|[\w-]+-[a-f0-9]{6,8})\b/i
 let failures = 0
 
 function report(file, line, message) {
@@ -25,8 +26,22 @@ async function sourceFiles(directory) {
 }
 
 function checkCss(file, source) {
-  if (tokenFiles.has(relative(root, file))) return
   const stylesheet = postcss.parse(source, { from: file })
+  const relativePath = relative(root, file)
+  const palette = relativePath === 'src/color-tokens.css'
+  const tokenNames = new Set()
+  stylesheet.walkDecls(declaration => {
+    const { prop, value } = declaration
+    const line = declaration.source.start.line
+    if (valueNamedToken.test(prop) || valueNamedToken.test(value)) {
+      report(file, line, 'Name color tokens by role.')
+    }
+    if (palette && prop.startsWith('--')) {
+      if (tokenNames.has(prop)) report(file, line, 'Define each fixed color token once.')
+      tokenNames.add(prop)
+    }
+  })
+  if (tokenFiles.has(relativePath)) return
   if (relative(root, file).startsWith('src/')) {
     for (const node of stylesheet.nodes) {
       const conditional = node.type === 'atrule' && ['media', 'supports', 'container', 'scope'].includes(node.name)
@@ -42,6 +57,7 @@ function checkCss(file, source) {
   })
   stylesheet.walkAtRules('apply', rule => {
     if (color.test(rule.params)) report(file, rule.source.start.line, 'Use a color token in this utility.')
+    if (valueNamedToken.test(rule.params)) report(file, rule.source.start.line, 'Name color tokens by role.')
   })
 }
 
@@ -66,7 +82,9 @@ async function checkJsx(file, source) {
       const literal = ts.isJsxExpression(initializer) ? initializer.expression : initializer
       const start = initializer.getStart(tree)
       const line = tree.getLineAndCharacterOfPosition(start).line + 1
-      if (color.test(initializer.getText(tree))) report(file, line, 'Use a color token in this JSX utility.')
+      const expression = initializer.getText(tree)
+      if (color.test(expression)) report(file, line, 'Use a color token in this JSX utility.')
+      if (valueNamedToken.test(expression)) report(file, line, 'Name color tokens by role.')
       if (literal && ts.isStringLiteralLike(literal)) {
         const sorted = orderedClasses(literal.text)
         if (sorted !== literal.text) {
