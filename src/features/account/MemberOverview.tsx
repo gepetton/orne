@@ -29,7 +29,7 @@ export function MemberOverview({ signedIn }: { signedIn: boolean }) {
     </div>}
     <nav aria-label="내 정보 메뉴">
       <ul className="divide-y divide-line border-y border-line">{destinations.map(({ href, icon, label }) => <li key={href}>
-        <Link to={href} className="flex min-h-14 items-center gap-3 px-1 text-[15px] font-medium hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#527d97]">
+        <Link to={href} className="flex min-h-14 items-center gap-3 px-1 text-[15px] font-medium hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--orne-color-527d97)]">
           <Icon name={icon} className="size-5 shrink-0 text-muted" />
           <span className="flex-1">{label}</span>
           {href === '/friends' && <FriendRequestBadge />}

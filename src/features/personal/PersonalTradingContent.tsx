@@ -20,9 +20,9 @@ function subscribeLayout(listener: () => void) {
 
 export function PersonalTradingSkeleton() {
   return <div className="terminal-workspace" aria-busy="true" aria-label="모의매매 준비">
-    <div className="p-5 space-y-6" aria-hidden="true">{[0, 1, 2, 3].map(row => <div key={row} className="h-8 rounded bg-line/40 motion-safe:animate-pulse" />)}</div>
+    <div className="space-y-6 p-5" aria-hidden="true">{[0, 1, 2, 3].map(row => <div key={row} className="h-8 rounded bg-line/40 motion-safe:animate-pulse" />)}</div>
     <ChartSkeleton className="h-[430px]" />
-    <div className="p-5 space-y-6" aria-hidden="true">{[0, 1, 2].map(row => <div key={row} className="h-11 rounded bg-line/40 motion-safe:animate-pulse" />)}</div>
+    <div className="space-y-6 p-5" aria-hidden="true">{[0, 1, 2].map(row => <div key={row} className="h-11 rounded bg-line/40 motion-safe:animate-pulse" />)}</div>
   </div>
 }
 export function PersonalTradingContent({ member }: { member: string }) {

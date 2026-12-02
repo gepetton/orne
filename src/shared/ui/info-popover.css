@@ -22,7 +22,7 @@
 .price-guide-trigger .ob-icon { width: 14px; height: 14px; flex-shrink: 0; }
 .price-guide-trigger:is(:hover, [aria-expanded='true']) { color: var(--price-guide-trigger-active-color); }
 .price-guide-trigger:hover span { text-decoration: underline; text-underline-offset: 3px; }
-.price-guide-trigger:focus-visible { outline: 2px solid #527d97; outline-offset: 3px; border-radius: 3px; }
+.price-guide-trigger:focus-visible { outline: 2px solid var(--orne-color-527d97); outline-offset: 3px; border-radius: 3px; }
 @media (max-width: 1023px) { .price-guide-trigger { min-height: 44px; } }
 
 .price-guide-popover {
@@ -39,7 +39,7 @@
   border-radius: 10px;
   background: var(--ob-surface);
   color: var(--ob-text);
-  box-shadow: 0 6px 24px #1b252d18;
+  box-shadow: 0 6px 24px var(--orne-color-1b252d18);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -48,7 +48,7 @@
 .price-guide-popover-content { display: grid; gap: 8px; overflow-wrap: anywhere; }
 .price-guide-popover p { margin: 0; color: var(--ob-text-muted); font: inherit; }
 .price-guide-popover-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 0; border: 0; background: transparent; color: var(--ob-text); font-size: 12px; cursor: pointer; text-decoration: none; }
-.price-guide-popover-link:focus-visible { outline: 2px solid #527d97; outline-offset: 4px; }
+.price-guide-popover-link:focus-visible { outline: 2px solid var(--orne-color-527d97); outline-offset: 4px; }
 
 .price-guide-popover-label { text-decoration: underline; text-underline-offset: 3px; }
 

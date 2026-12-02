@@ -75,7 +75,7 @@ export function SignupPage({ preview = false, busy = false, error, onCancel }: {
         if (working) return
         setPendingAction('cancel')
         try { await onCancel() } finally { setPendingAction(null) }
-      }}>가입하지 않고 나가기{pendingAction === 'cancel' && <span aria-hidden="true" className="ml-2 h-3.5 w-3.5 rounded-full border-2 border-current border-r-transparent animate-spin motion-reduce:animate-none" />}</button>}</div>
+      }}>가입하지 않고 나가기{pendingAction === 'cancel' && <span aria-hidden="true" className="ml-2 h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />}</button>}</div>
     </main>
     <footer className="signup-footer">© {new Date().getFullYear()} 오르네</footer>
   </div>

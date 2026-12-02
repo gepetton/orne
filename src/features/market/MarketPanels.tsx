@@ -38,11 +38,11 @@ function MacroCard({ indicator }: { indicator: typeof macroIndicators[number] })
   const quote = useLiveQuote(indicator.id)
   return <article className="macro-card">
     <Link to={`/markets/${indicator.id}`} className="block" aria-label={`${t(indicator.nameKey as TextKey)} · ${t('mobileDetail')}`}>
-      <div className="macro-card-heading flex gap-2 items-center"><span className="country-tag">{indicator.country}</span><h3>{t(indicator.nameKey as TextKey)}</h3></div>
+      <div className="macro-card-heading flex items-center gap-2"><span className="country-tag">{indicator.country}</span><h3>{t(indicator.nameKey as TextKey)}</h3></div>
       <div className="macro-value-line"><LiveMarketQuote id={indicator.id} /></div>
       <p className="macro-caption">{quote.asOf ? `관측일 ${quote.asOf}` : '현재 제공되는 관측값이 없습니다.'}</p>
     </Link>
     {quote.source && <p className="feature-footnote">{quote.source}</p>}
-    <details className="text-xs text-muted mt-2"><summary>출처와 계산 기준</summary><LiveMarketNotices id={indicator.id} />{quote.sourceUrl && <a className="underline" href={quote.sourceUrl} target="_blank" rel="noopener noreferrer">원자료 보기</a>}</details>
+    <details className="mt-2 text-xs text-muted"><summary>출처와 계산 기준</summary><LiveMarketNotices id={indicator.id} />{quote.sourceUrl && <a className="underline" href={quote.sourceUrl} target="_blank" rel="noopener noreferrer">원자료 보기</a>}</details>
   </article>
 }

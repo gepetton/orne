@@ -140,7 +140,7 @@ export function ArenaOrderTicket({ member, competitionId, product, heldOnly, ava
     <form className="terminal-ticket" aria-label="대회 일반매매 주문" onSubmit={preview}>
       <div className="personal-order-scroll">
         <div className="terminal-ticket-heading"><h2>주문</h2></div>
-        <fieldset disabled={busy || !!pending || !product || !enabled || restored.failed} className="border-0 p-0 m-0 min-w-0">
+        <fieldset disabled={busy || !!pending || !product || !enabled || restored.failed} className="m-0 min-w-0 border-0 p-0">
           <div className="terminal-order-sides" role="group" aria-label="주문 방향">{(['buy', 'sell'] as const).map(s => <button key={s} type="button" data-side={s} disabled={sellOnly && s === 'buy'} aria-pressed={side === s} onClick={() => setSide(s)}>{s === 'buy' ? '매수' : '매도'}</button>)}</div>
           <div className="terminal-order-method" role="group" aria-label="주문방법">{(['market', 'limit'] as const).map(t => <button key={t} type="button" aria-pressed={type === t} onClick={() => selectOrderType(t)}>{t === 'market' ? '시장가' : '지정가'}</button>)}</div>
           {type === 'limit' && <><label htmlFor="arena-price" className="terminal-quantity-label">주문가격 ({currencyLabel(product?.currency)})</label><div className="terminal-quantity"><input id="arena-price" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></div></>}

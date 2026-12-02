@@ -145,7 +145,7 @@ export function ArenaExitOrders({ products, member, id, kind, name, parents, mar
         </dl>
         <p className="exit-note">조건에 닿으면 시장가로 주문합니다. 체결가는 달라질 수 있으며 미체결 수량은 취소됩니다.</p>
         {shown.body.stopLoss && shown.body.takeProfit && <p className="exit-note">먼저 발동한 조건만 실행됩니다.</p>}
-        <div className="flex gap-3 my-4">
+        <div className="my-4 flex gap-3">
           <button type="button" className="feature-button primary" disabled={!!busy} onClick={() => void submit()}>{busy ? '설정 중' : '같은 조건 주문 다시 확인'}</button>
         </div>
       </> : null}

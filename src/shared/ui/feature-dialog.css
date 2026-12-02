@@ -6,17 +6,17 @@
     overflow: auto;
     margin: auto;
     padding: 0;
-    border: 1px solid rgb(27 37 45 / 7%);
+    border: 1px solid var(--orne-color-rgb-27-37-45-7);
     border-radius: 16px;
     background: white;
-    color: #1b252d;
-    box-shadow: 0 8px 28px rgb(27 37 45 / 9%);
+    color: var(--orne-color-1b252d);
+    box-shadow: 0 8px 28px var(--orne-color-rgb-27-37-45-9);
   }
   .feature-dialog[data-variant="confirmation"] { width: 420px; }
-  .feature-dialog::backdrop { background: rgb(27 37 45 / 30%); }
+  .feature-dialog::backdrop { background: var(--orne-color-rgb-27-37-45-30); }
   .feature-dialog > header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:24px 24px 0; }
   .feature-dialog > header h2 { margin:0; font-size:18px; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
-  .feature-dialog > header button { flex:none; width:44px; height:44px; margin:-10px -10px -10px 0; font-size:24px; color:#65737d; cursor:pointer; }
-  .feature-dialog button:focus-visible { outline:2px solid #527d97; outline-offset:3px; }
+  .feature-dialog > header button { flex:none; width:44px; height:44px; margin:-10px -10px -10px 0; font-size:24px; color:var(--orne-color-65737d); cursor:pointer; }
+  .feature-dialog button:focus-visible { outline:2px solid var(--orne-color-527d97); outline-offset:3px; }
   .feature-dialog > .feature-dialog-content { padding:12px 24px 24px; font-size:14px; line-height:1.75; }
 }

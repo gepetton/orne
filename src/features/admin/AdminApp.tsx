@@ -60,7 +60,7 @@ function AdminShell({ memberId }: { memberId: string }) {
 function AuthorizedAdmin({ memberId }: { memberId: string }) {
   const session = useAdminRead<{ memberId: string; role: string }>('/session')
   if (session.data?.memberId === memberId && session.data.role === 'operator') return <AdminShell key={memberId} memberId={memberId} />
-  return <div className="admin-shell"><main className="p-12 max-w-xl"><h1 className="text-2xl mb-6">운영 관리</h1><ReadState read={session} />{session.data && <p role="alert">관리자 계정을 확인하지 못했습니다.</p>}<Link to="/" className="admin-button mt-6">사이트로 돌아가기</Link></main></div>
+  return <div className="admin-shell"><main className="max-w-xl p-12"><h1 className="mb-6 text-2xl">운영 관리</h1><ReadState read={session} />{session.data && <p role="alert">관리자 계정을 확인하지 못했습니다.</p>}<Link to="/" className="admin-button mt-6">사이트로 돌아가기</Link></main></div>
 }
 export default function AdminApp() {
   const auth = useAuth(), location = useLocation()

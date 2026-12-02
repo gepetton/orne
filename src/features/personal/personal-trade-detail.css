@@ -7,7 +7,7 @@
     background: var(--ob-surface);
     color: var(--ob-text);
   }
-  .personal-receipt::backdrop { background: rgb(21 41 53 / .28); backdrop-filter: none; }
+  .personal-receipt::backdrop { background: var(--orne-color-rgb-21-41-53-28); backdrop-filter: none; }
   .personal-receipt > header { padding: 10px 18px 10px 24px; border-color: var(--ob-border); }
   .personal-receipt h2 { font-size: 16px; }
   .personal-receipt header button { border-radius: 6px; color: var(--ob-text-muted); }

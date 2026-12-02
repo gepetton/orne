@@ -155,9 +155,9 @@ export function MarketCategoryPage() {
   useEffect(() => { title.current?.focus({ preventScroll: true }) }, [section])
   if (!section) return <Navigate to="/" replace />
   return (
-    <div className="home-route min-w-0 market-category-page">
-      <div className="flex items-center gap-2 min-h-11 mb-3">
-        <h1 ref={title} tabIndex={-1} id={`${section}-title`} className="text-[19px] md:text-[21px] font-bold tracking-[-.5px] focus:outline-none">{t(sectionTitles[section])}</h1>
+    <div className="home-route market-category-page min-w-0">
+      <div className="mb-3 flex min-h-11 items-center gap-2">
+        <h1 ref={title} tabIndex={-1} id={`${section}-title`} className="text-[19px] font-bold tracking-[-.5px] focus:outline-none md:text-[21px]">{t(sectionTitles[section])}</h1>
 
       </div>
       <section aria-labelledby={`${section}-title`} data-home-section={section}>
@@ -234,8 +234,8 @@ function MarketSpotlight() {
 
   return <section ref={spotlight} className="market-spotlight" aria-label="주요 종목·원자재·가상자산">
     {spotlightGroups.map((group, groupIndex) => <div key={group.title} className="market-spotlight-group" data-home-section={group.section}>
-      <div className="market-spotlight-heading flex items-center justify-between gap-4 mb-3">
-        <h2 className="shrink-0 text-[20px] md:text-[24px] font-semibold tracking-tight">{group.title}</h2>
+      <div className="market-spotlight-heading mb-3 flex items-center justify-between gap-4">
+        <h2 className="shrink-0 text-[20px] font-semibold tracking-tight md:text-[24px]">{group.title}</h2>
       {groupIndex === 0 && <div className="market-headline-estimates" role="group" aria-label="코스피·환율">
         {[
           { id: kospiEstimateId, label: kospiMarketName[locale] },

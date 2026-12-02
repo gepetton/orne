@@ -1,5 +1,5 @@
-[data-theme="light"] { --footer-background:var(--ob-background,#fff); --footer-text:#1b252d; --footer-muted:#66717c; --footer-border:#e1e5e9; --footer-accent:#426980; }
-[data-theme="dark"] { --footer-background:var(--ob-background,#10191f); --footer-text:#e5eaf0; --footer-muted:#a2adba; --footer-border:#303a45; --footer-accent:#a3c5dc; }
+[data-theme="light"] { --footer-background:var(--ob-background,var(--orne-color-ffffff)); --footer-text:var(--orne-color-1b252d); --footer-muted:var(--orne-color-66717c); --footer-border:var(--orne-color-e1e5e9); --footer-accent:var(--orne-color-426980); }
+[data-theme="dark"] { --footer-background:var(--ob-background,var(--orne-color-10191f)); --footer-text:var(--orne-color-e5eaf0); --footer-muted:var(--orne-color-a2adba); --footer-border:var(--orne-color-303a45); --footer-accent:var(--orne-color-a3c5dc); }
 #root:has(> main + .site-footer) {
   display: flex;
   flex-direction: column;
@@ -13,22 +13,22 @@
 
 .main-content:has(+ .site-footer) { padding-bottom:max(40px,env(safe-area-inset-bottom)); }
 #root > .main-content:has(> .member-overview):has(+ .site-footer) { flex-grow:0; padding-bottom:12px; }
-.site-footer { margin-top:0; padding:0 28px; border-top:0; color:var(--footer-text,#1b252d); background:var(--footer-background,#fff); }
+.site-footer { margin-top:0; padding:0 28px; border-top:0; color:var(--footer-text,var(--orne-color-1b252d)); background:var(--footer-background,var(--orne-color-ffffff)); }
 .site-footer-inner { max-width:1200px; margin:0 auto; padding:20px 0 max(12px,env(safe-area-inset-bottom)); }
-.site-footer-policies { display:flex; flex-wrap:wrap; align-items:center; gap:0 20px; color:var(--footer-muted,#66717c); }
+.site-footer-policies { display:flex; flex-wrap:wrap; align-items:center; gap:0 20px; color:var(--footer-muted,var(--orne-color-66717c)); }
 .site-footer a,.site-footer button { text-decoration:none; }
 .site-footer-policies a,.site-footer-policies button,.site-footer-service a { display:inline-flex; align-items:center; min-height:44px; font-size:13px; color:inherit; }
-.site-footer a:hover { color:var(--footer-accent,#426980); }
-.site-footer a:focus-visible,.site-footer button:focus-visible,.policy-page a:focus-visible { outline:2px solid var(--footer-accent,#527d97); outline-offset:4px; border-radius:2px; }
-.site-footer-notice { margin:6px 0 4px; max-width:850px; font-size:13px; line-height:1.85; color:var(--footer-muted,#66717c); }
+.site-footer a:hover { color:var(--footer-accent,var(--orne-color-426980)); }
+.site-footer a:focus-visible,.site-footer button:focus-visible,.policy-page a:focus-visible { outline:2px solid var(--footer-accent,var(--orne-color-527d97)); outline-offset:4px; border-radius:2px; }
+.site-footer-notice { margin:6px 0 4px; max-width:850px; font-size:13px; line-height:1.85; color:var(--footer-muted,var(--orne-color-66717c)); }
 .site-footer-notice p { margin:0; }
 .site-footer-fx a { text-decoration:underline; text-underline-offset:3px; }
 .site-footer-bottom { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 24px; text-align:left; }
 .site-footer-bottom:has(.site-footer-service) { column-gap:20px; }
-.site-footer-service { display:flex; flex:1 0 auto; align-items:center; gap:16px; color:var(--footer-muted,#66717c); }
+.site-footer-service { display:flex; flex:1 0 auto; align-items:center; gap:16px; color:var(--footer-muted,var(--orne-color-66717c)); }
 .site-footer-service > small { margin-inline-start:auto; white-space:nowrap; }
-.site-footer-policies .site-footer-privacy { font-weight:650; color:var(--footer-text,#1b252d); }
-.site-footer-bottom small { display:block; font-size:12px; color:var(--footer-muted,#66717c); }
+.site-footer-policies .site-footer-privacy { font-weight:650; color:var(--footer-text,var(--orne-color-1b252d)); }
+.site-footer-bottom small { display:block; font-size:12px; color:var(--footer-muted,var(--orne-color-66717c)); }
 .policy-page { max-width:720px; margin:32px auto 60px; }
 .policy-page h1 { font-size:28px; font-weight:650; letter-spacing:-.8px; margin:0 0 20px; }
 .policy-page h2 { font-size:18px; font-weight:600; margin:36px 0 12px; }

@@ -72,7 +72,7 @@ export function CalendarPage() {
       <h2>{days[0].getUTCFullYear()}.{dateLabel(days[0])} — {dateLabel(days[6])}</h2><span className="feature-muted ml-auto text-xs">시각 제공 일정은 한국 시간</span>
     </div>
     <div className="calendar-week" role="group" aria-label="요일 선택">{days.map((d, i) => <button key={dateKey(d)} aria-pressed={dayIndex === i} onClick={() => selectDate(d)}><span>{weekday[i]} <strong>{d.getUTCDate()}</strong>{dateKey(d) === today && <em>오늘</em>}</span></button>)}</div>
-    <div className="calendar-country-filters flex-wrap my-4" role="group" aria-label="국가 필터">
+    <div className="calendar-country-filters my-4 flex-wrap" role="group" aria-label="국가 필터">
       <button type="button" aria-pressed={allCountries} onClick={() => selectCountries('all')}>전체</button>
       {countries.map(country => <button type="button" key={country.id} aria-pressed={!allCountries && selectedCountries.includes(country.id)} onClick={() => selectCountries(allCountries ? [country.id] : selectedCountries.includes(country.id) ? selectedCountries.filter(code => code !== country.id) : [...selectedCountries, country.id])}><CountryFlag code={country.id} label /></button>)}
     </div>

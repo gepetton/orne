@@ -1,11 +1,11 @@
 @reference "../../App.css";
 @layer components {
   .admin-shell {
-    --ad-canvas:#f6f7f9; --ad-surface:#fff; --ad-text:#1b252d; --ad-muted:#526273; --ad-line:#e1e5ea; --ad-tint:#eef1f4; --ad-accent:#30465b; --ad-danger:#a73743;
+    --ad-canvas:var(--orne-color-f6f7f9); --ad-surface:var(--orne-color-ffffff); --ad-text:var(--orne-color-1b252d); --ad-muted:var(--orne-color-526273); --ad-line:var(--orne-color-e1e5ea); --ad-tint:var(--orne-color-eef1f4); --ad-accent:var(--orne-color-30465b); --ad-danger:var(--orne-color-a73743);
     @apply min-h-screen min-w-[1024px] text-[14px];
     background:var(--ad-canvas); color:var(--ad-text); font-variant-numeric:tabular-nums;
   }
-  [data-theme='dark'] .admin-shell { --ad-canvas:#151a20; --ad-surface:#1a2027; --ad-text:#edf3f6; --ad-muted:#a6b4c2; --ad-line:#333d49; --ad-tint:#262f39; --ad-accent:#b0cbe1; --ad-danger:#ffa7af; }
+  [data-theme='dark'] .admin-shell { --ad-canvas:var(--orne-color-151a20); --ad-surface:var(--orne-color-1a2027); --ad-text:var(--orne-color-edf3f6); --ad-muted:var(--orne-color-a6b4c2); --ad-line:var(--orne-color-333d49); --ad-tint:var(--orne-color-262f39); --ad-accent:var(--orne-color-b0cbe1); --ad-danger:var(--orne-color-ffa7af); }
   .admin-shell .ob-icon { @apply w-[19px] h-[19px] shrink-0; }
   .admin-sidebar { @apply fixed inset-y-0 left-0 z-20 flex flex-col w-52 px-3 overflow-y-auto; background:var(--ad-canvas); border-right:1px solid var(--ad-line); }
   .admin-brand { @apply flex shrink-0 gap-2.5 items-center h-[68px] px-3 mb-4; }
@@ -22,13 +22,7 @@
   .admin-operator strong { @apply text-xs font-semibold; }
   .admin-operator > span { @apply text-[11px]; color:var(--ad-muted); }
   .admin-body { @apply ml-52 min-w-0 min-h-screen; background:var(--ad-surface); }
-  .admin-reset { @apply flex items-center gap-1.5 text-xs px-2 h-9; color:var(--ad-muted); }
-  .admin-reset .ob-icon { @apply w-3.5 h-3.5; }
   .admin-main { @apply mx-auto max-w-[1440px] px-9 pt-8 pb-10; }
-  .admin-preview-note { @apply flex items-center gap-2.5 text-[11px] rounded-lg px-3.5 py-3 mb-8; border:1px solid var(--ad-line); color:var(--ad-muted); background:var(--ad-surface); }
-  .admin-preview-note > .ob-icon { @apply w-4 h-4; color:var(--ad-accent); }
-  .admin-preview-note strong { @apply mr-2 font-semibold; color:var(--ad-text); }
-  .admin-preview-boundary { @apply ml-auto shrink-0 pl-4; color:var(--ad-accent); }
   .admin-page-heading { @apply flex items-center justify-between mb-5 gap-4; }
   .admin-page-heading h1 { @apply text-[24px] tracking-tight font-semibold leading-tight; }
   .admin-page-heading p { @apply mt-2 text-[13px]; color:var(--ad-muted); }
@@ -37,7 +31,6 @@
   .admin-button:hover { background:var(--ad-tint); }
   .admin-button.primary { background:var(--ad-text); border-color:var(--ad-text); color:var(--ad-surface); }
   .admin-button.primary:hover { background:var(--ad-accent); border-color:var(--ad-accent); }
-  .admin-muted { color:var(--ad-muted); }
   .admin-text-button { @apply text-xs font-semibold whitespace-nowrap; color:var(--ad-accent); }
   .admin-text-button:hover { text-decoration:underline; text-underline-offset:4px; }
   .admin-text-button.secondary { color:var(--ad-muted); }
@@ -60,7 +53,7 @@
   .admin-table .admin-cell-number { @apply text-right whitespace-nowrap; }
   .admin-table .admin-table-empty { @apply py-4; color:var(--ad-muted); }
   .admin-table tbody tr:hover { background:color-mix(in srgb,var(--ad-tint) 40%,transparent); }
-  .admin-table td > span small,.admin-name small { @apply block mt-0.5 text-[11px] font-normal; color:var(--ad-muted); overflow-wrap:anywhere; }
+  .admin-table td > span small { @apply block mt-0.5 text-[11px] font-normal; color:var(--ad-muted); overflow-wrap:anywhere; }
   .admin-table strong { @apply font-semibold; }
   .admin-table td > span { @apply leading-relaxed; }
   .admin-table-footer { @apply flex items-center justify-between gap-4 py-2.5 text-xs; color:var(--ad-muted); }
@@ -70,79 +63,20 @@
   .admin-table-footer strong { color:var(--ad-text); }
   .admin-page-button { @apply w-6 h-6 border rounded text-base; border-color:var(--ad-line); color:var(--ad-text); }
   .admin-page-button:disabled { opacity:.3; }
-  .admin-name { @apply inline-flex gap-2.5 items-center text-left; }
-  .admin-name:hover strong { color:var(--ad-accent); }
-  .admin-avatar { @apply flex shrink-0 items-center justify-center w-8 h-8 rounded-full text-xs font-medium; color:var(--ad-accent); background:var(--ad-tint); }
-  .admin-avatar.large { @apply w-12 h-12 text-base; }
-  .admin-square-mark { @apply w-8 h-8 shrink-0 grid place-items-center rounded-lg text-[10px] font-semibold; background:var(--ad-tint); color:var(--ad-accent); }
-  .admin-bot-mark { @apply grid place-items-center w-9 h-9 rounded-lg font-semibold; background:#344f61; color:#fff; }
-  .admin-month-mark { @apply flex items-center justify-center gap-0.5 w-10 h-10 rounded-lg text-base font-semibold; background:var(--ad-tint); color:var(--ad-accent); }
-  .admin-month-mark small { @apply text-[9px] m-0; color:inherit; }
   .admin-status { @apply inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-medium whitespace-nowrap leading-none; background:var(--ad-canvas); color:var(--ad-muted); }
   .admin-status i { @apply w-1 h-1 rounded-full; background:currentColor; }
-  .admin-status.status-active,.admin-status.status-normal,.admin-status.status-allowed { background:#edf5f0; color:#467660; }
-  .admin-status.status-review,.admin-status.status-delayed,.admin-status.status-conditional { background:#fbf2e5; color:#9b7137; }
-  .admin-status.status-suspended,.admin-status.status-failed,.admin-status.status-disallowed { background:#fceef0; color:#b24c59; }
+  .admin-status.status-active,.admin-status.status-normal,.admin-status.status-allowed { background:var(--orne-color-edf5f0); color:var(--orne-color-467660); }
+  .admin-status.status-review,.admin-status.status-delayed,.admin-status.status-conditional { background:var(--orne-color-fbf2e5); color:var(--orne-color-9b7137); }
+  .admin-status.status-suspended,.admin-status.status-failed,.admin-status.status-disallowed { background:var(--orne-color-fceef0); color:var(--orne-color-b24c59); }
   .admin-status.status-running,.admin-status.status-registration { background:var(--ad-tint); color:var(--ad-accent); }
-  .admin-status.status-draft { background:#f0f2f4; color:#667584; }
-  .admin-row-actions { @apply flex gap-3 items-center; }
-  .admin-table-note { @apply mt-4 text-[11px]; color:var(--ad-muted); }
-  .admin-numeric { @apply text-[13px] font-semibold whitespace-nowrap; }
-  .admin-numeric small.inline { @apply inline ml-1 text-[11px] font-normal; color:var(--ad-muted); }
-  .admin-log-detail { @apply block max-w-[340px] leading-relaxed; color:var(--ad-muted); overflow-wrap:anywhere; }
+  .admin-status.status-draft { background:var(--orne-color-f0f2f4); color:var(--orne-color-667584); }
   .admin-empty { @apply flex flex-col items-center justify-center py-12 gap-2 text-sm; color:var(--ad-muted); }
   .admin-empty strong { @apply text-sm font-medium; color:var(--ad-text); }
   .admin-empty span { @apply text-xs; }
   .admin-empty .ob-icon { @apply mb-1; }
-  .admin-summary-strip { @apply grid grid-cols-4 rounded-xl mb-7 overflow-hidden; background:var(--ad-surface); border:1px solid var(--ad-line); }
-  .admin-summary-strip > a { @apply px-5 pt-4 pb-3; border-right:1px solid var(--ad-line); }
-  .admin-summary-strip > a:last-child { border-right:0; }
-  .admin-summary-strip > a:hover { background:var(--ad-tint); }
-  .admin-summary-strip > a > div { @apply flex items-center justify-between text-xs; color:var(--ad-muted); }
-  .admin-summary-strip > a > div .ob-icon { @apply w-4 h-4; color:var(--ad-accent); }
-  .admin-summary-strip strong { @apply block text-[27px] font-semibold leading-tight mt-2 tracking-[-.7px]; }
-  .admin-summary-strip strong small { @apply text-[11px] font-normal ml-1; color:var(--ad-muted); }
-  .admin-summary-strip p { @apply flex items-center justify-between text-[11px] mt-2; color:var(--ad-muted); }
-  .admin-summary-strip p .ob-icon { @apply w-3 h-3; }
-  .admin-overview-grid { @apply grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-5 mb-6; }
-  .admin-panel { @apply rounded-xl overflow-hidden min-w-0; border:1px solid var(--ad-line); background:var(--ad-surface); }
-  .admin-panel > header { @apply flex items-center justify-between h-[64px] px-5; border-bottom:1px solid var(--ad-line); }
-  .admin-panel h2 { @apply text-[14px] tracking-[-.3px] font-semibold; }
   .admin-attention header > div { @apply flex items-center gap-2; }
-  .admin-alert-mark { @apply grid place-items-center; color:#9b7137; }
-  .admin-alert-mark .ob-icon { @apply w-[17px] h-[17px]; }
-  .admin-count { @apply px-1.5 py-0.5 rounded text-[10px] font-medium; background:var(--ad-tint); color:var(--ad-accent); }
-  .admin-attention-list > a { @apply flex items-center gap-3 px-5 py-[17px]; border-bottom:1px solid var(--ad-line); }
-  .admin-attention-list > a:last-child { border-bottom:0; }
-  .admin-attention-list > a:hover { background:var(--ad-canvas); }
-  .admin-attention-list > a > div { @apply min-w-0 flex-1; }
-  .admin-attention-list strong { @apply text-xs font-semibold; }
-  .admin-attention-list p { @apply text-[11px] mt-1; color:var(--ad-muted); }
-  .admin-attention-list > a > .ob-icon { @apply w-3.5 h-3.5; color:var(--ad-muted); }
-  .admin-attention-dot { @apply shrink-0 w-1.5 h-1.5 rounded-full; background:#c1cbd2; }
-  .admin-attention-dot.failed { background:#c26b76; }
-  .admin-attention-dot.delayed { background:#c39c61; }
-  .admin-current-contest { @apply p-6 pb-5; }
-  .admin-current-contest h3 { @apply text-xl font-semibold tracking-[-.5px] mt-4; }
-  .admin-current-contest > p { @apply text-[11px] mt-1.5; color:var(--ad-muted); }
-  .admin-contest-figures { @apply flex gap-10 mt-6; }
-  .admin-contest-figures > span { @apply text-[11px]; color:var(--ad-muted); }
-  .admin-contest-figures strong { @apply block mt-1.5 text-[25px] font-semibold tracking-[-.5px]; color:var(--ad-text); }
-  .admin-contest-figures strong small { @apply text-xs font-normal ml-1; color:var(--ad-muted); }
-  .admin-contest-rules { @apply flex flex-col gap-3 mx-6 pt-4 pb-5; border-top:1px solid var(--ad-line); }
-  .admin-contest-rules > span { @apply flex items-center gap-2 text-[11px]; color:var(--ad-muted); }
-  .admin-contest-rules .ob-icon { @apply w-3.5 h-3.5; color:var(--ad-accent); }
-  .admin-recent-row { @apply flex items-center gap-4 px-5 py-[17px] text-xs; border-bottom:1px solid var(--ad-line); }
-  .admin-recent-row:last-child { border-bottom:0; }
-  .admin-timeline-dot { @apply w-1.5 h-1.5 rounded-full shrink-0; background:#adbfcb; }
-  .admin-recent-time { @apply w-[110px] shrink-0 text-[11px]; color:var(--ad-muted); }
-  .admin-recent-area { @apply w-20 text-[11px] shrink-0; color:var(--ad-muted); }
-  .admin-recent-row > div { @apply flex-1 flex gap-2.5; }
-  .admin-recent-row strong { @apply font-medium; }
-  .admin-recent-row > div > span { @apply text-[11px]; color:var(--ad-muted); }
-  .admin-recent-row > .admin-muted { @apply text-[11px]; }
-  .admin-toast { @apply fixed z-[60] bottom-7 right-8 flex items-center gap-3 rounded-lg px-4 py-3 text-xs max-w-[560px]; background:#263b49; color:#fff; box-shadow:0 4px 20px #17252d20; }
-  .admin-toast > .ob-icon { @apply w-4 h-4; color:#b9d3e3; }
+  .admin-toast { @apply fixed z-[60] bottom-7 right-8 flex items-center gap-3 rounded-lg px-4 py-3 text-xs max-w-[560px]; background:var(--orne-color-263b49); color:var(--orne-color-ffffff); box-shadow:0 4px 20px var(--orne-color-17252d20); }
+  .admin-toast > .ob-icon { @apply w-4 h-4; color:var(--orne-color-b9d3e3); }
   .admin-toast button { @apply ml-3; }
   .admin-toast button .ob-icon { @apply w-3.5 h-3.5; }
   .admin-shell button:focus-visible,.admin-shell a:focus-visible,.admin-shell select:focus-visible,.admin-dialog-body :is(input,select,textarea,button):focus-visible { outline:2px solid var(--ad-accent); outline-offset:3px; }
@@ -162,65 +96,15 @@
   .admin-error { @apply text-xs; color:var(--ad-danger); }
   .admin-note { @apply py-1 pl-3 text-xs leading-relaxed; border-left:2px solid var(--ad-line); color:var(--ad-muted); }
   .admin-checkbox { @apply flex items-center gap-2.5 text-xs font-normal leading-relaxed; }
-  .admin-checkbox input { accent-color:#527d97; }
-  .admin-detail-identity { @apply flex items-center gap-3; }
-  .admin-detail-identity > div { @apply flex-1; }
-  .admin-detail-identity p { @apply text-[11px] mt-1; color:var(--ad-muted); }
+  .admin-checkbox input { accent-color:var(--orne-color-527d97); }
   .admin-facts { @apply grid grid-cols-2 gap-x-6 gap-y-4 m-0; }
   .admin-facts dt { @apply text-[11px] mb-1.5; color:var(--ad-muted); }
   .admin-facts dd { @apply text-xs m-0; }
   .admin-facts .wide { @apply col-span-2; }
-  .admin-permission-grid { @apply grid grid-cols-3 gap-4; }
   @media (width < 1280px) {
     .admin-main { @apply px-6; }
-    .admin-overview-grid { @apply grid-cols-1; }
     .admin-table :is(th,td) { @apply px-3; }
-    .admin-preview-boundary { @apply hidden; }
-    .admin-summary-strip > a { @apply px-4; }
   }
-}
-@layer components {
-  .admin-usage-summary { @apply grid grid-cols-3 rounded-xl mb-6 overflow-hidden; background:var(--ad-surface); border:1px solid var(--ad-line); }
-  .admin-usage-summary > div { @apply px-5 py-4; border-right:1px solid var(--ad-line); }
-  .admin-usage-summary > div:last-child { border:0; }
-  .admin-usage-summary > div > span { @apply text-xs; color:var(--ad-muted); }
-  .admin-usage-summary strong { @apply block text-[25px] font-semibold mt-2 tracking-[-.6px]; }
-  .admin-usage-summary strong small { @apply ml-1.5 text-[11px] font-normal; color:var(--ad-muted); }
-  .admin-usage-summary p { @apply text-[11px] mt-1; color:var(--ad-muted); }
-  .admin-quota-warning-text { color:#a5773d; }
-  .admin-usage-month { @apply flex items-center gap-2 text-xs; color:var(--ad-muted); }
-  .admin-usage-month select { @apply px-3 py-2 rounded-md text-xs; border:1px solid var(--ad-line); color:var(--ad-text); background:var(--ad-surface); }
-  .admin-usage-link small { @apply block mt-1 text-[10px] font-normal; color:var(--ad-muted); }
-  .admin-usage-count strong { @apply text-sm font-semibold whitespace-nowrap; }
-  .admin-quota-stack { @apply flex flex-col gap-4 min-w-[235px] max-w-[340px]; }
-  .admin-quota-meter { --quota-color:#527d97; }
-  .admin-quota-meter.quota-warning { --quota-color:#a5773d; }
-  .admin-quota-meter.quota-exhausted { --quota-color:#b24c59; }
-  .admin-quota-label { @apply flex items-center justify-between gap-3 text-xs mb-1.5; }
-  .admin-quota-label small { @apply text-[10px] font-normal px-1.5 rounded; background:var(--ad-tint); color:var(--ad-accent); }
-  .admin-quota-values { @apply flex items-baseline gap-1.5; }
-  .admin-quota-values strong { @apply text-sm font-semibold; }
-  .admin-quota-values strong small { @apply ml-1 text-[10px] font-normal; }
-  .admin-quota-values > span { @apply text-[11px]; color:var(--ad-muted); }
-  .admin-quota-values b { @apply ml-auto font-semibold text-[11px]; color:var(--quota-color); }
-  .admin-quota-meter progress { @apply block w-full h-1.5 mt-2 rounded-full overflow-hidden; appearance:none; background:var(--ad-line); accent-color:var(--quota-color); }
-  .admin-quota-meter progress::-webkit-progress-bar { background:var(--ad-line); }
-  .admin-quota-meter progress::-webkit-progress-value { background:var(--quota-color); border-radius:8px; }
-  .admin-quota-meter progress::-moz-progress-bar { background:var(--quota-color); border-radius:8px; }
-  .admin-quota-meter > p { @apply flex items-center justify-between text-[11px] mt-2; color:var(--ad-muted); }
-  .admin-quota-meter > p > span { @apply font-medium; color:var(--quota-color); }
-  .admin-quota-meter.compact .admin-quota-label { @apply text-[10px] mb-1; color:var(--ad-muted); }
-  .admin-quota-meter.compact .admin-quota-values strong { @apply text-xs; }
-  .admin-quota-meter.compact progress { @apply h-1 mt-1.5; }
-  .admin-quota-unmeasured { @apply mt-1 text-[10px]; color:var(--ad-muted); }
-  .admin-usage-facts dd { @apply text-base font-semibold; }
-  .admin-usage-limits { @apply flex flex-col gap-5; }
-  .admin-usage-limits > section { @apply p-4 rounded-lg; border:1px solid var(--ad-line); }
-  .admin-usage-limits .admin-helper { @apply mt-3; }
-  .admin-quota-reset { @apply flex justify-between gap-4 my-3 text-[11px]; }
-  .admin-quota-reset dt { color:var(--ad-muted); }
-  .admin-quota-reset dd { @apply text-right m-0; }
-  .admin-quota-reset small { @apply block mt-1 text-[10px]; color:var(--ad-muted); }
 }
 
 @layer components {

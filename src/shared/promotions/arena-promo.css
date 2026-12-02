@@ -1,14 +1,14 @@
-.arena-promo { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-width: 0; min-height: 175px; margin: 16px 0 0; padding: 20px 28px; border-radius: 12px; overflow: hidden; color: #fff; background: #132430; }
+.arena-promo { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-width: 0; min-height: 175px; margin: 16px 0 0; padding: 20px 28px; border-radius: 12px; overflow: hidden; color: var(--orne-color-ffffff); background: var(--orne-color-132430); }
 .arena-promo:not(.is-compact) > picture { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .arena-promo-art { position: absolute; z-index: -1; top: 0; right: 155px; width: 390px; height: 100%; object-fit: cover; object-position: center 43%; opacity: .65; mask-image: linear-gradient(90deg, transparent, black 25%, black 75%, transparent); }
 .arena-promo-copy { position: relative; max-width: 65%; }
-.arena-promo-name { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 11px; color: #bed0dd; }
-.arena-promo-name > span:first-child { font-size: 13px; font-weight: 700; color: #fff; }
+.arena-promo-name { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 11px; color: var(--orne-color-bed0dd); }
+.arena-promo-name > span:first-child { font-size: 13px; font-weight: 700; color: var(--orne-color-ffffff); }
 .arena-promo h2 { margin: 0; font-size: 25px; line-height: 1.3; font-weight: 700; letter-spacing: -.5px; }
-.arena-promo-copy > p { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: #b5c6d0; }
-.arena-promo-cta { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border-radius: 8px; color: #243b4a; background: #fff; font-size: 13px; font-weight: 700; transition: background-color 150ms; }
-.arena-promo-cta:hover { background: #dceaf5; }
-.arena-promo-cta:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.arena-promo-copy > p { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: var(--orne-color-b5c6d0); }
+.arena-promo-cta { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border-radius: 8px; color: var(--orne-color-243b4a); background: var(--orne-color-ffffff); font-size: 13px; font-weight: 700; transition: background-color 150ms; }
+.arena-promo-cta:hover { background: var(--orne-color-dceaf5); }
+.arena-promo-cta:focus-visible { outline: 2px solid var(--orne-color-ffffff); outline-offset: 4px; }
 .arena-promo.is-compact { flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; min-height: 156px; margin: 0; padding: 16px 20px; }
 .arena-promo.is-compact .arena-promo-copy { max-width: 100%; }
 .arena-promo.is-compact .arena-promo-art { right: 0; width: 68%; opacity: .5; mask-image: linear-gradient(90deg, transparent, black 65%); }
@@ -24,7 +24,7 @@
     margin-top: 10px;
     padding: 10px 14px 8px;
     border-radius: 10px;
-    background: #071220;
+    background: var(--orne-color-071220);
   }
   .arena-promo:not(.is-compact) .arena-promo-copy { max-width: min(62%, 230px); }
   .arena-promo:not(.is-compact) .arena-promo-name { flex-wrap: wrap; gap: 1px 6px; margin-bottom: 3px; font-size: 10px; }
@@ -37,7 +37,7 @@
     gap: 5px;
     min-height: 44px;
     padding: 0 8px 0 0;
-    color: #d8edff;
+    color: var(--orne-color-d8edff);
     background: transparent;
     font-size: 12px;
     white-space: nowrap;
@@ -47,4 +47,4 @@
 }
 @media (prefers-reduced-motion: reduce) { .arena-promo-cta { transition: none; } }
 
-.arena-brand-word { color: #8fd3ff; margin-left: 3px; font-size: 18px; font-weight: 750; letter-spacing: -.6px; }
+.arena-brand-word { color: var(--orne-color-8fd3ff); margin-left: 3px; font-size: 18px; font-weight: 750; letter-spacing: -.6px; }

@@ -130,7 +130,7 @@ export function PersonalOrderTicket({ member, product, sellOnlyHolding = false, 
     <form className="terminal-ticket" aria-label="개인 모의매매 주문" onSubmit={preview}>
       <div className="personal-order-scroll">
         <div className="terminal-ticket-heading"><h2>주문</h2></div>
-        <fieldset disabled={entryDisabled} className="border-0 p-0 m-0 min-w-0">
+        <fieldset disabled={entryDisabled} className="m-0 min-w-0 border-0 p-0">
           <div className="terminal-order-sides" role="group" aria-label="주문 방향">{(['buy', 'sell'] as const).map(value => <button key={value} type="button" data-side={value} disabled={sellOnly && value === 'buy'} aria-pressed={side === value} onClick={() => setSide(value)}>{value === 'buy' ? '매수' : '매도'}</button>)}</div>
           <div className="terminal-order-method" role="group" aria-label="주문방법">{(['market', 'limit'] as const).map(value => <button key={value} type="button" aria-pressed={type === value} onClick={() => selectOrderType(value)}>{value === 'market' ? '시장가' : '지정가'}</button>)}</div>
           {type === 'limit' && <><label className="terminal-quantity-label" htmlFor="personal-limit">주문가격 ({currencyLabel(product?.currency)})</label><div className="terminal-quantity"><input id="personal-limit" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></div></>}

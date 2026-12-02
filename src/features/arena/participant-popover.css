@@ -1,25 +1,16 @@
 @reference "../../App.css";
 
 @layer components {
-  .participant-popover { position:fixed; inset:auto; top:0; left:0; margin:0; width:320px; max-width:calc(100vw - 32px); max-height:calc(100vh - 96px); overflow:auto; padding:18px; visibility:hidden; border:1px solid #dfe6eb; border-radius:10px; background:white; color:#1b252d; box-shadow:0 8px 32px #1b252d21; font-size:13px; }
+  .participant-popover { position:fixed; inset:auto; top:0; left:0; margin:0; width:320px; max-width:calc(100vw - 32px); max-height:calc(100vh - 96px); overflow:auto; padding:18px; visibility:hidden; border:1px solid var(--orne-color-dfe6eb); border-radius:10px; background:white; color:var(--orne-color-1b252d); box-shadow:0 8px 32px var(--orne-color-1b252d21); font-size:13px; }
   .participant-popover > header { display:flex; align-items:center; justify-content:space-between; gap:16px; }
   .participant-popover > header > div { display:flex; align-items:center; gap:7px; }
   .participant-popover > header strong { font-size:16px; font-weight:650; }
-  .participant-popover > header span { font-size:10px; color:#607d90; }
-  .participant-popover > header button { width:28px; height:28px; border-radius:4px; cursor:pointer; font-size:22px; line-height:1; color:#71808b; }
-  .participant-popover > header button:hover { background:#f1f5f7; }
-  .participant-popover button:focus-visible,.participant-popover a:focus-visible { outline:2px solid #527d97; outline-offset:3px; }
-  .participant-popover-contest { margin:4px 0 15px; color:#6e7f8b; font-size:11px; }
-  .participant-popover-result { display:flex; align-items:center; gap:12px; font-variant-numeric:tabular-nums; }
-  .participant-popover-result strong { font-size:14px; font-weight:600; }
-  .participant-popover-positions { margin-top:17px; padding-top:15px; border-top:1px solid #e7ecef; }
-  .participant-popover-positions h3 { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:12px; font-weight:550; }
-  .participant-popover-positions h3 span { color:#758692; font-size:11px; font-weight:400; }
-  .participant-popover-positions p { margin-top:12px; line-height:1.8; color:#71838f; font-size:12px; }
-  .participant-popover-positions ul { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:13px; font-size:12px; }
-  .participant-popover-settings { display:inline-block; color:#527d97; margin-top:18px; font-size:12px; }
-  .portfolio-privacy-switch { display:flex; align-items:center; width:38px; height:22px; padding:3px; border-radius:20px; background:#a6b1b9; cursor:pointer; }
+  .participant-popover > header span { font-size:10px; color:var(--orne-color-607d90); }
+  .participant-popover > header button { width:28px; height:28px; border-radius:4px; cursor:pointer; font-size:22px; line-height:1; color:var(--orne-color-71808b); }
+  .participant-popover > header button:hover { background:var(--orne-color-f1f5f7); }
+  .participant-popover button:focus-visible,.participant-popover a:focus-visible { outline:2px solid var(--orne-color-527d97); outline-offset:3px; }
+  .portfolio-privacy-switch { display:flex; align-items:center; width:38px; height:22px; padding:3px; border-radius:20px; background:var(--orne-color-a6b1b9); cursor:pointer; }
   .portfolio-privacy-switch > span { display:block; width:16px; height:16px; border-radius:50%; background:white; }
-  [aria-checked=true] > .portfolio-privacy-switch { background:#527d97; }
+  [aria-checked=true] > .portfolio-privacy-switch { background:var(--orne-color-527d97); }
   [aria-checked=true] > .portfolio-privacy-switch > span { transform:translateX(16px); }
 }

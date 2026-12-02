@@ -192,7 +192,7 @@ function SettingsPage() {
       </section>
       <section className="ob-card">
         <h2>{t('preferences')}</h2>
-        <div className="setting-row flex items-center justify-between gap-6 py-4 px-0 border-t border-t-line max-md:gap-3 max-md:text-[13px]">
+        <div className="setting-row flex items-center justify-between gap-6 border-t border-t-line px-0 py-4 max-md:gap-3 max-md:text-[13px]">
           <span>{t('timezone')}</span>
           <span id="settings-timezone" className="text-muted">한국 표준시 (KST)</span>
         </div>
@@ -235,12 +235,12 @@ export default function App() {
     if (['/login', '/signup', '/auth/callback'].includes(pathname)) return <LoginPage busy onSignIn={() => {}} />
     return <>
       <Header signedIn={false} authPending onSignOut={() => {}} />
-      <main className="mx-auto max-w-[1200px] px-7 pt-[calc(var(--ob-header)_+_40px)] pb-16 min-h-[70vh]" aria-busy="true" aria-label="페이지 불러오는 중">
+      <main className="mx-auto min-h-[70vh] max-w-[1200px] px-7 pt-[calc(var(--ob-header)_+_40px)] pb-16" aria-busy="true" aria-label="페이지 불러오는 중">
         <div aria-hidden="true" className="space-y-8">
           <div className="h-8 w-32 rounded bg-line/60" />
           <div className="h-40 rounded-xl bg-line/30" />
           <div className="h-5 w-48 rounded bg-line/50" />
-          {[0, 1, 2].map(row => <div key={row} className="flex gap-6 items-center py-3"><div className="h-10 w-10 rounded-full bg-line/40"/><div className="h-4 w-48 rounded bg-line/40"/><div className="ml-auto h-4 w-24 rounded bg-line/40"/></div>)}
+          {[0, 1, 2].map(row => <div key={row} className="flex items-center gap-6 py-3"><div className="h-10 w-10 rounded-full bg-line/40"/><div className="h-4 w-48 rounded bg-line/40"/><div className="ml-auto h-4 w-24 rounded bg-line/40"/></div>)}
         </div>
       </main>
       <SiteFooter />

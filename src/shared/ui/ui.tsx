@@ -66,7 +66,7 @@ export function EmptyState({
 }) {
   return (
     <div className="empty-state" role="status">
-      <span className="empty-icon bg-surface-subtle w-17 h-17 rounded-[20px] grid place-items-center text-positive mb-1">
+      <span className="empty-icon mb-1 grid h-17 w-17 place-items-center rounded-[20px] bg-surface-subtle text-positive">
         <Icon name={icon} />
       </span>
       <h2>{title}</h2>

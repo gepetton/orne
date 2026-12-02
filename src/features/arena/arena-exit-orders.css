@@ -34,7 +34,7 @@
     font-size: 13px;
   }
   .exit-field > span:first-child, .exit-review dt { color: var(--ob-text-muted); }
-  .exit-field input, .exit-field select, .exit-number {
+  .exit-field input, .exit-field select {
     width: 100%;
     min-width: 0;
     border: 1px solid var(--ob-border);
@@ -43,17 +43,11 @@
     font-variant-numeric: tabular-nums;
   }
   .exit-field input, .exit-review dd { text-align: right; }
-  .exit-number { display: flex; align-items: baseline; gap: 6px; }
-  .exit-number input { border: none; padding: 0; }
-  .exit-number small, .exit-note, .exit-available { color: var(--ob-text-muted); font-size: 12px; }
-  .exit-available { text-align: right; }
-  .exit-mode { display: flex; padding: 3px; margin-block: 14px 8px; border-radius: 7px; background: #f2f4f6; }
+  .exit-note { color: var(--ob-text-muted); font-size: 12px; }
+  .exit-mode { display: flex; padding: 3px; margin-block: 14px 8px; border-radius: 7px; background: var(--orne-color-f2f4f6); }
   .exit-mode button { flex: 1; padding: 5px; border-radius: 5px; font-size: 13px; cursor: pointer; }
   .exit-mode button[aria-pressed=true] { background: white; font-weight: 600; }
   .exit-review dd { font-variant-numeric: tabular-nums; }
-  .exit-confirm { width: 100%; margin-block: 12px; }
-  .arena-exit-history { border-top: 1px solid var(--ob-border); padding-top: 8px; }
-  .arena-exit-history summary { cursor: pointer; font-weight: 500; }
   @media (min-width: 1024px) {
     .feature-dialog.arena-exit-panel[data-compact] { width: 250px; }
   }

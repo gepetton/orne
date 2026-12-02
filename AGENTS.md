@@ -4,6 +4,10 @@
 
 React와 TypeScript를 사용하며 Vite로 빌드한다. 화면과 관련 CSS는 `src/features/<기능>/`, 여러 기능에서 쓰는 UI·차트·거래 컴포넌트는 `src/shared/`에 둔다. 데이터 접근과 도메인 로직은 `src/lib/`, 정적 파일과 라이선스는 `public/`에 둔다. Vercel 진입점은 `middleware.ts`다.
 
+## 스타일
+
+레이아웃과 요소는 JSX의 Tailwind 유틸리티를 우선하고 반복되는 구성은 React 컴포넌트로 재사용한다. 색은 토큰을 사용하고 `npm run style:fix`와 `npm run style:check`로 확인한다.
+
 ## 개발과 검증
 
 - Node.js 22.12 이상에서 `npm ci`로 잠금 파일의 의존성을 설치하고 `npm run dev`로 실행한다.
