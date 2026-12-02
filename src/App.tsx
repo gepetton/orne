@@ -1,6 +1,6 @@
 import { MemberProfileProvider } from './lib/account/MemberProfileProvider'
 import './App.css'
-import './components/app-header.css'
+import './shared/site/app-header.css'
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import {
   Link,
@@ -15,38 +15,38 @@ import {
 } from 'react-router-dom'
 import {
   MacroSnapshot,
-} from './components/MarketPanels'
-import { EmptyState, Icon } from './components/ui'
-import { HomeOverview, MarketCategoryPage } from './components/HomeOverview'
-import { AssetDetail } from './components/AssetDetail'
+} from './features/market/MarketPanels'
+import { EmptyState, Icon } from './shared/ui/ui'
+import { HomeOverview, MarketCategoryPage } from './features/market/HomeOverview'
+import { AssetDetail } from './features/market/AssetDetail'
 import { useAuth } from './lib/auth/use-auth'
 import { logout, safeLoginReturn, savedLoginReturn, startLogin } from './lib/auth/session'
-import { SignupPage } from './components/SignupPage'
-import { LoginPage } from './components/LoginPage'
-import { HeaderProfileMenu } from './components/HeaderProfileMenu'
+import { SignupPage } from './features/auth/SignupPage'
+import { LoginPage } from './features/auth/LoginPage'
+import { HeaderProfileMenu } from './features/account/HeaderProfileMenu'
 import { domesticMarketInstrument } from './lib/market/domestic-stock-quotes'
-import { SiteFooter } from './components/SiteFooter'
-import { PolicyPage } from './components/PolicyPage'
+import { SiteFooter } from './shared/site/SiteFooter'
+import { PolicyPage } from './features/policy/PolicyPage'
 import { priceSourcesTitle } from './lib/policy-content'
-import { CalendarPage, CalendarEventPage } from './components/features/CalendarPage'
-import { FeatureLoginGate } from './components/features/FeatureLoginGate'
-import { MyPage } from './components/features/MyPage'
-import { MemberOverview } from './components/features/MemberOverview'
-import { RejoinPage } from './components/RejoinPage'
-import { AccountPage } from './components/features/AccountPage'
-import { FriendsPage } from './components/features/friends/FriendsPage'
-import { FriendRequestBadge } from './components/features/friends/FriendRequestBadge'
-import { FriendsProvider } from './components/features/friends/FriendsProvider'
+import { CalendarPage, CalendarEventPage } from './features/calendar/CalendarPage'
+import { FeatureLoginGate } from './shared/ui/FeatureLoginGate'
+import { MyPage } from './features/account/MyPage'
+import { MemberOverview } from './features/account/MemberOverview'
+import { RejoinPage } from './features/auth/RejoinPage'
+import { AccountPage } from './features/account/AccountPage'
+import { FriendsPage } from './features/friends/FriendsPage'
+import { FriendRequestBadge } from './features/friends/FriendRequestBadge'
+import { FriendsProvider } from './features/friends/FriendsProvider'
 import { marketPageAssets } from './lib/detail-assets'
 import { isSummaryOnlyMarket } from './lib/market/api'
 import { usePreferences } from './lib/preferences-context'
 
-const PersonalTradingPage = lazy(() => import('./components/features/PersonalTradingPage').then(module => ({ default: module.PersonalTradingPage })))
-const PublicTradingBackground = lazy(() => import('./components/features/PublicTradingBackground').then(module => ({ default: module.PublicTradingBackground })))
-const CompetitionsPage = lazy(() => import('./components/features/CompetitionsPage').then(module => ({ default: module.CompetitionsPage })))
-const ArenaTradingPage = lazy(() => import('./components/features/ArenaTradingPage').then(module => ({ default: module.ArenaTradingPage })))
-const AdminApp = lazy(() => import('./components/admin/AdminApp'))
-const AboutPage = lazy(() => import('./components/about/AboutPage'))
+const PersonalTradingPage = lazy(() => import('./features/personal/PersonalTradingPage').then(module => ({ default: module.PersonalTradingPage })))
+const PublicTradingBackground = lazy(() => import('./shared/trading/PublicTradingBackground').then(module => ({ default: module.PublicTradingBackground })))
+const CompetitionsPage = lazy(() => import('./features/arena/CompetitionsPage').then(module => ({ default: module.CompetitionsPage })))
+const ArenaTradingPage = lazy(() => import('./features/arena/ArenaTradingPage').then(module => ({ default: module.ArenaTradingPage })))
+const AdminApp = lazy(() => import('./features/admin/AdminApp'))
+const AboutPage = lazy(() => import('./features/about/AboutPage'))
 
 const pageTitles: Record<string, string> = {
   '/about': '오르네 소개',

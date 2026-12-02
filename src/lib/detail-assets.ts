@@ -9,7 +9,7 @@ import type { TextKey } from './preferences-context'
 import en from '../locales/en.json' with { type: 'json' }
 import ko from '../locales/ko.json' with { type: 'json' }
 import indexFixture from '../data/market-indices.json' with { type: 'json' }
-import type { OrneIconName } from '../components/icons/OrneIcon'
+import type { OrneIconName } from '../shared/icons/OrneIcon'
 
 const indexIcons: Record<string, OrneIconName> = {
   'demo-sp500': 'market-index', 'demo-nasdaq100': 'market-index', 'demo-kospi': 'market-index',

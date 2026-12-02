@@ -1,6 +1,6 @@
 @import 'tailwindcss' source('.');
 @import '../public/tokens/tokens.css' layer(base);
-@import './components/icons/orne-icons.css';
+@import './shared/icons/orne-icons.css';
 
 /* Keep the handoff tokens as the source for both themes. */
 @theme inline {

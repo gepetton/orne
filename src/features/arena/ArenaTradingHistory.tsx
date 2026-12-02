@@ -1,0 +1,11 @@
+import { type ReactNode } from 'react'
+import { arenaDate } from '../../lib/arena/api'
+import '../personal/personal-trading-activity.css'
+import './arena-terminal-activity.css'
+
+export function HistoryRecord({ name, summary, date, children }: { name: string; summary: ReactNode; date: string; children: ReactNode }) {
+  return <li>
+    <div className="arena-history-name"><strong>{name}</strong><small>{summary}</small><time dateTime={date}>{arenaDate(date)}</time></div>
+    <div className="activity-record-value">{children}</div>
+  </li>
+}

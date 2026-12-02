@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { adminSession as session } from './admin-fixture'
-import type { SystemUsage } from '../src/components/admin/AdminSystemUsage'
+import type { SystemUsage } from '../src/features/admin/AdminSystemUsage'
 const memberId = 'a0000000-0000-0000-0000-000000000001'
 const asset = { entity: 'asset', id: 'btc', version: 4, data: { symbol: 'BTC', name_en: 'Bitcoin', name_ko: '비트코인', category: 'crypto', enabled: true } }
 test('unauthenticated admin redirects to login and preserves the admin destination', async ({ page }) => {

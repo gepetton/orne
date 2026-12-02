@@ -1,0 +1,180 @@
+import { MarketDetailBack } from './MarketDetailBack'
+import { AppliedFxDetails } from './AppliedFxDetails'
+import { domesticMarketInstrument, domesticPriceAttribution, marketTimeKst } from '../../lib/market/domestic-stock-quotes'
+import { hyperliquidDomesticSource } from '../../lib/market/domestic-stock-view-format'
+import type { LiveQuote } from '../../lib/market/api'
+import { LiveMarketQuote } from './LiveMarketQuote'
+import { KrwEquivalent } from './KrwEquivalent'
+import { currencyLabel } from '../../lib/currency'
+import { ChartErrorBoundary } from '../../shared/chart/ChartErrorBoundary'
+import { ChartSkeleton } from '../../shared/chart/ChartSkeleton'
+import { QuoteSkeleton } from '../../shared/ui/QuoteSkeleton'
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import type { MarketAssetIdentity } from '../../lib/detail-assets'
+import { aggregateDomesticMinutes, aggregateCandles, type Candle, type CandleInterval } from '../../lib/candle-data'
+import { marketBinding, liveChange, liveNumber, marketPriceDecimals, unavailableQuote } from '../../lib/market/api'
+import { listedMetal } from '../../lib/market/listed-metals'
+import { MarketDataProvider } from '../../lib/market/context'
+import { useLiveQuote } from '../../lib/market/state'
+import { useReferenceCandles } from '../../lib/market/reference-candles'
+import { readDomesticMinutePage, useDomesticMinuteHistory } from '../../lib/market/domestic-minute-history'
+import { readFiveMinuteBars } from '../../lib/market/candles'
+import { HomeAssetIcon } from './HomeAssetIcon'
+import { AssetShareActions } from './AssetShareActions'
+import { PriceGuidePopover } from './PriceGuidePopover'
+import { usePreferences } from '../../lib/preferences-context'
+const CandlestickChart = lazy(() => import('../../shared/chart/CandlestickChart'))
+const DomesticHistoryChart = lazy(() => import('./DomesticHistoryChart'))
+function DomesticPriceDetails({ quote, unified }: { quote: LiveQuote; unified: boolean }) {
+  const evidence = quote.domesticMarket
+  const { formula, timeLabel } = domesticPriceAttribution(false, evidence?.fxSource)
+  return <section className="applied-fx-details" aria-label="국내 주식 가격 근거">
+    <h3>원화 추정가 산식</h3>
+    {quote.value !== null && !evidence?.lastDisplayOnly && <p>{formula}</p>}
+    {evidence && <dl>
+      {quote.asOf && <div><dt>종목 관측</dt><dd><time dateTime={quote.asOf}>{marketTimeKst(quote.asOf)}</time></dd></div>}
+      {evidence.fxObservedAt && <div><dt>{evidence.lastDisplayOnly && !evidence.fxSource ? '적용 환율 시각' : timeLabel}</dt><dd><time dateTime={evidence.fxObservedAt}>{marketTimeKst(evidence.fxObservedAt)}</time></dd></div>}
+      {evidence.baselineKrw && evidence.closesAt && <>
+        <div><dt>마감 기준가</dt><dd>{liveNumber(evidence.baselineKrw, 0)}원</dd></div>
+        <div><dt>마감 시각</dt><dd><time dateTime={evidence.closesAt}>{marketTimeKst(evidence.closesAt)}</time></dd></div>
+        <div><dt>마감 환율</dt><dd>{evidence.basisFxSource === 'manual' ? '수동 지정' : '제공처 관측'}</dd></div>
+      </>}
+    </dl>}
+    <p>분봉의 거래량은 Binance 원본 선물 계약의 체결 수량입니다. 수량을 확인한 구간만 표시합니다.</p>
+    <p>{unified
+        ? '분봉은 주 환율로 환산해 수집한 원화 관측값을 표시합니다. 일·주·월·년봉은 당시 업비트 USDT/KRW 호가로 환산한 별도 이력입니다.'
+        : '과거 차트는 당시 업비트 USDT/KRW 호가로 환산한 원화 이력을 표시합니다.'}</p>
+  </section>
+}
+
+type ChartAsset = Pick<MarketAssetIdentity, 'id' | 'name' | 'symbol' | 'icon'>
+type ViewProps = { asset: ChartAsset; trading?: boolean; sharedQuote?: boolean; averageEntryPrice?: number }
+
+export default function LiveAssetDetail(props: ViewProps) {
+  if (props.sharedQuote) return <Content {...props} />
+  return <MarketDataProvider marketDisplay="detail" ids={[props.asset.id]} includeKrw><Content {...props} /></MarketDataProvider>
+}
+function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
+  const liveQuote = useLiveQuote(asset.id)
+  const binding = marketBinding(asset.id)
+  const { locale } = usePreferences()
+  const [interval, setInterval] = useState<CandleInterval>('1m')
+  const chartCurrency = binding?.currency ?? ''
+  const domesticInstrument = domesticMarketInstrument(asset.id)
+  const domestic = Boolean(domesticInstrument)
+  const hyperliquid = hyperliquidDomesticSource(domesticInstrument)
+  const quote = hyperliquid && liveQuote.domesticMarket?.sourceInstrument !== hyperliquid && liveQuote.value !== null
+    ? unavailableQuote('unavailable') : liveQuote
+  const unified = quote.domesticMarket?.unifiedStream === true
+  const source = unified ? quote.domesticMarket?.sourceInstrument : hyperliquid
+  const streamMinute = Boolean(source && interval.endsWith('m'))
+  const waitForDomestic = domestic && quote.status === 'loading'
+  const candles = useReferenceCandles(hyperliquid || streamMinute || waitForDomestic ? '' : asset.id, interval, chartCurrency, 'trades', !domestic)
+  const sampledBars = quote.domesticMarket?.sampledBars
+  const minuteHistory = useDomesticMinuteHistory(source, sampledBars, unified)
+  const displayCandles = useMemo(() => aggregateDomesticMinutes(minuteHistory.bars, interval), [minuteHistory.bars, interval])
+  const longHistoryBars = useRef<Candle[]>(null)
+  const longHistoryInstrument = interval.endsWith('m') ? undefined : hyperliquid
+  const visibleBars = streamMinute ? displayCandles : candles.bars
+  function getShareBars(target: CandleInterval, kakao: boolean) {
+    if (kakao && target === '5m' && streamMinute && source) {
+      const minutes = minuteHistory.bars
+      const grouped = aggregateDomesticMinutes(minutes, target)
+      const before = minuteHistory.history.nextBefore
+      if (grouped.length >= 30 || !before || !minutes.length) return grouped
+      return async (signal: AbortSignal) => {
+        try {
+          const page = await readDomesticMinutePage(source, Number(before), unified, AbortSignal.any([signal, AbortSignal.timeout(6000)]))
+          return aggregateDomesticMinutes([...page.bars, ...minutes], target)
+        } catch {
+          signal.throwIfAborted()
+          return grouped
+        }
+      }
+    }
+    if (target === interval) return longHistoryInstrument ? longHistoryBars.current ?? [] : visibleBars
+    if (interval === '1m') return streamMinute ? aggregateDomesticMinutes(visibleBars, target) : aggregateCandles(visibleBars, target)
+    // Other intraday intervals cannot reconstruct the five-minute boundaries.
+    const to = new Date().toISOString()
+    return (signal: AbortSignal) => readFiveMinuteBars(asset.id, chartCurrency, to, signal)
+  }
+  const symbol = hyperliquid ? `${hyperliquid.split(':').at(-1)}/USDC` : binding?.symbol ?? asset.symbol
+  const metal = listedMetal(asset.id)
+  const unitNote = metal && (locale === 'ko' ? ` · ${metal.contractUnit.ko}당 달러` : ` · USD per ${metal.contractUnit.en}`)
+  const direction = quote.percent === null ? '' : Number(quote.percent) > 0 ? 'market-up' : Number(quote.percent) < 0 ? 'market-down' : ''
+  const decimals = marketPriceDecimals(asset.id, chartCurrency)
+  const chartAsset = { ...asset, rate: '1', unit: chartCurrency, currency: chartCurrency, decimals }
+  const currentPriceLine = {
+    price: quote.value === null ? null : Number(quote.value),
+    asOf: quote.asOf,
+  }
+  const chartNote = streamMinute || hyperliquid
+    ? streamMinute && minuteHistory.approximate ? '일부 과거 분봉은 일별 환율로 환산한 추정값입니다.' : undefined
+    : candles.retentionNotice
+  const evidence = quote.domesticMarket
+  const notes = hyperliquid ? [] : [...(quote.comparisonNotices ?? [])]
+  if (hyperliquid) {
+    const { formula, timeLabel } = domesticPriceAttribution(true, evidence?.fxSource)
+    if (quote.value !== null && !evidence?.lastDisplayOnly) notes.push(formula)
+    if (quote.asOf) notes.push(`종목 관측: ${marketTimeKst(quote.asOf)}`)
+    if (evidence?.fxObservedAt) {
+      notes.push(`${evidence.lastDisplayOnly && !evidence.fxSource ? '적용 환율 시각' : timeLabel}: ${marketTimeKst(evidence.fxObservedAt)}`)
+    }
+    if (evidence?.baselineKrw) notes.push(`마감 기준가: ${liveNumber(evidence.baselineKrw, 0)}원`)
+    if (evidence?.closesAt) notes.push(`마감 시각: ${marketTimeKst(evidence.closesAt)}`)
+    if (evidence?.basisFxSource) notes.push(`마감 환율: ${evidence.basisFxSource === 'manual' ? '수동 지정' : '제공처 관측'}`)
+    if (chartNote) notes.push(chartNote)
+  }
+  const guide = <PriceGuidePopover className={trading ? 'ml-auto' : 'mt-1'} chartNote={hyperliquid ? undefined : chartNote} details={binding ? {
+    title: asset.name[locale], source: quote.source, sourceUrl: quote.sourceUrl,
+    notes: [...notes, '차트 시간대는 한국 표준시(KST)입니다.'],
+  } : undefined}>
+    {hyperliquid ? null : domestic ? <DomesticPriceDetails quote={quote} unified={unified} />
+      : binding?.currency === 'KRW' && <AppliedFxDetails key={asset.id} id={asset.id}
+        blocked={quote.reasons.some(reason => reason.includes('POLICY') || reason.includes('DISABLED'))} />}
+  </PriceGuidePopover>
+  const chartProps = { asset: chartAsset, instrumentDetail: !trading, averageEntryPrice, currentPriceLine }
+  const chart = binding && <ChartErrorBoundary><Suspense fallback={<ChartSkeleton className={trading ? 'h-[350px]' : undefined} />}>
+    {longHistoryInstrument
+      ? <DomesticHistoryChart {...chartProps} ref={longHistoryBars} instrument={longHistoryInstrument}
+          interval={interval} onInterval={setInterval} liveDays={quote.domesticMarket?.dailyBars} />
+      : <CandlestickChart {...chartProps} live={{
+          bars: visibleBars, interval, onInterval: setInterval, loading: streamMinute ? quote.status === 'loading' : candles.loading,
+          error: streamMinute ? undefined : candles.error, retry: candles.retry, history: streamMinute ? minuteHistory.history : candles.history,
+          retentionLimitHint: streamMinute ? undefined : candles.retentionLimitHint, converted: chartCurrency !== binding.nativeCurrency,
+        }} />}
+  </Suspense></ChartErrorBoundary>
+  if (trading) return <div className="terminal-analysis"><header className="terminal-quote">
+    <div className="terminal-quote-heading">
+      <h2 className="terminal-asset-heading text-xl font-semibold"><HomeAssetIcon symbol={asset.icon} />{asset.name.ko}</h2>
+      <p className="feature-footnote">{symbol.split('/')[0]} · 무기한선물 기반 참고가격{unitNote}</p>
+    </div>
+    <div className="terminal-current-quote"><LiveMarketQuote id={asset.id} showComparison showKrw />{guide}</div>
+  </header>{chart}</div>
+  return <article className="asset-detail detail-redesign detail-instrument mx-auto" data-market={asset.id} data-currency={quote.currency}>
+    <div className="detail-layout"><div className="detail-primary">
+      <div className="detail-identity flex items-center gap-3 mb-3">
+        <MarketDetailBack />
+        <div className="detail-asset-logo"><HomeAssetIcon symbol={asset.icon} size={46} /></div>
+        <div className="min-w-0 flex-1"><h1 className="text-[23px] md:text-[27px] font-bold tracking-[-.7px]">{asset.name[locale]}</h1><p className="mt-1 text-[12px] text-muted">{symbol} · {binding ? '선물 기반 참고가격' : '시장 지표'}{unitNote}</p></div>
+        <AssetShareActions key={asset.id} shareStoryMarketData={!domestic} icon={asset.icon} id={asset.id} name={asset.name[locale]} symbol={symbol}
+          quote={quote} getBars={getShareBars} interval={interval} />
+      </div>
+      <div className="detail-price-row">
+        <div className="detail-price-values">
+          {quote.value === null ? <QuoteSkeleton status={quote.status} large /> : <>
+          <div className="detail-price numerals" data-testid="quote-price" data-delayed-as-of={quote.delayed ? quote.asOf ?? undefined : undefined}>{quote.currency === 'USD' && <small>$</small>}{liveNumber(quote.value, decimals)}{quote.currency !== 'USD' && <small>{currencyLabel(quote.currency)}</small>}</div>
+          {quote.currency === 'USD' && <KrwEquivalent id={asset.id} />}
+          {(!domestic || quote.percent !== null) && <div className={`detail-change-row numerals ${direction}`}>
+            {quote.absolute !== null && <span data-testid="quote-absolute">{liveChange(quote.absolute, '', decimals)}</span>}<span data-testid="quote-change">{quote.percent === null ? '' : `(${liveChange(quote.percent)})`}</span><span className="detail-change-basis">{quote.delayed && quote.percent === null ? '' : quote.percent === null ? (quote.comparisonUnavailable ?? '비교 기준 미확보') : quote.comparison}</span>
+          </div>}
+          </>}
+        </div>
+
+        {guide}
+      </div>
+      {chart}
+      {!binding && <div className="feature-empty">차트 연결 준비 중</div>}
+    </div></div>
+  </article>
+}

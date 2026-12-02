@@ -1,0 +1,177 @@
+import { currencyLabel, executionFeeLabel, moneyLabel, unitPriceLabel } from '../../lib/currency'
+import { formatTradeQuantity } from '../../lib/trading-format'
+import { limitPriceError, quantityError } from "../../lib/account/order-price-filters"
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import Decimal from 'decimal.js'
+import { MemberApiError } from '../../lib/account/api'
+import { OrderQuantityShortcuts } from '../../shared/trading/OrderQuantityShortcuts'
+import { useLimitPriceDraft } from '../../lib/account/use-limit-price-draft'
+import { clearPending, isPersonalTradingProduct, personalAsset, personalError, personalQuantityUnit, readPending, savePending, submitPersonal, type OrderRequest, type Product } from '../../lib/personal/api'
+import { FeatureDialog } from '../../shared/ui/FeatureDialog'
+
+const Money = Decimal.clone({ precision: 120 })
+const decimalInput = /^\d{1,30}(\.\d{1,18})?$/
+type Review = { order: OrderRequest; product: Product; estimatedQuantity: string | undefined; notional: Decimal | null }
+
+function PersonalOrderReview({ review, busy, pending, error, onClose, onSubmit }: {
+  review: Review; busy: boolean; pending: boolean; error: string; onClose: () => void; onSubmit: () => void
+}) {
+  const { order, product, notional, estimatedQuantity } = review
+  const name = personalAsset(product)?.name.ko ?? product.code
+  const unit = personalQuantityUnit(product)
+  const side = order.side === 'buy' ? '매수' : '매도'
+  const method = order.type === 'market' ? '시장가로 ' : ''
+  const size = order.amount !== undefined
+    ? `${moneyLabel(order.amount, product.currency)}까지`
+    : `${formatTradeQuantity(order.quantity, product.quantityStep)}${unit}${unit === '주' ? '를' : unit === '계약' ? '을' : ''}`
+  const feeRate = new Money(product.feeRate)
+  const hasFee = feeRate.gt(0)
+  return <FeatureDialog title={<>{name} <span title={order.amount ?? order.quantity}>{size}</span> {method}{side}할까요?</>} variant="confirmation" className="personal-order-review" dismissible={!busy} onClose={onClose}>
+    <div className="personal-order-review-body">
+      {order.limitPrice && <p className="personal-order-review-summary">지정가 <strong title={order.limitPrice}>{unitPriceLabel(order.limitPrice, product.currency, product.priceTick, personalAsset(product)?.id)}</strong></p>}
+      {(estimatedQuantity || notional || hasFee) && <dl className="personal-order-review-values">
+        {estimatedQuantity && <div><dt>접수 예상 수량</dt><dd title={estimatedQuantity}>{formatTradeQuantity(estimatedQuantity, product.quantityStep)}{unit}</dd></div>}
+        {notional && <div><dt>지정가 기준 금액</dt><dd title={notional.toFixed()}>{moneyLabel(notional.toFixed(), product.currency)}</dd></div>}
+        {hasFee && <div>
+          <dt>{notional ? '예상 수수료' : '수수료율'}</dt>
+          <dd title={notional?.mul(feeRate).toFixed()}>{notional ? moneyLabel(notional.mul(feeRate).toFixed(), product.currency) : executionFeeLabel(product.feeRate)}</dd>
+        </div>}
+      </dl>}
+      {order.amount !== undefined && <p className="personal-order-review-note">{hasFee ? '수수료 포함 한도이며, 수량은' : '수량은'} 주문 조건에 따라 확정돼요.</p>}
+      {error && <p className="personal-order-review-error" role="alert">{error}</p>}
+    </div>
+    <footer className="personal-order-review-actions">
+      <button type="button" className="feature-button" disabled={busy} onClick={onClose}>{pending ? '확인창 닫기' : '취소하기'}</button>
+      <button type="button" className="terminal-submit" data-side={order.side} disabled={busy} onClick={onSubmit}>
+        {busy ? '주문 확인 중' : pending ? '같은 주문 확인·재시도' : '주문'}
+      </button>
+    </footer>
+  </FeatureDialog>
+}
+
+export function PersonalOrderTicket({ member, product, sellOnlyHolding = false, available, availableBuyAmountKrw, onChanged }: {
+  member: string; product: Product | null; sellOnlyHolding?: boolean; available: string; availableBuyAmountKrw?: string | null; onChanged: () => void
+}) {
+  const [selectedSide, setSide] = useState<'buy' | 'sell'>('buy')
+  const sellOnly = sellOnlyHolding || (product !== null && !isPersonalTradingProduct(product))
+  const side = sellOnly ? 'sell' : selectedSide
+  const { type, selectOrderType, price, setPrice } = useLimitPriceDraft(product)
+  const [quantity, setQuantity] = useState('1')
+  const [input, setInput] = useState<'quantity' | 'amount'>('quantity'), [amount, setAmount] = useState('')
+  const [review, setReview] = useState<Review | null>(null)
+  const [restored] = useState(() => { try { return { pending: readPending(member), failed: false } } catch { return { pending: null, failed: true } } })
+  const [pending, setPending] = useState<OrderRequest | null>(restored.pending)
+  const [busy, setBusy] = useState(false), [error, setError] = useState('')
+  const entryDisabled = busy || !!pending || !product || restored.failed
+  const lock = useRef(false)
+  const orderButton = useRef<HTMLButtonElement>(null)
+  const retryButton = useRef<HTMLButtonElement>(null)
+  const reviewWasOpen = useRef(false)
+  const reviewOpen = review !== null
+
+  useEffect(() => {
+    if (reviewWasOpen.current && !reviewOpen) {
+      const button = pending ? retryButton.current : orderButton.current
+      button?.focus({ preventScroll: !pending })
+    }
+    reviewWasOpen.current = reviewOpen
+  }, [reviewOpen, pending])
+
+  const decimal = (value: string) => decimalInput.test(value) && new Money(value).gt(0)
+  const amountOrder = side === 'buy' && input === 'amount'
+  const availableBuyAmount = availableBuyAmountKrw == null ? '—'
+    : moneyLabel(availableBuyAmountKrw, 'KRW', true)
+  const minimumNotional = side === 'buy' ? product?.minNotional : null
+  const inputDescription = product && (minimumNotional != null ? 'personal-input-hint personal-minimum-order' : 'personal-input-hint')
+  const unit = product ? personalQuantityUnit(product) : ''
+  const currency = currencyLabel(product?.currency)
+  const feeRate = product ? new Money(product.feeRate) : null
+  const hasFee = feeRate !== null && feeRate.gt(0)
+  const limitQuantity = amountOrder && product && type === 'limit' && decimal(amount) && decimal(price)
+    ? new Money(amount).div(new Money(price).mul(new Money(1).plus(product.feeRate)).mul(product.quantityStep)).floor().mul(product.quantityStep) : null
+  const quantityValid = product && decimal(quantity) && new Money(quantity).mod(product.quantityStep).isZero() && new Money(quantity).lte(product.maxQuantity)
+    && (side === 'buy' || new Money(quantity).lte(available))
+  const quantityIssue = product && (amountOrder ? !!limitQuantity?.gt(0) : decimal(quantity)) ? quantityError(product, limitQuantity?.toFixed() ?? quantity, type, side === 'sell') : null
+  const filtersError = product && type === 'limit' && decimal(price) && (amountOrder ? !!limitQuantity?.gt(0) : decimal(quantity)) ? limitPriceError(product, price, limitQuantity?.toFixed() ?? quantity, side === 'sell', hasFee) : null
+  const valid = !quantityIssue && !filtersError && product && (amountOrder ? decimal(amount) && (type === 'market' || !!limitQuantity?.gt(0) && limitQuantity.lte(product.maxQuantity)) : quantityValid)
+    && (type === 'market' || decimal(price))
+  const estimate = valid && type === 'limit' ? (limitQuantity ?? new Money(quantity)).mul(price) : null
+
+  function preview(event: FormEvent) {
+    event.preventDefault()
+    if (entryDisabled || !valid || !product) return
+    setError('')
+    setReview({
+      product: { ...product }, notional: estimate, estimatedQuantity: limitQuantity?.toFixed(),
+      order: { clientKey: crypto.randomUUID(), productId: product.id, side, type, timeInForce: type === 'market' ? 'IOC' : 'GTC', mode: 'simulation', ...(amountOrder ? { amount } : { quantity }), ...(type === 'limit' ? { limitPrice: price } : {}) },
+    })
+  }
+  async function send(order: OrderRequest) {
+    if (lock.current) return
+    if (!pending && order.side === 'sell' && (order.productId !== product?.id || !order.quantity || new Money(order.quantity).gt(available))) {
+      setError('매도 가능 수량을 다시 확인해 주세요.')
+      return
+    }
+    lock.current = true; setBusy(true); setError('')
+    try {
+      // Save the exact body before sending. A lost response must reuse this clientKey.
+      savePending(member, order); setPending(order)
+    } catch { setError('주문 복구 정보를 저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.'); lock.current = false; setBusy(false); return }
+    try {
+      await submitPersonal(order)
+      clearPending(member); setPending(null); setReview(null); onChanged()
+    } catch (failure) {
+      // Network errors and server errors may follow a committed order. Never mint a new key.
+      if (failure instanceof MemberApiError && failure.status >= 400 && failure.status < 500 && ![401, 408, 429].includes(failure.status) && failure.code !== 'PERSONAL_ORDER_KEY_CONFLICT') { clearPending(member); setPending(null); setReview(null) }
+      setError(personalError(failure))
+    } finally { lock.current = false; setBusy(false) }
+  }
+  return <>
+    <form className="terminal-ticket" aria-label="개인 모의매매 주문" onSubmit={preview}>
+      <div className="personal-order-scroll">
+        <div className="terminal-ticket-heading"><h2>주문</h2></div>
+        <fieldset disabled={entryDisabled} className="border-0 p-0 m-0 min-w-0">
+          <div className="terminal-order-sides" role="group" aria-label="주문 방향">{(['buy', 'sell'] as const).map(value => <button key={value} type="button" data-side={value} disabled={sellOnly && value === 'buy'} aria-pressed={side === value} onClick={() => setSide(value)}>{value === 'buy' ? '매수' : '매도'}</button>)}</div>
+          <div className="terminal-order-method" role="group" aria-label="주문방법">{(['market', 'limit'] as const).map(value => <button key={value} type="button" aria-pressed={type === value} onClick={() => selectOrderType(value)}>{value === 'market' ? '시장가' : '지정가'}</button>)}</div>
+          {type === 'limit' && <><label className="terminal-quantity-label" htmlFor="personal-limit">주문가격 ({currencyLabel(product?.currency)})</label><div className="terminal-quantity"><input id="personal-limit" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></div></>}
+          {side === 'buy' && <div className="terminal-order-sides terminal-input-mode" role="group" aria-label="매수 입력 방식">{(['quantity', 'amount'] as const).map(value => <button key={value} type="button" aria-pressed={input === value} onClick={() => setInput(value)}>{value === 'quantity' ? '수량으로' : '금액으로'}</button>)}</div>}
+          {amountOrder ? <>
+            <label className="terminal-quantity-label" htmlFor="personal-amount">매수 금액 ({hasFee && '수수료 포함 · '}{currency})</label>
+            <div className="terminal-quantity"><input id="personal-amount" inputMode="decimal" aria-describedby={inputDescription ?? undefined} value={amount} onChange={e => setAmount(e.target.value)} /><span>{currency}</span></div>
+          </> : <>
+            <label className="terminal-quantity-label" htmlFor="personal-quantity">수량</label>
+            <div className="terminal-quantity"><input id="personal-quantity" inputMode="decimal" aria-describedby={inputDescription ?? undefined} value={quantity} onChange={e => setQuantity(e.target.value)} /><span>{unit}</span></div>
+            {product && <OrderQuantityShortcuts product={product} type={type} quantity={quantity} setQuantity={setQuantity} available={side === 'sell' ? available : undefined} />}
+          </>}
+          {product && <p id="personal-input-hint" className="terminal-input-hint">
+            <span className={amountOrder ? 'block' : 'block lg:flex lg:flex-wrap lg:gap-x-2'}>
+              {!amountOrder && <span>
+                {new Money(product.quantityStep).toFixed()}{unit} 단위로 입력 가능
+              </span>}
+              {side === 'buy' && <span className="block lg:ml-auto">총 보유 한도 1억 원</span>}
+            </span>
+            {side === 'sell' && <span className="mt-3 block">매도 가능 {formatTradeQuantity(available, product.quantityStep)}{unit}</span>}
+            {side === 'buy' && availableBuyAmountKrw !== undefined && <span className="mt-3 block" title={availableBuyAmountKrw ?? undefined}>추가 매수 가능액 {availableBuyAmount}</span>}
+          </p>}
+          {quantityIssue && <p role="alert">{quantityIssue}</p>}{filtersError && <p role="alert">{filtersError}</p>}
+        </fieldset>
+        {restored.failed && <p role="alert">이전 주문 복구 정보를 읽을 수 없습니다. 주문 내역을 확인하기 전까지 새 주문을 보낼 수 없습니다.</p>}
+        {error && !review && <p role="alert">{error}</p>}
+        {pending && !review && <p className="terminal-ticket-note">확인 대기 주문: {pending.side === 'buy' ? '매수' : '매도'} {pending.amount !== undefined ? `금액 상한 ${pending.productId === product?.id ? moneyLabel(pending.amount, product.currency) : pending.amount}` : `수량 ${formatTradeQuantity(pending.quantity)}`}</p>}
+        {pending && !review && <button ref={retryButton} className="feature-button" disabled={busy} onClick={() => { void send(pending) }} type="button">{busy ? '확인 중' : '같은 주문 확인·재시도'}</button>}
+      </div>
+      <dl className="terminal-estimate">
+        {product && minimumNotional != null && <div id="personal-minimum-order"><dt>최소 주문금액</dt><dd title={minimumNotional}>{moneyLabel(minimumNotional, product.currency)}{hasFee && ' · 수수료 별도'}</dd></div>}
+        {product && hasFee && <>
+          <div><dt>수수료율</dt><dd>{executionFeeLabel(product?.feeRate)}</dd></div>
+          <div><dt>예상 수수료</dt><dd title={estimate?.mul(feeRate).toFixed()}>{estimate ? moneyLabel(estimate.mul(feeRate).toFixed(), product.currency) : '체결 시 확정'}</dd></div>
+        </>}
+        {estimate && limitQuantity && <div><dt>예상 수량</dt><dd title={limitQuantity.toFixed()}>{formatTradeQuantity(limitQuantity.toFixed(), product?.quantityStep)}{unit}</dd></div>}
+        <div><dt>주문금액</dt><dd title={estimate?.toFixed()}>{estimate && product ? moneyLabel(estimate.toFixed(), product.currency) : '체결 시 확정'}</dd></div>
+      </dl>
+      <button ref={orderButton} className="terminal-submit" data-side={side} disabled={entryDisabled || !valid} type="submit">{side === 'buy' ? '매수' : '매도'} 주문</button>
+    </form>
+    {review && <PersonalOrderReview review={review} busy={busy} pending={!!pending} error={error}
+      onClose={() => { if (!busy) setReview(null) }} onSubmit={() => { void send(pending ?? review.order) }} />}
+  </>
+}

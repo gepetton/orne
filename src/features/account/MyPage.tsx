@@ -1,0 +1,25 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useMemberProfile } from '../../lib/account/profile-context'
+import { competitionPeriod, competitionHref, competitionStatus, tradeHref, type Page, type Participation } from '../../lib/arena/api'
+import { useArenaRead } from '../../lib/arena/use-arena'
+import { ArenaPerformanceDialog } from '../arena/ArenaPerformanceDialog'
+import { MyCompetitionHistory } from './MyCompetitionHistory'
+import { MyFriends } from './MyFriends'
+import { ProfileAvatar } from '../../shared/ui/ProfileAvatar'
+import '../../shared/ui/feature-pages.css'
+import './my-page.css'
+export function MyPage({ signedIn }: { signedIn: boolean }) {
+  const profile = useMemberProfile()
+  const [cursors, setCursors] = useState<(string | null)[]>([null])
+  const [performance, setPerformance] = useState<{ competition: Pick<Participation, 'id' | 'name' | 'timeZone'>; memberId: string | undefined } | null>(null)
+  const cursor = cursors.at(-1)
+  const query = useArenaRead<Page<Participation>>(signedIn ? `/me/competitions?limit=10${cursor ? `&after=${encodeURIComponent(cursor)}` : ''}` : null, true)
+  if (!signedIn) return <div className="feature-page my-page"><div className="feature-heading"><h1>내 활동</h1></div><div className="feature-empty"><h2>참가한 대회와 내 성적을 한곳에서</h2><Link className="feature-button primary" to="/login" state={{ returnTo: '/me' }}>로그인</Link></div></div>
+  return <div className="feature-page my-page"><div className="feature-heading"><h1>내 활동</h1></div><section className="my-identity" aria-label="내 프로필"><ProfileAvatar profile={{ name: profile.profile?.nickname || '나' }} /><div><h2>{profile.profile?.nickname || '나'}</h2><p>내 월간 대회 기록</p></div></section>
+    <div className="my-layout"><section className="my-main" aria-label="참가한 대회"><div className="feature-section-heading"><h2>참가한 대회</h2><button className="feature-text-link" onClick={query.reload}>새로고침</button></div>
+      {query.loading ? null : query.error ? <p role="alert">{query.error} <button onClick={query.reload}>다시 시도</button></p> : !query.data?.items.length ? <div className="feature-empty"><h3>참가한 대회가 없어요</h3><Link to="/competitions" className="feature-button">이번 달 대회 보기</Link></div> : <>{query.data.items.map(c => <article key={c.id} className="my-contest-row"><div className="my-contest-overview"><div className="my-contest-name"><span className="my-contest-status">{competitionStatus(c.status)}</span><h3><Link to={competitionHref(c.id)}>{c.name}</Link></h3><p>{competitionPeriod(c.startsAt, c.endsAt, c.timeZone)}</p></div></div><div className="my-contest-actions">{c.participantStatus === 'funded' && ['running', 'finished'].includes(c.status) && <button className="feature-text-link" onClick={() => setPerformance({ competition: c, memberId: query.memberId })}>성과 보기</button>}<Link className="feature-text-link" to={`${competitionHref(c.id)}&view=leaderboard`}>리더보드</Link><Link className="feature-button" to={tradeHref(c.id)}>{c.status === 'finished' ? '최종 기록' : '내 계좌'}</Link></div></article>)}<nav className="leaderboard-pagination" aria-label="내 대회 기록 페이지"><button disabled={cursors.length === 1} onClick={() => setCursors(v => v.slice(0, -1))}>이전</button><button disabled={!query.data.nextCursor} onClick={() => setCursors(v => [...v, query.data!.nextCursor])}>다음</button></nav></>}
+    <MyCompetitionHistory onSelect={(competition, memberId) => setPerformance({ competition, memberId })} /></section><aside className="my-side"><MyFriends /></aside></div>
+    {performance && performance.memberId === query.memberId && <ArenaPerformanceDialog key={`${performance.memberId}:${performance.competition.id}`} competition={performance.competition} onClose={() => setPerformance(null)} />}
+  </div>
+}
