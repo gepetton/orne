@@ -1281,5 +1281,5 @@
 }
 
 @layer legacy-overrides{
-.market-krw-equivalent { display:inline-flex; align-items:center; flex-shrink:0; font-size:12px; font-weight:400; letter-spacing:0; line-height:1.5; color:var(--ob-text-muted); white-space:nowrap; }
+.market-krw-equivalent { font-size:12px; font-weight:400; letter-spacing:0; line-height:1.5; color:var(--ob-text-muted); white-space:nowrap; }
 }
