@@ -99,7 +99,6 @@
 .my-history-table tbody tr:hover,.my-history-table tbody tr:focus-within { background:var(--orne-surface-02); }
 .my-history-table .history-open { cursor:inherit; }
 .my-history-table td:not(:first-child) { font-variant-numeric:tabular-nums; }
-.my-friend-name { min-width:0; }
 .my-friend-name strong { overflow-wrap:anywhere; }
 .my-friends-people > button:hover { background:var(--orne-surface-02); }
 .my-friends-people > button > b { flex-shrink:0; }
