@@ -1,5 +1,5 @@
 {
-  "basis": "Synthetic UI fixtures only. No live observations, source timestamp or comparison interval. Original SPX, NDX and DXY values came from the supplied design reference; additions are authored examples.",
+  "basis": "Synthetic UI fixtures only. No live observations, source timestamp or comparison interval. Original SPX and NDX values came from the supplied design reference; additions are authored examples.",
   "indices": [
     {
       "id": "demo-sp500",
@@ -72,46 +72,11 @@
       "basis": "indexBasis"
     },
     {
-      "id": "demo-dollar-index",
-      "symbol": "DXY",
-      "name": {
-        "ko": "달러 인덱스",
-        "en": "Dollar index"
-      },
-      "value": "104.21",
-      "previous": "104.50",
-      "history": [
-        104.5,
-        104.47,
-        104.43,
-        104.46,
-        104.49,
-        104.44,
-        104.39,
-        104.42,
-        104.45,
-        104.4,
-        104.35,
-        104.39,
-        104.33,
-        104.35,
-        104.31,
-        104.27,
-        104.24,
-        104.21
-      ],
-      "unit": "pt",
-      "decimals": 2,
-      "changeUnit": "%",
-      "category": "marketIndex",
-      "basis": "indexBasis"
-    },
-    {
       "id": "demo-kospi",
       "symbol": "KOSPI",
       "name": {
-        "ko": "코스피",
-        "en": "KOSPI"
+        "ko": "코스피 추정",
+        "en": "KOSPI Estimate"
       },
       "value": "2687.45",
       "previous": "2665.10",
@@ -154,182 +119,6 @@
       "basis": "indexBasis"
     },
     {
-      "id": "demo-vix",
-      "symbol": "VIX",
-      "name": {
-        "ko": "VIX 변동성",
-        "en": "VIX volatility"
-      },
-      "value": "18.42",
-      "previous": "19.10",
-      "history": [
-        19.1,
-        19.03,
-        18.94,
-        19.02,
-        19.14,
-        19.25,
-        19.2,
-        19.31,
-        19.18,
-        19.05,
-        19.12,
-        18.98,
-        18.84,
-        18.76,
-        18.81,
-        18.93,
-        18.85,
-        18.72,
-        18.79,
-        18.65,
-        18.56,
-        18.63,
-        18.59,
-        18.48,
-        18.38,
-        18.46,
-        18.51,
-        18.47,
-        18.39,
-        18.42
-      ],
-      "unit": "pt",
-      "decimals": 2,
-      "changeUnit": "%",
-      "category": "volatilityIndex",
-      "basis": "vixBasis"
-    },
-    {
-      "id": "demo-buffett",
-      "symbol": "BUFFETT",
-      "name": {
-        "ko": "버핏지수",
-        "en": "Buffett ratio"
-      },
-      "value": "186.4",
-      "previous": "184.8",
-      "history": [
-        184.8,
-        184.9,
-        185.0,
-        185.1,
-        185.0,
-        184.9,
-        185.1,
-        185.3,
-        185.4,
-        185.3,
-        185.2,
-        185.4,
-        185.6,
-        185.7,
-        185.6,
-        185.5,
-        185.7,
-        185.8,
-        186.0,
-        186.1,
-        186.0,
-        185.9,
-        186.1,
-        186.2,
-        186.3,
-        186.2,
-        186.1,
-        186.3,
-        186.5,
-        186.4
-      ],
-      "unit": "%",
-      "decimals": 1,
-      "changeUnit": "%p",
-      "category": "valuationIndicator",
-      "basis": "buffettBasis"
-    },
-    {
-      "id": "demo-fear-greed",
-      "symbol": "FEAR-GREED",
-      "name": {
-        "ko": "공포·탐욕지수",
-        "en": "Fear & Greed"
-      },
-      "value": "64",
-      "previous": "59",
-      "history": [
-        59,
-        58,
-        59,
-        60,
-        61,
-        60,
-        59,
-        59,
-        58,
-        57,
-        58,
-        59,
-        61,
-        62,
-        61,
-        60,
-        60,
-        61,
-        62,
-        63,
-        62,
-        61,
-        62,
-        63,
-        64,
-        65,
-        64,
-        63,
-        63,
-        64
-      ],
-      "unit": "score",
-      "decimals": 0,
-      "changeUnit": "pt",
-      "category": "sentimentIndicator",
-      "basis": "fearGreedBasis"
-    },
-    {
-      "id": "demo-dow",
-      "symbol": "DJI",
-      "name": {
-        "ko": "다우 존스",
-        "en": "Dow Jones"
-      },
-      "value": "39087.38",
-      "previous": "38996.39",
-      "history": [
-        38996.39,
-        38994.46,
-        39014.37,
-        39034.28,
-        38995.96,
-        39015.87,
-        39035.78,
-        39055.69,
-        39017.37,
-        39037.28,
-        39057.19,
-        39077.1,
-        39038.78,
-        39058.69,
-        39078.6,
-        39098.51,
-        39060.19,
-        39087.38
-      ],
-      "unit": "pt",
-      "decimals": 2,
-      "changeUnit": "%",
-      "category": "marketIndex",
-      "basis": "indexBasis"
-    },
-    {
       "id": "demo-russell2000",
       "symbol": "RUT",
       "name": {
@@ -363,6 +152,90 @@
       "changeUnit": "%",
       "category": "marketIndex",
       "basis": "indexBasis"
+    },
+    {
+      "id": "demo-usd-krw",
+      "symbol": "USD/KRW",
+      "name": {
+        "ko": "미국 달러 (1달러)",
+        "en": "US dollar (1 USD)"
+      },
+      "value": "1375.5",
+      "previous": "1371.2",
+      "history": [
+        1371.2,
+        1372.49,
+        1374.0,
+        1375.5
+      ],
+      "unit": "KRW",
+      "decimals": 2,
+      "changeUnit": "%",
+      "category": "currenciesFx",
+      "basis": "fxBasis"
+    },
+    {
+      "id": "demo-jpy-krw",
+      "symbol": "JPY100/KRW",
+      "name": {
+        "ko": "일본 엔 (100엔)",
+        "en": "Japanese yen (100 JPY)"
+      },
+      "value": "925.3",
+      "previous": "928.1",
+      "history": [
+        928.1,
+        927.26,
+        926.28,
+        925.3
+      ],
+      "unit": "KRW",
+      "decimals": 2,
+      "changeUnit": "%",
+      "category": "currenciesFx",
+      "basis": "fxBasis"
+    },
+    {
+      "id": "demo-eur-krw",
+      "symbol": "EUR/KRW",
+      "name": {
+        "ko": "유로 (1유로)",
+        "en": "Euro (1 EUR)"
+      },
+      "value": "1492.6",
+      "previous": "1488.4",
+      "history": [
+        1488.4,
+        1489.66,
+        1491.13,
+        1492.6
+      ],
+      "unit": "KRW",
+      "decimals": 2,
+      "changeUnit": "%",
+      "category": "currenciesFx",
+      "basis": "fxBasis"
+    },
+    {
+      "id": "demo-cny-krw",
+      "symbol": "CNY/KRW",
+      "name": {
+        "ko": "중국 위안 (1위안)",
+        "en": "Chinese yuan (1 CNY)"
+      },
+      "value": "193.25",
+      "previous": "192.8",
+      "history": [
+        192.8,
+        192.94,
+        193.09,
+        193.25
+      ],
+      "unit": "KRW",
+      "decimals": 2,
+      "changeUnit": "%",
+      "category": "currenciesFx",
+      "basis": "fxBasis"
     }
   ]
 }

@@ -56,48 +56,6 @@
       "url": "https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm"
     },
     {
-      "id": "dubai-spot",
-      "kind": "oil",
-      "name": {
-        "ko": "두바이유",
-        "en": "Dubai crude"
-      },
-      "value": "79.60",
-      "previous": "78.90",
-      "history": [
-        78.9,
-        78.96,
-        79.03,
-        78.98,
-        78.93,
-        79.07,
-        79.12,
-        79.2,
-        79.18,
-        79.13,
-        79.1,
-        79.22,
-        79.31,
-        79.35,
-        79.29,
-        79.21,
-        79.27,
-        79.36,
-        79.41,
-        79.45,
-        79.39,
-        79.48,
-        79.5,
-        79.46,
-        79.52,
-        79.58,
-        79.55,
-        79.62,
-        79.57,
-        79.6
-      ]
-    },
-    {
       "id": "henry-hub-gas",
       "kind": "gas",
       "symbol": "NATGAS",
@@ -221,96 +179,6 @@
       "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"
     },
     {
-      "id": "us-treasury-3m",
-      "kind": "yield",
-      "name": {
-        "ko": "미국 국채 3개월",
-        "en": "US Treasury 3M"
-      },
-      "value": "4.01",
-      "previous": "4.00",
-      "history": [
-        4.0,
-        4.0,
-        4.0,
-        4.0,
-        4.0,
-        4.0,
-        4.0,
-        4.01,
-        4.0,
-        4.0,
-        4.01,
-        4.01,
-        4.0,
-        4.01,
-        4.01,
-        4.01,
-        4.01,
-        4.01
-      ]
-    },
-    {
-      "id": "us-treasury-6m",
-      "kind": "yield",
-      "name": {
-        "ko": "미국 국채 6개월",
-        "en": "US Treasury 6M"
-      },
-      "value": "4.03",
-      "previous": "4.02",
-      "history": [
-        4.02,
-        4.02,
-        4.02,
-        4.02,
-        4.02,
-        4.02,
-        4.02,
-        4.03,
-        4.02,
-        4.02,
-        4.03,
-        4.03,
-        4.02,
-        4.03,
-        4.03,
-        4.03,
-        4.03,
-        4.03
-      ]
-    },
-    {
-      "id": "us-treasury-1y",
-      "kind": "yield",
-      "name": {
-        "ko": "미국 국채 1년",
-        "en": "US Treasury 1Y"
-      },
-      "value": "3.91",
-      "previous": "3.92",
-      "history": [
-        3.92,
-        3.92,
-        3.92,
-        3.92,
-        3.92,
-        3.92,
-        3.92,
-        3.92,
-        3.91,
-        3.91,
-        3.91,
-        3.92,
-        3.91,
-        3.91,
-        3.91,
-        3.91,
-        3.91,
-        3.91
-      ]
-    },
-    {
       "id": "us-treasury-5y",
       "kind": "yield",
       "name": {
@@ -338,36 +206,6 @@
         3.96,
         3.95,
         3.95
-      ]
-    },
-    {
-      "id": "us-treasury-20y",
-      "kind": "yield",
-      "name": {
-        "ko": "미국 국채 20년",
-        "en": "US Treasury 20Y"
-      },
-      "value": "4.37",
-      "previous": "4.35",
-      "history": [
-        4.35,
-        4.35,
-        4.35,
-        4.36,
-        4.35,
-        4.35,
-        4.36,
-        4.36,
-        4.35,
-        4.36,
-        4.36,
-        4.37,
-        4.36,
-        4.36,
-        4.37,
-        4.37,
-        4.36,
-        4.37
       ]
     }
   ],
@@ -402,13 +240,15 @@
     },
     {
       "id": "anthropic-pre-ipo",
-      "kind": "pre-ipo",
+      "kind": "stock",
+      "symbol": "ANT",
       "name": {
         "ko": "앤트로픽",
         "en": "Anthropic"
       },
-      "pair": "ANTHROPIC/USDT",
-      "contract": "ANTHROPICUSDT",
+      "pair": "ANT/USDT",
+      "contract": "ANTUSDT",
+      "icon": "ANTHROPIC",
       "value": "480.00",
       "previous": "490.00",
       "history": [
@@ -430,9 +270,10 @@
     },
     {
       "id": "demo-spacex-candidate",
-      "kind": "pre-ipo",
-      "symbol": "SPACEX",
-      "candidate": true,
+      "kind": "stock",
+      "symbol": "SPCX",
+      "icon": "SPACEX",
+      "candidate": false,
       "name": {
         "ko": "SpaceX",
         "en": "SpaceX"
@@ -472,52 +313,6 @@
         216.24,
         215.66,
         215.0
-      ]
-    },
-    {
-      "id": "demo-databricks-candidate",
-      "kind": "pre-ipo",
-      "symbol": "DATABRICKS",
-      "candidate": true,
-      "name": {
-        "ko": "데이터브릭스",
-        "en": "Databricks"
-      },
-      "value": "148.00",
-      "previous": "151.00",
-      "history": [
-        151.0,
-        151.36,
-        151.88,
-        152.2,
-        152.89,
-        152.31,
-        151.81,
-        151.11,
-        150.47,
-        151.04,
-        151.1,
-        150.44,
-        149.82,
-        150.39,
-        149.6,
-        149.16,
-        149.33,
-        149.95,
-        150.59,
-        150.16,
-        149.28,
-        148.49,
-        148.61,
-        148.61,
-        149.19,
-        149.57,
-        150.09,
-        149.35,
-        148.58,
-        148.45,
-        148.58,
-        148.0
       ]
     }
   ]

@@ -1,0 +1,17 @@
+Official social brand assets retrieved 2026-11-13.
+
+instagram-official.png
+Owner: Instagram / Meta.
+Source: https://www.meta.com/brand/resources/instagram/instagram-brand/
+Archive: IG_brand_asset_pack_2023.zip
+Member: 01 Static Glyph/01 Gradient Glyph/Instagram_Glyph_Gradient.png
+Proportionally resized to 96px for the 32px UI. Original colors and geometry preserved.
+Brand guidance: https://www.meta.com/brand/resources/instagram/instagram-brand/
+
+kakaotalk-official.png
+Owner: Kakao.
+Source: https://developers.kakao.com/assets/img/about/logos/kakaotalksharing/kakaotalk_sharing_btn_medium.png
+Bundled without changes at 68x69px; displayed within 32x32 CSS pixels with original proportions preserved.
+
+Trademarks remain the property of their respective owners. These assets are not
+covered by the source-code license and do not imply endorsement or affiliation.

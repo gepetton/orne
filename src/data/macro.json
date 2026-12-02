@@ -161,52 +161,6 @@
       ]
     },
     {
-      "id": "demo-us-wage-yoy",
-      "symbol": "WAGE",
-      "nameKey": "usWage",
-      "definitionKey": "yoy",
-      "basisKey": "wageBasis",
-      "country": "US",
-      "changeUnit": "%p",
-      "value": "3.9",
-      "unit": "percent",
-      "displayDecimals": 1,
-      "observationPeriod": null,
-      "releaseTime": null,
-      "sourceUrl": null,
-      "history": [
-        4.2,
-        4.1,
-        4.0,
-        3.9,
-        3.8,
-        3.9
-      ]
-    },
-    {
-      "id": "demo-us-participation",
-      "symbol": "LFPR",
-      "nameKey": "usParticipation",
-      "definitionKey": "participationRate",
-      "basisKey": "participationBasis",
-      "country": "US",
-      "changeUnit": "%p",
-      "value": "62.7",
-      "unit": "percent",
-      "displayDecimals": 1,
-      "observationPeriod": null,
-      "releaseTime": null,
-      "sourceUrl": null,
-      "history": [
-        62.5,
-        62.6,
-        62.7,
-        62.6,
-        62.7,
-        62.7
-      ]
-    },
-    {
       "id": "demo-us-effr",
       "symbol": "EFFR",
       "nameKey": "usEffr",

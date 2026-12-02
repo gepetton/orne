@@ -1,0 +1,49 @@
+Official brand artwork retrieved on 2026-11-13.
+
+claude-official.svg
+Source: https://claude.com/icon.svg
+Owner: Anthropic. Claude product symbol selected by the user for ANTHROPIC.
+
+amazon-wordmark-official.png
+Source: https://assets.aboutamazon.com/2e/d7/ac71f1f344c39f8949f48fc89e71/amazon-logo-squid-ink-smile-orange.png
+Source page: https://press.aboutamazon.com/logos
+Owner: Amazon. Official amazon wordmark above the orange smile.
+
+Files are bundled without artwork modifications. Brand names and trademarks
+belong to their respective owners. These assets are not covered by this
+project's source-code license; their presence does not imply affiliation.
+
+Crypto identification artwork retrieved on 2026-11-17.
+
+ethereum-official.svg
+Source: https://ethereum.org/images/assets/svgs/eth-diamond-purple.svg
+Assets page: https://ethereum.org/assets/
+
+solana-official.png
+Source: https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/So11111111111111111111111111111111111111112/logo.png
+Solana Labs token-list repository. The direct solana.com branding SVG returned HTTP 429; no artwork was fabricated.
+
+xrp-official.svg
+Source: https://xrpl.org/assets/xrp-symbol-black.8ecaf7670b5ebd82b8283c9eae4388cff60ec37c3a57351436b36eeeee131dd8.c92cfbea.svg
+Assets page: https://xrpl.org/about/resources/xrp-symbol
+This is the XRP symbol, not the Ripple company logo.
+
+Files are unmodified. Brand names and trademarks belong to their respective owners.
+Used to identify assets, without implying affiliation or endorsement.
+
+Domestic company identifiers
+
+lg-electronics-official.png
+Source: https://www.lge.co.kr/lg5-common/images/favicon.ico
+Owner: LG Electronics.
+
+hanmi-official.png
+Source: https://www.hanmisemi.com/en/news/ci_01.html
+Owner: Hanmi Semiconductor.
+
+samsung-electro-mechanics-official.svg
+Source: https://www.samsungsem.com/resources/images/kr/common/logo_oval.svg
+Owner: Samsung Electro-Mechanics.
+
+These identifiers are used to label their respective companies. Trademarks
+remain with their owners and are not licensed as ORNE source code.

@@ -273,7 +273,7 @@
       "quote": "USDC",
       "name": {
         "en": "XRP",
-        "ko": "엑스알피"
+        "ko": "리플"
       },
       "kind": "crypto",
       "category": "crypto",
@@ -287,6 +287,46 @@
       "sourceStatus": "unverified",
       "source": null,
       "displayDecimals": 4
+    },
+    {
+      "id": "demo-soxl-usd",
+      "symbol": "SOXL",
+      "quote": "USD",
+      "name": {
+        "ko": "SOXL",
+        "en": "SOXL"
+      },
+      "kind": "candidate",
+      "category": "us",
+      "price": "42.5",
+      "prev24h": "41.2",
+      "change24hPct": "3.16",
+      "high24h": "42.54",
+      "low24h": "40.55",
+      "asOf": "2026-09-12T21:42:08Z",
+      "demo": true,
+      "sourceStatus": "candidate",
+      "source": null
+    },
+    {
+      "id": "demo-koru-usd",
+      "symbol": "KORU",
+      "quote": "USD",
+      "name": {
+        "ko": "KORU",
+        "en": "KORU"
+      },
+      "kind": "candidate",
+      "category": "us",
+      "price": "68.4",
+      "prev24h": "66.1",
+      "change24hPct": "3.48",
+      "high24h": "69.04",
+      "low24h": "65.41",
+      "asOf": "2026-09-12T21:42:08Z",
+      "demo": true,
+      "sourceStatus": "candidate",
+      "source": null
     }
   ]
 }
