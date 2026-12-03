@@ -11,8 +11,8 @@ function FxSourceLink() {
 export function SiteFooter({ children, inert = false, homeFx = false, domesticFx = false }: { children?: ReactNode; inert?: boolean; homeFx?: boolean; domesticFx?: boolean }) {
   const contact = <a href={contactMailto} title={contactEmail}>문의</a>
   const copyright = <small>© {new Date().getFullYear()} 오르네</small>
-  return <footer className="site-footer" aria-label="오르네 서비스 안내" inert={inert} aria-hidden={inert || undefined}>
-    <div className="site-footer-inner">
+  return <footer className="site-footer mt-0 border-t-0" aria-label="오르네 서비스 안내" inert={inert} aria-hidden={inert || undefined}>
+    <div className="site-footer-inner mx-auto max-w-300">
       <div className="site-footer-notice">
         <p>오르네의 정보는 투자자문·매매 권유가 아니며, 추정가격은 실제 거래가격과 다를 수 있습니다.</p>
         {(homeFx || domesticFx) && <p className="site-footer-fx"><FxSourceLink />{homeFx && ' 15분 지연'}</p>}
@@ -25,7 +25,7 @@ export function SiteFooter({ children, inert = false, homeFx = false, domesticFx
           <Link to={priceSourcesPath}>{priceSourcesTitle}</Link>
           {!children && contact}
         </nav>
-        {children ? <div className="site-footer-service">
+        {children ? <div className="site-footer-service flex shrink-0 grow basis-auto items-center gap-4 [@media(max-width:767px)]:gap-3.5">
           {contact}
           {children}
           {copyright}

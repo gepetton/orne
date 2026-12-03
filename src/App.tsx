@@ -113,7 +113,7 @@ function Header({ signedIn, onSignOut, authPending = false, loginGate = false }:
       data-login-gate={loginGate}
       data-hide-mobile-header={/^\/(?:markets\/[^/]+|practice|competitions(?:\/trade)?)\/?$/.test(location.pathname)}
       data-scrolled={scrolled}
-      className={`app-header topbar h-[var(--ob-header)] fixed z-30 top-0 left-0 right-0 flex items-center py-0 px-7 gap-6 ${location.pathname === '/markets' || location.pathname === '/' ? 'bg-background/80' : 'bg-glass'} backdrop-blur-[20px] border-b border-b-glass-edge max-lg:py-0 max-lg:px-5 max-lg:gap-2 max-lg:border-b-0 max-xs:py-0 max-xs:px-3 ${location.pathname === '/markets' || location.pathname === '/' ? 'home-topbar' : ''}`}
+      className="app-header inset-x-0 top-0 z-30 flex items-center py-0"
     >
       <Link to="/" className="brand" aria-label="ORNE">
         <span className="app-brand-lockup"><img src="/assets/brand/on-family/orne_symbol_color_1024.png" alt="" width="28" height="28" /><span>오르네</span></span>
@@ -283,7 +283,7 @@ export default function App() {
       </a>
       <Header signedIn={signedIn} authPending={auth.loading} loginGate={loginGateVisible} onSignOut={() => { void signOut() }} />
       <main
-        className={`main-content ${isHome ? 'pt-[var(--ob-header)] pb-[calc(24px_+_env(safe-area-inset-bottom))]' : 'pt-[calc(var(--ob-header)_+_24px)] max-lg:pt-[calc(var(--ob-header)_+_6px)] pb-[calc(24px_+_env(safe-area-inset-bottom))]'} px-7 max-lg:px-5 max-xs:pl-4 max-xs:pr-4`}
+        className={`main-content ${isHome ? 'pt-[var(--ob-header)]' : 'pt-[calc(var(--ob-header)_+_24px)] max-lg:pt-[calc(var(--ob-header)_+_6px)]'} px-7 max-lg:px-5 [@media(max-width:767px)]:px-(--mobile-page-gutter)`}
         id="main-content"
       >
         {auth.error && <p role="alert" className="mb-4 text-sm">{auth.error}</p>}

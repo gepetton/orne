@@ -1,6 +1,7 @@
-@layer legacy-overrides {
+@layer feature-components {
 .app-header {
   --ob-header: 64px;
+  position: fixed;
   height: 64px;
   padding-inline: max(28px, calc((100vw - 1200px) / 2));
   gap: 36px;
@@ -62,7 +63,7 @@ body:has(.app-header) { --ob-header: 64px; }
 .arena-nav-word { font-size: 17px; font-weight: 750; letter-spacing: -.6px; animation: arena-word-pulse 2.4s ease-in-out infinite; }
 }
 @keyframes arena-word-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .85; } }
-@layer legacy-overrides {
+@layer feature-components {
 [data-theme='dark'] .app-primary-nav .arena-nav { color: var(--orne-text-11); }
 @media (min-width: 768px) {
   .app-header[data-login-gate='true'] .app-primary-nav .arena-nav { color: var(--orne-paper); }
@@ -89,8 +90,7 @@ body:has(.app-header) { --ob-header: 64px; }
 .app-header .header-about:hover { color:var(--ob-text); }
 .app-header .header-about:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:3px; border-radius:4px; }
 
-.header-profile { position:relative; }
-.header-profile-trigger { display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:5px;border-radius:50%;background:transparent;cursor:pointer; }
+.header-profile-trigger { background:transparent; }
 .header-avatar { display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:34px;height:34px;overflow:hidden;border-radius:50%;background:var(--orne-surface-12);color:var(--orne-text-79);font-size:14px;font-weight:600; }
 .header-profile-trigger .header-avatar { outline:1.5px solid var(--orne-border-19);outline-offset:2px;transition:outline-color 140ms; }
 .header-profile-trigger:hover .header-avatar,.header-profile-trigger[aria-expanded='true'] .header-avatar { outline-color:var(--orne-brand-steel); }
@@ -112,7 +112,7 @@ body:has(.app-header) { --ob-header: 64px; }
 }
 /* A visible ring belongs to the header trigger, not the avatar inside the menu. */
 @keyframes profile-menu-enter { from { opacity:0;transform:translateY(-4px); } to { opacity:1;transform:translateY(0); } }
-@layer legacy-overrides {
+@layer feature-components {
 @media (prefers-reduced-motion:reduce) { .header-profile-dropdown { animation:none; } .header-profile-trigger .header-avatar { transition:none; } }
 
 .mobile-status-surface,
@@ -147,7 +147,6 @@ body:has(.app-header) { --ob-header: 64px; }
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  .app-header ~ .main-content { padding-inline: var(--mobile-page-gutter); }
   /* Keep Safari's top-edge color source independent of the sticky guest header. */
   .mobile-status-surface {
     display: block;

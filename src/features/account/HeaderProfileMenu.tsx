@@ -29,10 +29,10 @@ export function HeaderProfileMenu({ onSignOut }: { onSignOut: () => void }) {
     }
   }, [open])
 
-  return <div ref={root} className="header-profile" onBlur={event => {
+  return <div ref={root} className="header-profile relative" onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
   }}>
-    <button ref={trigger} type="button" className="header-profile-trigger" aria-label="프로필 메뉴" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
+    <button ref={trigger} type="button" className="header-profile-trigger flex size-11 cursor-pointer items-center justify-center rounded-full p-1.25" aria-label="프로필 메뉴" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
       <ProfileAvatar profile={profile} className="header-avatar" />
     </button>
     {open && <div id={id} className="header-profile-dropdown">
