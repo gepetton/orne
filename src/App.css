@@ -1251,6 +1251,7 @@
 }
 
 @layer components {
+  .quote-skeleton { display:inline-flex; align-items:center; gap:12px; }
   @media (width < 1024px), (hover: none), (pointer: coarse) {
     .home-tabs-page .home-tabs [role='tab'] {
       @apply z-10;
@@ -1278,8 +1279,4 @@
       .home-tabs-page :is(.home-asset-card, .indicator-section .macro-tile, .home-tabs [role='tab']) { transition: none; }
     }
   }
-}
-
-@layer legacy-overrides{
-.market-krw-equivalent { font-size:12px; font-weight:400; letter-spacing:0; line-height:1.5; color:var(--ob-text-muted); white-space:nowrap; }
 }

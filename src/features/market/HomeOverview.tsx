@@ -234,8 +234,8 @@ function MarketSpotlight() {
 
   return <section ref={spotlight} className="market-spotlight" aria-label="주요 종목·원자재·가상자산">
     {spotlightGroups.map((group, groupIndex) => <div key={group.title} className="market-spotlight-group" data-home-section={group.section}>
-      <div className="market-spotlight-heading mb-3 flex items-center justify-between gap-4">
-        <h2 className="shrink-0 text-[20px] font-semibold tracking-tight md:text-[24px]">{group.title}</h2>
+      <div className="market-spotlight-heading mb-3 flex items-center justify-between gap-4 [@media(max-width:767px)]:has-[.market-headline-estimates]:gap-1.5">
+        <h2 className="shrink-0 text-xl leading-tight font-semibold tracking-tight md:max-lg:text-2xl">{group.title}</h2>
       {groupIndex === 0 && <div className="market-headline-estimates" role="group" aria-label="코스피·환율">
         {[
           { id: kospiEstimateId, label: kospiMarketName[locale] },
@@ -248,7 +248,7 @@ function MarketSpotlight() {
       </div>
       <div className={`market-featured-strip ${group.section === 'stocks' ? 'is-domestic' : group.section === 'oil' ? 'is-energy' : 'is-crypto'}`}>
         {group.assets.map(asset => <Link key={asset.id} to={`/markets/${asset.id}`} className="market-featured-item" data-market-card={asset.id} data-pre-ipo={asset.overview?.kind === 'pre-ipo' || undefined} aria-label={`${asset.name[locale]} 상세 정보`}>
-          <span className="market-featured-identity flex items-center gap-2.5">{hasMarketIcon(asset) && <span className="market-featured-logo">{asset.overview?.kind === 'pre-ipo' && <span className="market-ipo-label">IPO 예정</span>}<HomeAssetIcon symbol={asset.icon} size={32} /></span>}<span className="text-sm font-medium">{asset.name[locale]}</span></span>
+          <span className="market-featured-identity flex items-center">{hasMarketIcon(asset) && <span className="market-featured-logo">{asset.overview?.kind === 'pre-ipo' && <span className="market-ipo-label">IPO 예정</span>}<HomeAssetIcon symbol={asset.icon} size={32} /></span>}<span className="market-featured-label font-medium">{asset.name[locale]}</span></span>
           <LiveMarketQuote id={asset.id} fitCard animatePrice={visibleMotionAssets === null || visibleMotionAssets.has(asset.id)} />
         </Link>)}
       </div>

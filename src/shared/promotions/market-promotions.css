@@ -1,4 +1,4 @@
-@layer legacy-overrides {
+@layer feature-components {
 .market-promotions { min-width:0; margin-top:10px; }
 .market-promo-viewport { overflow:hidden; min-width:0; border-radius:10px; }
 .market-promo-track { display:flex; touch-action:pan-y pinch-zoom; }

@@ -1,4 +1,4 @@
-@layer legacy-overrides {
+@layer feature-components {
 .arena-promo { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-width: 0; min-height: 175px; margin: 16px 0 0; padding: 20px 28px; border-radius: 12px; overflow: hidden; color: var(--orne-paper); background: var(--orne-surface-52); }
 .arena-promo:not(.is-compact) > picture { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .arena-promo-art { position: absolute; z-index: -1; top: 0; right: 155px; width: 390px; height: 100%; object-fit: cover; object-position: center 43%; opacity: .65; mask-image: linear-gradient(90deg, transparent, black 25%, black 75%, transparent); }

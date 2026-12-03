@@ -1,7 +1,9 @@
-@layer legacy-overrides {
+@layer feature-components {
 .detail-redesign { max-width: 1200px; padding: 0; }
 .detail-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-items: start; }
 .detail-redesign .detail-identity { margin-bottom: 20px; }
+.detail-instrument .detail-identity { gap:12px; }
+.detail-redesign .detail-pair { margin-top:4px; }
 .detail-redesign .detail-identity h1 { font-size: 28px; font-weight: 650; letter-spacing: -.8px; }
 .detail-redesign .detail-market-pair { font-family: inherit; }
 .detail-redesign .detail-asset-logo .home-asset-icon { background: transparent; border-radius: 0; }
@@ -83,7 +85,6 @@
     gap: 2px 8px;
     min-width: 0;
   }
-  .detail-instrument .detail-price-row .price-guide-trigger { margin-top: 0; }
   .detail-instrument .detail-price { font-size: 27px; letter-spacing: -.8px; }
   .detail-instrument .detail-price small { font: inherit; color: inherit; }
   .detail-instrument .detail-change-row { font-size: 13px; }

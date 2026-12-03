@@ -1,6 +1,6 @@
-@layer legacy-overrides {
+@layer feature-components {
 .detail-redesign .detail-identity:has(.detail-share-actions) { flex-wrap:wrap; }
-.detail-share-actions { display:inline-flex; align-items:center; gap:8px; flex-shrink:0; }
+.detail-share-actions { gap:8px; }
 .detail-share-actions .detail-social-share { display:none; }
 .detail-link-glyph { display:none; }
 @media (max-width:767px) {

@@ -1,5 +1,5 @@
 /* Category color is identity, NOT price direction. No icon drop shadows. */
-@layer legacy-overrides {
+@layer feature-components {
 .orne-icon-badge {
   display: inline-flex; align-items: center; justify-content: center;
   flex-shrink: 0; vertical-align: middle; line-height: 1;

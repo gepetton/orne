@@ -71,7 +71,7 @@ export function ShareActions({ capture, copyLabel = '링크 복사' }: { capture
     catch { setError(`카카오 공유창을 열지 못했습니다. 다시 시도하거나 ‘${copyLabel}’를 이용해 주세요.`) }
   }
   return <>
-    <div className="detail-share-actions">
+    <div className="detail-share-actions inline-flex shrink-0 items-center">
       <button type="button" className="ob-button icon-button ghost detail-share detail-social-share is-instagram" aria-label="인스타그램 스토리 공유" ref={instagramButton} title="인스타그램 스토리 이미지 만들기" disabled={!enabled} onClick={() => { if (capture) { setError(''); setStatus(''); setSnapshot(capture('instagram')) } }}>
         <img src="/assets/social/instagram-official.png" width="32" height="32" alt="" />
       </button>

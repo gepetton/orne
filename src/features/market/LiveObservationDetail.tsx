@@ -23,13 +23,13 @@ function Content({ asset }: { asset: DetailAsset }) {
   const seriesUnit = quote.currency || ''
   return <article className="asset-detail detail-redesign mx-auto" data-market={asset.id}>
     <div className="detail-layout"><div className="detail-primary min-w-0">
-      <div className="detail-identity detail-observation-identity mb-3"><MarketDetailBack /><div><h1 className="text-[23px] font-bold md:text-[27px]">{name}</h1><p className="mt-1 text-xs text-muted">{quote.frequency === 'monthly' ? '월별 관측값' : quote.frequency === 'daily' ? '일별 관측값' : '관측값'} · {asset.symbol}</p></div></div>
+      <div className="detail-identity detail-observation-identity"><MarketDetailBack /><div><h1>{name}</h1><p className="detail-pair text-xs text-muted">{quote.frequency === 'monthly' ? '월별 관측값' : quote.frequency === 'daily' ? '일별 관측값' : '관측값'} · {asset.symbol}</p></div></div>
       <div className="detail-price-row">{quote.value === null ? <QuoteSkeleton status={quote.status} large /> : <><div className="detail-price numerals" data-testid="quote-price">{liveNumber(quote.value)} <small>{quote.currency}</small></div>
         <div className="detail-change-row numerals text-muted"><span data-testid="quote-change">{liveChange(change, quote.changeUnit ?? '%')}</span><span className="detail-change-basis">{quote.comparison}</span></div></>}
       </div>
       {quote.observation && <p className="my-2 text-xs text-muted">관측 기간 {quote.observation.periodStart}{quote.observation.periodEnd && quote.observation.periodEnd !== quote.observation.periodStart ? ` ~ ${quote.observation.periodEnd}` : ''}</p>}
       <ChartErrorBoundary><Suspense fallback={<ChartSkeleton />}><YieldChart asset={asset} live={{ items: history.data?.items ?? emptyItems, unit: seriesUnit, loading: history.loading, error: history.error, nextBefore: history.data?.nextBefore ?? null, more: history.more, retry: history.retry }} /></Suspense></ChartErrorBoundary>
-      <dl className="ob-card detail-stats mt-3"><div><dt>이전 관측값</dt><dd>{liveNumber(quote.previous?.value ?? null)} <small>{quote.currency}</small></dd></div><div><dt>이전 관측일</dt><dd>{quote.previous?.periodStart ?? '—'}</dd></div></dl>
+      <dl className="ob-card detail-stats"><div><dt>이전 관측값</dt><dd>{liveNumber(quote.previous?.value ?? null)} <small>{quote.currency}</small></dd></div><div><dt>이전 관측일</dt><dd>{quote.previous?.periodStart ?? '—'}</dd></div></dl>
       <section className="ob-card mt-4"><h2 className="mb-2 text-sm font-semibold">출처와 기준</h2>{quote.sourceUrl && <a className="text-xs underline" href={quote.sourceUrl} target="_blank" rel="noopener noreferrer">{quote.source}</a>}
         {quote.notices.map(notice => <p className="feature-footnote" key={notice}>{notice}</p>)}
         {quote.observation?.retrievedAt && <p className="feature-footnote">수집 시각 {new Date(quote.observation.retrievedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })} KST</p>}

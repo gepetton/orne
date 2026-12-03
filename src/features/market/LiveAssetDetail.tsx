@@ -125,7 +125,7 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
     if (evidence?.basisFxSource) notes.push(`마감 환율: ${evidence.basisFxSource === 'manual' ? '수동 지정' : '제공처 관측'}`)
     if (chartNote) notes.push(chartNote)
   }
-  const guide = <PriceGuidePopover className={trading ? 'ml-auto' : 'mt-1'} chartNote={hyperliquid ? undefined : chartNote} details={binding ? {
+  const guide = <PriceGuidePopover className={trading ? 'ml-auto' : '[@media(width>767px)]:mt-1'} chartNote={hyperliquid ? undefined : chartNote} details={binding ? {
     title: asset.name[locale], source: quote.source, sourceUrl: quote.sourceUrl,
     notes: [...notes, '차트 시간대는 한국 표준시(KST)입니다.'],
   } : undefined}>
@@ -153,10 +153,10 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
   </header>{chart}</div>
   return <article className="asset-detail detail-redesign detail-instrument mx-auto" data-market={asset.id} data-currency={quote.currency}>
     <div className="detail-layout"><div className="detail-primary min-w-0">
-      <div className="detail-identity mb-3 flex items-center gap-3">
+      <div className="detail-identity flex items-center">
         <MarketDetailBack />
         <div className="detail-asset-logo"><HomeAssetIcon symbol={asset.icon} size={46} /></div>
-        <div className="min-w-0 flex-1"><h1 className="text-[23px] font-bold tracking-[-.7px] md:text-[27px]">{asset.name[locale]}</h1><p className="mt-1 text-[12px] text-muted">{symbol} · {binding ? '선물 기반 참고가격' : '시장 지표'}{unitNote}</p></div>
+        <div className="min-w-0 flex-1"><h1>{asset.name[locale]}</h1><p className="detail-pair text-xs leading-normal text-muted">{symbol} · {binding ? '선물 기반 참고가격' : '시장 지표'}{unitNote}</p></div>
         <AssetShareActions key={asset.id} shareStoryMarketData={!domestic} icon={asset.icon} id={asset.id} name={asset.name[locale]} symbol={symbol}
           quote={quote} getBars={getShareBars} interval={interval} />
       </div>

@@ -6,7 +6,7 @@ export function QuoteSkeleton({ status, large = false, compact = false }: { stat
       ? <span aria-hidden="true" className="inline-block h-2.5 w-10 rounded bg-current opacity-[0.09] motion-safe:animate-pulse" />
       : <span aria-hidden="true">—</span>}
   </span>
-  return <span className={`inline-flex items-center gap-3 ${large ? 'min-h-12' : 'min-h-6'}`} role="status" aria-busy={status === 'loading'} data-quote-skeleton={status}>
+  return <span className={`quote-skeleton ${large ? 'min-h-12' : 'min-h-6'}`} role="status" aria-busy={status === 'loading'} data-quote-skeleton={status}>
     <span className="sr-only">{label}</span>
     <span aria-hidden="true" className={`inline-block rounded bg-current opacity-[0.09] ${large ? 'h-8 w-40' : 'h-4 w-20'} ${status === 'loading' ? 'motion-safe:animate-pulse' : ''}`} />
     <span aria-hidden="true" className={`inline-block rounded bg-current opacity-[0.06] ${large ? 'h-4 w-16' : 'h-3 w-12'} ${status === 'loading' ? 'motion-safe:animate-pulse' : ''}`} />

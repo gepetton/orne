@@ -1,5 +1,5 @@
 /* Market overview: flat sections and a selected instrument chart. */
-@layer legacy-overrides {
+@layer feature-components {
 .market-redesign {
   --market-line: var(--orne-border-light);
   --market-hover: var(--orne-surface-04);
@@ -138,13 +138,14 @@ body:has(.market-redesign) .page-utilities { max-width: 1200px; }
 .market-featured-quote { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
 .market-featured-quote .market-featured-value { min-width: 0; font-size: clamp(16px, 10cqi, 22px); white-space: nowrap; }
 .market-featured-change { flex-shrink: 0; font-size: 12px; white-space: nowrap; }
-.market-featured-identity { min-height: 32px; }
+.market-featured-identity { min-height: 32px; gap:10px; }
+.market-featured-label { font-size:14px; line-height:20px; }
 @media (max-width: 767px) {
   .market-redesign .market-spotlight { margin-bottom:0; }
   .market-spotlight .market-featured-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .market-featured-item { position: relative; padding: 8px 10px; gap: 3px; }
   .market-featured-identity { min-height: 22px; gap: 6px; }
-  .market-featured-identity > .text-sm { font-size: 13px; line-height: 18px; }
+  .market-featured-identity > .market-featured-label { font-size: 13px; line-height: 18px; }
   .market-featured-identity .home-asset-icon { width: 22px; height: 22px; flex-shrink: 0; }
   .market-featured-identity .home-asset-icon :is(img, svg) { max-width: 22px; max-height: 22px; }
   .market-featured-item .market-featured-quote { gap: 3px; min-height: 21px; }
@@ -182,7 +183,6 @@ body:has(.market-redesign) .page-utilities { max-width: 1200px; }
 .market-summary-columns, .market-redesign .market-summary-heading { display: none; }
 .market-headline-estimates { display:none; }
 @media (max-width: 767px) {
-  .market-spotlight-heading:has(.market-headline-estimates) { gap: 6px; }
   .market-headline-estimates { display: flex; align-items: flex-start; gap: clamp(6px, 2vw, 12px); }
   .market-headline-estimate { display: grid; justify-items: end; gap: 2px; }
   .market-headline-label { font-size: 11px; line-height: 14px; color: var(--ob-text-muted); }

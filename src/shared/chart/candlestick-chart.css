@@ -1,4 +1,4 @@
-@layer legacy-overrides {
+@layer feature-components {
 .candle-chart { margin-top:24px; min-width:0; background:var(--orne-paper); color:var(--ob-text); }
 .candle-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--ob-line); }
 .candle-chart [role=group]:not(.candle-canvas) { display:flex; align-items:center; gap:4px; }
