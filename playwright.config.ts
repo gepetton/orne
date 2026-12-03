@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test'
+import { browserServer } from './tests/browser-server'
 
 export default defineConfig({
   testDir: './tests',
@@ -21,5 +22,5 @@ export default defineConfig({
     },
     { name: 'webkit', use: { browserName: 'webkit' }, testMatch: /webkit\.spec\.ts/ },
   ],
-  webServer: { command: 'npm run dev', url: 'http://127.0.0.1:5174', reuseExistingServer: !process.env.CI },
+  webServer: browserServer(5174),
 })

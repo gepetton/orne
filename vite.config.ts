@@ -135,7 +135,8 @@ function privateMarketViews(env: Record<string, string>, development: boolean, m
 }
 
 export default defineConfig(({ command, mode }) => {
-  const env = loadEnv(mode, process.cwd(), ['ORNE_MARKET_FX_VIEW_', 'ORNE_DOMESTIC_STOCK_VIEW_URL', 'VITE_API_BASE_URL'])
+  const browserTest = mode === 'browser-test'
+  const env = browserTest ? {} : loadEnv(mode, process.cwd(), ['ORNE_MARKET_FX_VIEW_', 'ORNE_DOMESTIC_STOCK_VIEW_URL', 'VITE_API_BASE_URL'])
   const development = command === 'serve' && mode === 'development'
   const mobilePreview = development && process.env.ORNE_MOBILE_PREVIEW === '1'
   const previewHost = mobilePreview ? process.env.ORNE_MOBILE_PREVIEW_HTTPS_HOST : undefined
@@ -144,6 +145,7 @@ export default defineConfig(({ command, mode }) => {
   }
   const publicMarketPaths = '^/api/v1/(indices/kospi-estimate|fx/reference-rates|macro/snapshot|macro/series/[a-z0-9-]+/observations|instruments/reference-prices(/stream)?|instruments/binance(%3A|:)[A-Z0-9]+/(reference-price|reference-bars|bars|candles))(\\?|$)'
   return {
+    envDir: browserTest ? false : undefined,
     define: { 'import.meta.env.ORNE_MOBILE_PREVIEW': JSON.stringify(mobilePreview) },
     plugins: [
       {
@@ -171,7 +173,7 @@ export default defineConfig(({ command, mode }) => {
           },
         },
       },
-      react(), tailwindcss(), privateMarketViews(env, development, mobilePreview, previewHost),
+      react(), tailwindcss(), !browserTest && privateMarketViews(env, development, mobilePreview, previewHost),
     ],
     server: {
       host: '127.0.0.1', port: 5174, strictPort: true,
