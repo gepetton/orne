@@ -12,7 +12,7 @@ React와 TypeScript를 사용하며 Vite로 빌드한다. 화면과 관련 CSS�
 
 - Node.js 22.12 이상에서 `npm ci`로 잠금 파일의 의존성을 설치하고 `npm run dev`로 실행한다.
 - `npm run typecheck`, `npm run lint`, `npm run build`를 실행한다.
-- 브라우저 테스트는 `npx playwright install chromium` 후 해당 설정으로 실행한다. 예를 들어 개인 모의매매는 `npx playwright test --config playwright.personal.config.ts`를 사용한다.
+- 브라우저 테스트는 `npx playwright install chromium webkit` 후 실행한다. 스타일 변경은 `npm run test:browser`로 전체 설정을 확인한다. 개인 모의매매만 검증할 때는 `npx playwright test --config playwright.personal.config.ts`를 사용한다.
 - 변경 전후에 Git 상태를 확인하고 다른 작업자의 변경을 보존한다. 화면 수정 시 PC·모바일 적용 범위를 확인한다.
 - 금액과 수량의 원본 정밀도를 계산과 요청에서 보존한다. 지연·결측·권한 오류를 임의의 시세나 영점으로 바꾸지 않는다.
 - 키와 토큰, 개인 계정, 내부 운영 기록을 공개 저장소에 포함하지 않는다. 정적 자산은 출처와 사용 조건을 확인한다.
