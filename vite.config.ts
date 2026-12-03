@@ -165,7 +165,7 @@ export default defineConfig(({ command, mode }) => {
               : 'components, properties, theme, base'
             return [{
               tag: 'style',
-              children: `@layer ${foundation}, feature-components, utilities, legacy-overrides;`,
+              children: `@layer ${foundation}, feature-components, utilities;`,
               injectTo: 'head-prepend',
             }]
           },
