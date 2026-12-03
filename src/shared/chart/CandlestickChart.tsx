@@ -1,6 +1,7 @@
 import { ChartSkeleton } from './ChartSkeleton'
 import { QuoteSkeleton } from '../ui/QuoteSkeleton'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Decimal from 'decimal.js'
 import { CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineSeries, LineStyle, createChart } from 'lightweight-charts'
 import type { AutoscaleInfo, IChartApi, ISeriesApi, UTCTimestamp, Time } from 'lightweight-charts'
 import { aggregateCandles, candlePriceLineColor, downColor, movingAverage, upColor } from '../../lib/candle-data'
@@ -27,7 +28,7 @@ function updatesTail(previous: Candle[], bars: Candle[]) {
   })
 }
 export type LiveChartData = { bars: Candle[]; interval: CandleInterval; onInterval: (interval: CandleInterval) => void; loading: boolean; error?: string; retry: () => void; converted: boolean; supportedIntervals?: CandleInterval[]; retentionLimitHint?: string; provisionalTime?: number; history?: { nextBefore: string | null; loading: boolean; error?: string; from?: string; to?: string; manual?: boolean; more: () => void } }
-export default function CandlestickChart({ asset, fixture, instrumentDetail = false, volumeUnit = '계약', averageEntryPrice, currentPriceLine, live }: { asset: Pick<DetailAsset, 'id' | 'currency' | 'unit' | 'rate' | 'decimals'>; fixture?: ReturnType<typeof demoCandles>; instrumentDetail?: boolean; volumeUnit?: '주' | '계약' | '단위'; averageEntryPrice?: number; currentPriceLine?: { price: number | null; asOf: string | null }; live?: LiveChartData }) {
+export default function CandlestickChart({ asset, fixture, instrumentDetail = false, volumeUnit = '계약', averageEntryPrice, currentPriceLine, live }: { asset: Pick<DetailAsset, 'id' | 'currency' | 'unit' | 'rate' | 'decimals'>; fixture?: ReturnType<typeof demoCandles>; instrumentDetail?: boolean; volumeUnit?: '주' | '계약' | '단위'; averageEntryPrice?: number; currentPriceLine?: { price: string | null; asOf: string | null }; live?: LiveChartData }) {
   const { theme, timezone } = usePreferences()
   const [narrowViewport, setNarrowViewport] = useState(() => window.matchMedia('(max-width: 767px)').matches)
   useEffect(() => {
@@ -74,7 +75,12 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
   const hasVolume = lastVolumeBar !== undefined
   const averageEntryColor = theme === 'dark' ? '#a9afb8' : '#727985'
   const usesCurrentPriceLine = currentPriceLine !== undefined
-  const livePrice = currentPriceLine?.price ?? null
+  const rawLivePrice = currentPriceLine?.price ?? null
+  const livePrice = rawLivePrice === null ? null : Number(rawLivePrice)
+  // Match the quote's decimal display before converting to the chart library's numeric coordinate.
+  const roundedLivePrice = rawLivePrice !== null && livePrice !== null && Number.isFinite(livePrice) && livePrice > 0
+    ? new Decimal(rawLivePrice).toDecimalPlaces(asset.decimals, Decimal.ROUND_HALF_UP).toNumber() || livePrice
+    : null
   const livePriceColor = candlePriceLineColor(livePrice, currentPriceLine?.asOf ?? null, interval, bars.at(-1), averageEntryColor)
   const selected = (hover && bars.find(bar => bar.time === hover.time)) || bars.at(-1)
   const volumeBar = hover ? selected : lastVolumeBar
@@ -188,7 +194,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
   useEffect(() => {
     const instance = chart.current, candle = candleSeries.current
     if (!instance || !candle || !usesCurrentPriceLine) return
-    const price = livePrice !== null && Number.isFinite(livePrice) && livePrice > 0 ? livePrice : null
+    const price = roundedLivePrice
     const line = price === null ? null : candle.createPriceLine({
       price, color: livePriceColor, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true,
     })
@@ -210,7 +216,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
       if (line) candle.removePriceLine(line)
       candle.applyOptions({ priceLineVisible: true, lastValueVisible: true, autoscaleInfoProvider: undefined })
     }
-  }, [usesCurrentPriceLine, livePrice, livePriceColor, hasVolume, mobileDetail, theme, intraday, format, dateFormat, asset.decimals, timezone, interval, seriesKey])
+  }, [usesCurrentPriceLine, roundedLivePrice, livePriceColor, hasVolume, mobileDetail, theme, intraday, format, dateFormat, asset.decimals, timezone, interval, seriesKey])
   useEffect(() => {
     const candle = candleSeries.current
     if (!candle || averageEntryPrice === undefined) return
@@ -331,7 +337,19 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
     </div>
     <div className="candle-indicator-bar">
       {!mobileDetail && indicatorMenu}
-      <span className="candle-active-indicators">{enabled.length === 0 ? '지표 없음' : chartIndicators.filter(item => enabled.includes(item.id)).map(item => <span key={item.id} className="candle-active-indicator">{item.label}{item.id === 'sma' && Object.entries(indicatorSettings.sma.lines).filter(([, style]) => style.visible).map(([key, style]) => <span key={key} style={{ color: style.color }}>{indicatorSettings.sma.parameters[key]}</span>)}</span>)}</span>
+      <span className="candle-active-indicators">
+        {enabled.length === 0 ? '지표 없음' : chartIndicators.filter(item => enabled.includes(item.id)).map(item => (
+          <span key={item.id} className="candle-active-indicator">
+            {item.label}
+            {item.id === 'sma' && Object.entries(indicatorSettings.sma.lines).filter(([, style]) => style.visible).map(([key, style]) => (
+              <span key={key}>
+                <span className="candle-indicator-swatch" aria-hidden="true" style={{ backgroundColor: style.color }} />
+                {indicatorSettings.sma.parameters[key]}
+              </span>
+            ))}
+          </span>
+        ))}
+      </span>
       <small>{asset.currency === 'KRW' ? '원화' : assetUnit(asset, 'ko')}</small>
     </div>
     {bars.length > 0 && averageEntryPrice !== undefined && <span className="sr-only">

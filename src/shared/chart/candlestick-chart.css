@@ -1,5 +1,5 @@
 @layer feature-components {
-.candle-chart { margin-top:24px; min-width:0; background:var(--orne-paper); color:var(--ob-text); }
+.candle-chart { --chart-secondary-text: var(--orne-accent-66); margin-top:24px; min-width:0; background:var(--orne-paper); color:var(--ob-text); }
 .candle-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--ob-line); }
 .candle-chart [role=group]:not(.candle-canvas) { display:flex; align-items:center; gap:4px; }
 .candle-chart button { border:0; background:transparent; border-radius:6px; min-width:36px; min-height:36px; padding:6px 10px; color:inherit; cursor:pointer; font-size:13px; font-weight:600; }
@@ -7,13 +7,15 @@
 .candle-chart button:hover { background:color-mix(in srgb, var(--orne-text-53) 7.8431372549%, transparent); }
 .candle-chart button:focus-visible,.candle-canvas:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:2px; }
 .candle-legend { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding-top:14px; font-size:11px; font-variant-numeric:tabular-nums; }
-.candle-legend time { color:var(--orne-text-30); }
+.candle-legend time { color:var(--chart-secondary-text); }
 .candle-legend>span { display:flex; flex-wrap:wrap; gap:10px; }
 .candle-legend b { font-weight:500; }
 .candle-indicator-bar { display:flex; align-items:center; gap:12px; min-height:40px; font-size:11px; }
-.candle-indicator-bar > small { margin-left:auto; color:var(--orne-text-30); font-size:10px; white-space:nowrap; }
-.candle-active-indicators { color:var(--orne-text-53); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.candle-indicator-bar > small { margin-left:auto; color:var(--chart-secondary-text); font-size:10px; white-space:nowrap; }
+.candle-active-indicators { color:var(--chart-secondary-text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .candle-active-indicator { display:inline-flex; gap:5px; margin-right:10px; }
+.candle-indicator-swatch { display:inline-block; width:6px; height:6px; margin-right:2px; border-radius:50%; vertical-align:1px; }
+.candle-chart > .feature-footnote { color:var(--chart-secondary-text); }
 .candle-indicator-settings { position:relative; flex-shrink:0; }
 .candle-indicator-settings summary { display:flex; align-items:center; gap:6px; padding:6px 2px; cursor:pointer; list-style:none; font-weight:600; }
 .candle-indicator-settings summary::-webkit-details-marker { display:none; }
@@ -60,10 +62,10 @@
 .indicator-setting-body footer { display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:12px; padding-top:8px; border-top:1px solid var(--ob-line); }
 .candle-indicator-empty { color:var(--orne-text-30); font-size:11px; margin:0 0 8px; }
 .candle-canvas { height:calc(430px + var(--candle-extra-height, 0px)); width:100%; isolation:isolate; }
-.candle-volume-note { color:var(--orne-text-30); font-size:10px; text-align:right; padding-top:6px; }
+.candle-volume-note { color:var(--chart-secondary-text); font-size:10px; text-align:right; padding-top:6px; }
 .candle-chart:fullscreen { padding:20px 28px; overflow:auto; }
 .candle-chart:fullscreen .candle-canvas { height:calc(100dvh - 205px); }
-[data-theme=dark] .candle-chart { background:var(--orne-surface-60); }
+[data-theme=dark] .candle-chart { --chart-secondary-text: var(--orne-accent-41); background:var(--orne-surface-60); }
 [data-theme=dark] .candle-indicator-menu { background:var(--orne-surface-55); }
 @media(max-width:640px) { .candle-canvas { height:360px; } .candle-chart button { padding:6px; min-width:32px; min-height:40px; } .candle-chart:fullscreen { padding:12px; } }
 

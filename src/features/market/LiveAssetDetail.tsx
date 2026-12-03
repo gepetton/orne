@@ -105,7 +105,7 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
   const decimals = marketPriceDecimals(asset.id, chartCurrency)
   const chartAsset = { ...asset, rate: '1', unit: chartCurrency, currency: chartCurrency, decimals }
   const currentPriceLine = {
-    price: quote.value === null ? null : Number(quote.value),
+    price: quote.value,
     asOf: quote.asOf,
   }
   const chartNote = streamMinute || hyperliquid
