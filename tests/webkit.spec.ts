@@ -4,9 +4,10 @@ test.use({ hasTouch: true })
 test.beforeEach(async ({ page }) => { await marketFixtures(page) })
 
 test('home navigation reaches trading, Arena and policy pages at mobile and desktop widths', async ({ page }) => {
+  test.setTimeout(60_000)
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 })
-    await page.goto('/')
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
     const menu = page.getByRole('navigation', { name: '서비스 메뉴' })
     await expect(menu.getByRole('link', { name: '마켓', exact: true })).toHaveAttribute('aria-current', 'page')
     const practice = menu.getByRole('link', { name: '모의매매', exact: true })

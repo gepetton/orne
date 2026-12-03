@@ -26,15 +26,19 @@ export function LiveMarketQuote({ id, compact = false, summary = false, fitCard 
       const changeWidth = element.lastElementChild === price ? 0 : element.lastElementChild?.getBoundingClientRect().width ?? 0
       const available = width - gap - changeWidth - 1
       if (price && available > 0 && priceWidth > 0) {
-        const scale = Math.min(1, available / priceWidth)
-        element.style.setProperty('--quote-scale', String(Math.floor(scale * 1000) / 1000))
-        if (scale < 1) {
-          // Letter spacing and digit rounding can keep the scaled width above the available space.
-          const fittedWidth = price.getBoundingClientRect().width
-          if (fittedWidth > available) {
-            element.style.setProperty('--quote-scale', String(Math.floor(scale * available / fittedWidth * 1000) / 1000))
-          }
+        let upper = Math.min(1000, Math.floor(available / priceWidth * 1000))
+        const setScale = (scale: number) => element.style.setProperty('--quote-scale', String(scale / 1000))
+        setScale(upper)
+        if (upper === 1000 || price.getBoundingClientRect().width <= available) return
+        // Font rounding can make the proportional estimate wider than the row.
+        let lower = 0
+        while (upper - lower > 1) {
+          const trial = Math.floor((lower + upper) / 2)
+          setScale(trial)
+          if (price.getBoundingClientRect().width <= available) lower = trial
+          else upper = trial
         }
+        setScale(lower)
       }
     }
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit) }
