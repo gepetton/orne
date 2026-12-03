@@ -104,6 +104,6 @@
 .my-friends-people > button > b { flex-shrink:0; }
 }
 
-@layer legacy-overrides{
+@layer feature-components{
 .my-page dl.arena-performance-metrics > div { display:block; min-width:0; padding:0 0 12px; }
 }

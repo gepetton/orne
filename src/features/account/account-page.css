@@ -35,6 +35,6 @@
 .feature-button.account-danger-button { color:white;background:var(--orne-surface-31);border-color:var(--orne-surface-31); }
 }
 
-@layer legacy-overrides{
+@layer feature-components{
 .account-initial { width:56px;height:56px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--orne-surface-08);color:var(--orne-brand-steel);font-size:23px;font-weight:500; }
 }
