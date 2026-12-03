@@ -446,7 +446,7 @@ test('zero-fee personal orders omit fee labels from entry through submission', a
     const style = getComputedStyle(dialog, '::backdrop')
     return { color: style.backgroundColor, filter: style.backdropFilter }
   })
-  expect(backdrop).toEqual({ color: 'rgba(0, 0, 0, 0.22)', filter: 'none' })
+  expect(backdrop).toEqual({ color: 'color(srgb 0 0 0 / 0.22)', filter: 'none' })
   await page.screenshot({ path: testInfo.outputPath('market-review.png') })
   await page.keyboard.press('Escape')
   await expect(review).not.toBeVisible()
