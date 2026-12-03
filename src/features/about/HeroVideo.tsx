@@ -18,6 +18,7 @@ export function HeroVideo({ motion }: { motion: boolean }) {
       }
     }
     const observer = new IntersectionObserver(([entry]) => {
+      if (!entry) return
       inView = entry.isIntersecting
       syncPlayback()
     })

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import './feature-phone.css'
 
+type Phase = 0 | 1 | 2 | 3
 type Feature = 'practice' | 'arena' | 'market'
 const titles = { practice: '모의매매', arena: 'Arena', market: '마켓' }
 
@@ -11,15 +12,15 @@ const arenaPeople = [
   { name: '차분한매수', kind: '친구', rates: [12.84, 12.84, 12.84, 13.24] },
   { name: 'Jev', kind: 'AI 봇', rates: [10.62, 10.62, 12.96, 13.86] },
   { name: '나', kind: '내 순위', rates: [8.32, 13.12, 13.12, 12.78] },
-]
+] as const
 const marketItems = [
   { name: '삼성전자', price: '84,200원', change: '+1.45%', kind: '추정가', color: '#173ea1', symbol: 'S' },
   { name: 'SK하이닉스', price: '189,500원', change: '+2.34%', kind: '추정가', color: '#ba353b', symbol: 'SK' },
   { name: 'WTI 원유', price: '$74.28', change: '−0.82%', kind: '국제 유가', color: '#4b5966', symbol: '유' },
   { name: '미국 국채 10년', price: '4.24%', change: '+0.03%p', kind: '국채 수익률', color: '#527d97', symbol: '%' },
-]
+] as const
 
-function Candles({ phase }: { phase: number }) {
+function Candles({ phase }: { phase: Phase }) {
   return <svg className="fp-chart" viewBox="0 0 240 170" aria-hidden="true">
     {[30, 75, 120, 165].map(y => <path key={y} d={`M0 ${y}H240`} stroke="#edf0f3" />)}
     {Array.from({ length: 24 }, (_, i) => {
@@ -31,7 +32,7 @@ function Candles({ phase }: { phase: number }) {
   </svg>
 }
 
-function PracticePreview({ phase }: { phase: number }) {
+function PracticePreview({ phase }: { phase: Phase }) {
   return <>
     <div className="fp-asset"><span className="fp-company">S</span><div><b>삼성전자</b><small>추정가</small></div></div>
     <strong className="fp-price">{practicePrices[phase]}<span>원</span></strong>
@@ -43,7 +44,7 @@ function PracticePreview({ phase }: { phase: number }) {
   </>
 }
 
-function RankRows({ phase, expanded = false }: { phase: number; expanded?: boolean }) {
+function RankRows({ phase, expanded = false }: { phase: Phase; expanded?: boolean }) {
   const sorted = [...arenaPeople].sort((a, b) => b.rates[phase] - a.rates[phase])
   return <div className={expanded ? 'fp-race-rows' : 'fp-phone-ranks'}>
     {arenaPeople.map(person => {
@@ -56,7 +57,7 @@ function RankRows({ phase, expanded = false }: { phase: number; expanded?: boole
   </div>
 }
 
-function ArenaPreview({ phase }: { phase: number }) {
+function ArenaPreview({ phase }: { phase: Phase }) {
   return <>
     <div className="fp-arena-heading"><img src="/assets/icons/crown.svg" width="28" height="28" alt="" /><h3>이번 달 대회</h3><p>친구 · AI 봇 · 나</p></div>
     <div className="fp-standing"><span>내 수익률</span><strong>+{arenaPeople[2].rates[phase].toFixed(2)}%</strong></div>
@@ -67,7 +68,7 @@ function ArenaPreview({ phase }: { phase: number }) {
   </>
 }
 
-function MarketPreview({ phase }: { phase: number }) {
+function MarketPreview({ phase }: { phase: Phase }) {
   return <>
     <div className="fp-market-heading"><h3>주요 종목</h3><span><i />추정가</span></div>
     {[
@@ -79,7 +80,7 @@ function MarketPreview({ phase }: { phase: number }) {
   </>
 }
 
-function EnlargedDetails({ feature, phase }: { feature: Feature; phase: number }) {
+function EnlargedDetails({ feature, phase }: { feature: Feature; phase: Phase }) {
   const item = marketItems[phase]
   return <div className="fp-details" aria-hidden="true">
     {feature === 'practice' && <>
@@ -100,7 +101,7 @@ export function FeaturePhone({ feature, motion }: { feature: Feature; motion: bo
   const [running, setRunning] = useState(false)
   const [seen, setSeen] = useState(false)
   const [step, setStep] = useState(0)
-  const phase = motion ? step : 2
+  const phase: Phase = !motion ? 2 : step === 1 || step === 2 || step === 3 ? step : 0
 
   useEffect(() => {
     const node = root.current
@@ -109,6 +110,7 @@ export function FeaturePhone({ feature, motion }: { feature: Feature; motion: bo
     const mobile = window.matchMedia('(max-width:767px)')
     const sync = () => setRunning(motion && visible && !document.hidden)
     const observer = new IntersectionObserver(([entry]) => {
+      if (!entry) return
       const nextVisible = entry.isIntersecting && entry.intersectionRatio >= (mobile.matches ? .1 : .25)
       if (mobile.matches && nextVisible && !visible) {
         elapsed.current = 0

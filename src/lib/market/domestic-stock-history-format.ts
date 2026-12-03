@@ -14,7 +14,7 @@ export function parseDomesticStockHistory(source: string, now: number) {
   if (source.length > maxDomesticStockHistoryBytes) return null
   const html = source.trim()
   const match = /^<section data-method="hyperliquid-ecb-daily-v1"><samp data-points="([A-Za-z0-9+/=]+)"><\/samp><\/section>$/.exec(html)
-  if (!match) return null
+  if (!match?.[1]) return null
   try {
     const data: unknown = JSON.parse(atob(match[1]))
     if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length !== sources.length) return null
@@ -43,6 +43,7 @@ export function parseDomesticStockHistoryOhlc(source: string, now: number) {
   const match = /^<section data-method="hyperliquid-krw-daily-ohlc-v2" data-live-from="(\d{4}-\d{2}-\d{2})" data-provisional-day="(\d{4}-\d{2}-\d{2})"><samp data-bars="([A-Za-z0-9+/=]+)"><\/samp><\/section>$/.exec(html)
   if (!match) return null
   const [, liveFromDate, provisionalDate, encoded] = match
+  if (!liveFromDate || !provisionalDate || !encoded) return null
   const liveFrom = parseUtcDay(liveFromDate)
   const provisionalTime = parseUtcDay(provisionalDate)
   if (liveFrom === null || provisionalTime === null || liveFrom > provisionalTime || provisionalTime * 1000 > now) return null

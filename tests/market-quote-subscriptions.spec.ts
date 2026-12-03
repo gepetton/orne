@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { expect, test } from './market-browser-fixture'
 import { domesticKrwSources } from '../src/lib/market/domestic-stock-view-format'
 import { controlDomesticKrwStream } from './domestic-stock-fixture'
@@ -25,5 +26,5 @@ test('a sparse Hyundai quote commits its consumer only', async ({ page }) => {
   expect(previousCommits).toBeTruthy()
   await stream.send('quotes', { items: [{ ...items.find(item => item.instrumentId === 'binance:HYUNDAIUSDT'), value: '1100' }] })
   await expect(hyundai).toHaveText('1100')
-  await expect(hynix).toHaveAttribute('data-commits', previousCommits!)
+  await expect(hynix).toHaveAttribute('data-commits', requiredFixture(previousCommits))
 })

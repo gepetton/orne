@@ -28,7 +28,7 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
   const selectedDocument = signupPage && readSignupDocument(signupPage, version)
   const drafts = { terms: termsDraft, privacy: privacyDraft, 'privacy-collection': collectionDraft }
   const draft = signupPage && version === null && query.get('draft') === '1' ? drafts[signupPage] : null
-  const content: typeof policyPages[string] = draft ?? (selectedDocument
+  const content: typeof policyPages[string] | undefined = draft ?? (selectedDocument
     ? { ...selectedDocument.document, introduction: '', temporary: true }
     : policyPages[page])
   const isDataSources = page === 'data-sources'
@@ -37,6 +37,7 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
   if (signupPage && !selectedDocument) return <article className={policyLayout}>
     <h1 className={policyTitle}>문서 버전을 찾을 수 없습니다</h1><Link to={signupDocumentPath(signupPage)}>현재 적용 문서 보기</Link>
   </article>
+  if (!content) return <article className={policyLayout}><h1 className={policyTitle}>문서를 찾을 수 없습니다</h1></article>
   return <article className={policyLayout}>
     <h1 className={policyTitle}>{content.title}</h1>
     {content.temporary && selectedDocument && <PolicyParagraph kind="status">시험 운영용 임시 정책 · {selectedDocument.version}</PolicyParagraph>}

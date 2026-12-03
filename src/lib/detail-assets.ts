@@ -59,7 +59,7 @@ export const detailAssets: DetailAsset[] = [
   })),
   ...[...indicators, ...preIpo].map(overview => ({
     id: overview.id, name: overview.name,
-    symbol: overview.symbol ?? overview.pair?.split('/')[0] ?? ({ 'wti-spot': 'WTI', 'brent-spot': 'BRENT', 'us-treasury-10y': 'US10Y', 'us-treasury-2y': 'US2Y', 'us-treasury-30y': 'US30Y', 'us-treasury-5y': 'US5Y' }[overview.id]!),
+    symbol: overview.symbol ?? overview.pair?.split('/')[0] ?? ({ 'wti-spot': 'WTI', 'brent-spot': 'BRENT', 'us-treasury-10y': 'US10Y', 'us-treasury-2y': 'US2Y', 'us-treasury-30y': 'US30Y', 'us-treasury-5y': 'US5Y' }[overview.id] ?? overview.id),
     icon: overview.icon ?? (overview.kind === 'oil' ? 'oil-barrel' : overview.kind === 'yield' ? 'treasury' : overview.kind === 'gas' ? 'natural-gas' : overview.symbol ?? overview.pair?.split('/')[0] ?? 'market-index'),
     category: (overview.kind === 'stock' ? 'usStocks' : overview.kind === 'pre-ipo' ? 'preIpo' : overview.kind === 'oil' ? 'oilIndicator' : overview.kind === 'gas' ? 'naturalGasIndicator' : overview.kind === 'commodity' ? 'commodities' : 'treasuryIndicator') as TextKey,
     unit: overview.unit ?? (overview.kind === 'yield' ? '%' : overview.kind === 'oil' ? 'USD/bbl' : overview.kind === 'gas' ? 'USD/MMBtu' : 'USD'),
@@ -109,7 +109,8 @@ export function assetAbsoluteChange(asset: DetailAsset, locale: Locale) {
 }
 export function relatedAssets(asset: DetailAsset) {
   const others = detailAssets.filter(item => item.id !== asset.id)
-  if (asset.market) return others.filter(item => item.market).sort((a, b) => Number(b.market?.category === asset.market!.category) - Number(a.market?.category === asset.market!.category)).slice(0, 3)
+  const market = asset.market
+  if (market) return others.filter(item => item.market).sort((a, b) => Number(b.market?.category === market.category) - Number(a.market?.category === market.category)).slice(0, 3)
   if (asset.category === 'currenciesFx') return others.filter(item => item.category === 'currenciesFx').slice(0, 3)
   if (asset.index) return others.filter(item => item.index || item.symbol === 'GOLD').slice(0, 3)
   if (asset.overview?.kind === 'commodity') return others.filter(item => item.overview?.kind === 'commodity' || item.symbol === 'GOLD').slice(0, 3)

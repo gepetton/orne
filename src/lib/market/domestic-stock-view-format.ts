@@ -82,10 +82,10 @@ function emptyRow(instrument: string): DomesticStockRow {
 // This deliberately accepts only the private publisher's small markup vocabulary.
 function parseRow(line: string, now: number, fxAt: number, mixed: boolean) {
   const parts = /^<p((?: data-[a-z-]+="[^"<>]{1,100}")+)>([^<>]+) <strong>(—|[\d,]+원(?: \(지연\))?)<\/strong>(?: \([+-]\d+\.\d{2}%\))?<\/p>$/.exec(line)
-  if (!parts) return null
+  if (!parts?.[1]) return null
   const attrs = new Map<string, string>()
   for (const [, key, value] of parts[1].matchAll(/ data-([a-z-]+)="([^"]+)"/g)) {
-    if (!fields.has(key) || attrs.has(key)) return null
+    if (!key || !value || !fields.has(key) || attrs.has(key)) return null
     attrs.set(key, value)
   }
   const instrument = attrs.get('instrument')
@@ -200,7 +200,7 @@ export function parseDomesticStockView(source: string, now: number) {
   const content = body.slice(0, -end.length).trim()
   const chart = mixed ? /<samp data-bars="([A-Za-z0-9+/=]+)"><\/samp>$/.exec(content) : null
   if (mixed && !chart) return null
-  const series = chart ? parseSeries(chart[1], rendered) : {}
+  const series = chart?.[1] ? parseSeries(chart[1], rendered) : {}
   if (!series) return null
   const lines = (chart ? content.slice(0, chart.index).trim() : content).split(/(?<=<\/p>)\s*(?=<p )/)
   if (lines.length > domesticStockNames.size) return null

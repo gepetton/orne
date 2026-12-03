@@ -122,9 +122,7 @@ function dailyValid(bars: Series, now: number) {
 }
 
 function createFeed(unified: boolean, instrument?: string, onEmpty?: () => void) {
-  const expected = instrument
-    ? new Map([[instrument, domesticKrwSources.get(instrument)!]])
-    : unified ? domesticKrwSources : new Map(hyperliquidDomesticInstruments.map(id => [id, hyperliquidDomesticSource(id)!]))
+  const expected = new Map([...domesticKrwSources].filter(([id]) => instrument ? id === instrument : unified || hyperliquidDomesticInstruments.includes(id)))
   const detailSource = instrument ? expected.get(instrument) : undefined
   const suffix = instrument ? '?' + new URLSearchParams({ instrument }) : ''
   const listeners = new Set<Subscriber>()
@@ -221,7 +219,7 @@ function createFeed(unified: boolean, instrument?: string, onEmpty?: () => void)
         if (!days || !dailyValid(days, now)) throw new Error('Invalid domestic daily bars')
         nextDays = Object.fromEntries(Object.entries(days).map(([source, update]) => {
           const previous = dailyBars[source]
-          return [source, previous?.length === update.length && previous.every((bar, index) => sameBar(bar, update[index]))
+          return [source, previous?.length === update.length && previous.every((bar, index) => update[index] !== undefined && sameBar(bar, update[index]))
             ? previous : update]
         }))
       }

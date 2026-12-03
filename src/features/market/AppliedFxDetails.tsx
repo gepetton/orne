@@ -10,6 +10,7 @@ const observationTime = new Intl.DateTimeFormat('ko-KR', {
 
 function formatRate(rate: string) {
   const [integer, fraction] = rate.split('.')
+  if (!integer) return '—'
   return integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction ? `.${fraction}` : '')
 }
 

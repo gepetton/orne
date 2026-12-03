@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { expect, marketFixtures, test } from './market-browser-fixture'
 
 test.beforeEach(async ({ page }) => { await marketFixtures(page) })
@@ -20,8 +21,8 @@ for (const storedLocale of ['ko', 'en']) {
       await page.setViewportSize({ width, height: 844 })
       await expect(quote).toBeVisible()
       await expect(card).toContainText('+12.34%')
-      const priceBounds = (await quote.boundingBox())!
-      const changeBounds = (await card.locator('.market-featured-change').boundingBox())!
+      const priceBounds = requiredFixture((await quote.boundingBox()))
+      const changeBounds = requiredFixture((await card.locator('.market-featured-change').boundingBox()))
       expect(priceBounds.x + priceBounds.width).toBeLessThanOrEqual(changeBounds.x + 1)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }

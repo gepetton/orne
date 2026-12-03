@@ -33,11 +33,13 @@ export function CalendarPage() {
   const parsed = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? new Date(`${rawDate}T00:00:00Z`) : new Date(NaN)
   const day = Number.isFinite(parsed.getTime()) && dateKey(parsed) === rawDate ? parsed : new Date(`${today}T00:00:00Z`)
   const dayIndex = (day.getUTCDay() + 6) % 7
-  const days = Array.from({ length: 7 }, (_, i) => new Date(day.getTime() + (i - dayIndex) * 86400000))
+  const weekDay = (i: number) => new Date(day.getTime() + (i - dayIndex) * 86400000)
+  const days = Array.from({ length: 7 }, (_, i) => weekDay(i))
+  const monday = weekDay(0), sunday = weekDay(6)
   const selected = dateKey(day)
   // Fetch the week plus one day on either side so date-only source-zone events are not lost.
-  const from = new Date(days[0].getTime() - 86400000).toISOString()
-  const to = new Date(days[6].getTime() + 2 * 86400000).toISOString()
+  const from = new Date(monday.getTime() - 86400000).toISOString()
+  const to = new Date(sunday.getTime() + 2 * 86400000).toISOString()
   const query = new URLSearchParams({ from, to })
   const { data, error, retry } = useCalendarApi<{ items: Release[] }>(`/releases?${query}`)
   const countryParam = (params.get('country') ?? 'kr,us').toLowerCase()
@@ -69,7 +71,7 @@ export function CalendarPage() {
       <button className="feature-button" onClick={() => selectDate(new Date(`${today}T00:00:00Z`))}>오늘</button>
       <button className="feature-button calendar-open-button" aria-label="달력 열기" aria-haspopup="dialog" aria-expanded={calendarOpen} onClick={() => setCalendarOpen(true)}><Icon name="calendar-days" /></button>
       <div className="calendar-week-arrows"><button aria-label="이전 주" onClick={() => selectDate(new Date(day.getTime() - 7 * 86400000))}>‹</button><button aria-label="다음 주" onClick={() => selectDate(new Date(day.getTime() + 7 * 86400000))}>›</button></div>
-      <h2>{days[0].getUTCFullYear()}.{dateLabel(days[0])} — {dateLabel(days[6])}</h2><span className="feature-muted ml-auto text-xs">시각 제공 일정은 한국 시간</span>
+      <h2>{monday.getUTCFullYear()}.{dateLabel(monday)} — {dateLabel(sunday)}</h2><span className="feature-muted ml-auto text-xs">시각 제공 일정은 한국 시간</span>
     </div>
     <div className="calendar-week" role="group" aria-label="요일 선택">{days.map((d, i) => <button key={dateKey(d)} aria-pressed={dayIndex === i} onClick={() => selectDate(d)}><span>{weekday[i]} <strong>{d.getUTCDate()}</strong>{dateKey(d) === today && <em>오늘</em>}</span></button>)}</div>
     <div className="calendar-country-filters my-4 flex-wrap" role="group" aria-label="국가 필터">

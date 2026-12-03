@@ -13,7 +13,8 @@ const tabs = [{ id: 'list', label: '내 친구' }, { id: 'find', label: '친구 
 export function FriendsPage({ signedIn }: { signedIn: boolean }) {
   const [params] = useSearchParams()
   const { incomingCount } = useFriends()
-  const view = ['list', 'find', 'requests', 'blocked'].includes(params.get('view') || '') ? params.get('view')! : 'list'
+  const selected = params.get('view')
+  const view = selected === 'find' || selected === 'requests' || selected === 'blocked' ? selected : 'list'
   if (!signedIn) return <Navigate to="/login" replace state={{ returnTo: `/friends${params.size ? `?${params}` : ''}` }} />
   return <div className="feature-page friends-page">
     <header className="feature-heading"><h1>친구</h1><Link className="friends-manage-link" to="?view=blocked" aria-current={view === 'blocked' ? 'page' : undefined}>차단 관리</Link></header>
@@ -66,7 +67,7 @@ function FriendsContent({ view, initialQuery }: { view: string; initialQuery: st
   const [retry, setRetry] = useState(0)
   const [menu, setMenu] = useState<string | null>(null)
   const [confirmation, setConfirmation] = useState<{ person: FriendPerson; action: 'remove' | 'block' } | null>(null)
-  const cursor = cursors[cursors.length - 1]
+  const cursor = cursors.at(-1) ?? null
   useEffect(() => {
     const controller = new AbortController()
     setResult(null); setError(''); setMenu(null)

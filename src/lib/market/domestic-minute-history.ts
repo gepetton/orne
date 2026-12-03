@@ -53,8 +53,9 @@ export function useDomesticMinuteHistory(instrument?: string, live = emptyBars, 
   useEffect(() => {
     const old = previous.current
     previous.current = { instrument, live }
-    if (!live.length || old.instrument !== instrument) return
-    const movedOutOfWindow = old.live.filter(bar => bar.time < live[0].time)
+    const first = live[0]
+    if (!first || old.instrument !== instrument) return
+    const movedOutOfWindow = old.live.filter(bar => bar.time < first.time)
     if (!movedOutOfWindow.length) return
     // oxlint-disable-next-line react/set-state-in-effect -- Retain the viewed window when the live feed drops older minutes.
     setArchive(old => old && old.instrument === instrument

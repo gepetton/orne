@@ -32,11 +32,14 @@ function micros(v: string) {
   return BigInt(Date.parse(v.replace(/\.\d+/, ''))) * 1000n + BigInt(fraction.padEnd(6, '0'))
 }
 export function observationInput(values: Record<string, string>, type: 'Regular' | 'Special') {
-  const fields = type === 'Regular' ? ['periodStart', 'periodEnd', 'sourceAt', 'receivedAt'] : ['settlementAt', 'sourceAt', 'receivedAt']
-  const data: Record<string, string> = { sourceEventId: textInput(values.sourceEventId ?? '', financeLabels.sourceEventId), rateType: type, rate: (values.rate ?? '').trim() }
-  if (!/^-?[0-9]{1,30}(\.[0-9]{1,18})?$/.test(data.rate) || new Decimal(data.rate).abs().gte(1)) throw new Error('펀딩률은 -1 초과 1 미만, 소수점 이하 최대 18자리로 입력하세요.')
-  for (const f of fields) data[f] = instantInput(values[f] ?? '', financeLabels[f])
-  if (micros(data.receivedAt) < micros(data.sourceAt)) throw new Error('수신 시각은 원천 시각보다 빠를 수 없습니다.')
-  if (type === 'Regular' && micros(data.periodEnd) <= micros(data.periodStart)) throw new Error('기간 종료는 시작보다 늦어야 합니다.')
-  return data
+  const timestamp = (key: string) => instantInput(values[key] ?? '', financeLabels[key] ?? key)
+  const sourceAt = timestamp('sourceAt'), receivedAt = timestamp('receivedAt')
+  const rate = (values.rate ?? '').trim()
+  if (!/^-?[0-9]{1,30}(\.[0-9]{1,18})?$/.test(rate) || new Decimal(rate).abs().gte(1)) throw new Error('펀딩률은 -1 초과 1 미만, 소수점 이하 최대 18자리로 입력하세요.')
+  if (micros(receivedAt) < micros(sourceAt)) throw new Error('수신 시각은 원천 시각보다 빠를 수 없습니다.')
+  const data = { sourceEventId: textInput(values.sourceEventId ?? '', '원천 이벤트 ID'), rateType: type, rate, sourceAt, receivedAt }
+  if (type === 'Special') return { ...data, settlementAt: timestamp('settlementAt') }
+  const periodStart = timestamp('periodStart'), periodEnd = timestamp('periodEnd')
+  if (micros(periodEnd) <= micros(periodStart)) throw new Error('기간 종료는 시작보다 늦어야 합니다.')
+  return { ...data, periodStart, periodEnd }
 }

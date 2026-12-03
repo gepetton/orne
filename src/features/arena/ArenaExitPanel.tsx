@@ -6,7 +6,8 @@ export function ArenaExitPanel({ id, anchor, title, compact, busy, onClose, chil
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useLayoutEffect(() => {
-    const panel = ref.current!
+    if (!ref.current) return
+    const panel = ref.current
     const desktop = matchMedia('(min-width: 1024px)')
     const viewport = window.visualViewport
     function position() {

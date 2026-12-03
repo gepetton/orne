@@ -139,9 +139,9 @@ function FuturesActivity({ history, member, id, revision, refresh, name, product
     ...entries.items.filter(e => !linked.has(e.id)).map(e => ({ key: 'entry/' + e.id, order: e, entry: e, label: e.instrumentId ? instrumentName(e.instrumentId) : e.code, date: e.openedAt })),
   ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
   const rows = history?.map(h => {
-    const order = { productRuleId: h.productRuleId, reason: null, id: h.orderId, side: h.direction!, quantity: h.requestedQuantity, leverage: h.leverage,
+    const order = { productRuleId: h.productRuleId, reason: null, id: h.orderId, side: h.direction, quantity: h.requestedQuantity, leverage: h.leverage,
       status: h.status, filledQuantity: h.filledQuantity, cancelledQuantity: h.cancelledQuantity, currency: h.currency,
-      closedQuantity: h.closedQuantity ?? '0', openedQuantity: h.openedQuantity ?? '0', entryId: h.entryId,
+      closedQuantity: h.closedQuantity, openedQuantity: h.openedQuantity, entryId: h.entryId,
       ...(h.type === 'limit' && h.limitPrice != null ? { limitPrice: h.limitPrice, remainingQuantity: h.remainingQuantity, reduceOnly: h.reduceOnly } : {}) }
     return { key: h.type + '/' + h.orderId, order, entry: undefined, label: instrumentName(h.instrumentId), date: h.createdAt }
   }) ?? legacyRows
@@ -170,7 +170,7 @@ function FuturesActivity({ history, member, id, revision, refresh, name, product
           const condition = row.key.startsWith('conditional_exit/')
           return <HistoryRecord key={row.key} name={row.label} summary={<><CompactAmount value={o.quantity} unit="계약" quantityStep={product?.quantityStep ?? null} /> {futuresSide(o.side)}{o.leverage ? ` ${o.leverage}배` : ''}</>} date={row.date}>
             {'status' in o && o.status !== 'filled' && <small>{condition ? conditionalStatus(o.status) : statusLabel(o.status)}</small>}
-            {history ? <HistoryAttachment id={id} mode="leverage" type={row.key.split('/')[0]} orderId={o.id} revision={revision} render={attached} /> : 'attachedExit' in o && attached(o.attachedExit)}
+            {history ? <HistoryAttachment id={id} mode="leverage" type={row.key.replace(/\/.*$/, '')} orderId={o.id} revision={revision} render={attached} /> : 'attachedExit' in o && attached(o.attachedExit)}
             {condition && 'status' in o && ['armed', 'triggered', 'mixed'].includes(o.status) && cancelCondition(o.id)}
             {'closedQuantity' in o && triggered(o.id)}
             {'limitPrice' in o && ['open', 'partially_filled'].includes(o.status) && <button className="activity-action" disabled={busy !== null} onClick={() => void cancel(o.id)}>{busy === o.id ? '취소 중' : '주문 취소'}</button>}
@@ -197,9 +197,9 @@ function FuturesActivity({ history, member, id, revision, refresh, name, product
             {Number(order.remainingQuantity) > 0 && Number(order.filledQuantity) > 0 && <div><dt>대기 수량</dt><dd>{contracts(order.remainingQuantity ?? '0')}</dd></div>}
             {order.reduceOnly && <div><dt>주문 조건</dt><dd>포지션 축소 전용</dd></div>}
           </>}
-          {'closedQuantity' in order && Number(order.closedQuantity) > 0 && <>
-            <div><dt>기존 {order.side === 'short' ? '롱' : '숏'} 종료</dt><dd>{contracts(order.closedQuantity)}</dd></div>
-            {Number(order.openedQuantity) > 0 && <div><dt>신규 {futuresSide(order.side)} 진입</dt><dd>{contracts(order.openedQuantity)}</dd></div>}
+          {'closedQuantity' in order && order.closedQuantity != null && Number(order.closedQuantity) > 0 && <>
+            <div><dt>기존 {order.side === 'short' ? '롱' : order.side === 'long' ? '숏' : '—'} 종료</dt><dd>{contracts(order.closedQuantity)}</dd></div>
+            {order.openedQuantity != null && Number(order.openedQuantity) > 0 && <div><dt>신규 {futuresSide(order.side)} 진입</dt><dd>{contracts(order.openedQuantity)}</dd></div>}
           </>}
           {'reason' in order && order.reason && <div><dt>처리 사유</dt><dd>{order.reason === 'LIQUIDITY_EXHAUSTED' ? '호가 수량 부족' : order.reason === 'PRICE_PROTECTION' ? '가격 보호' : order.reason}</dd></div>}
         </dl>

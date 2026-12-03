@@ -406,7 +406,11 @@ test('header profile disclosure closes accessibly and shows the fixed account ni
   await expect(page.getByRole('heading', { name: '계정 관리', exact: true })).toBeVisible()
   await expect(page.locator('input[type=file]')).toHaveCount(0)
   await expect(page.locator('#account-profile')).toContainText('서현')
-  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('orne:arena-preview')!).name)).toBe('목업사용자')
+  expect(await page.evaluate(() => {
+    const saved = sessionStorage.getItem('orne:arena-preview')
+    if (!saved) throw new Error('Missing saved fixture state')
+    return JSON.parse(saved).name
+  })).toBe('목업사용자')
   await expect(page.locator('.account-page')).not.toContainText('목업사용자')
   await expect(page.getByRole('navigation', { name: '계정 메뉴' })).toHaveCount(0)
 })

@@ -58,7 +58,7 @@ export function MarketDataProvider({ ids, children, includeKrw = false, marketDi
       stopFallback = () => { stopPoll?.(); stopStream?.() }
     }
     const stopUnified = domestic.length
-      ? subscribeDomesticKrwStream(quotes => forAssets(quotes), fallback, marketDisplay === 'detail' ? domestic[0].instrument : undefined)
+      ? subscribeDomesticKrwStream(quotes => forAssets(quotes), fallback, marketDisplay === 'detail' ? domestic[0]?.instrument : undefined)
       : undefined
     const unsubscribe = marketIds.length ? subscribeMarketQuotes(marketIds, publish, includeKrw) : () => {}
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -75,6 +75,7 @@ export function MarketDataProvider({ ids, children, includeKrw = false, marketDi
       await Promise.all(Array.from({ length: Math.min(4, due.length) }, async () => {
         while (cursor < due.length && !controller.signal.aborted) {
           const id = due[cursor++]
+          if (id === undefined) break
           let next = Date.now() + 300000
           try { quotes[id] = await readLiveQuote(id, controller.signal) }
           catch (error) {

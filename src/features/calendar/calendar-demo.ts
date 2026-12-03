@@ -45,13 +45,13 @@ export const calendarEvents: CalendarEvent[] = [
   event('eu-rate','2026-10-29','22:15','eu','ECB 예금금리 결정',{importance:3,sector:'금리',period:'2026년 10월',forecast:'2.00%',previous:'2.00%',agency:'유럽중앙은행 ECB',description:'은행이 유럽중앙은행에 예치하는 자금에 적용되는 금리예요.',watch:'금리와 함께 통화정책 성명·기자회견의 전망을 살펴보세요.'}),
   event('us-pce','2026-10-30','21:30','us','근원 PCE 물가지수',{importance:3,sector:'물가',forecast:'2.6%',previous:'2.7%',unit:'% · 전년 대비',agency:'미국 경제분석국 BEA',description:'식품과 에너지를 제외한 개인소비지출의 가격 변화예요.',watch:'전월 대비 수치와 소비지출 증가율을 함께 보세요.',related:{label:'근원 PCE',path:'/markets/demo-us-core-pce-yoy'}}),
   event('us-retail','2026-10-16','21:30','us','소매판매',{importance:3,actual:'0.4%',forecast:'0.3%',previous:'0.2%',unit:'% · 전월 대비',agency:'미국 인구조사국',description:'소매업의 판매 금액 변화로 소비 경기를 살펴봐요.',watch:'자동차를 제외한 수치도 함께 확인하세요.'}),
-  ...[
+  ...([
     ['tsla','2026-10-22','장 마감 후','us','테슬라','TSLA','0.58','0.52','2분기 대비 자동차 매출과 영업이익률, 인도량을 함께 살펴보세요.'],
     ['hynix','2026-10-22','09:00','kr','SK하이닉스','000660','8,900','8,250','HBM 매출 비중, DRAM·NAND 수요와 설비투자 계획을 확인하세요.'],
     ['intc','2026-10-22','장 마감 후','us','인텔','INTC','0.12','0.09','데이터센터 사업 매출과 파운드리 손익을 함께 확인하세요.'],
     ['samsung','2026-10-29','시각 미정','kr','삼성전자','005930','1,520','1,410','반도체 사업의 영업이익과 메모리 수요 전망을 확인하세요.'],
     ['msft','2026-10-28','장 마감 후','us','마이크로소프트','MSFT','3.42','3.30','클라우드 매출 증가율과 AI 관련 설비투자를 함께 살펴보세요.'],
     ['aapl','2026-10-30','장 마감 후','us','애플','AAPL','1.72','1.64','아이폰과 서비스 매출, 지역별 매출 흐름을 확인하세요.'],
-  ].map(([id,date,time,country,name,ticker,forecast,previous,watch]) => event(id,date,time,country as CountryCode,`${name} 실적 발표`,{category:'기업 실적',sector:'기업 실적',importance:3,period:'2026년 3분기',ticker,forecast,previous,actual:id==='hynix'?'9,120':'—',status:time==='시각 미정'?'시각 미정':id==='hynix'?'발표 완료':'발표 예정',unit:country==='kr'?'원 / 주 · EPS':'달러 / 주 · EPS',agency:`${name} IR`,description:'매출액·영업이익·순이익으로 성장과 수익성을 비교합니다. 영업이익률은 영업이익을 매출액으로 나눈 비율이며, EPS는 주당 이익을 확인하는 보조 항목입니다. 기업별 회계기준과 조정 여부를 맞춰 비교해야 합니다.',watch})),
+  ] as const).map(([id,date,time,country,name,ticker,forecast,previous,watch]) => event(id,date,time,country,`${name} 실적 발표`,{category:'기업 실적',sector:'기업 실적',importance:3,period:'2026년 3분기',ticker,forecast,previous,actual:id==='hynix'?'9,120':'—',status:time==='시각 미정'?'시각 미정':id==='hynix'?'발표 완료':'발표 예정',unit:country==='kr'?'원 / 주 · EPS':'달러 / 주 · EPS',agency:`${name} IR`,description:'매출액·영업이익·순이익으로 성장과 수익성을 비교합니다. 영업이익률은 영업이익을 매출액으로 나눈 비율이며, EPS는 주당 이익을 확인하는 보조 항목입니다. 기업별 회계기준과 조정 여부를 맞춰 비교해야 합니다.',watch})),
 ]
-export function countryInfo(code: CountryCode) { return countries.find(c=>c.id===code)! }
+export function countryInfo(code: CountryCode) { return countries.find(c=>c.id===code) }

@@ -17,13 +17,14 @@ import { usePreferences } from '../../lib/preferences-context'
 import './candlestick-chart.css'
 
 const intervals: [CandleInterval, string][] = [1, 3, 5, 10, 15, 30, 60, 120, 240].map(minutes => [`${minutes}m` as CandleInterval, `${minutes}분`])
+const smaLines = ['first', 'second', 'third', 'fourth'] as const
 const longIntervals: [CandleInterval, string][] = [['1d', '일'], ['1w', '주'], ['1M', '월'], ['1y', '년']]
 const volumeFormat = new Intl.NumberFormat('ko-KR', { maximumSignificantDigits: 15 })
 const compactVolume = new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumSignificantDigits: 4 })
 function updatesTail(previous: Candle[], bars: Candle[]) {
   return previous.length > 0 && bars.length >= previous.length && previous.every((bar, i) => {
     const next = bars[i]
-    return bar.time === next.time && (i === previous.length - 1 ||
+    return !!next && bar.time === next.time && (i === previous.length - 1 ||
       (bar.open === next.open && bar.high === next.high && bar.low === next.low && bar.close === next.close && bar.volume === next.volume))
   })
 }
@@ -68,7 +69,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
   const intraday = interval.endsWith('m')
   const supported = (value: CandleInterval) => (!live?.supportedIntervals || live.supportedIntervals.includes(value)) && !(live?.converted && value === '120m')
   const liveBars = live?.bars
-  const bars = useMemo(() => (liveBars ? liveBars : aggregateCandles(intraday ? fixture!.minute : fixture!.daily, interval)).map(bar => ({ ...bar, open: bar.open * Number(asset.rate), high: bar.high * Number(asset.rate), low: bar.low * Number(asset.rate), close: bar.close * Number(asset.rate) })), [fixture, interval, intraday, asset.rate, liveBars])
+  const bars = useMemo(() => (liveBars ?? (fixture ? aggregateCandles(intraday ? fixture.minute : fixture.daily, interval) : [])).map(bar => ({ ...bar, open: bar.open * Number(asset.rate), high: bar.high * Number(asset.rate), low: bar.low * Number(asset.rate), close: bar.close * Number(asset.rate) })), [fixture, interval, intraday, asset.rate, liveBars])
   const barsRef = useRef(bars)
   useEffect(() => { barsRef.current = bars }, [bars])
   const lastVolumeBar = bars.findLast(bar => bar.volume !== undefined)
@@ -102,7 +103,8 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
   }, [])
   useEffect(() => {
     const dark = theme === 'dark'
-    const instance = createChart(canvas.current!, {
+    if (!canvas.current) return
+    const instance = createChart(canvas.current, {
       autoSize: true,
       layout: { background: { type: ColorType.Solid, color: dark ? '#17191d' : '#ffffff' }, textColor: dark ? '#a9afb8' : '#727985', fontFamily: 'inherit', fontSize: 11, attributionLogo: true, panes: { separatorColor: dark ? '#35383f' : '#e6e9ed', enableResize: true } },
       grid: { vertLines: { color: dark ? '#ffffff06' : '#18233605' }, horzLines: { color: dark ? '#ffffff0a' : '#1823360a' } },
@@ -123,8 +125,8 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
         priceFormat: { type: 'custom', minMove: .01, formatter: mobileDetail ? compactVolume.format : volumeFormat.format },
         priceLineVisible: false, lastValueVisible: false,
       }, 1)
-      instance.panes()[0].setStretchFactor(4)
-      instance.panes()[1].setStretchFactor(1)
+      instance.panes()[0]?.setStretchFactor(4)
+      instance.panes()[1]?.setStretchFactor(1)
     }
     instance.subscribeCrosshairMove(event => setHover(event.time ? barsRef.current.find(bar => bar.time === Number(event.time)) ?? null : null))
     let previousFrom: number | undefined
@@ -139,7 +141,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
       root.current.dataset.visibleFrom = String(first?.time ?? '')
       root.current.dataset.visibleTo = String(last?.time ?? '')
       const history = historyRef.current
-      if (!history || history.loading || !bars.length) return
+      if (!history || history.loading || !bars[0]) return
       if (navigatedHistory.current === seriesKey) {
         setVisibleHistoryStart(range.from <= 0 ? `${seriesKey}:${bars[0].time}` : null)
       }
@@ -170,15 +172,15 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
     const anchorIndex = range ? Math.max(0, Math.min(old.length - 1, Math.floor(range.from))) : -1
     const previous = range && old[anchorIndex] ? { key: seriesKey, ...range, anchor: old[anchorIndex].time, index: anchorIndex, count: old.length } : viewport.current
     const tailOnly = updatesTail(old, bars)
-    const volumePoint = (bar: Candle) => ({ time: bar.time as UTCTimestamp, value: bar.volume!, color: `${bar.close >= bar.open ? upColor : downColor}80` })
+    const volumePoint = (bar: Candle, value: number) => ({ time: bar.time as UTCTimestamp, value, color: `${bar.close >= bar.open ? upColor : downColor}80` })
     if (tailOnly) {
-      for (let i = old.length - 1; i < bars.length; i++) candle.update({ ...bars[i], time: bars[i].time as UTCTimestamp })
+      for (const bar of bars.slice(old.length - 1)) candle.update({ ...bar, time: bar.time as UTCTimestamp })
     } else candle.setData(bars.map(bar => ({ ...bar, time: bar.time as UTCTimestamp })))
     const volume = volumeSeries.current
     if (volume) {
-      if (tailOnly && !(old.at(-1)?.volume !== undefined && bars[old.length - 1].volume === undefined)) {
-        for (const bar of bars.slice(old.length - 1)) if (bar.volume !== undefined) volume.update(volumePoint(bar))
-      } else volume.setData(bars.filter(bar => bar.volume !== undefined).map(volumePoint))
+      if (tailOnly && !(old.at(-1)?.volume !== undefined && bars[old.length - 1]?.volume === undefined)) {
+        for (const bar of bars.slice(old.length - 1)) if (bar.volume !== undefined) volume.update(volumePoint(bar, bar.volume))
+      } else volume.setData(bars.flatMap(bar => bar.volume === undefined ? [] : [volumePoint(bar, bar.volume)]))
     }
     drawnBars.current = bars
     if (tailOnly && old.length === bars.length) return
@@ -263,7 +265,12 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
       return existing ? undefined : series
     }
     const { sma, ema, bollinger, rsi: rsiSettings, macd } = indicatorSettings
-    if (enabled.includes('sma')) Object.entries(sma.lines).forEach(([key, style]) => { if (style.visible) line('sma-' + key, movingAverage(bars, sma.parameters[key]), style) })
+    if (enabled.includes('sma')) {
+      for (const key of smaLines) {
+        const style = sma.lines[key]
+        if (style.visible) line('sma-' + key, movingAverage(bars, sma.parameters[key]), style)
+      }
+    }
     if (enabled.includes('ema') && ema.lines.main.visible) line('ema', exponentialAverage(bars.map(bar => ({ time: bar.time, value: bar.close })), ema.parameters.period), ema.lines.main)
     if (enabled.includes('bollinger')) {
       const bands = bollingerBands(bars, bollinger.parameters.period, bollinger.parameters.deviation)
@@ -310,7 +317,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
     setHover(null); if (live) live.onInterval(value); else setInterval(value)
 
   }
-  const retentionLimitHint = bars.length > 0 && visibleHistoryStart === `${seriesKey}:${bars[0].time}`
+  const retentionLimitHint = bars[0] && visibleHistoryStart === `${seriesKey}:${bars[0].time}`
     ? live?.retentionLimitHint : undefined
   function markHistoryGesture() {
     navigatedHistory.current = seriesKey
@@ -341,9 +348,9 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
         {enabled.length === 0 ? '지표 없음' : chartIndicators.filter(item => enabled.includes(item.id)).map(item => (
           <span key={item.id} className="candle-active-indicator">
             {item.label}
-            {item.id === 'sma' && Object.entries(indicatorSettings.sma.lines).filter(([, style]) => style.visible).map(([key, style]) => (
+            {item.id === 'sma' && smaLines.filter(key => indicatorSettings.sma.lines[key].visible).map(key => (
               <span key={key}>
-                <span className="candle-indicator-swatch" aria-hidden="true" style={{ backgroundColor: style.color }} />
+                <span className="candle-indicator-swatch" aria-hidden="true" style={{ backgroundColor: indicatorSettings.sma.lines[key].color }} />
                 {indicatorSettings.sma.parameters[key]}
               </span>
             ))}
@@ -366,7 +373,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
       event.preventDefault()
       if (event.key === 'ArrowLeft' || event.key === 'Home') markHistoryGesture()
       const index = event.key === 'Home' ? 0 : event.key === 'End' ? bars.length - 1 : Math.max(0, Math.min(bars.length - 1, cursor.current + (event.key === 'ArrowLeft' ? -1 : 1)))
-      cursor.current = index; setHover(bars[index])
+      cursor.current = index; setHover(bars[index] ?? null)
       chart.current?.timeScale().scrollToPosition(index - bars.length + 8, false)
     }} />
     </div>

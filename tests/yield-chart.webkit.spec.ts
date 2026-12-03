@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import type { Page } from '@playwright/test'
 import { expect, test } from './market-browser-fixture'
 const API = 'https://api.orne.test/api/v1'
@@ -16,7 +17,7 @@ async function sources(page: Page) {
       return route.fulfill({ json: { ...source, status: blocked ? 'unavailable' : 'available', items: blocked ? [] : older ? [observation('2026-09-01', '4.60'), observation('2025-11-01', '4.20')] : [observation('2026-11-04', cpi ? '3.70' : '4.90'), observation('2026-10-01', cpi ? '3.36' : '4.70'), observation('2026-09-01', cpi ? null : '4.60')], nextBefore: blocked || older ? null : '2026-09-01' } })
     }
     if (url.pathname.endsWith('/macro/snapshot')) {
-      const id = url.searchParams.get('seriesId')!
+      const id = requiredFixture(url.searchParams.get('seriesId'))
       const cpi = id === 'us-cpi-yoy'
       return route.fulfill({ json: { items: [{ ...source, seriesId: id, unit: 'percent', frequency: cpi ? 'monthly' : 'daily', latest: blocked ? null : observation('2026-11-04', cpi ? '3.70' : '4.90'), previous: blocked ? null : observation('2026-11-03', cpi ? '3.36' : '4.95'), absoluteChange: blocked ? null : cpi ? '0.34' : '-0.05', basisPointChange: blocked ? null : '-5', percentChange: null, changeStatus: blocked ? 'unavailable' : 'available', changeNotice: 'Previous stored observation', status: blocked ? 'unavailable' : 'available', reasons: blocked ? ['SOURCE_POLICY_UNRESOLVED'] : [] }] } })
     }

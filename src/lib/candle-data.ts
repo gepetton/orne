@@ -46,16 +46,19 @@ export function aggregateDomesticMinutes(bars: Candle[], interval: CandleInterva
   let offset = 0
   for (const bar of result) {
     const start = offset
-    while (offset < bars.length && bars[offset].time < bar.time + expected) offset++
+    let next = bars[offset]
+    while (next && next.time < bar.time + expected) next = bars[++offset]
     if (offset - start !== minutes) delete bar.volume
   }
   return result
 }
 export function movingAverage(bars: Candle[], length: number) {
+  if (!Number.isInteger(length) || length < 1) return []
   let sum = 0
   return bars.flatMap((bar, index) => {
     sum += bar.close
-    if (index >= length) sum -= bars[index - length].close
+    const outgoing = bars[index - length]
+    if (outgoing) sum -= outgoing.close
     return index < length - 1 ? [] : [{ time: bar.time, value: sum / length }]
   })
 }

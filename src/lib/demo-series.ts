@@ -6,9 +6,12 @@ const history: Record<string, { intraday: Point[]; daily: Point[] }> = historyFi
 
 export function seriesFor(marketId: string, period: Period): Point[] {
   const source = history[marketId]
+  if (!source) return []
   const points = period === '1H' || period === '24H' ? source.intraday : source.daily
   const duration = { '1H': 3600000, '24H': 86400000, '1W': 7 * 86400000, '1M': 30 * 86400000, '1Y': 365 * 86400000 }[period]
-  const cutoff = Date.parse(points.at(-1)!.time) - duration
+  const last = points.at(-1)
+  if (!last) return []
+  const cutoff = Date.parse(last.time) - duration
   return points.filter(point => Date.parse(point.time) >= cutoff)
 }
 
@@ -16,10 +19,12 @@ export function assetSeries(asset: DetailAsset, period: AssetPeriod = '24H'): { 
   if (asset.market) {
     const points = seriesFor(asset.id, period === '1D' || period === 'sample' ? '24H' : period === '3M' || period === '6M' || period === 'ALL' ? '1Y' : period)
     if (period !== '3M' && period !== '6M') return points
-    const cutoff = Date.parse(points.at(-1)!.time) - (period === '3M' ? 90 : 180) * 86400000
+    const last = points.at(-1)
+    if (!last) return []
+    const cutoff = Date.parse(last.time) - (period === '3M' ? 90 : 180) * 86400000
     return points.filter(point => Date.parse(point.time) >= cutoff)
   }
-  const history = asset.index?.history ?? asset.overview?.history ?? asset.macro!.history
+  const history = asset.index?.history ?? asset.overview?.history ?? asset.macro?.history ?? []
   if (period === 'sample' || period === '24H' || period === '1H') return history.map(value => ({ value: String(value) }))
 
   // Fixture-only timeline: the selected range changes the sample window, never an actual observation date.

@@ -26,7 +26,8 @@ export const readAccount = async (id: string, signal?: AbortSignal): Promise<Acc
   catch (e) { if (e instanceof MemberApiError && e.status === 404) return null; throw e }
 }
 export async function readArena<T>(path: string, privateRead: boolean, signal: AbortSignal): Promise<T> {
-  if (privateRead && path.endsWith('/account')) return await readAccount(decodeURIComponent(path.split('/')[3]), signal) as T
+  const account = privateRead && /^\/me\/competitions\/([^/]+)\/account$/.exec(path)?.[1]
+  if (account) return await readAccount(decodeURIComponent(account), signal) as T
   return privateRead ? memberApi<T>(path, { signal }) : marketGet<T>(path, signal)
 }
 export function arenaError(e: unknown) {

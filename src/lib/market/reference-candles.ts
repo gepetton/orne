@@ -31,6 +31,7 @@ export function useReferenceCandles(id: string, interval: CandleInterval, curren
       if (last && (at < last.lastAt || (at === last.lastAt
         && (publishedAt === undefined || publishedAt <= (last.publishedAt ?? last.lastAt))))) return previous
       const point = aggregateCandles([{ time: at / 1000, open: price, high: price, low: price, close: price }], interval)[0]
+      if (!point) return previous
       const next = last?.time === point.time
         ? [...bars.slice(0, -1), { ...last, high: Math.max(last.high, price), low: Math.min(last.low, price), close: price, lastAt: at, publishedAt }]
         : [...bars, { ...point, firstAt: at, lastAt: at, publishedAt }]

@@ -83,7 +83,7 @@ export async function storyImage(snapshot: ShareSnapshot): Promise<Blob> {
   }
   if (snapshot.kind === 'asset-link') {
     text(snapshot.name, 80, 790, 92, ink, 700)
-    text(snapshot.symbol.split('/')[0], 80, 875, 38, muted)
+    text(snapshot.symbol.replace(/\/.*$/, ''), 80, 875, 38, muted)
     text('오르네에서 종목 보기', 80, 1670, 36, ink, 650)
     text(displayUrl, 80, 1725, 26, accent)
     return toPng()
@@ -100,7 +100,8 @@ export async function storyImage(snapshot: ShareSnapshot): Promise<Blob> {
 
   const bars = snapshot.bars, left = 80, top = 990, width = 920, height = 400
   text(bars.length ? `최근 ${bars.length}개 ${snapshot.interval} 봉 · ${snapshot.currency}` : '가격 추이', left, 934, 25, muted)
-  if (bars.length) {
+  const first = bars.at(0), last = bars.at(-1)
+  if (first && last) {
     const min = Math.min(...bars.map(b => b.low)), max = Math.max(...bars.map(b => b.high)), range = max - min || Math.abs(max) * .01 || 1
     const y = (v: number) => top + height - 20 - (v - min) / range * (height - 40)
     for (let i = 0; i < 4; i++) { ctx.strokeStyle = '#e2e8eb'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(left, top + i * height / 3); ctx.lineTo(left + width, top + i * height / 3); ctx.stroke() }
@@ -111,8 +112,8 @@ export async function storyImage(snapshot: ShareSnapshot): Promise<Blob> {
       ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y(b.high)); ctx.lineTo(x, y(b.low)); ctx.stroke()
       ctx.fillRect(x - Math.min(step * .6, 14) / 2, Math.min(y(b.open), y(b.close)), Math.min(step * .6, 14), Math.max(3, Math.abs(y(b.open) - y(b.close))))
     })
-    text(shareTime(new Date(bars[0].time * 1000).toISOString()), left, 1450, 22, muted)
-    text(`~ ${shareTime(new Date(bars.at(-1)!.time * 1000).toISOString())}`, left, 1490, 22, muted)
+    text(shareTime(new Date(first.time * 1000).toISOString()), left, 1450, 22, muted)
+    text(`~ ${shareTime(new Date(last.time * 1000).toISOString())}`, left, 1490, 22, muted)
   } else text('표시할 차트가 없습니다', left, 1190, 30, muted)
   text('실제 주식·현물 가격과 다를 수 있는 추정가격입니다.', 80, 1610, 25, muted)
   text(`공유 시각 · ${shareTime(snapshot.capturedAt)}`, 80, 1660, 23, muted)

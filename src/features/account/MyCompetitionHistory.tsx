@@ -19,13 +19,14 @@ export function MyCompetitionHistory({ onSelect }: { onSelect: (result: ResultSe
   if (cursor) params.set('after', cursor)
   if (month) params.set('month', month)
   const query = useArenaRead<ResultsPage>(`/me/competition-results?${params}`, true)
+  const nextCursor = query.data?.nextCursor
   const results = query.data?.items ?? []
   const max = results.reduce((value, r) => r.returnPercent == null ? value : Decimal.max(value, new Decimal(r.returnPercent).abs()), new Decimal(1))
   const select = (r: CompetitionResult) => { onSelect({ id: r.competitionId, name: r.name, timeZone: r.timeZone }, query.memberId) }
   const reset = () => { setMonth(''); setSort('latest'); setCursors([null]) }
   return <section className="my-history" aria-label="지난 대회 기록">
     <div className="feature-section-heading"><div><h2>지난 월간 대회</h2><p>종료 정산이 확정된 내 성과를 비교해 보세요.</p></div><button className="feature-text-link" onClick={query.reload}>기록 새로고침</button></div>
-    <div className="history-toolbar"><div className="feature-segment history-view" role="group" aria-label="기록 보기 방식">{[['records', '기록'], ['compare', '성과 비교']].map(([key, label]) => <button key={key} aria-pressed={view === key} onClick={() => setView(key)}>{label}</button>)}</div>
+    <div className="history-toolbar"><div className="feature-segment history-view" role="group" aria-label="기록 보기 방식">{([['records', '기록'], ['compare', '성과 비교']] as const).map(([key, label]) => <button key={key} aria-pressed={view === key} onClick={() => setView(key)}>{label}</button>)}</div>
       <div className="history-selects"><label>대회 시작 월 <input className="feature-input" type="month" aria-label="대회 시작 월" value={month} onChange={e => { setMonth(e.target.value); setCursors([null]) }} /></label><label><span className="sr-only">기록 정렬</span><select aria-label="기록 정렬" value={sort} onChange={e => { setSort(e.target.value); setCursors([null]) }}><option value="latest">최근 순</option><option value="return">수익률 순</option></select></label>{month && <button className="feature-text-link" onClick={reset}>전체 기간</button>}</div>
     </div>
     {query.loading ? null : query.error ? <p role="alert">{query.error} <button className="feature-text-link" onClick={query.reload}>기록 다시 확인</button></p> : !results.length ? <div className="feature-empty"><h3>{month ? '해당 월의 종료 기록이 없어요' : '아직 종료된 대회 기록이 없어요'}</h3>{month && <button className="feature-button" onClick={reset}>전체 기간 보기</button>}</div> : <>
@@ -36,7 +37,7 @@ export function MyCompetitionHistory({ onSelect }: { onSelect: (result: ResultSe
           return <button key={r.competitionId} className="performance-row" onClick={() => select(r)} aria-label={`${r.name} ${r.returnPercent == null ? '결과 확인 중' : arenaPercent(r.returnPercent)} 결과 보기`}><span>{r.name}<small>{arenaDate(r.endedAt, r.timeZone)} 종료</small></span><span className="performance-track" aria-hidden="true">{r.returnPercent != null && <i style={{ left: `${value.lt(0) ? 50 - width : 50}%`, width: `${width}%` }} className={value.lt(0) ? 'negative' : 'positive'} />}</span><strong title={r.returnPercent ?? undefined} className={r.returnPercent == null ? '' : value.lt(0) ? 'feature-down' : 'feature-up'}>{arenaPercent(r.returnPercent)}</strong></button>
         })}
       </div>}
-      <nav className="leaderboard-pagination" aria-label="지난 대회 기록 페이지"><button disabled={cursors.length === 1} onClick={() => setCursors(v => v.slice(0, -1))}>이전</button><button disabled={query.data?.nextCursor == null} onClick={() => setCursors(v => [...v, query.data!.nextCursor!])}>다음</button></nav>
+      <nav className="leaderboard-pagination" aria-label="지난 대회 기록 페이지"><button disabled={cursors.length === 1} onClick={() => setCursors(v => v.slice(0, -1))}>이전</button><button disabled={query.data?.nextCursor == null} onClick={() => { if (nextCursor != null) setCursors(v => [...v, nextCursor]) }}>다음</button></nav>
     </>}
     <p className="feature-footnote history-note">대회마다 시작 자금과 성과는 독립적이며 월별 수익률을 합산하지 않습니다.</p>
   </section>

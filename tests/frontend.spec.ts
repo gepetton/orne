@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { expect, marketFixtures, test } from './market-browser-fixture'
 import AxeBuilder from '@axe-core/playwright'
 import { change24h, convertPrice, currencyUnit, formatChange, formatMarketPrice, marketCurrency, markets, priceDirection } from '../src/lib/market-data'
@@ -59,7 +60,7 @@ test('instrument currencies convert sample prices without changing native fixtur
 })
 
 test('macro arithmetic distinguishes yield basis points, oil returns and native USDT conversion', () => {
-  const treasury = indicators.find(item => item.id === 'us-treasury-10y')!
+  const treasury = requiredFixture(indicators.find(item => item.id === 'us-treasury-10y'))
   expect(overviewChange(treasury)).toBe(-4)
   expect(overviewChangeLabel(treasury, 'ko')).toBe('−4 bp')
   expect(overviewChangeLabel({ ...treasury, value: '4.10', previous: '4.00' }, 'en')).toBe('+10 bp')
@@ -191,8 +192,8 @@ test('market cards preserve exact prices and identity during resize', async ({ p
   for (const width of [320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 844 })
     await expect(price).toBeVisible()
-    const quote = await price.boundingBox(), tile = await card.boundingBox()
-    expect(quote!.x + quote!.width).toBeLessThanOrEqual(tile!.x + tile!.width + 1)
+    const quote = requiredFixture(await price.boundingBox(), tile = await card.boundingBox())
+    expect(quote.x + quote.width).toBeLessThanOrEqual(requiredFixture(tile).x + requiredFixture(tile).width + 1)
     await noOverflow(page)
   }
 })

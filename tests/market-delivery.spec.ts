@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { mockDomesticStocks } from './domestic-stock-fixture'
 import { test, expect } from '@playwright/test'
 import type { DelayedReferenceDisplay, ReferenceChange } from '../src/lib/market/api'
@@ -35,7 +36,7 @@ function quote(key: string) { const itemValue = key.endsWith('|KRW') && krwValue
 function send(response: ServerResponse, full: boolean, sentAt?: string) { response.write(`event: quotes\ndata: ${JSON.stringify({ full, sentAt, items: full ? (streamKeys.get(response) ?? [streamKey]).map(quote) : [quote(streamKey)] })}\n\n`) }
 const server = createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1:5184')
-  const url = new URL(req.url!, 'http://127.0.0.1:5195'); paths.push(url)
+  const url = new URL(requiredFixture(req.url), 'http://127.0.0.1:5195'); paths.push(url)
   const retryAfter = url.pathname.endsWith('/reference-prices/stream') ? streamRetryAfter
     : url.pathname.endsWith('/reference-prices') ? batchRetryAfter : undefined
   if (retryAfter) {
@@ -229,11 +230,11 @@ test('refresh retains the chart silently on failure and recovers with the overla
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '6')
   await expect(page.getByText('차트 갱신에 실패했습니다.', { exact: false })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '다시 불러오기', exact: true })).toHaveCount(0)
-  rows.push({ ...rows.at(-1)!, openTime: new Date(Date.parse(rows.at(-1)!.openTime) + 60000).toISOString() })
+  rows.push({ ...requiredFixture(rows.at(-1)), openTime: new Date(Date.parse(requiredFixture(rows.at(-1)).openTime) + 60000).toISOString() })
   await page.clock.fastForward(16000)
   await expect.poll(() => paths.some(p => p.searchParams.has('after'))).toBe(true)
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '7')
-  const delta = paths.find(p => p.searchParams.has('after'))!
+  const delta = requiredFixture(paths.find(p => p.searchParams.has('after')))
   expect(delta.searchParams.get('after')).toBe(rows[4].openTime)
   expect(delta.searchParams.has('before')).toBe(false)
 })
@@ -277,7 +278,7 @@ test('chart keeps retention guidance in the price guide until the user reaches t
   retention = { policy: 'market-history-v1', days: 90, retainedFrom: new Date(cutoff).toISOString(), automaticDownsampling: false }
   await page.goto('/markets/wti-spot')
   const requests = () => paths.filter(p => p.pathname.endsWith('/candles') || p.pathname.endsWith('/reference-bars'))
-  const span = (p: URL) => Date.parse(p.searchParams.get('to')!) - Date.parse(p.searchParams.get('from')!)
+  const span = (p: URL) => Date.parse(requiredFixture(p.searchParams.get('to'))) - Date.parse(requiredFixture(p.searchParams.get('from')))
   await expect.poll(() => requests().some(p => span(p) === 90 * day)).toBe(true)
   expect(span(requests()[0])).toBe(31 * day)
   const hint = page.getByTestId('chart-retention')
@@ -290,7 +291,7 @@ test('chart keeps retention guidance in the price guide until the user reaches t
   await canvas.press('Home')
   await expect(hint).toHaveCount(0)
 
-  const recent = rows.at(-1)!
+  const recent = requiredFixture(rows.at(-1))
   rows = [
     { ...recent, openTime: new Date(cutoff + 12 * 3600_000).toISOString() },
     ...Array.from({ length: 220 }, (_, index) => ({
@@ -300,11 +301,11 @@ test('chart keeps retention guidance in the price guide until the user reaches t
   await page.reload()
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '221')
   await expect(hint).toHaveCount(0)
-  const bounds = await canvas.boundingBox()
+  const bounds = requiredFixture(await canvas.boundingBox())
   expect(bounds).not.toBeNull()
-  await page.mouse.move(bounds!.x + 100, bounds!.y + 120)
+  await page.mouse.move(bounds.x + 100, bounds.y + 120)
   await page.mouse.down()
-  await page.mouse.move(bounds!.x + 480, bounds!.y + 120, { steps: 12 })
+  await page.mouse.move(bounds.x + 480, bounds.y + 120, { steps: 12 })
   await page.mouse.up()
   await expect(hint).toHaveText('90일 이전을 보려면 5분봉 이상을 선택하세요.')
   await canvas.press('End')
@@ -538,16 +539,16 @@ test('home uses a new complete display bundle and clears an explicitly revoked c
   value = null; reason = 'INPUT_TIME_SKEW'; delayed = delayedBundle('USD', true); streams.forEach(s => send(s, false))
   await expect(row.locator('[data-price-value]')).toHaveAttribute('data-price-value', '120')
   await expect(row.locator('.market-featured-change')).toHaveText('0.00(0.00%)')
-  delayed.change = null; delayed.changeBasis!.reason = 'HISTORICAL_SOURCE_POLICY_UNRESOLVED'; streams.forEach(s => send(s, false))
+  delayed.change = null; requiredFixture(delayed.changeBasis).reason = 'HISTORICAL_SOURCE_POLICY_UNRESOLVED'; streams.forEach(s => send(s, false))
   await expect(row.locator('.market-featured-change')).toHaveCount(0)
   await expect(row.locator('[data-price-value]')).toHaveAttribute('data-price-value', '120')
 })
 for (const mismatch of ['asOf', 'basis', 'invalid-number']) {
   test(`display change with ${mismatch} mismatch is not mixed with its price`, async ({ page }) => {
     value = null; reason = 'STALE_INPUT'; delayed = delayedBundle('USD')
-    if (mismatch === 'asOf') delayed.change!.currentAsOf = new Date(Date.now() - 60000).toISOString()
-    if (mismatch === 'basis') delayed.change!.sessionDate = '2026-11-01'
-    if (mismatch === 'invalid-number') delayed.change!.percent = 'NaN'
+    if (mismatch === 'asOf') requiredFixture(delayed.change).currentAsOf = new Date(Date.now() - 60000).toISOString()
+    if (mismatch === 'basis') requiredFixture(delayed.change).sessionDate = '2026-11-01'
+    if (mismatch === 'invalid-number') requiredFixture(delayed.change).percent = 'NaN'
     await page.goto('/markets/wti-spot')
     await expect(page.getByTestId('quote-price')).toContainText('120')
     await expect(page.getByTestId('quote-change')).toBeEmpty()
@@ -582,11 +583,11 @@ test('USD detail chart follows the SSE price while preserving stored OHLC and vo
     await expect(ohlc.nth(3)).toHaveText('117.00')
     await expect(ohlc.nth(2)).toHaveText('117.00')
     // An older persisted page must not overwrite the more recent SSE close.
-    rows[rows.length - 1] = { ...rows.at(-1)!, lastSourceAt: sourceAt, lastObservedAt: new Date(now + 250).toISOString() }
+    rows[rows.length - 1] = { ...requiredFixture(rows.at(-1)), lastSourceAt: sourceAt, lastObservedAt: new Date(now + 250).toISOString() }
     await page.clock.fastForward(5100)
     await expect(ohlc.nth(3)).toHaveText('117.00')
     // Conversely, a persisted sample with newer source time takes precedence.
-    rows[rows.length - 1] = { ...rows.at(-1)!, close: '140', high: '140', lastSourceAt: new Date(now + 6000).toISOString() }
+    rows[rows.length - 1] = { ...requiredFixture(rows.at(-1)), close: '140', high: '140', lastSourceAt: new Date(now + 6000).toISOString() }
     await page.clock.fastForward(5100)
     await expect(ohlc.nth(3)).toHaveText('140.00')
     value = null; reason = 'INPUT_TIME_SKEW'; delayed = delayedBundle('USD'); delayed.value = '999'; streams.forEach(s => send(s, false))
@@ -596,7 +597,7 @@ test('USD detail chart follows the SSE price while preserving stored OHLC and vo
     delayed = null; value = '127'; sourceAt = new Date(minute + 120000).toISOString(); streams.forEach(s => send(s, false))
     await expect(chart).toHaveAttribute('data-bars', '7')
     await expect(ohlc.nth(3)).toHaveText('127.00')
-    expect(await canvas!.evaluate(el => el.isConnected)).toBe(true)
+    expect(await requiredFixture(canvas).evaluate(el => el.isConnected)).toBe(true)
     value = null; reason = 'SOURCE_POLICY_UNRESOLVED'; streams.forEach(s => send(s, false))
     await expect(chart).toHaveAttribute('data-bars', '0')
   })

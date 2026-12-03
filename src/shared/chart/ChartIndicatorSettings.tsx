@@ -33,14 +33,17 @@ export default function ChartIndicatorSettings({ value, onChange }: { value: Cha
     <header><strong>차트 지표</strong><button onClick={() => reset()}>전체 초기화</button></header>
     <div className="indicator-settings-list" key={resetVersion}>
       {chartIndicators.map(({ id, label }) => {
-        const config = value[id]
+        const config: IndicatorSettings = value[id]
         const expanded = selected === id
         const disclosure = expanded ? '접기' : '펼치기'
         const update = (patch: Partial<IndicatorSettings>) => onChange({ ...value, [id]: { ...config, ...patch } })
-        const updateLine = (key: string, patch: Partial<IndicatorLine>) => update({ lines: { ...config.lines, [key]: { ...config.lines[key], ...patch } } })
+        const updateLine = (key: string, patch: Partial<IndicatorLine>) => {
+          const item = config.lines[key]
+          if (item) update({ lines: { ...config.lines, [key]: { ...item, ...patch } } })
+        }
         function updateParameter(key: string, number: number) {
           const parameters = { ...config.parameters, [key]: number }
-          if (id === 'macd' && parameters.fast >= parameters.slow) return false
+          if (id === 'macd' && (parameters.fast === undefined || parameters.slow === undefined || parameters.fast >= parameters.slow)) return false
           update({ parameters }); return true
         }
         return <section key={id} className="indicator-setting-section">
@@ -56,7 +59,7 @@ export default function ChartIndicatorSettings({ value, onChange }: { value: Cha
             <div className={`indicator-line-head ${id === 'sma' ? 'has-period' : ''}`} aria-hidden="true"><span>표시</span>{id === 'sma' && <span>기간</span>}<span>색상</span><span>두께</span></div>
             {Object.entries(config.lines).map(([key, item]) => <div className={`indicator-line-row ${id === 'sma' ? 'has-period' : ''}`} key={key}>
               <label className="indicator-line-toggle"><input type="checkbox" aria-label={`${lineName(label, item.label)} 표시`} checked={item.visible} onChange={event => updateLine(key, { visible: event.target.checked })} /><span>{item.label}</span></label>
-              {id === 'sma' && <NumberSetting key={config.parameters[key]} label={`${item.label} 기간`} value={config.parameters[key]} parameter={key} onCommit={next => updateParameter(key, next)} />}
+              {id === 'sma' && config.parameters[key] !== undefined && <NumberSetting key={config.parameters[key]} label={`${item.label} 기간`} value={config.parameters[key]} parameter={key} onCommit={next => updateParameter(key, next)} />}
               <div className="indicator-line-colors">{(['color', ...(item.downColor ? ['downColor'] : [])] as ('color' | 'downColor')[]).map(field => {
                 const name = `${lineName(label, item.label)} 색상${item.downColor ? field === 'color' ? ' 양수' : ' 음수' : ''}`
                 const colorKey = `${id}-${key}-${field}`

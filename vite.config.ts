@@ -55,7 +55,7 @@ function proxyDomesticStockFeed(env: Record<string, string>, res: ServerResponse
       res.writeHead(429, { 'Cache-Control': 'no-store', ...(delay && { 'Retry-After': delay }) }).end()
       return
     }
-    if (response.statusCode !== 200 || response.headers['content-type']?.split(';')[0].trim().toLowerCase() !== contentType
+    if (response.statusCode !== 200 || response.headers['content-type']?.split(';')[0]?.trim().toLowerCase() !== contentType
       || (history && Number(response.headers['content-length']) > 65_536)) {
       response.destroy()
       unavailable()
@@ -81,7 +81,7 @@ function privateMarketViews(env: Record<string, string>, development: boolean, m
   tailnet.addSubnet('100.64.0.0', 10, 'ipv4')
   const middleware: Connect.NextHandleFunction = async (req, res, next) => {
     const target = req.url ?? ''
-    const path = target.split('?')[0]
+    const path = target.replace(/\?.*$/, '')
     const feedTarget = development ? domesticFeedTargets.get(path) : undefined
     if (!path || (!feedTarget && !isMarketViewPath(path))) return next()
     const url = new URL(target, 'http://localhost')

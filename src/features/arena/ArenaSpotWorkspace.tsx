@@ -105,7 +105,7 @@ function SpotActivity({ history, firstPage, member, id, revision, refresh, produ
   }
   const name = (rule: string) => { const p = products.find(p => p.id === rule); return p ? instrumentName(p.instrumentId) : rule }
   const namesByCode = new Map(products.map(product => [product.code, instrumentName(product.instrumentId)]))
-  const side = (value: string) => value.toLowerCase() === 'buy' ? '매수' : '매도'
+  const side = (value?: string | null) => value?.toLowerCase() === 'buy' ? '매수' : value?.toLowerCase() === 'sell' ? '매도' : '—'
   const executionIds = new Set(markets.items.map(order => order.executionId))
   const legacyRows = [
     ...limits.items.map(order => ({ id: order.id, kind: 'limit', order, executionId: null, name: name(order.productRuleId), date: order.createdAt, quantity: order.quantity })),
@@ -113,7 +113,7 @@ function SpotActivity({ history, firstPage, member, id, revision, refresh, produ
     ...executions.items.filter(e => !executionIds.has(e.id)).map(order => ({ id: order.id, kind: 'execution', order, executionId: order.id, name: namesByCode.get(order.code) ?? order.code, date: order.executedAt, quantity: order.quantity })),
   ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
   const rows = history?.map(h => {
-    const order = { id: h.orderId, productRuleId: h.productRuleId, side: h.side!, status: h.status,
+    const order = { id: h.orderId, productRuleId: h.productRuleId, side: h.side, status: h.status,
       filledQuantity: h.filledQuantity, cancelledQuantity: h.cancelledQuantity, currency: h.currency,
       ...(h.type === 'limit' && h.limitPrice != null ? { limitPrice: h.limitPrice, remainingQuantity: h.remainingQuantity } : {}) }
     return { id: h.orderId, kind: h.type, order, executionId: h.executionId, name: instrumentName(h.instrumentId), date: h.createdAt, quantity: h.requestedQuantity }

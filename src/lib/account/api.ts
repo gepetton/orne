@@ -14,7 +14,8 @@ export function memberError(error: unknown): string {
       FRIEND_REQUEST_NOT_PENDING: '이미 처리된 요청이에요. 목록을 새로고침해 주세요.',
       ALREADY_FRIENDS: '이미 친구인 사용자예요.',
     }
-    if (messages[error.code]) return messages[error.code]
+    const message = messages[error.code]
+    if (message) return message
     if (error.status === 401) return '로그인이 만료됐어요. 다시 로그인해 주세요.'
     if (error.status === 403) return '이 계정으로 이용할 수 없어요.'
     if (error.status === 404) return '항목을 찾을 수 없어요. 목록을 새로고침해 주세요.'

@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, marketFixtures, test } from './market-browser-fixture'
 
@@ -31,7 +32,7 @@ for (const storedLocale of ['ko', 'en']) for (const theme of ['light', 'dark']) 
         await page.setViewportSize({ width, height: 844 })
         await expect(page.getByRole('button', { name: '뒤로가기' })).toBeVisible({ visible: width <= 767 })
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-        const bounds = (await price.boundingBox())!
+        const bounds = requiredFixture((await price.boundingBox()))
         expect(bounds.x).toBeGreaterThanOrEqual(0)
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(width)
       }

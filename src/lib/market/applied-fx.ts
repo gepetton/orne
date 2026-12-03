@@ -50,7 +50,7 @@ export async function readAppliedFx(id: string, signal: AbortSignal): Promise<Ap
   const rates = legs.filter(leg => leg?.role === 'krw_conversion' && leg.marketId === 'upbit-usdt-krw')
   if (rates.length !== 1) return snapshot
   const leg = rates[0]
-  if (leg.currency !== 'KRW' || typeof leg.sourceAt !== 'string' || !Number.isFinite(Date.parse(leg.sourceAt))
+  if (!leg || leg.currency !== 'KRW' || typeof leg.sourceAt !== 'string' || !Number.isFinite(Date.parse(leg.sourceAt))
     || typeof leg.bid !== 'string' || !decimalPrice.test(leg.bid)
     || typeof leg.ask !== 'string' || !decimalPrice.test(leg.ask)) return snapshot
   const bid = new Exact(leg.bid)

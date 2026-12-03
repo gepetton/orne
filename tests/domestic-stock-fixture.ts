@@ -103,11 +103,16 @@ export async function controlDomesticStockStream(page: Page) {
   type TestWindow = Window & { domesticTestStream: { controllers: ReadableStreamDefaultController<Uint8Array>[] } }
   return {
     connections: () => page.evaluate(() => (window as TestWindow).domesticTestStream.controllers.length),
-    close: () => page.evaluate(() => (window as TestWindow).domesticTestStream.controllers.at(-1)!.close()),
+    close: () => page.evaluate(() => {
+      const controller = (window as TestWindow).domesticTestStream.controllers.at(-1)
+      if (!controller) throw new Error('Missing stream controller')
+      controller.close()
+    }),
     send: async (event: 'snapshot' | 'quotes', sample: StockSample = {}, bars: MinuteBars = {}, approximate?: Record<string, number[]>, daily?: MinuteBars) => {
       const now = await page.evaluate(() => Date.now())
       await page.evaluate(frame => {
-        const controller = (window as TestWindow).domesticTestStream.controllers.at(-1)!
+        const controller = (window as TestWindow).domesticTestStream.controllers.at(-1)
+        if (!controller) throw new Error('Missing stream controller')
         const encoder = new TextEncoder()
         controller.enqueue(encoder.encode(frame.slice(0, 8)))
         controller.enqueue(encoder.encode(frame.slice(8)))
@@ -132,7 +137,11 @@ export async function controlDomesticKrwStream(page: Page) {
   type TestWindow = Window & { unifiedTestStream: { requests: string[]; controllers: ReadableStreamDefaultController<Uint8Array>[] } }
   return {
     requests: () => page.evaluate(() => (window as TestWindow).unifiedTestStream.requests),
-    close: () => page.evaluate(() => (window as TestWindow).unifiedTestStream.controllers.at(-1)!.close()),
+    close: () => page.evaluate(() => {
+      const controller = (window as TestWindow).unifiedTestStream.controllers.at(-1)
+      if (!controller) throw new Error('Missing stream controller')
+      controller.close()
+    }),
     send: (event: 'snapshot' | 'quotes', packet: Record<string, unknown>, instrument?: string) =>
       page.evaluate(({ frame, search }) => {
         const { controllers, requests } = (window as TestWindow).unifiedTestStream

@@ -30,7 +30,7 @@ export function KakaoCardDialog({ snapshot, onClose }: {
         if (active) setError('공유 이미지를 준비하지 못했어요.')
       }
     }
-    void Promise.resolve().then(() => { if (active) return prepare() })
+    void Promise.resolve().then(() => { return active ? prepare() : undefined })
     return () => {
       active = false
       controller.abort()

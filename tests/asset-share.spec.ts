@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { controlDomesticStockStream } from './domestic-stock-fixture'
 import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
@@ -99,7 +100,7 @@ test('story PNG has correct size, canonical URL and keyboard dismissal', async (
   await dialog.getByRole('button', { name: '링크 복사', exact: true }).click()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(publicUrl)
   const downloadWait = page.waitForEvent('download'); await dialog.getByRole('link', { name: '이미지 저장' }).click()
-  const download = await downloadWait, bytes = await readFile((await download.path())!)
+  const download = await downloadWait, bytes = await readFile(requiredFixture((await download.path())))
   expect(download.suggestedFilename()).toBe('orne-demo-aapl-usdc-story.png')
   expect(bytes.readUInt32BE(16)).toBe(1080); expect(bytes.readUInt32BE(20)).toBe(1920)
   await page.screenshot({ path: '/tmp/orne-story-share-light.png' })
@@ -114,10 +115,10 @@ test('Kakao receives coherent quote and public detail URL without tracking', asy
   await market(page)
   const kakao = page.getByRole('button', { name: '카카오톡 공유', exact: true })
   const copy = page.getByRole('button', { name: '링크 복사', exact: true })
-  const left = await kakao.boundingBox(), right = await copy.boundingBox()
+  const left = requiredFixture(await kakao.boundingBox(), right = await copy.boundingBox())
   expect(left).toMatchObject({ width: 44, height: 44, y: right?.y })
-  expect(left!.x + left!.width).toBe(right!.x)
-  expect(right!.x + right!.width).toBeLessThanOrEqual(320)
+  expect(left.x + left.width).toBe(requiredFixture(right).x)
+  expect(requiredFixture(right).x + requiredFixture(right).width).toBeLessThanOrEqual(320)
   let finishUpload!: () => void
   const pendingUpload = new Promise<void>(resolve => { finishUpload = resolve })
   await page.exposeFunction('waitForUpload', () => pendingUpload)
@@ -170,7 +171,8 @@ test('sharing from a fifteen-minute chart reads five-minute candles once on dema
     const canvas = document.createElement('canvas')
     canvas.width = img.naturalWidth
     canvas.height = img.naturalHeight
-    const ctx = canvas.getContext('2d')!
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Missing canvas context')
     ctx.drawImage(img, 0, 0)
     const row = ctx.getImageData(60, 143 * 3, 120, 1).data
     let starts = 0, previous = false
@@ -266,7 +268,7 @@ test('open story keeps its captured price when the live quote changes', async ({
   await page.clock.fastForward(31000)
   await expect(page.getByTestId('quote-price')).toContainText('170,000')
   await expect(image).toHaveAttribute('alt', /\$165,000\.00.*3.13%/)
-  await expect(image).toHaveAttribute('src', source!)
+  await expect(image).toHaveAttribute('src', requiredFixture(source))
 })
 
 test('Samsung shares five-minute candles from minute history and preserves daily candles on Kakao', async ({ page }) => {
@@ -368,8 +370,8 @@ test('practice shares only the captured holdings return and a public link', asyn
   await expect(totals).toContainText('+12.35%')
   for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 1000 })
-    const totalBox = (await totals.boundingBox())!
-    const shareBox = (await story.boundingBox())!
+    const totalBox = requiredFixture((await totals.boundingBox()))
+    const shareBox = requiredFixture((await story.boundingBox()))
     expect(shareBox.x).toBeGreaterThan(totalBox.x + totalBox.width)
     expect(shareBox.width).toBe(40)
   }
@@ -382,7 +384,7 @@ test('practice shares only the captured holdings return and a public link', asyn
   await dialog.getByRole('link', { name: '이미지 저장' }).click()
   const download = await downloadWait
   expect(download.suggestedFilename()).toBe('orne-practice-story.png')
-  const bytes = await readFile((await download.path())!)
+  const bytes = await readFile(requiredFixture((await download.path())))
   expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1080, 1920])
   netReturnPercent = '-4.2'
   await page.clock.fastForward(16000)
@@ -442,8 +444,8 @@ test('Arena shares the owner rank and public competition link on all three chann
     expect(allFit).toBe(true)
     await expect(rank.getByRole('button', { name: '카카오톡 공유' })).toBeVisible()
     await expect(rank.getByRole('button', { name: '인스타그램 스토리 공유' })).toBeVisible()
-    const stats = (await metrics.boundingBox())!
-    const share = (await rank.boundingBox())!
+    const stats = requiredFixture((await metrics.boundingBox()))
+    const share = requiredFixture((await rank.boundingBox()))
     if (width >= 1024) expect(share.x).toBeGreaterThanOrEqual(stats.x + stats.width)
     else expect(share.y).toBeGreaterThanOrEqual(stats.y + stats.height)
     expect(share.x + share.width).toBeLessThanOrEqual(width)

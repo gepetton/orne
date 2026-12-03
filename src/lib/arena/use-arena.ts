@@ -15,6 +15,7 @@ export function useArenaRead<T>(path: string | null, privateRead = false, revisi
   const requestRevision = `${revision}:${revisionKey}`
   useEffect(() => {
     if (!enabled || !path) return
+    const requestPath = path
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     let running = false
@@ -22,7 +23,7 @@ export function useArenaRead<T>(path: string | null, privateRead = false, revisi
       if (running || controller.signal.aborted || (pollMs > 0 && document.hidden)) return
       clearTimeout(timer); running = true
       try {
-        const data = await readArena<T>(path!, privateRead, controller.signal)
+        const data = await readArena<T>(requestPath, privateRead, controller.signal)
         if (!controller.signal.aborted) setState({ key, revision: requestRevision, data })
       } catch (e) {
         if (!controller.signal.aborted) setState(previous => ({ key, revision: requestRevision, data: keepPrevious && previous.key === key ? previous.data : undefined, error: arenaError(e), errorStatus: e instanceof MemberApiError ? e.status : undefined }))

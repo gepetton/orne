@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { expect, marketFixtures, test } from './market-browser-fixture'
 
 test.use({ viewport: { width: 1440, height: 1000 }, screenshot: 'off' })
@@ -17,7 +18,7 @@ test('five chart indicators toggle, persist and remove their panes', async ({ pa
   await expect(page.getByRole('switch', { name: '이평선', exact: true })).toBeChecked()
   for (const name of ['EMA', '볼린저밴드', 'RSI', 'MACD']) await page.getByRole('switch', { name, exact: true }).check()
   await expect.poll(() => chart.locator('canvas').count()).toBeGreaterThan(originalCount)
-  expect(await originalCanvas!.evaluate(element => element.isConnected)).toBe(true)
+  expect(await requiredFixture(originalCanvas).evaluate(element => element.isConnected)).toBe(true)
   await page.keyboard.press('Escape')
   await expect(page.locator('.candle-indicator-settings')).not.toHaveAttribute('open')
   await page.reload()
@@ -44,7 +45,11 @@ test('line visibility, color, width and periods persist with validation and rese
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/markets/demo-aapl-usdc')
   await page.locator('.candle-indicator-settings summary').click()
-  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('orne:chart-indicator-settings')!))
+  const stored = () => page.evaluate(() => {
+    const saved = localStorage.getItem('orne:chart-indicator-settings')
+    if (!saved) throw new Error('Missing saved fixture state')
+    return JSON.parse(saved)
+  })
   const first = page.getByRole('checkbox', { name: '이평선 1 표시', exact: true })
   await first.uncheck()
   await expect.poll(async () => (await stored()).sma.lines.first.visible).toBe(false)

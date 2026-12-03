@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { controlDomesticKrwStream, controlDomesticStockStream, domesticStockView, mockDomesticStocks, mockDomesticStockStream, type StockFixture } from './domestic-stock-fixture'
 import { test, expect, type Page } from '@playwright/test'
 import { aggregateDomesticMinutes } from '../src/lib/candle-data'
@@ -541,13 +542,13 @@ test('native history cursor merges pages, preserves inspected time, and ends wit
   const latestRightEdge = await chart.getAttribute('data-visible-to')
   await canvas.focus(); await canvas.press('Home')
   await expect.poll(() => api.requests.some(url => url.searchParams.has('before'))).toBe(true)
-  await expect(chart).not.toHaveAttribute('data-visible-to', latestRightEdge!)
+  await expect(chart).not.toHaveAttribute('data-visible-to', requiredFixture(latestRightEdge))
   const from = await chart.getAttribute('data-visible-from')
   const to = await chart.getAttribute('data-visible-to')
   await api.release()
   await expect(chart).toHaveAttribute('data-bars', '1000')
   // Prepending fills formerly empty space left of the first bar; the inspected right edge stays fixed.
-  await expect(chart).toHaveAttribute('data-visible-to', to!)
+  await expect(chart).toHaveAttribute('data-visible-to', requiredFixture(to))
   await page.getByRole('group', { name: '가격과 거래량 차트.', exact: false }).press('Home')
   await expect(chart).toHaveAttribute('data-bars', '1200')
   await expect(page.locator('.candle-history')).toHaveCount(0)
@@ -556,9 +557,9 @@ test('native history cursor merges pages, preserves inspected time, and ends wit
   expect(pages).toHaveLength(2)
   expect(pages[0].searchParams.get('from')).toBe(pages[1].searchParams.get('from'))
   expect(pages[0].searchParams.get('to')).toBe(pages[1].searchParams.get('to'))
-  expect(Date.parse(pages[1].searchParams.get('before')!)).toBeLessThan(Date.parse(pages[0].searchParams.get('before')!))
+  expect(Date.parse(requiredFixture(pages[1].searchParams.get('before')))).toBeLessThan(Date.parse(requiredFixture(pages[0].searchParams.get('before'))))
   await page.getByRole('group', { name: '가격과 거래량 차트.', exact: false }).press('End')
-  await expect(chart).not.toHaveAttribute('data-visible-from', from!)
+  await expect(chart).not.toHaveAttribute('data-visible-from', requiredFixture(from))
   expect(errors).toEqual([])
 })
 
@@ -608,7 +609,7 @@ test('candle history keeps its cursor and viewport through a capacity wait and r
   expect(pages).toHaveLength(1)
   await setTabVisible(page, true)
   await expect(chart).toHaveAttribute('data-bars', '1000')
-  await expect(chart).toHaveAttribute('data-visible-to', edge!)
+  await expect(chart).toHaveAttribute('data-visible-to', requiredFixture(edge))
   expect(pages).toEqual([pages[0], pages[0]])
 })
 
@@ -632,7 +633,7 @@ test('a limited candle poll keeps the visible bars and reopens its rolling windo
   await page.clock.fastForward(16_000)
   await refused
   const first = attempts.length
-  const deniedWindow = attempts.at(-1)!.searchParams.get('to')!
+  const deniedWindow = requiredFixture(requiredFixture(attempts.at(-1)).searchParams.get('to'))
   rows.unshift({ ...rows[0], openTime: new Date(Date.parse(rows[0].openTime) + 60_000).toISOString(), close: '124' })
   waiting = false
   await page.clock.fastForward(30_000)
@@ -641,7 +642,7 @@ test('a limited candle poll keeps the visible bars and reopens its rolling windo
   await page.clock.fastForward(11_000)
   await expect(chart).toHaveAttribute('data-bars', '21')
   expect(attempts).toHaveLength(first + 1)
-  expect(Date.parse(attempts.at(-1)!.searchParams.get('to')!) - Date.parse(deniedWindow)).toBeGreaterThanOrEqual(40_000)
+  expect(Date.parse(requiredFixture(requiredFixture(attempts.at(-1)).searchParams.get('to'))) - Date.parse(deniedWindow)).toBeGreaterThanOrEqual(40_000)
 })
 
 test('observations recover an initial quota refusal and preserve their quote and change during a later capacity wait', async ({ page }) => {
@@ -714,7 +715,7 @@ test('refresh keeps loaded history and viewport while updating overlapping candl
   await page.clock.fastForward(61000)
   await expect.poll(() => api.requests.length).toBeGreaterThan(requests)
   await expect(chart).toHaveAttribute('data-bars', '1001')
-  await expect(chart).toHaveAttribute('data-visible-from', from!)
+  await expect(chart).toHaveAttribute('data-visible-from', requiredFixture(from))
   await page.getByRole('group', { name: '가격과 거래량 차트.', exact: false }).press('End')
   await expect(page.locator('.candle-legend')).toContainText('123.99')
 })
@@ -771,7 +772,7 @@ test('dragging toward older candles automatically loads history without extra co
   await page.goto('/markets/wti-spot')
   const chart = page.locator('.candle-chart')
   await expect(chart).toHaveAttribute('data-bars', '500')
-  const bounds = (await page.locator('.candle-canvas').boundingBox())!
+  const bounds = requiredFixture((await page.locator('.candle-canvas').boundingBox()))
   for (let attempt = 0; attempt < 5 && !api.requests.some(url => url.searchParams.has('before')); attempt++) {
     await page.mouse.move(bounds.x + 100, bounds.y + 120)
     await page.mouse.down()
@@ -806,7 +807,7 @@ for (const reduced of [false, true]) test(`market price rolls by tick direction,
   await expect(number).not.toHaveAttribute('data-price-direction')
   expect(await flow.evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)).toBe(0)
   await page.evaluate(() => document.fonts.ready)
-  const unitX = (await quote.locator('small').boundingBox())!.x
+  const unitX = requiredFixture((await quote.locator('small').boundingBox())).x
   const refresh = () => stream.send('quotes', sample())
   value = '189600'; await refresh()
   await expect(number).toHaveAttribute('data-price-direction', 'up')
@@ -820,7 +821,7 @@ for (const reduced of [false, true]) test(`market price rolls by tick direction,
   if (reduced) expect(await flow.evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)).toBe(0)
   else expect(await flow.evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)).toBeGreaterThan(0)
   await expect(number).not.toHaveAttribute('data-price-direction')
-  expect((await quote.locator('small').boundingBox())!.x).toBeCloseTo(unitX, 0)
+  expect(requiredFixture((await quote.locator('small').boundingBox())).x).toBeCloseTo(unitX, 0)
   value = '189400'; await refresh()
   await expect(number).toHaveAttribute('data-price-direction', 'down')
   const downColor = await number.evaluate(el => getComputedStyle(el).color)
@@ -871,7 +872,11 @@ test('mobile market cards keep prices current without animating offscreen or wit
   await expect(number).toHaveAttribute('data-price-direction', 'up')
   expect(await flow.evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)).toBeGreaterThan(0)
   const [activePriceColor, activeUnitColor] = await quote.evaluate(el =>
-    ['[data-price-value]', 'small'].map(selector => getComputedStyle(el.querySelector(selector)!).color))
+    ['[data-price-value]', 'small'].map(selector => {
+      const item = el.querySelector(selector)
+      if (!item) throw new Error(`Missing ${selector}`)
+      return getComputedStyle(item).color
+    }))
   expect(activePriceColor).not.toBe(restingColor)
   expect(activeUnitColor).toBe(activePriceColor)
   await expect(quote.locator('.market-featured-change')).toContainText('+5.00%')
@@ -933,12 +938,13 @@ test('desktop market cards keep long prices clear of their change amounts', asyn
   for (const width of [1440, 1280, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 })
     await expect.poll(() => card.locator('.market-featured-value').evaluate(el => {
-      const change = el.nextElementSibling!
+      const change = el.nextElementSibling
+      if (!change) return false
       return el.getBoundingClientRect().right <= change.getBoundingClientRect().left
     })).toBe(true)
-    const group = await page.locator('.market-spotlight-group').first().boundingBox()
-    const summary = await page.locator('.market-headline-estimates').boundingBox()
-    expect(summary!.x + summary!.width).toBeLessThanOrEqual(group!.x + group!.width + 1)
+    const group = requiredFixture(await page.locator('.market-spotlight-group').first().boundingBox())
+    const summary = requiredFixture(await page.locator('.market-headline-estimates').boundingBox())
+    expect(summary.x + summary.width).toBeLessThanOrEqual(group.x + group.width + 1)
     // Card-local ResizeObservers settle independently after each viewport change.
     await expect.poll(() => page.locator('.market-featured-item').evaluateAll(items => items.flatMap(item => {
       const id = item.getAttribute('data-market-card')
@@ -1251,7 +1257,7 @@ test('domestic minute history matches confirmed volume by timestamp and omits in
   const start = 1_800_000
   const bars = [0, 60, 120].map(delta => [start + delta, 10, 10, 10, 10])
   const page = { instrument: 'binance:NAVERUSDT', currency: 'KRW', interval: '1m', approximate: [], bars, nextBefore: null }
-  const read = (volumes: unknown) => parseDomesticMinutePage({ ...page, volumes }, page.instrument, start + 180)!.bars
+  const read = (volumes: unknown) => requiredFixture(parseDomesticMinutePage({ ...page, volumes }, page.instrument, start + 180)).bars
   const full = read([[start + 120, 1.5], [start, 0], [start + 60, 2]])
   expect(full.map(bar => bar.volume)).toEqual([0, 2, 1.5])
   expect(aggregateDomesticMinutes(full, '3m')[0].volume).toBe(3.5)
@@ -1492,7 +1498,7 @@ test('domestic minute history loads on left navigation and keeps the viewport af
   await expect.poll(stream.connections, { timeout: 5500 }).toBe(2)
   await stream.send('snapshot', {}, { [instrument]: live.slice(2) }, {})
   await expect(chart).toHaveAttribute('data-bars', '240')
-  await expect(chart).toHaveAttribute('data-visible-from', visibleFrom!)
+  await expect(chart).toHaveAttribute('data-visible-from', requiredFixture(visibleFrom))
   expect(reads).toEqual([first])
   await page.getByRole('button', { name: '가격 안내', exact: true }).click()
   await expect(note).toHaveCount(0)
@@ -1558,7 +1564,7 @@ test('domestic live minute and long bars follow the quote and retain the low on 
   await send('quotes', 1_045_000, 1_010_000, 1_045_000)
   await expect(page.getByTestId('quote-price')).toHaveText('1,045,000원')
   await expect(legend).toHaveText(['1,040,000', '1,045,000', '1,010,000', '1,045,000'])
-  expect(await canvas!.evaluate(element => element.isConnected)).toBe(true)
+  expect(await requiredFixture(canvas).evaluate(element => element.isConnected)).toBe(true)
   for (const period of ['일', '주', '월', '년']) {
     await chart.getByRole('button', { name: period, exact: true }).click()
     await expect(legend.last()).toHaveText('1,045,000')

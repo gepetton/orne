@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { test, expect } from '@playwright/test'
 import { arenaFixture, arenaSession } from './arena-fixture'
 import { controlDomesticKrwStream } from './domestic-stock-fixture'
@@ -27,7 +28,7 @@ test('mobile guest tabs hide the top header and restore it when returning to the
       await expect(overlay.locator('.feature-login-panel')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
       await expect(page.locator('.feature-login-preview')).toHaveAttribute('inert', '')
       expect(await surface.boundingBox()).toMatchObject({ y: 0, height: Math.max(12, inset) })
-      expect((await overlay.boundingBox())!.y).toBe(Math.max(12, inset))
+      expect(requiredFixture((await overlay.boundingBox())).y).toBe(Math.max(12, inset))
       await tabs.getByRole('link', { name: '마켓', exact: true }).click()
       await expect(overlay).toHaveCount(0)
       await expect(brand).toBeVisible()
@@ -58,13 +59,13 @@ for (const path of ['/calendar?date=2026-11-06&country=us#schedule', '/calendar/
     await expect(preview).toHaveCSS('opacity', '1')
     await expect(gate.locator('.feature-login-veil')).toHaveCSS('background-color', 'color(srgb 0 0 0 / 0.56)')
     const overlay = gate.locator('.feature-login-overlay')
-    const bounds = await overlay.boundingBox()
-    expect(bounds!.x).toBe(0)
-    expect(bounds!.width).toBe(1440)
+    const bounds = requiredFixture(await overlay.boundingBox())
+    expect(bounds.x).toBe(0)
+    expect(bounds.width).toBe(1440)
     const header = page.locator('.app-header')
-    const headerBounds = await header.boundingBox()
-    expect(bounds!.y).toBe(headerBounds!.height)
-    expect(bounds!.y + bounds!.height).toBe(1000)
+    const headerBounds = requiredFixture(await header.boundingBox())
+    expect(bounds.y).toBe(headerBounds.height)
+    expect(bounds.y + bounds.height).toBe(1000)
     await expect(page.locator('.site-footer')).toHaveAttribute('inert', '')
     await expect(header).not.toHaveAttribute('inert', '')
     await expect(header).toHaveAttribute('data-login-gate', 'true')

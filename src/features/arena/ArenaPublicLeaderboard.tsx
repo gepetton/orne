@@ -49,7 +49,7 @@ export function ArenaPublicLeaderboard({ competition, signedIn, friends = false,
       {board && count > 0 && <span className="leaderboard-range">
         {friends ? '친구 ' : kind === 'bot' ? 'AI ' : `전체 ${board.eligibleCount.toLocaleString('ko-KR')}명 중 `}{range}
       </span>}
-      <button disabled={board?.nextOffset == null} onClick={() => { if (board?.nextOffset != null) setOffsets(v => [...v, board.nextOffset!]) }}>다음</button>
+      <button disabled={board?.nextOffset == null} onClick={() => { const next = board?.nextOffset; if (next != null) setOffsets(v => [...v, next]) }}>다음</button>
     </nav></div>
     {selected && <ArenaPublicInvestments key={`${competition.id}:${selected.participantId}`} competitionId={competition.id} participant={selected} onClose={closeParticipant} />}
   </>

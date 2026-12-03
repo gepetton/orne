@@ -58,7 +58,7 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
   const valuation = useArenaRead<AccountValuation>(query.data && c.status === 'running' ? `/me${competitionPath(c.id)}/net-liquidation` : null, true, revision, false, 15000)
   const snapshot = valuation.data?.competitionId === c.id && valuation.data.reportingCurrency === 'KRW' ? valuation.data : undefined
   const exposures = useMemo(() => equityExposures(snapshot), [snapshot])
-  if (!query.data) return <><ArenaHomeLink id={c.id} />
+  if (!query.data || !query.memberId) return <><ArenaHomeLink id={c.id} />
     {query.loading ? null
       : query.error ? <p role="alert">{query.error} <button onClick={query.reload}>다시 시도</button></p>
       : <div className="feature-empty"><h2>이 대회에 아직 참가하지 않았어요.</h2><p>닉네임 공개에 동의하고 직접 참가해 주세요.</p><ArenaAdmission competition={c} signedIn account={query} /><button className="feature-text-link" onClick={query.reload}>계좌 다시 확인</button></div>}
@@ -87,7 +87,7 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
     </div>
     {standings.error && <p role="alert">{standings.error} <button type="button" onClick={standings.reload}>다시 확인</button></p>}
   </>
-  const workspace = { performanceIds: exposures.map(leg => leg.id), visibilityControl: <PortfolioVisibility visibility={visibility} />, buyingPowerLabel: funds.buyingPowerLabel, performance, member: query.memberId!, competitionId: c.id, account: tradingAccount, revision, refresh }
+  const workspace = { performanceIds: exposures.map(leg => leg.id), visibilityControl: <PortfolioVisibility visibility={visibility} />, buyingPowerLabel: funds.buyingPowerLabel, performance, member: query.memberId, competitionId: c.id, account: tradingAccount, revision, refresh }
   return <>
     <header className="arena-terminal-toolbar">
       <ArenaHomeLink id={c.id} />

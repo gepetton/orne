@@ -1,5 +1,4 @@
 import { chartIndicators, readChartIndicators } from './chart-indicators'
-import type { ChartIndicator } from './chart-indicators'
 
 export interface IndicatorLine {
   label: string
@@ -13,7 +12,7 @@ export interface IndicatorSettings {
   parameters: Record<string, number>
   lines: Record<string, IndicatorLine>
 }
-export type ChartSettings = Record<ChartIndicator, IndicatorSettings>
+export type ChartSettings = typeof defaultChartSettings
 export const chartSettingsKey = 'orne:chart-indicator-settings'
 export const indicatorPalette = [
   { name: '빨강', color: '#d95a62' },
@@ -25,13 +24,12 @@ export const indicatorPalette = [
   { name: '보라', color: '#9166b8' },
 ] as const
 function nearestPaletteColor(color: string) {
-  const rgb = (hex: string) => [1, 3, 5].map(index => Number.parseInt(hex.slice(index, index + 2), 16))
-  const source = rgb(color)
-  const distance = (hex: string) => rgb(hex).reduce((sum, value, index) => sum + (value - source[index]) ** 2, 0)
+  const channel = (hex: string, index: number) => Number.parseInt(hex.slice(index, index + 2), 16)
+  const distance = (hex: string) => [1, 3, 5].reduce((sum, index) => sum + (channel(hex, index) - channel(color, index)) ** 2, 0)
   return indicatorPalette.reduce((best, item) => distance(item.color) < distance(best.color) ? item : best).color
 }
 const line = (label: string, color: string): IndicatorLine => ({ label, visible: true, color, width: 1 })
-export const defaultChartSettings: ChartSettings = {
+export const defaultChartSettings = {
   sma: { enabled: true, parameters: { first: 5, second: 20, third: 60, fourth: 120 }, lines: { first: line('이평선 1', '#29966a'), second: line('이평선 2', '#d95a62'), third: line('이평선 3', '#d9822b'), fourth: line('이평선 4', '#9166b8') } },
   ema: { enabled: false, parameters: { period: 20 }, lines: { main: line('EMA', '#d9822b') } },
   bollinger: { enabled: false, parameters: { period: 20, deviation: 2 }, lines: { upper: line('상단선', '#505caa'), middle: line('중심선', '#3579cb'), lower: line('하단선', '#505caa') } },
@@ -44,13 +42,6 @@ export function validParameter(key: string, value: number) {
 export function isIndicatorVisible(settings: IndicatorSettings) {
   return settings.enabled && Object.values(settings.lines).some(item => item.visible)
 }
-export function insufficientIndicator(id: ChartIndicator, settings: IndicatorSettings, count: number) {
-  const { parameters: p, lines } = settings
-  if (!isIndicatorVisible(settings)) return false
-  if (id === 'sma') return Object.entries(lines).some(([key, item]) => item.visible && count < p[key])
-  if (id === 'macd') return count < p.slow + ((lines.signal.visible || lines.histogram.visible) ? p.signal - 1 : 0)
-  return count < p.period + (id === 'rsi' ? 1 : 0)
-}
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
 }
@@ -62,13 +53,13 @@ export function readChartSettings(): ChartSettings {
     const raw = record(JSON.parse(localStorage.getItem(chartSettingsKey) ?? 'null'))
     for (const { id } of chartIndicators) {
       const saved = record(raw[id])
-      const target = result[id]
+      const target: IndicatorSettings = result[id]
       if (typeof saved.enabled === 'boolean') target.enabled = saved.enabled
       const parameters = record(saved.parameters)
       for (const key of Object.keys(target.parameters)) {
         if (typeof parameters[key] === 'number' && validParameter(key, parameters[key])) target.parameters[key] = parameters[key]
       }
-      if (id === 'macd' && target.parameters.fast >= target.parameters.slow) target.parameters = { ...defaultChartSettings.macd.parameters }
+      if (id === 'macd' && result.macd.parameters.fast >= result.macd.parameters.slow) target.parameters = { ...defaultChartSettings.macd.parameters }
       const lines = record(saved.lines)
       for (const [key, item] of Object.entries(target.lines)) {
         const value = record(lines[key])

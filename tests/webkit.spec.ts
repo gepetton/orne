@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { expect, marketFixtures, test } from './market-browser-fixture'
 
 test.use({ hasTouch: true })
@@ -86,7 +87,7 @@ test('price guide fits a short mobile viewport with sources and focus return', a
   await expect(guide).toBeVisible()
   await expect(guide).toContainText('실제 거래가격과 다를 수 있어요.')
   await expect(guide.getByRole('link', { name: '데이터 출처와 가격 안내' })).toHaveAttribute('href', '/data-sources')
-  const box = (await guide.boundingBox())!
+  const box = requiredFixture((await guide.boundingBox()))
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(321)
   await page.keyboard.press('Escape')

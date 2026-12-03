@@ -6,10 +6,10 @@ import { PersonalTradingContent, PersonalTradingSkeleton } from './PersonalTradi
 export function PersonalTradingPage() {
   const auth = useAuth()
   useEffect(() => {
-    const changes = [
+    const changes = ([
       ['description', '종목을 선택해 개인 모의매매를 연습하고 보유 종목과 거래 내역을 확인하세요.'],
       ['robots', 'noindex, nofollow'],
-    ].map(([name, content]) => {
+    ] as const).map(([name, content]) => {
       const existing = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
       const element = existing ?? document.createElement('meta')
       const previous = element.getAttribute('content')

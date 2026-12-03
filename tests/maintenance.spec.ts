@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { test, expect } from '@playwright/test'
 import { createServer, type Server } from 'node:http'
 import { readFileSync } from 'node:fs'
@@ -27,7 +28,7 @@ test.beforeEach(async () => {
       const result = await middleware(new Request(`${origin}${request.url}`, { method: request.method, headers }))
       if (result.headers.get('x-middleware-next') === '1') {
         const headers = Object.fromEntries(result.headers)
-        if (new URL(request.url!, origin).pathname === '/robots.txt') {
+        if (new URL(requiredFixture(request.url), origin).pathname === '/robots.txt') {
           response.writeHead(200, { ...headers, 'Content-Type': 'text/plain' })
           response.end(readFileSync('public/robots.txt'))
         } else {

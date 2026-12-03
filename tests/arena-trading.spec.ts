@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { test, expect, type Page } from '@playwright/test'
 import { arenaFixture, arenaSession, arenaProduct, arenaAccount, contestId } from './arena-fixture'
 
@@ -341,9 +342,9 @@ test('Arena uses the trading layout at mobile and desktop widths and shares one 
       const workspace = page.locator('.terminal-workspace')
       await expect(workspace.getByRole('form', { name: mode === '일반 매매' ? '대회 일반매매 주문' : '대회 선물 주문' })).toBeVisible()
       await expect(workspace.getByLabel('선택한 종목 차트')).toBeVisible()
-      const list = await workspace.locator('aside').boundingBox()
-      const chart = await workspace.getByLabel('선택한 종목 차트').boundingBox()
-      const order = await workspace.locator('form.terminal-ticket').boundingBox()
+      const list = requiredFixture(await workspace.locator('aside').boundingBox())
+      const chart = requiredFixture(await workspace.getByLabel('선택한 종목 차트').boundingBox())
+      const order = requiredFixture(await workspace.locator('form.terminal-ticket').boundingBox())
       expect(list && chart && order).toBeTruthy()
       if (mode === '선물 매매') {
         const ticket = workspace.getByRole('form', { name: '대회 선물 주문' })
@@ -357,12 +358,12 @@ test('Arena uses the trading layout at mobile and desktop widths and shares one 
         ))).toBe(false)
       }
       if (width >= 1024) {
-        expect(list!.width).toBe(260)
-        expect(order!.width).toBe(304)
-        expect(order!.x).toBeGreaterThan(chart!.x)
+        expect(list.width).toBe(260)
+        expect(order.width).toBe(304)
+        expect(order.x).toBeGreaterThan(chart.x)
       } else {
-        expect(chart!.y).toBeGreaterThanOrEqual(list!.y + list!.height - 1)
-        expect(order!.y).toBeGreaterThanOrEqual(chart!.y + chart!.height - 1)
+        expect(chart.y).toBeGreaterThanOrEqual(list.y + list.height - 1)
+        expect(order.y).toBeGreaterThanOrEqual(chart.y + chart.height - 1)
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
       await expect(page.getByRole('link', { name: 'Arena 메인' })).toHaveAttribute('href', `/competitions?contest=${contestId}`)

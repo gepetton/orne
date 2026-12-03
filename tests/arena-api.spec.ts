@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { test, expect } from '@playwright/test'
 import { arenaBuyingPower, arenaFixture, arenaProduct, arenaSession, contestId } from './arena-fixture'
 
@@ -278,7 +279,7 @@ test('AI filter uses server pagination and keeps global rank through navigation'
     const url = new URL(route.request().url())
     if (url.searchParams.get('kind') !== 'bot') return route.fallback()
     expect(route.request().headers().authorization).toBeUndefined()
-    const offset = url.searchParams.get('offset')!; offsets.push(offset)
+    const offset = requiredFixture(url.searchParams.get('offset')); offsets.push(offset)
     return route.fulfill({ json: { items: [{ participantId: 'bot-' + offset, kind: 'bot', nickname: null, rank: offset === '0' ? 7 : 42, returnPercent: '1.23', valuationStatus: 'available' }], eligibleCount: 80, evaluatedCount: 80, status: 'available', provisional: true, evaluatedAt: '2026-11-06T00:00:00Z', nextOffset: offset === '0' ? 10 : null } })
   })
   await page.goto(`/competitions?contest=${contestId}&filter=bot`)

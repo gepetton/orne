@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { expect, marketFixtures, test } from './market-browser-fixture'
 import AxeBuilder from '@axe-core/playwright'
 import { assetAbsoluteChange, assetChangeLabel, assetPair, assetUnit, assetValue, detailAssets, marketPageAssets } from '../src/lib/detail-assets'
@@ -7,7 +8,7 @@ const expandedAssets = detailAssets.filter(asset => !asset.market)
 test.use({ hasTouch: true })
 
 test('added mock assets keep candidate units, precision and release change units', () => {
-  const byId = (id: string) => detailAssets.find(asset => asset.id === id)!
+  const byId = (id: string) => requiredFixture(detailAssets.find(asset => asset.id === id))
   const candidate = byId('demo-sk-hynix')
   expect(assetPair(candidate)).toBe('000660')
   expect(candidate.market?.source).toBeNull()
@@ -22,12 +23,12 @@ test('added mock assets keep candidate units, precision and release change units
   for (const asset of detailAssets) {
     const points = assetSeries(asset)
     expect(points.length).toBeGreaterThan(1)
-    expect(Number(points.at(-1)!.value)).toBe(Number(asset.price))
+    expect(Number(requiredFixture(points.at(-1)).value)).toBe(Number(asset.price))
   }
 })
 
 test('expanded asset math preserves USDT conversion, oil units, bp and percentage points', () => {
-  const byId = (id: string) => detailAssets.find(asset => asset.id === id)!
+  const byId = (id: string) => requiredFixture(detailAssets.find(asset => asset.id === id))
   const openai = byId('openai-pre-ipo'), wti = byId('wti-spot'), treasury = byId('us-treasury-10y')
   expect(assetPair(openai)).toBe('OPENAI/USDT')
   expect(assetValue(openai, openai.price, 'ko')).toBe('620.12')
@@ -43,7 +44,7 @@ test('expanded asset math preserves USDT conversion, oil units, bp and percentag
   for (const asset of expandedAssets) {
     const history = assetSeries(asset)
     expect(history.every(point => point.time === undefined)).toBe(true)
-    expect(Number(history.at(-1)!.value)).toBe(Number(asset.price))
+    expect(Number(requiredFixture(history.at(-1)).value)).toBe(Number(asset.price))
   }
 })
 

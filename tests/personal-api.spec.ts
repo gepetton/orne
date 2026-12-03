@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { test, expect, type Page } from '@playwright/test'
 import { arenaFixture, contestId } from './arena-fixture'
 import { controlDomesticKrwStream, mockDomesticStocks, mockDomesticStockStream } from './domestic-stock-fixture'
@@ -157,9 +158,12 @@ test('instrument scrollbar stays transparent until scrolling and hides after idl
   await page.evaluate(() => document.fonts.ready)
   const layout = await list.evaluate(element => {
     const edge = element.getBoundingClientRect().bottom
-    const workspace = element.closest('.terminal-workspace')!
+    const workspace = element.closest('.terminal-workspace')
+    if (!workspace) throw new Error('Missing trading workspace')
     const divider = workspace.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(workspace).borderBottomWidth)
-    const chartBottom = workspace.querySelector('.candle-chart')!.getBoundingClientRect().bottom
+    const chart = workspace.querySelector('.candle-chart')
+    if (!chart) throw new Error('Missing candle chart')
+    const chartBottom = chart.getBoundingClientRect().bottom
     const partial = Array.from(element.children, row => row.getBoundingClientRect())
       .find(row => row.top < edge && row.bottom > edge)
     return { dividerGap: divider - edge, chartGap: divider - chartBottom, visibleFraction: partial ? (edge - partial.top) / partial.height : 0 }
@@ -197,8 +201,8 @@ test('order input guidance explains the quantity step and shows the minimum in t
   await expect(minimum.getByText('최소 주문금액', { exact: true })).toBeVisible()
   await expect(minimum.getByText('50 USDT · 수수료 별도', { exact: true })).toBeVisible()
   await expect(holdingCap).toBeVisible()
-  const stepBox = (await quantityStep.boundingBox())!
-  const capBox = (await holdingCap.boundingBox())!
+  const stepBox = requiredFixture((await quantityStep.boundingBox()))
+  const capBox = requiredFixture((await holdingCap.boundingBox()))
   expect(capBox.y).toBeCloseTo(stepBox.y)
   expect(capBox.x).toBeGreaterThan(stepBox.x + stepBox.width)
   await expect(ticket.getByText(/매도 가능/)).toHaveCount(0)
@@ -219,7 +223,7 @@ test('order input guidance explains the quantity step and shows the minimum in t
     await ticket.getByRole('button', { name: method, exact: true }).click()
     await expect(availableToSell).toBeVisible()
     const [step, available] = await Promise.all([quantityStep.boundingBox(), availableToSell.boundingBox()])
-    expect(available!.y - (step!.y + step!.height)).toBeGreaterThanOrEqual(12)
+    expect(requiredFixture(available).y - (requiredFixture(step).y + requiredFixture(step).height)).toBeGreaterThanOrEqual(12)
   }
   await expect(minimum).toHaveCount(0)
   await expect(holdingCap).toHaveCount(0)
@@ -241,11 +245,15 @@ test('desktop order action stays at the bottom through method, side and scroll c
   const divider = () => workspace.evaluate(el => el.getBoundingClientRect().bottom + window.scrollY)
   const quantityLimit = await divider()
   const orderBottom = await orderForm.evaluate(el => el.getBoundingClientRect().bottom + window.scrollY)
-  const bottomGap = () => submit.evaluate(button => button.closest('form')!.getBoundingClientRect().bottom - button.getBoundingClientRect().bottom)
+  const bottomGap = () => submit.evaluate(button => {
+    const form = button.closest('form')
+    if (!form) throw new Error('Missing order form')
+    return form.getBoundingClientRect().bottom - button.getBoundingClientRect().bottom
+  })
   const orderAmount = orderForm.locator('.terminal-estimate > div').last()
   const amountGap = async () => {
     const [row, button] = await Promise.all([orderAmount.boundingBox(), submit.boundingBox()])
-    return button!.y - row!.y - row!.height
+    return requiredFixture(button).y - requiredFixture(row).y - requiredFixture(row).height
   }
   expect(quantityLimit - orderBottom).toBeCloseTo(1)
   expect(await bottomGap()).toBeCloseTo(12)
@@ -889,10 +897,10 @@ test('quantity shortcuts add exact amounts within the method and available sell 
 
   await page.setViewportSize({ width: 390, height: 844 })
   await shortcuts.scrollIntoViewIfNeeded()
-  const inputBox = (await quantity.boundingBox())!
-  const chartBox = (await page.locator('.terminal-workspace .terminal-analysis').boundingBox())!
+  const inputBox = requiredFixture((await quantity.boundingBox()))
+  const chartBox = requiredFixture((await page.locator('.terminal-workspace .terminal-analysis').boundingBox()))
   expect(inputBox.y).toBeGreaterThan(chartBox.y + chartBox.height)
-  const buttons = await Promise.all(increments.map(async increment => (await add(increment).boundingBox())!))
+  const buttons = await Promise.all(increments.map(async increment => requiredFixture((await add(increment).boundingBox()))))
   expect(buttons[0].y).toBeGreaterThan(inputBox.y + inputBox.height)
   for (const button of buttons) {
     expect(button.y).toBe(buttons[0].y)
@@ -969,10 +977,10 @@ test('KODEX 200 name fits beside a live quote and the chart caption is centered'
     await page.setViewportSize({ width, height: 900 })
     const name = row.locator('.terminal-instrument-heading strong')
     expect(await name.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
-    const heading = await page.locator('.terminal-quote-heading h2').boundingBox()
-    const caption = await page.locator('.terminal-quote-heading .feature-footnote').boundingBox()
-    if (caption!.x >= heading!.x + heading!.width) {
-      expect(Math.abs(heading!.y + heading!.height / 2 - caption!.y - caption!.height / 2)).toBeLessThanOrEqual(1)
+    const heading = requiredFixture(await page.locator('.terminal-quote-heading h2').boundingBox())
+    const caption = requiredFixture(await page.locator('.terminal-quote-heading .feature-footnote').boundingBox())
+    if (caption.x >= heading.x + heading.width) {
+      expect(Math.abs(heading.y + heading.height / 2 - caption.y - caption.height / 2)).toBeLessThanOrEqual(1)
     }
   }
 })
@@ -1043,9 +1051,9 @@ test('ETFs and domestic contracts use asset display currencies and converted obs
     await expect(page.locator('.terminal-quote')).toContainText(`${sourceSymbol} · 무기한선물 기반 참고가격`)
     await expect(page.locator('.terminal-quote [data-price-value]')).toHaveAttribute('data-price-value', currency === 'KRW' ? '123' : '123.45')
     await expect(page.locator('.terminal-quote .market-featured-value small')).toHaveText(label)
-    const priceBounds = await page.locator('.terminal-quote .market-featured-value').boundingBox()
-    const changeBounds = await page.locator('.terminal-quote .market-featured-change').boundingBox()
-    expect(changeBounds!.x).toBeGreaterThanOrEqual(priceBounds!.x + priceBounds!.width)
+    const priceBounds = requiredFixture(await page.locator('.terminal-quote .market-featured-value').boundingBox())
+    const changeBounds = requiredFixture(await page.locator('.terminal-quote .market-featured-change').boundingBox())
+    expect(changeBounds.x).toBeGreaterThanOrEqual(priceBounds.x + priceBounds.width)
     await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '3')
     await expect.poll(() => quoteRequests.includes(`binance:${symbol}USDT|${currency}`)).toBe(true)
     expect(candleRequests.some(url => decodeURIComponent(url.pathname).endsWith(`/binance:${symbol}USDT/reference-bars`))).toBe(!['SAMSUNG', 'SKHYNIX'].includes(symbol))
@@ -1093,8 +1101,8 @@ test('personal trading requests calendar bars with a window covering the year st
     await chart.getByRole('button', { name: label, exact: true }).click()
     const query = new URL((await pending).url()).searchParams
     expect(query.get('currency')).toBe('KRW')
-    const from = Date.parse(query.get('from')!)
-    const to = Date.parse(query.get('to')!)
+    const from = Date.parse(requiredFixture(query.get('from')))
+    const to = Date.parse(requiredFixture(query.get('to')))
     expect(to - from).toBe(3650 * 86400000)
     await expect(chart).toHaveAttribute('data-interval', interval)
   }
@@ -1199,14 +1207,14 @@ test('reference chart follows live price, preserves OHLC and canvas, and rejects
   await expect(close).toHaveText('129')
   await push(null, now, ['STALE_INPUT'])
   await expect(close).toHaveText('129')
-  expect(await canvas!.evaluate(element => element.isConnected)).toBe(true)
+  expect(await requiredFixture(canvas).evaluate(element => element.isConnected)).toBe(true)
   await page.clock.fastForward(5100)
   await expect.poll(() => requests.some(url => new URL(url).searchParams.has('after'))).toBe(true)
   await expect(close).toHaveText('129')
   storedClose = '135'; storedAt = now + 6000
   await page.clock.fastForward(5100)
   await expect(close).toHaveText('135')
-  expect(await canvas!.evaluate(element => element.isConnected)).toBe(true)
+  expect(await requiredFixture(canvas).evaluate(element => element.isConnected)).toBe(true)
   await page.clock.setSystemTime(minute + 61000)
   await push('127', minute + 61000)
   await expect(chart).toHaveAttribute('data-bars','4')
@@ -1278,8 +1286,8 @@ test('desktop activity keeps holdings and unified order history on the left and 
   expect(receiptReads).toBe(0)
   for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 1000 })
-    const tabsBox = (await activity.getByRole('tablist').boundingBox())!
-    const promoBox = (await activity.locator('.activity-promo .arena-promo').boundingBox())!
+    const tabsBox = requiredFixture((await activity.getByRole('tablist').boundingBox()))
+    const promoBox = requiredFixture((await activity.locator('.activity-promo .arena-promo').boundingBox()))
     expect(promoBox.x - tabsBox.x - tabsBox.width).toBeCloseTo(24)
     expect(promoBox.y - tabsBox.y).toBeCloseTo(16)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -1610,8 +1618,9 @@ test('USD trading header shows KRW equivalent beside price with one converted su
   await expect(page.locator('.terminal-instrument-quote [data-live-quote]')).not.toHaveAttribute('title', /./)
   expect(sets.some(keys => keys.includes('binance:NVDAUSDT|USD') && keys.includes('binance:NVDAUSDT|KRW'))).toBe(true)
   const positions = await header.evaluate(el => {
-    const primary = el.querySelector('.market-featured-value')!.getBoundingClientRect()
-    const krw = el.querySelector('[data-testid="krw-equivalent"]')!.getBoundingClientRect()
+    const primary = el.querySelector('.market-featured-value')?.getBoundingClientRect()
+    const krw = el.querySelector('[data-testid="krw-equivalent"]')?.getBoundingClientRect()
+    if (!primary || !krw) throw new Error('Missing quote bounds')
     return { primaryRight: primary.right, krwLeft: krw.left, primaryBottom: primary.bottom, krwBottom: krw.bottom }
   })
   expect(positions.krwLeft).toBeGreaterThanOrEqual(positions.primaryRight)

@@ -1,3 +1,4 @@
+import { requiredFixture } from './required-fixture'
 import { test, expect, type Page } from '@playwright/test'
 import { adminSession as session } from './admin-fixture'
 import type { SystemUsage } from '../src/features/admin/AdminSystemUsage'
@@ -247,7 +248,7 @@ async function productsFixture(page: Page, options: { symbol?: string; status?: 
     const r = route.request(), u = new URL(r.url())
     const contest = { ...draftContest, status: options.status ?? 'draft' }
     if (r.method() === 'POST') {
-      writes.push(r.postDataJSON()); const response = options.onWrite?.(writes.at(-1)!, writes.length)
+      writes.push(r.postDataJSON()); const response = options.onWrite?.(requiredFixture(writes.at(-1)), writes.length)
       if (response === 'abort') return route.abort('failed')
       version++
       if (!response?.status || response.status < 400) configured = (writes.at(-1)?.data as { products?: Record<string, unknown>[] })?.products ?? []

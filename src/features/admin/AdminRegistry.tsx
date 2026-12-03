@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { adminTime, adminValue, type RegistryRecord } from '../../lib/admin/api'
 import { useAdminCommands } from '../../lib/admin/command-context'
-import { entityNames, registryFields, stateLabels } from '../../lib/admin/fields'
+import { type RegistryEntity, entityNames, registryFields, stateLabels } from '../../lib/admin/fields'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
 import { PageHeading } from './AdminUI'
 import { PagedTable } from './AdminLiveUI'
-function RecordEditor({ entity, record, onClose }: { entity: string; record: RegistryRecord | null; onClose: () => void }) {
+function RecordEditor({ entity, record, onClose }: { entity: RegistryEntity; record: RegistryRecord | null; onClose: () => void }) {
   const { propose } = useAdminCommands()
   const fields = registryFields[entity]
   const [id, setId] = useState(record?.id ?? (entity === 'bot' ? crypto.randomUUID() : ''))
@@ -16,6 +16,7 @@ function RecordEditor({ entity, record, onClose }: { entity: string; record: Reg
       if (!/^[A-Za-z0-9][A-Za-z0-9:_./-]{0,199}$/.test(id.trim())) throw new Error('ID에는 영문, 숫자와 : _ . / - 만 사용할 수 있습니다.')
       const data = Object.fromEntries(fields.map(field => {
         const value = draft[field.key]
+        if (value === undefined) throw new Error(`${field.label}을(를) 입력하세요.`)
         if (field.type === 'boolean') return [field.key, value]
         const text = String(value).trim()
         if (!text && field.nullable) return [field.key, null]
@@ -43,7 +44,7 @@ function RecordEditor({ entity, record, onClose }: { entity: string; record: Reg
     <div className="admin-form-actions"><button type="button" className="admin-button" onClick={onClose}>취소</button><button className="admin-button primary" type="submit">변경 내용 확인</button></div>
   </form></FeatureDialog>
 }
-function RegistryList({ entity }: { entity: string }) {
+function RegistryList({ entity }: { entity: RegistryEntity }) {
   const { locked, propose } = useAdminCommands()
   const [input, setInput] = useState(''), [query, setQuery] = useState(''), [state, setState] = useState('')
   const [editor, setEditor] = useState<{ record: RegistryRecord | null } | null>(null)
@@ -58,7 +59,7 @@ function RegistryList({ entity }: { entity: string }) {
       { label: '관리', render: r => <div className="flex flex-wrap gap-3"><button className="admin-text-button" disabled={locked || r.data.status === 'withdrawn'} onClick={() => setEditor({ record: r })}>수정</button>{entity !== 'member' && <button className="admin-text-button" disabled={locked} onClick={() => propose({ title: `${entityNames[entity]} ${entity === 'policy' || status(r) === 'active' ? '비활성화' : '활성화'}`, path: `/admin/registries/${entity}/commands`, body: { id: r.id, expectedVersion: r.version, action: entity === 'policy' || status(r) === 'active' ? 'disable' : 'enable', data: null } })}>{entity === 'policy' ? '전체 권한 차단' : status(r) === 'active' ? '비활성화' : '활성화'}</button>}<details><summary>저장 내용</summary><pre className="admin-json">{JSON.stringify(r.data, null, 2)}</pre></details></div> },
     ]} />{editor && <RecordEditor entity={entity} record={editor.record} onClose={() => setEditor(null)} />}</>
 }
-export function AdminRegistry({ entities, title, description }: { entities: string[]; title: string; description?: string }) {
+export function AdminRegistry({ entities, title, description }: { entities: [RegistryEntity, ...RegistryEntity[]]; title: string; description?: string }) {
   const [entity, setEntity] = useState(entities[0])
   return <><PageHeading title={title} description={description} />{entities.length > 1 && <div className="admin-tabs" role="group" aria-label="등록부 종류">{entities.map(e => <button key={e} aria-pressed={entity === e} onClick={() => setEntity(e)}>{entityNames[e]}</button>)}</div>}<RegistryList key={entity} entity={entity} /></>
 }

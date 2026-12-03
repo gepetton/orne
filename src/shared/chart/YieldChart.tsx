@@ -29,7 +29,11 @@ export default function YieldChart({ asset, live }: { asset: DetailAsset; live?:
   const keyboardInspection = useRef(false)
   // Live dates are observation dates, never invented release timestamps.
   const points = useMemo(() => {
-    if (!liveItems) return sampleSeries!(asset, range).map(point => ({ time: Math.floor(Date.parse(point.time!) / 1000) as UTCTimestamp, value: Number(point.value) * Number(asset.rate) }))
+    if (!liveItems) return (sampleSeries?.(asset, range) ?? []).flatMap(point => {
+      const time = point.time ? Date.parse(point.time) : NaN
+      const value = Number(point.value) * Number(asset.rate)
+      return Number.isFinite(time) && Number.isFinite(value) ? [{ time: Math.floor(time / 1000) as UTCTimestamp, value }] : []
+    })
     const latest = liveItems.at(-1)?.periodStart
     const cutoff = latest ? Date.parse(latest) - ({ '1M': 31, '3M': 93, '6M': 186, '1Y': 366, 'ALL': Infinity }[range] * 86400000) : -Infinity
     return liveItems.filter(point => point.value !== null && Date.parse(point.periodStart) >= cutoff).map(point => ({ time: Math.floor(Date.parse(point.periodStart) / 1000) as UTCTimestamp, value: Number(point.value) }))
@@ -50,7 +54,8 @@ export default function YieldChart({ asset, live }: { asset: DetailAsset; live?:
 
   useEffect(() => {
     const dark = theme === 'dark'
-    const instance = createChart(canvas.current!, {
+    if (!canvas.current) return
+    const instance = createChart(canvas.current, {
       autoSize: true,
       layout: { background: { type: ColorType.Solid, color: dark ? '#17191d' : '#ffffff' },
         textColor: dark ? '#a9afb8' : '#727985', fontFamily: 'inherit', fontSize: 11, attributionLogo: true },
@@ -114,6 +119,7 @@ export default function YieldChart({ asset, live }: { asset: DetailAsset; live?:
         cursor.current = index
         keyboardInspection.current = true
         const point = points[index]
+        if (!point) return
         const visible = chart.current?.timeScale().getVisibleLogicalRange()
         if (visible && (index < visible.from || index > visible.to)) {
           const half = (visible.to - visible.from) / 2

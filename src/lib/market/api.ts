@@ -81,7 +81,7 @@ export function referenceQuote(binding: NonNullable<ReturnType<typeof marketBind
   const dc = delayed ? d.change : null
   const validDisplayChange = !!(delayed && dc && d.changeBasis && !d.changeBasis.reason && (sessionClose || utcDay)
     && d.unit === 'quoted_contract_unit' && typeof d.routeId === 'string' && d.routeId.length > 0 && typeof d.methodVersion === 'string' && d.methodVersion.length > 0
-    && validNumber(dc.absolute) && validNumber(dc.percent) && validNumber(dc.baselineValue) && new Decimal(dc.baselineValue!).gt(0)
+    && validNumber(dc.absolute) && validNumber(dc.percent) && dc.baselineValue != null && validNumber(dc.baselineValue) && new Decimal(dc.baselineValue).gt(0)
     && dc.currentAsOf === d.asOf && dc.comparison === basis?.kind
     && dc.sessionDate === basis?.sessionDate && !!dc.sessionDate && /^\d{4}-\d{2}-\d{2}$/.test(dc.sessionDate)
     && dc.closesAt === basis?.closesAt && !!dc.closesAt && Number.isFinite(Date.parse(dc.closesAt))
@@ -91,8 +91,8 @@ export function referenceQuote(binding: NonNullable<ReturnType<typeof marketBind
     : data.value !== null && (sessionClose || utcDay) && matchesAfterMarket(data.change, data.asOf) ? data.change : null
   const sessionDate = basis?.sessionDate
   const comparisonTimeZone = sessionClose ? (binding.currency === 'KRW' ? 'Asia/Seoul' : 'America/New_York') : 'UTC'
-  const comparisonIdentity = (sessionClose || utcDay) && (!afterMarket || !!change) && sessionDate && /^\d{4}-\d{2}-\d{2}$/.test(sessionDate)
-    ? JSON.stringify([binding.instrumentId, data.currency, basis!.kind, sessionDate, basis?.closesAt ?? change?.closesAt ?? null]) : undefined
+  const comparisonIdentity = basis && (sessionClose || utcDay) && (!afterMarket || !!change) && sessionDate && /^\d{4}-\d{2}-\d{2}$/.test(sessionDate)
+    ? JSON.stringify([binding.instrumentId, data.currency, basis.kind, sessionDate, basis?.closesAt ?? change?.closesAt ?? null]) : undefined
   const recovered = basis?.captureMethod === 'historical_trade_close'
   const baselineInput = recovered ? '기준 시각 직전 1분봉 종가와 같은 분의 환율 종가로 복원한' : '경계 직전의 정상 호가와 당시 환율로 고정한'
   const closeTime = Number.isFinite(afterMarketCloseAt)

@@ -15,7 +15,8 @@ export function MarketGrid({ markets }: { markets: Pick<Market, 'id' | 'name' | 
   const { t, locale } = usePreferences()
   return <MarketDataProvider marketDisplay ids={markets.map(market => market.id)}><div className="market-grid home-asset-grid" data-testid="market-grid">
     {markets.map(market => {
-      const asset = marketPageAssets.find(asset => asset.id === market.id)!
+      const asset = marketPageAssets.find(asset => asset.id === market.id)
+      if (!asset) return null
       return <article className="ob-card market-card home-asset-card" key={market.id} data-market={market.id}>
         <Link to={`/markets/${market.id}`} className="home-asset-link" aria-label={`${market.name[locale]} · ${t('mobileDetail')}`}>
           <HomeAssetIcon symbol={asset.icon} /><div className="home-asset-identity"><h3 className="market-name">{market.name[locale]}</h3><span className="home-card-ticker">{marketBinding(market.id)?.symbol ?? market.symbol}</span></div>

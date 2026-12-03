@@ -30,7 +30,7 @@ export function futuresQuantityUnit(unit: string | undefined) {
   return unit === 'quoted_contract_unit' || unit === 'contract' ? '계약' : unit ?? ''
 }
 
-export const futuresSide = (side: string) => side === 'long' ? '롱' : '숏'
+export const futuresSide = (side?: string | null) => side === 'long' ? '롱' : side === 'short' ? '숏' : '—'
 export const futuresKey = (member: string, id: string) => `orne:arena:futures-pending:${member}:${id}`
 export function readFuturesCommand(member: string, id: string): FuturesCommand | null {
   const raw = sessionStorage.getItem(futuresKey(member, id)); if (!raw) return null

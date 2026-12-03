@@ -26,7 +26,7 @@ const historyRoutes = [
 ]
 
 function scopes(path: string): Scope[] {
-  const [route, query] = path.split('?')
+  const [route = path, query] = path.split('?')
   if (route === quoteStream) return ['stream', 'quotes', 'all']
   if (historyRoutes.some(pattern => pattern.test(route))) return ['history', 'expensive', 'all']
   if (route === quoteBatch || route === '/macro/snapshot') {

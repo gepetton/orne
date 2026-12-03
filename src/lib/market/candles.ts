@@ -35,6 +35,7 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
     const binding = marketBinding(id)
     const controller = new AbortController()
     if (!binding) return
+    const { nativeCurrency, instrumentId } = binding
     // Explicit bounded windows: the API defaults may contain fewer than one full page.
     const minutes = interval.endsWith('m') ? Number.parseInt(interval) : null
     // First request remains compatible with the deployed API; expand only after capability acknowledgement.
@@ -63,7 +64,7 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
       running = true
       if (older) publish({ loadingMore: true, historyError: undefined })
       try {
-        const converted = currency !== binding!.nativeCurrency
+        const converted = currency !== nativeCurrency
         const { response, after, window } = await readHistoryPage(async () => {
           const fullWindow = windowAt(Date.now())
           const existing = snapshot.data?.items ?? []
@@ -72,7 +73,7 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
           const after = delta && latest && Date.parse(latest) >= Date.parse(fullWindow.from) ? latest : undefined
           const window = older ? historyWindow : fullWindow
           const query = new URLSearchParams({ interval: apiInterval(interval), limit: '500', ...(converted || source === 'reference' ? { currency } : {}), ...window, ...(before ? { before } : {}), ...(after ? { after } : {}) })
-          const response = await marketGet<unknown>(`/instruments/${encodeURIComponent(binding!.instrumentId)}/${converted ? 'reference-bars' : source === 'reference' ? 'bars' : 'candles'}?${query}`, controller.signal)
+          const response = await marketGet<unknown>(`/instruments/${encodeURIComponent(instrumentId)}/${converted ? 'reference-bars' : source === 'reference' ? 'bars' : 'candles'}?${query}`, controller.signal)
           return { response, after, window }
         }, controller.signal)
         if (controller.signal.aborted) return
@@ -92,13 +93,13 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
           publish({ data: { ...data, items: [], nextBefore: null }, error: '현재 이 차트 데이터를 제공할 수 없습니다.', historyError: undefined })
         } else if (older && snapshot.data) {
           // Historical responses cannot overwrite the more recently observed current page.
-          const nextBefore = data.nextBefore && Date.parse(data.nextBefore) < Date.parse(before!) ? data.nextBefore : null
+          const nextBefore = data.nextBefore && before && Date.parse(data.nextBefore) < Date.parse(before) ? data.nextBefore : null
           paged = true
           publish({ data: { ...snapshot.data, items: mergeItems(data.items, snapshot.data.items), nextBefore }, historyError: undefined })
         } else {
           const previous = snapshot.data
           if (!after) lastFull = Date.now()
-          const replacementFrom = after ?? (data.nextBefore && data.items.length ? data.items.reduce((first, row) => Date.parse(row.openTime) < Date.parse(first) ? row.openTime : first, data.items[0].openTime) : window.from)
+          const replacementFrom = after ?? (data.nextBefore && data.items[0] ? data.items.reduce((first, row) => Date.parse(row.openTime) < Date.parse(first) ? row.openTime : first, data.items[0].openTime) : window.from)
           const retained = previous?.items.filter(row => Date.parse(row.openTime) >= Date.parse(window.from) && Date.parse(row.openTime) < Date.parse(replacementFrom)) ?? []
           publish({ data: (paged || after) && previous ? { ...data, items: mergeItems(retained, data.items), nextBefore: retained.length ? previous.nextBefore : data.nextBefore } : { ...data, items: mergeItems([], data.items) }, error: undefined })
           if (!paged) Object.assign(historyWindow, window)
@@ -117,7 +118,7 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
         running = false
         if (!controller.signal.aborted) {
           if (older) publish({ loadingMore: false })
-          const refreshMs = calendarPeriod ? 60000 : source === 'reference' || currency !== binding!.nativeCurrency ? 5000 : 15000
+          const refreshMs = calendarPeriod ? 60000 : source === 'reference' || currency !== nativeCurrency ? 5000 : 15000
           timer = setTimeout(() => { void load() }, reloadExpanded ? 0 : refreshMs)
           reloadExpanded = false
         }

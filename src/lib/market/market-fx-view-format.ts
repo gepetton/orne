@@ -15,6 +15,7 @@ export function parseMarketFxView(source: string, now: number) {
   const match = span.exec(source.trim())
   if (!match) return null
   const [, observedAt, rate, renderedAt, weekend, baselineDate, percent] = match
+  if (!observedAt || !rate || !renderedAt || !weekend || !baselineDate || percent === undefined) return null
   if (!timestamp.test(observedAt) || !validDate(observedAt.slice(0, 10)) ||
       !timestamp.test(renderedAt) || !/(?:Z|\+00:00)$/.test(renderedAt) ||
       !validDate(renderedAt.slice(0, 10)) || !validDate(baselineDate) ||

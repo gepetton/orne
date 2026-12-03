@@ -20,7 +20,8 @@ type FxSnapshot = Source & { id: string; baseCurrency: string; quoteCurrency: st
 export type ObservationQuote = LiveQuote & { observation?: Observation | null; previous?: Observation | null; frequency?: string }
 const readable = (source: Source, observation: Observation | null) => source.status !== 'unavailable' && observation?.valueStatus !== 'missing' ? observation?.value ?? null : null
 export async function readObservationQuote(id: string, signal: AbortSignal): Promise<ObservationQuote> {
-  const binding = observationBinding(id)!
+  const binding = observationBinding(id)
+  if (!binding) throw new Error('OBSERVATION_SERIES_NOT_FOUND')
   if (binding.type === 'fx') {
     const reply = await marketGet<{ items: FxSnapshot[] }>('/fx/reference-rates', signal)
     const item = reply.items.find(row => row.id === binding.id)
@@ -63,6 +64,6 @@ export function useObservations(id: string) {
   }, [id, cursor, retry])
   const current = state.key === id ? state : { loading: true, data: undefined, error: undefined }
   return { ...current,
-    more: () => { if (current.data?.nextBefore && !current.loading) { setState(s => ({ ...s, loading: true })); setBefore({ id, date: current.data!.nextBefore }) } },
+    more: () => { if (current.data?.nextBefore && !current.loading) { setState(s => ({ ...s, loading: true })); setBefore({ id, date: current.data.nextBefore }) } },
     retry: () => { setState(s => ({ ...s, loading: true, error: undefined })); setRetry(n => n + 1) } }
 }

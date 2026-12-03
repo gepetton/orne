@@ -84,7 +84,7 @@ function IndicatorSection({ group, expanded, onToggle }: { group: typeof indicat
   const visibleIds = group.section === 'rates-commodities'
     ? ['demo-usd-krw']
     : group.section === 'indices' ? [kospiEstimateId] : group.ids
-  const assets = visibleIds.map(id => marketPageAssets.find(asset => asset.id === id)!)
+  const assets = visibleIds.map(id => marketPageAssets.find(asset => asset.id === id)).filter(asset => asset !== undefined)
   const previewCount = ['oil', 'rates-commodities'].includes(group.section) ? assets.length : Math.min(assets.length, homePreviewCount)
   return <ExpandableHomeSection section={group.section} title={group.title} indicator hiddenCount={assets.length - previewCount} expanded={expanded} onToggle={onToggle}
     preview={<IndicatorTiles assets={assets.slice(0, previewCount)} inherited />}
@@ -121,14 +121,14 @@ function ExpandableHomeSection({ section, title, indicator = false, hiddenCount,
   </section>
 }
 
-const snapshotAssets = ['demo-sp500', 'demo-nasdaq100', 'demo-gold-usdc'].map(id => marketPageAssets.find(asset => asset.id === id)!)
+const snapshotAssets = ['demo-sp500', 'demo-nasdaq100', 'demo-gold-usdc'].map(id => marketPageAssets.find(asset => asset.id === id)).filter(asset => asset !== undefined)
 
 function SnapshotCards() { return <IndicatorTiles assets={snapshotAssets} /> }
 
 function SectionContent({ section }: { section: HomeSection }) {
   const { t } = usePreferences()
   const group = indicatorGroups.find(item => item.section === section)
-  if (group) return <div className="ob-card indicator-section-card"><IndicatorTiles assets={group.ids.map(id => marketPageAssets.find(asset => asset.id === id)!)} /></div>
+  if (group) return <div className="ob-card indicator-section-card"><IndicatorTiles assets={group.ids.map(id => marketPageAssets.find(asset => asset.id === id)).filter(asset => asset !== undefined)} /></div>
   if (section === 'market-snapshot') return <SnapshotCards />
   if (section === 'indicators') return <OverviewCards items={indicators} compact />
   if (section === 'pre-ipo') return <OverviewCards items={preIpo.filter(item => item.kind === 'pre-ipo')} />
@@ -170,9 +170,9 @@ export function MarketCategoryPage() {
 
 const spotlightGroups = [
   { section: 'stocks', title: '주요 종목', assets: [...new Set(['demo-smsn-usdc', 'demo-sk-hynix', 'demo-soxl-usd', 'demo-koru-usd', ...markets.filter(market => ['korea', 'us'].includes(market.category)).map(market => market.id), ...listedEquities.map(asset => asset.id), 'anthropic-pre-ipo', 'openai-pre-ipo', 'demo-spacex-candidate'])] },
-  { section: 'oil', title: '원자재', assets: indicatorGroups.find(group => group.section === 'oil')!.ids },
+  { section: 'oil', title: '원자재', assets: indicatorGroups.find(group => group.section === 'oil')?.ids ?? [] },
   { section: 'crypto', title: '가상자산', assets: markets.filter(market => market.category === 'crypto').map(market => market.id) },
-].map(group => ({ ...group, assets: group.assets.map(id => marketPageAssets.find(asset => asset.id === id)!) }))
+].map(group => ({ ...group, assets: group.assets.map(id => marketPageAssets.find(asset => asset.id === id)).filter(asset => asset !== undefined) }))
 
 function HomeUsdKrw() {
   const { value, change } = useHomeFx()

@@ -6,7 +6,7 @@ function displayDecimal(value: string, places: number, rounding: Decimal.Roundin
   if (!decimal.isFinite()) return '—'
   const rounded = decimal.toDecimalPlaces(places, rounding)
   const fixed = (rounded.isZero() ? new Decimal(0) : rounded).toFixed(places)
-  const [integer, fraction] = fixed.split('.')
+  const [integer = fixed, fraction] = fixed.split('.')
   const digits = trim ? fraction?.replace(/0+$/, '') : fraction
   return integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (digits ? '.' + digits : '')
 }
