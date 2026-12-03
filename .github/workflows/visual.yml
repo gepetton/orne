@@ -1,0 +1,59 @@
+name: Compare screen pixels
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Baseline commit to compare with the selected workflow revision
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.baseline }}
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: candidate/package-lock.json
+      - name: Prepare identical capture tools
+        run: |
+          git -C baseline rev-parse HEAD
+          git -C candidate rev-parse HEAD
+          mkdir -p baseline/tools/visual
+          cp candidate/tools/visual/* baseline/tools/visual/
+          npm ci --prefix candidate
+          npm ci --prefix baseline
+          cd candidate
+          npx playwright install --with-deps chromium
+          python -m venv "$RUNNER_TEMP/pixel-env"
+          "$RUNNER_TEMP/pixel-env/bin/pip" install Pillow
+      - name: Capture both revisions
+        run: |
+          for revision in baseline candidate; do
+            (cd "$revision" && npx playwright test -c tools/visual/playwright.config.ts --update-snapshots)
+          done
+      - name: Compare full page pixels
+        run: |
+          "$RUNNER_TEMP/pixel-env/bin/python" candidate/tools/visual/compare.py \
+            baseline/test-results/visual-snapshots candidate/test-results/visual-snapshots pixel-differences
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-comparison
+          path: |
+            baseline/test-results/visual-snapshots
+            candidate/test-results/visual-snapshots
+            pixel-differences
+          retention-days: 7

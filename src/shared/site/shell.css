@@ -1,0 +1,62 @@
+@layer components {
+  .skip-link {
+    @apply fixed z-100 left-3 top-[-60px] bg-accent p-3 rounded-lg;
+  }
+  .skip-link:focus {
+    @apply top-3;
+  }
+  .brand {
+    @apply flex items-center shrink-0 min-h-11;
+  }
+  .brand img {
+    @apply w-32 h-auto;
+  }
+  .header-controls {
+    @apply ml-auto flex items-center gap-4;
+  }
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .header-controls {
+      @apply gap-2.5;
+    }
+  }
+  @media (max-width: 1023px) {
+    :root {
+      --ob-header: 48px;
+    }
+    .brand {
+      @apply w-auto;
+    }
+    .brand img {
+      @apply w-28;
+    }
+    .header-controls {
+      @apply gap-1.5;
+    }
+  }
+  @media (max-width: 767px) {
+    .header-controls {
+      @apply gap-0.5;
+    }
+  }
+  @media (max-width: 359px) {
+    .brand img {
+      @apply w-26;
+    }
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root, [data-theme] {
+      --ob-soft-glass-fill: var(--ob-surface);
+      --ob-soft-glass-edge: var(--ob-border);
+      --ob-control-glass-fill: var(--ob-surface);
+      --ob-control-glass-edge: var(--ob-border);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root, [data-theme] {
+      --ob-soft-glass-fill: var(--ob-surface);
+      --ob-soft-glass-edge: var(--ob-border);
+      --ob-control-glass-fill: var(--ob-surface);
+      --ob-control-glass-edge: var(--ob-border);
+    }
+  }
+}

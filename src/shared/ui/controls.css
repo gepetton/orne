@@ -1,0 +1,92 @@
+@layer components {
+  .ob-button {
+    @apply min-h-11 py-2.5 px-4 inline-flex items-center justify-center gap-2 border border-glass-edge rounded-button text-foreground bg-glass bg-sheen font-medium cursor-pointer transition-[background,box-shadow,transform] duration-150;
+  }
+  .ob-button:hover {
+    @apply bg-surface-subtle/80;
+  }
+  .ob-button.ghost {
+    @apply border-transparent bg-none bg-transparent shadow-none;
+  }
+  .ob-button.primary {
+    @apply bg-accent bg-accent-wash border-accent text-accent-foreground shadow-[inset_0_1px_0_color-mix(in_srgb,_var(--orne-paper)_31.3725490196%,_transparent)];
+  }
+  .ob-card {
+    @apply min-w-0 p-6 border border-glass-edge rounded-card bg-glass bg-sheen shadow-glass backdrop-blur-[16px] max-xs:p-4;
+  }
+  .ob-button:active,
+  .ob-button.is-pressed {
+    transform: translateY(1px);
+  }
+  .ob-button.primary:hover {
+    filter: brightness(0.97);
+  }
+  .ob-button:disabled {
+    @apply opacity-[.45] cursor-not-allowed;
+  }
+  .ob-button[aria-busy='true'] {
+    @apply opacity-[.8];
+  }
+  .ob-icon {
+    @apply w-5 h-5 fill-[none] stroke-current shrink-0;
+  }
+  .positive {
+    @apply text-positive;
+  }
+  .negative {
+    @apply text-negative;
+  }
+  .sr-only {
+    @apply absolute w-px h-px p-0 m-[-1px] overflow-hidden whitespace-nowrap border-0;
+    clip: rect(0, 0, 0, 0);
+  }
+  .market-up {
+    @apply text-market-up;
+  }
+  .market-down {
+    @apply text-market-down;
+  }
+  .icon-button {
+    @apply min-w-10 min-h-10 w-10 h-10 p-[9px];
+  }
+  .save-button {
+    @apply py-1.5 px-2.5 min-h-8.5 rounded-lg text-[12px];
+  }
+  .save-button .ob-icon {
+    @apply w-4.5 h-4.5;
+  }
+  .save-button.is-saved {
+    @apply text-positive bg-selection border-positive;
+  }
+  .standard-page {
+    @apply max-w-290 my-0 mx-auto;
+  }
+  .empty-icon .ob-icon {
+    @apply h-7 w-7;
+  }
+  @media (max-width: 1023px) {
+    .icon-button {
+      @apply min-h-11 min-w-11 w-11 h-11;
+    }
+    .save-button {
+      @apply min-h-11;
+    }
+    .standard-page {
+      @apply max-w-190;
+    }
+  }
+  @media (max-width: 767px) {
+    .save-full {
+      @apply w-full rounded-3xl mt-1 min-h-12 text-[14px];
+    }
+    .save-full .ob-icon {
+      @apply w-5.5 h-5.5;
+    }
+  }
+  [data-theme='dark'] .save-full {
+    @apply bg-none bg-transparent border-foreground/65 text-foreground shadow-glass;
+  }
+  [data-theme='dark'] .save-full.is-saved {
+    @apply bg-selection/70 border-positive text-positive;
+  }
+}

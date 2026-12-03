@@ -1,0 +1,59 @@
+@layer components {
+  .settings-page > .ob-card {
+    @apply mb-5;
+  }
+  .settings-page h2 {
+    @apply mb-5;
+  }
+  .theme-option {
+    @apply border border-line bg-surface text-foreground text-left p-2.5 rounded-xl;
+  }
+  .theme-option.selected {
+    @apply border-2 border-positive p-[9px];
+  }
+  .theme-thumbnail {
+    @apply h-27.5 bg-[var(--orne-surface-03)] rounded-[7px] flex p-3 gap-2.5 border border-[color:var(--orne-border-10)];
+  }
+  .theme-thumbnail > i {
+    @apply w-[22%] bg-[var(--orne-paper)] rounded;
+  }
+  .theme-thumbnail > span {
+    @apply flex-1 flex flex-col gap-2;
+  }
+  .theme-thumbnail > span > i {
+    @apply h-[20%] rounded bg-[var(--orne-paper)];
+  }
+  .theme-thumbnail > span > i:first-child {
+    @apply w-[45%] bg-[var(--orne-surface-18)];
+  }
+  .theme-thumbnail > span > i:nth-child(2) {
+    @apply flex-1;
+  }
+  .theme-thumbnail.dark {
+    @apply bg-[var(--orne-surface-62)] border-[color:var(--orne-border-32)];
+  }
+  .theme-thumbnail.dark > i,
+  .theme-thumbnail.dark > span > i {
+    @apply bg-[var(--orne-surface-51)];
+  }
+  .theme-thumbnail.dark > span > i:first-child {
+    @apply bg-[var(--orne-surface-17)];
+  }
+  .theme-option-label .ob-icon:last-child:not(:first-child) {
+    @apply ml-auto text-positive;
+  }
+  .theme-option > small {
+    @apply text-muted block mt-0 mx-1 mb-1 text-[11px];
+  }
+  @media (max-width: 767px) {
+    .settings-page > .ob-card {
+      @apply p-4.5;
+    }
+    .theme-thumbnail {
+      @apply h-[85px] p-2 gap-1.5;
+    }
+    .theme-option > small {
+      @apply text-[10px];
+    }
+  }
+}

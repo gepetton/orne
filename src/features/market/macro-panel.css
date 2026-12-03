@@ -1,0 +1,83 @@
+@layer components {
+  .section-heading {
+    @apply flex justify-between items-center gap-2 mb-4;
+  }
+  .section-heading .ob-icon {
+    @apply w-4 h-4;
+  }
+  .country-tag {
+    @apply hidden;
+  }
+  .macro-caption {
+    @apply text-[10px] text-muted mt-1 block;
+  }
+  .macro-full {
+    @apply p-6;
+  }
+  .macro-full .macro-grid {
+    @apply grid-cols-[1fr_1fr] gap-5;
+  }
+  .macro-full .country-tag {
+    @apply flex bg-surface-subtle text-muted w-9 h-9 items-center justify-center rounded-button;
+    font: 11px var(--ob-font-mono);
+  }
+  .macro-full .macro-card h3 {
+    @apply text-[19px];
+  }
+  .macro-full .macro-caption {
+    @apply text-[12px];
+  }
+  .macro-full .macro-value-line {
+    @apply mt-6;
+  }
+  @media (max-width: 767px) {
+    .macro-card + .macro-card {
+      @apply border-l border-l-line;
+    }
+    .macro-caption {
+      @apply hidden;
+    }
+    .macro-full .macro-grid {
+      @apply grid grid-cols-[1fr] gap-4 border-0 p-0 bg-none bg-transparent;
+    }
+    .macro-full .macro-caption {
+      @apply block;
+    }
+  }
+  .macro-caption {
+    @apply text-[11px];
+  }
+  .section-heading > a {
+    @apply flex items-center text-[13px] gap-1.5 min-h-9 max-lg:min-w-11 max-lg:min-h-11;
+  }
+  .macro-panel {
+    @apply p-4.5 max-md:p-0 max-md:bg-none max-md:bg-transparent max-md:border-0 max-md:rounded-none max-md:shadow-none max-md:backdrop-filter-none;
+  }
+  .macro-panel h2 {
+    @apply text-[20px] max-md:text-[19px];
+  }
+  .macro-panel .section-heading {
+    @apply mb-3.5 max-md:mb-2.5;
+  }
+  .macro-grid {
+    @apply grid gap-3 max-md:grid-cols-2 max-md:gap-0 max-md:bg-glass max-md:bg-sheen max-md:border max-md:border-glass-edge max-md:rounded-card max-md:py-3 max-md:px-0 max-md:shadow-glass max-md:backdrop-blur-[16px];
+  }
+  .macro-card {
+    @apply border border-glass-edge bg-glass/35 bg-sheen p-3.5 rounded-button max-md:py-0 max-md:px-3.5 max-md:border-0 max-md:rounded-none max-md:bg-none max-md:bg-transparent max-xs:px-3;
+  }
+  .macro-card h3 {
+    @apply text-[16px] tracking-[-.2px] max-md:text-[12px];
+  }
+  .macro-card p {
+    @apply text-[13px] text-muted mt-1 max-md:hidden;
+  }
+  .macro-full .macro-card p {
+    @apply block text-[13px];
+  }
+  .macro-value-line {
+    @apply flex items-center justify-between gap-2 mt-2.5 max-md:mt-1.5;
+  }
+  .macro-full .macro-card {
+    @apply p-6 max-md:p-5 max-md:bg-glass max-md:bg-sheen max-md:border max-md:border-glass-edge max-md:rounded-card max-md:shadow-glass max-md:backdrop-blur-[16px];
+  }
+}

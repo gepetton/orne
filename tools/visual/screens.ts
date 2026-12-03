@@ -1,0 +1,45 @@
+import { test, expect, marketFixtures } from '../../tests/market-browser-fixture'
+import { arenaFixture, arenaSession, contestId } from '../../tests/arena-fixture'
+
+const screens = [
+  { name: 'market', path: '/', ready: '.market-featured-item [data-price-value]' },
+  { name: 'detail', path: '/markets/demo-aapl-usdc', ready: '.candle-legend time' },
+  { name: 'category', path: '/markets/category/stocks', ready: '.home-asset-grid' },
+  { name: 'macro', path: '/macro', ready: '.macro-full' },
+  { name: 'settings', path: '/settings', ready: '.theme-option' },
+  { name: 'login', path: '/login', ready: 'button:has-text("카카오")' },
+  { name: 'practice-gate', path: '/practice', ready: '.feature-login-panel' },
+  { name: 'arena', path: '/competitions/trade?contest=' + contestId, ready: '.arena-equity' },
+]
+
+for (const width of [1440, 390]) {
+  for (const theme of ['light', 'dark'] as const) {
+    test.describe(`${width} ${theme}`, () => {
+      test.use({ viewport: { width, height: width === 390 ? 844 : 1000 }, colorScheme: theme })
+      for (const screen of screens) {
+        test(screen.name, async ({ page }) => {
+          await page.clock.setFixedTime(new Date('2026-11-20T22:00:00Z'))
+          await page.addInitScript(value => localStorage.setItem('orne:theme', value), theme)
+          await marketFixtures(page)
+          if (screen.name === 'arena') {
+            await arenaSession(page)
+            await arenaFixture(page, { joined: true })
+          }
+          await page.goto(screen.path)
+          await expect(page.locator(screen.ready).first()).toBeVisible()
+          await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+          await page.evaluate(async () => {
+            await document.fonts.ready
+            await Promise.all(Array.from(document.images, image => {
+              image.loading = 'eager'
+              return image.decode().catch(() => undefined)
+            }))
+          })
+          await expect(page).toHaveScreenshot(`${screen.name}-${width}-${theme}.png`, {
+            fullPage: true, animations: 'disabled', threshold: 0, maxDiffPixels: 0,
+          })
+        })
+      }
+    })
+  }
+}

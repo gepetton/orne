@@ -159,7 +159,7 @@ function SettingsPage() {
     setTheme,
   } = usePreferences()
   return (
-    <div className="standard-page settings-page">
+    <div className="settings-page m-0 max-w-210 max-lg:max-w-190">
       <section className="ob-card">
         <h2>{t('appearance')}</h2>
         <div className="theme-options grid grid-cols-[1fr_1fr] gap-4 max-md:gap-2.5">
@@ -178,7 +178,7 @@ function SettingsPage() {
                   <i />
                 </span>
               </span>
-              <span className="theme-option-label">
+              <span className="theme-option-label mx-1 mt-3 mb-1 flex items-center gap-2">
                 <Icon name={value === 'light' ? 'sun' : 'moon'} />
                 <strong>{t(value)}</strong>
                 {value === theme && <Icon name="check" />}
@@ -196,7 +196,7 @@ function SettingsPage() {
           <span>{t('timezone')}</span>
           <span id="settings-timezone" className="text-muted">한국 표준시 (KST)</span>
         </div>
-        <p className="muted-caption">{t('localPreferences')}</p>
+        <p className="text-[12px] leading-[1.8] text-muted">{t('localPreferences')}</p>
       </section>
     </div>
   )
