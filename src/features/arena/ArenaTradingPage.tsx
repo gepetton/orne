@@ -74,7 +74,7 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
   const evaluatedAt = board?.evaluatedAt
   const rankLabel = rank != null ? `${rank}위` : mine ? '평가 대기' : '—'
   const performance = <>
-    <div className="arena-performance-row">
+    <div className="arena-performance-row my-4 grid gap-3">
       <dl className="arena-equity">
         <EquityMetrics snapshot={snapshot} exposures={exposures} account={account}
           serverEquity={finalResult ? finalResult.equityKrw : funds.equityKrw} serverLabel={funds.equityLabel} finalPercent={finalResult?.returnPercent ?? null} />

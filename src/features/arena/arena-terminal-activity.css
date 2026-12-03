@@ -1,5 +1,5 @@
 @layer components {
-  .arena-activity-layout { display:grid; gap:20px; color:var(--ob-text); }
+  .arena-activity-layout { color:var(--ob-text); }
   .arena-activity-layout > section { min-width:0; }
   .arena-activity-heading { display:flex; align-items:center; min-height:56px; margin:0; border-bottom:1px solid var(--terminal-line); font-size:15px; font-weight:600; }
   .arena-activity-layout .activity-empty { min-height:144px; }
@@ -14,6 +14,6 @@
   .arena-activity-layout .activity-record-value button { padding:5px 0; }
   .arena-terminal > .terminal-activity:has(.feature-toolbar) { overflow-x:auto; }
   @media (min-width:1024px) {
-    .arena-activity-layout { grid-template-columns:minmax(0,58fr) minmax(0,42fr); align-items:start; gap:24px; }
+    .arena-activity-layout { grid-template-columns:minmax(0,58fr) minmax(0,42fr); }
   }
 }

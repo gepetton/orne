@@ -39,8 +39,7 @@
 }
 
 
-@layer legacy-overrides{
-.arena-performance-row { display:grid; gap:12px; margin:16px 0; }
+@layer feature-components{
 .arena-trading-page dl.arena-equity { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,.8fr); align-items:start; gap:12px; margin:0; }
 .arena-equity > div { container-type:inline-size; min-width:0; }
 .arena-equity > div:not(:first-child) dd { white-space:nowrap; }
@@ -49,9 +48,7 @@
 .arena-equity dt { color:var(--ob-text-muted); font-size:13px; }
 .arena-equity dd { margin:4px 0 0; font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; }
 .arena-equity > div:first-child dd { font-size:23px; }
-.arena-activity-promo { display:none; }
 @media (min-width:1024px) {
-  .arena-activity-promo { display:block; }
   .arena-activity-promo .market-share-banner { min-height:88px; padding:8px 14px; }
   .arena-activity-promo .market-share-copy h2 { font-size:18px; }
   .arena-activity-promo .market-share-copy p { margin:2px 0 6px; font-size:12px; }

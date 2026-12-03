@@ -23,7 +23,7 @@ export function ArenaActivityTabs({ holdingsLabel, children, orders, performance
     setActive(next)
     document.getElementById(`${id}-tab-${next}`)?.focus()
   }
-  return <div className="personal-activity arena-activity-layout">
+  return <div className="personal-activity arena-activity-layout grid gap-5 lg:items-start lg:gap-6">
     <div className="min-w-0">
       <div className="arena-activity-header">
         <div className="activity-tabbar" role="tablist" aria-label="거래 내역 종류">
@@ -39,7 +39,7 @@ export function ArenaActivityTabs({ holdingsLabel, children, orders, performance
     <aside aria-label="내 성과">
       <h2 className="arena-activity-heading">내 성과</h2>
       {performance}
-      <div className="arena-activity-promo"><MarketShareBanner /></div>
+      <div className="arena-activity-promo hidden lg:block"><MarketShareBanner /></div>
     </aside>
   </div>
 }

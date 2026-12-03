@@ -160,7 +160,7 @@
 }
 
 /* Scope chart sizing to Arena; the asset detail chart keeps its existing controls and scale. */
-@layer legacy-overrides{
+@layer feature-components{
 .arena-terminal .candle-chart { margin-top:6px; }
 .arena-terminal .candle-canvas { height:calc(350px + var(--candle-extra-height, 0px)); }
 .arena-terminal .candle-chart:fullscreen .candle-canvas { height:calc(100dvh - 205px); }
