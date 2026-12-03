@@ -156,9 +156,7 @@
 }
 
 
-@layer legacy-overrides{
-.calendar-event-link { font-size:13px; font-weight:500; line-height:1.6; }
-.calendar-event-link:hover { text-decoration:underline; text-underline-offset:3px; }
+@layer feature-components{
 .calendar-detail-page { max-width:1120px; padding-top:24px; }
 .calendar-detail-page .calendar-event-panel { padding:0; border:0; border-radius:0; background:transparent; color:var(--orne-brand-graphite); }
 .calendar-detail-page h1 { font-size:30px; font-weight:700; letter-spacing:-.7px; line-height:1.3; margin:16px 0 10px; overflow-wrap:anywhere; }
@@ -175,7 +173,7 @@
 /* Calendar editorial fixtures: flat sections and numerical tables. */
 
 /* Keep definition-list resets scoped: generic feature-page dl rows are horizontal. */
-@layer legacy-overrides{
+@layer feature-components{
 .calendar-detail-page { max-width:1040px; }
 .event-detail-status { font-size:12px; font-weight:600; }
 .calendar-detail-page .event-release-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:32px; margin:24px 0 0; padding:22px 0; border-top:1px solid var(--orne-border-08); border-bottom:1px solid var(--orne-border-08); font-variant-numeric:tabular-nums; }
@@ -186,8 +184,6 @@
 .calendar-detail-page .event-detail-info dl > div { display:block; padding:0; border:0; min-width:0; }
 .feature-page [data-surprise="above"] { color:var(--orne-text-60); }
 .feature-page [data-surprise="below"] { color:var(--orne-text-56); }
-.calendar-page .calendar-live-table th:nth-child(4),
-.calendar-page .calendar-live-table td:nth-child(4) { width:140px; text-align:left; }
 .calendar-page .calendar-live-table tbody tr { cursor:default; }
 }
 

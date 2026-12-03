@@ -80,11 +80,11 @@ export function CalendarPage() {
     <div className="calendar-content"><section aria-label="일정 목록">
       <div className="calendar-day-label"><h3>{day.getUTCMonth() + 1}월 {day.getUTCDate()}일 {weekday[dayIndex]}요일</h3>{data && <span>{matches.length}개 일정</span>}</div>
       {error || !data ? <RequestState error={error} retry={retry} /> : matches.length ?
-        <table className="feature-table calendar-table calendar-live-table"><thead><tr><th>시간</th><th>국가</th><th>발표 일정</th><th>출처</th></tr></thead><tbody>{matches.map(event => <tr key={event.id} className="interactive-data-row" onClick={click => openEvent(click, event.id)}>
+        <table className="feature-table calendar-table calendar-live-table"><thead><tr><th>시간</th><th>국가</th><th>발표 일정</th><th className="w-35 text-left">출처</th></tr></thead><tbody>{matches.map(event => <tr key={event.id} className="interactive-data-row" onClick={click => openEvent(click, event.id)}>
           <td><strong>{releaseTime(event)}</strong><small>{releaseStatus(event)}</small></td>
           <td><ReleaseCountry country={event.country} /></td>
-          <td><Link className="calendar-event-link" to={`/calendar/${encodeURIComponent(event.id)}`}>{event.title}</Link><small>{event.timePrecision === 'date' ? `${event.scheduledDate} ~ ${event.scheduledEndDate} · 현지 날짜` : event.referencePeriod}</small></td>
-          <td><Source event={event} compact /></td>
+          <td><Link className="calendar-event-link text-[13px]/[1.6] font-medium hover:underline hover:underline-offset-3" to={`/calendar/${encodeURIComponent(event.id)}`}>{event.title}</Link><small>{event.timePrecision === 'date' ? `${event.scheduledDate} ~ ${event.scheduledEndDate} · 현지 날짜` : event.referencePeriod}</small></td>
+          <td className="w-35 text-left"><Source event={event} compact /></td>
         </tr>)}</tbody></table> : <div className="feature-empty"><h3>{dayEvents.length ? '선택한 국가의 일정이 없습니다' : '등록된 일정이 없습니다'}</h3>{dayEvents.length ? <button className="feature-button" onClick={() => selectCountries('all')}>전체 국가 보기</button> : <p>다른 날짜를 선택해보세요.</p>}</div>}
       {matches.length > 0 && <p className="feature-footnote">{[...new Set(matches.map(event => event.attribution))].join(" · ")}</p>}
       <p className="feature-footnote">BEA·Federal Reserve 공식 일정입니다. 날짜만 제공되는 회의는 현지 날짜로 표시합니다. 발표 수치·예상치는 제공하지 않습니다.</p>
