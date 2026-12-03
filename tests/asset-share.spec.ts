@@ -413,9 +413,17 @@ test('Arena shares the owner rank and public competition link on all three chann
   await arenaFixture(page, { joined: true })
   await mockKakao(page)
   let ranked = true
+  // Live performance uses current account equity. The leaderboard can lag it.
+  await page.route(`**/me/competitions/${contestId}/net-liquidation`, route => route.fulfill({ json: {
+    competitionId: contestId, competitionStatus: 'running', reportingCurrency: 'KRW',
+    evaluatedAt: '2026-11-28T00:01:00Z',
+    valuation: ranked
+      ? { status: 'available', reason: null, equityKrw: '12445670000', exits: [], currencies: [] }
+      : { status: 'unavailable', reason: 'CURRENT_VALUATION_UNAVAILABLE', equityKrw: null, exits: [], currencies: [] },
+  } }))
   await page.route(`**/me/competitions/${contestId}/leaderboard?limit=1`, route => route.fulfill({ json: {
     items: [], status: ranked ? 'available' : 'partial', evaluatedAt: '2026-11-28T00:00:00Z',
-    mine: { participantId: 'p-1', rank: ranked ? 1234 : null, valuationStatus: 'available', returnPercent: '-12345.67' },
+    mine: { participantId: 'p-1', rank: ranked ? 1234 : null, valuationStatus: 'available', returnPercent: '-12.34' },
   } }))
   await page.goto(`/competitions/trade?contest=${contestId}`)
   const rank = page.getByRole('region', { name: '공유하기' })
@@ -424,7 +432,7 @@ test('Arena shares the owner rank and public competition link on all three chann
   const url = new URL(`/competitions?contest=${contestId}&view=leaderboard`, publicUrl).href
   for (const width of [1440, 1024, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
-    await expect(metrics.locator('dd')).toHaveText(['100,000,000원', '-12,345.67%', '1234위'])
+    await expect(metrics.locator('dd')).toHaveText(['12,445,670,000원', '+12,345.67%', '1234위'])
     const allFit = await metrics.locator('dd').evaluateAll(values => values.every(el => {
       const range = document.createRange()
       range.selectNodeContents(el)
@@ -451,6 +459,6 @@ test('Arena shares the owner rank and public competition link on all three chann
   await page.keyboard.press('Escape')
   ranked = false
   await page.reload()
-  await expect(metrics).toContainText('평가 대기')
+  await expect(metrics.locator('dd')).toHaveText(['평가 시세 확인 중', '—', '평가 대기'])
   for (const button of await rank.getByRole('button').all()) await expect(button).toBeDisabled()
 })
