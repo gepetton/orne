@@ -126,7 +126,7 @@
 }
 
 /* The shared footer is unlayered; scope this surface to the about page. */
-@layer legacy-overrides{
+@layer feature-components{
 .about-page > .site-footer {
   --footer-background:var(--orne-surface-64);
   --footer-text:var(--orne-accent-11);

@@ -68,7 +68,7 @@
 }
 
 /* Footer styles are unlayered; scope these overrides to the introduction page. */
-@layer legacy-overrides {
+@layer feature-components {
 @media (max-width:767px) {
   .about-page > .site-footer { padding-inline:20px; }
   .about-page > .site-footer .site-footer-inner { padding-top:8px; padding-bottom:max(24px, env(safe-area-inset-bottom)); }
