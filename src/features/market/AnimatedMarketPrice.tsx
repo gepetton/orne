@@ -38,7 +38,7 @@ export function AnimatedMarketPrice({ value, decimals, animated = true }: { valu
     return () => { animation.cancel(); delete node.dataset.priceDirection }
   }, [displayed, animated])
 
-  return <span ref={element} className="inline-block whitespace-nowrap" data-price-value={displayed}>
+  return <span ref={element} className="inline-block whitespace-nowrap tabular-nums" data-price-value={displayed}>
     <NumberFlow value={displayed} locales="ko-KR" format={format} role="img" aria-label={displayed.toLocaleString('ko-KR', format)}
       transformTiming={rollTiming} spinTiming={rollTiming} opacityTiming={fadeTiming}
       animated={animated} respectMotionPreference isolate />

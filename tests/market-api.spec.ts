@@ -805,6 +805,7 @@ for (const reduced of [false, true]) test(`market price rolls by tick direction,
   await expect(number).toHaveAttribute('data-price-value', '189500')
   await expect(number).not.toHaveAttribute('data-price-direction')
   expect(await flow.evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)).toBe(0)
+  await page.evaluate(() => document.fonts.ready)
   const unitX = (await quote.locator('small').boundingBox())!.x
   const refresh = () => stream.send('quotes', sample())
   value = '189600'; await refresh()

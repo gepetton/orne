@@ -260,7 +260,10 @@ test('last display remains after the former expiry without changing its source t
 
 test('chart keeps retention guidance in the price guide until the user reaches the saved cutoff', async ({ page }) => {
   const day = 86_400_000
-  const cutoff = (Math.floor(Date.now() / day) - 90) * day
+  const now = Date.now()
+  const cutoff = (Math.floor(now / day) - 90) * day
+  // This test inspects stored history. An independent, fresh quote can open a provisional minute bar.
+  sourceAt = new Date(now - 120_000).toISOString()
   retention = { policy: 'market-history-v1', days: 90, retainedFrom: new Date(cutoff).toISOString(), automaticDownsampling: false }
   await page.goto('/markets/wti-spot')
   const requests = () => paths.filter(p => p.pathname.endsWith('/candles') || p.pathname.endsWith('/reference-bars'))
