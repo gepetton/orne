@@ -20,7 +20,7 @@ export function FriendsPage({ signedIn }: { signedIn: boolean }) {
     <div className="friends-layout">
       <div className="friends-sidebar min-w-0">
         <MyNickname />
-        <nav className="friends-tabs" aria-label="친구 메뉴">{tabs.map(tab => <Link key={tab.id} to={`?view=${tab.id}`} aria-current={view === tab.id ? 'page' : undefined}>{tab.label}{tab.id === 'requests' && incomingCount > 0 && <span className="friends-count">{incomingCount}</span>}</Link>)}</nav>
+        <nav className="friends-tabs grid gap-1 [@media(max-width:767px)]:flex [@media(max-width:767px)]:gap-5" aria-label="친구 메뉴">{tabs.map(tab => <Link key={tab.id} to={`?view=${tab.id}`} aria-current={view === tab.id ? 'page' : undefined}>{tab.label}{tab.id === 'requests' && incomingCount > 0 && <span className="friends-count">{incomingCount}</span>}</Link>)}</nav>
       </div>
       <FriendsContent key={`${view}:${params.get('q') || ''}`} view={view} initialQuery={params.get('q') || ''} />
     </div>
@@ -100,13 +100,13 @@ function FriendsContent({ view, initialQuery }: { view: string; initialQuery: st
   return <section className="friends-content min-w-0" aria-label={title} aria-busy={loading || busy}>
     <div className="friends-section-heading"><h2>{title}</h2></div>
     {view === 'requests' && <div className="friends-request-tabs" role="group" aria-label="요청 종류">{(['incoming', 'outgoing'] as const).map(value => <button key={value} disabled={busy} aria-pressed={direction === value} onClick={() => { setDirection(value); setCursors([null]); setQuery('') }}>{value === 'incoming' ? '받은 요청' : '보낸 요청'} {friends.summary?.[value] ?? ''}</button>)}</div>}
-    {view !== 'blocked' && <form className="friends-search" role="search" onSubmit={event => { event.preventDefault(); const value = query.trim(); if (view === 'find' && value.length < 2) { setError('닉네임은 두 글자 이상 입력하세요.'); return } setSubmitted(value); setCursors([null]); setRetry(v => v + 1); setNotice('') }}>
-      <label className="friends-search-field"><Icon name="search" /><span className="sr-only">{view === 'find' ? '닉네임 검색' : '현재 페이지에서 닉네임 검색'}</span><input value={query} maxLength={40} placeholder={view === 'find' ? '닉네임 검색' : '현재 페이지에서 검색'} onChange={e => setQuery(e.target.value)} /></label>
+    {view !== 'blocked' && <form className="friends-search flex gap-2" role="search" onSubmit={event => { event.preventDefault(); const value = query.trim(); if (view === 'find' && value.length < 2) { setError('닉네임은 두 글자 이상 입력하세요.'); return } setSubmitted(value); setCursors([null]); setRetry(v => v + 1); setNotice('') }}>
+      <label className="friends-search-field flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg bg-surface-subtle text-muted"><Icon name="search" className="size-4 shrink-0" /><span className="sr-only">{view === 'find' ? '닉네임 검색' : '현재 페이지에서 닉네임 검색'}</span><input className="w-full min-w-0 bg-transparent outline-none" value={query} maxLength={40} placeholder={view === 'find' ? '닉네임 검색' : '현재 페이지에서 검색'} onChange={e => setQuery(e.target.value)} /></label>
       {view === 'find' && <button className="feature-button primary" disabled={busy || loading}>검색</button>}
     </form>}
     {(error || friends.error) && <p className="friends-error" role="alert">{error || friends.error} <button type="button" onClick={() => { setRetry(v => v + 1); void friends.refresh() }}>다시 시도</button></p>}
     <div className="friends-feedback" role="status">{loading ? null : notice}</div>
-    <ul className="friends-list">{rows.map(person => <li key={person.memberId} className="friends-person">
+    <ul className="friends-list list-none">{rows.map(person => <li key={person.memberId} className="friends-person grid min-h-16 items-center gap-3 [@media(max-width:767px)]:gap-2">
       <span className="friends-avatar" aria-hidden="true">{Array.from(person.nickname || '?')[0]}</span>
       <div className="friends-person-name"><strong>{person.nickname || '닉네임 확인 불가'}</strong>{person.relationship === 'friend' && view === 'find' && <small>내 친구</small>}{person.relationship === 'outgoing' && <small>수락 대기</small>}</div>
       <div className="friends-row-actions">

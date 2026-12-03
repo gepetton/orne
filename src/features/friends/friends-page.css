@@ -37,16 +37,15 @@
   .friends-identity-name strong { user-select: all; }
   .friends-copy { @apply min-h-11 cursor-pointer px-1 text-xs font-medium text-foreground; }
   .friends-manual-copy { @apply col-span-full text-xs text-muted; }
-  .friends-tabs { @apply mt-4 grid gap-1; }
+  .friends-tabs { @apply mt-4; }
   .friends-tabs > a { @apply flex min-h-11 items-center gap-2 rounded-lg px-4 text-[15px] font-medium text-muted; }
   .friends-tabs > a[aria-current] { @apply bg-surface-subtle text-foreground font-bold; }
   .friends-count { @apply rounded-full bg-foreground px-1.5 text-[11px] font-semibold text-surface; }
   .friends-section-heading h2 { @apply my-0 text-lg font-bold; }
-  .friends-search { @apply mt-4 flex gap-2; }
-  .friends-search-field { @apply flex min-w-0 flex-1 items-center gap-2.5 rounded-lg bg-surface-subtle px-3.5 text-muted; min-height:44px; }
+    .friends-search { @apply mt-4; }
+  .friends-search-field { @apply px-3.5; }
+  .friends-search-field input { @apply py-2 text-[15px] text-foreground; }
   .friends-search-field:focus-within { outline: 2px solid var(--ob-focus); }
-  .friends-search-field svg { @apply size-4 shrink-0; }
-  .friends-search-field input { @apply w-full min-w-0 bg-transparent py-2 text-[15px] text-foreground outline-none; }
   .friends-search-field input::placeholder { color:var(--ob-text-muted); }
   .friends-search > .feature-button { @apply min-h-11 px-5; }
   .friends-feedback, .friends-error { @apply mt-3 text-[13px] text-muted; }
@@ -56,8 +55,8 @@
   .friends-request-tabs { @apply mt-3 inline-flex gap-1 rounded-lg bg-surface-subtle p-1; }
   .friends-request-tabs button { @apply min-h-9 cursor-pointer rounded-md px-3 text-[13px] text-muted; }
   .friends-request-tabs button[aria-pressed=true] { @apply bg-surface font-semibold text-foreground; }
-  .friends-list { @apply m-0 mt-3 list-none p-0; }
-  .friends-person { @apply grid min-h-16 items-center gap-3 py-2; grid-template-columns:auto minmax(0, 1fr) auto; }
+  .friends-list { @apply m-0 mt-3 p-0; }
+  .friends-person { @apply py-2; grid-template-columns:auto minmax(0, 1fr) auto; }
   .friends-person + .friends-person { border-top:1px solid var(--ob-border); }
   .friends-avatar { @apply flex size-10 items-center justify-center rounded-full bg-surface-subtle text-sm font-semibold text-foreground; }
   .friends-identity .friends-avatar { @apply bg-surface; }
@@ -83,10 +82,9 @@
     .friends-page { @apply pt-1; }
     .friends-page .feature-heading { @apply mb-3; }
     .friends-layout { @apply block; }
-    .friends-tabs { @apply mb-5 mt-2 flex gap-5 border-b border-line; }
+    .friends-tabs { @apply mb-5 mt-2 border-b border-line; }
     .friends-tabs > a { @apply rounded-none border-b-2 border-transparent px-0; }
     .friends-tabs > a[aria-current] { @apply border-foreground bg-transparent; }
-    .friends-person { @apply gap-2; }
     .friends-row-actions { @apply gap-0; }
     .friends-row-actions .feature-button, .friends-text-action, .friends-more-trigger { @apply min-h-11; }
     .friends-more-trigger { @apply w-11; }
