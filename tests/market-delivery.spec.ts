@@ -18,7 +18,17 @@ let delayed: DelayedReferenceDisplay | null = null
 const streams = new Set<ServerResponse>()
 const streamKeys = new Map<ServerResponse, string[]>()
 const paths: URL[] = []
-const bars = () => Array.from({ length: 6 }, (_, i) => ({ openTime: new Date(Math.floor(Date.now() / 60000) * 60000 - (5 - i) * 60000).toISOString(), open: '120', high: '130', low: '119', close: '123', volume: '12', sourceVolume: { quantity: '12' }, firstSourceAt: new Date(Math.floor(Date.now() / 60000) * 60000 - (5 - i) * 60000).toISOString(), lastSourceAt: new Date(Math.floor(Date.now() / 60000) * 60000 - (5 - i) * 60000 + 1).toISOString() }))
+function bars(at = Date.now()) {
+  const minute = Math.floor(at / 60_000) * 60_000
+  return Array.from({ length: 6 }, (_, i) => {
+    const start = minute - (5 - i) * 60_000
+    const openTime = new Date(start).toISOString()
+    return {
+      openTime, open: '120', high: '130', low: '119', close: '123', volume: '12', sourceVolume: { quantity: '12' },
+      firstSourceAt: openTime, lastSourceAt: new Date(start + 1).toISOString(),
+    }
+  })
+}
 let rows: (ReturnType<typeof bars>[number] & { lastObservedAt?: string })[] = bars()
 let retention: { policy: string; days: number; retainedFrom?: string; automaticDownsampling: boolean } | undefined
 function quote(key: string) { const itemValue = key.endsWith('|KRW') && krwValue !== undefined ? krwValue : value; return { key, value: itemValue, currency: currencyOverride ?? key.split('|')[1], status: itemValue === null ? 'unavailable' : 'single_market', reasons: itemValue === null ? [reason] : [], asOf: sourceAt ?? new Date().toISOString(), change, changeBasis: { kind: /SAMSUNG|NAVER|SKHYNIX|HYUNDAI|AAPL/.test(key) ? 'regular_session_close_estimate' : 'utc_day_estimate', sessionDate: basisDate, closesAt }, display: delayed } }
@@ -546,7 +556,9 @@ for (const mismatch of ['asOf', 'basis', 'invalid-number']) {
 
 
 test('USD detail chart follows the SSE price while preserving stored OHLC and volume', async ({ page }) => {
-    const now = Date.now(), minute = Math.floor(now / 60000) * 60000
+    const minute = Math.floor(Date.now() / 60_000) * 60_000
+    const now = minute + 30_000
+    rows = bars(now)
     await page.clock.install({ time: now - 1000 }); await page.clock.pauseAt(now)
     streamKey = 'binance:CLUSDT|USD'
     sourceAt = new Date(now - 500).toISOString(); value = '135'
