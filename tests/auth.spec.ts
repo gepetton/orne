@@ -564,15 +564,18 @@ test('Arena participation returns from login to explicit nickname consent withou
 
 test('Arena tabs retain the selected competition and show frozen rules', async ({ page }) => {
   await fixtures(page)
+  await page.addInitScript(data => localStorage.setItem('orne:auth:v1', JSON.stringify(data)), session())
   await page.goto('/competitions?view=leaderboard')
   const tabs = page.getByRole('navigation', { name: '대회 내용' })
   await tabs.getByRole('link', { name: '대회 규칙' }).click()
-  await expect(page.getByRole('heading', { name: '대회 운영 기준' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '참가 조건' })).toBeVisible()
   await expect(page).toHaveURL(new RegExp(`contest=${contestId}&view=rules`))
   await tabs.getByRole('link', { name: '리더보드' }).click()
   await expect(page.locator('.leaderboard')).toBeVisible()
   await page.getByRole('button', { name: '친구', exact: true }).click()
-  await expect(page.getByRole('link', { name: '로그인하고 친구 순위 보기' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '친구', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL(new RegExp(`contest=${contestId}&view=leaderboard&filter=friends$`))
+  await expect(page.getByRole('link', { name: '친구 찾기', exact: true })).toHaveAttribute('href', '/friends?view=find')
 })
 
 test('Arena legacy portfolio link preserves the competition and requires explicit admission', async ({ page }) => {
@@ -684,7 +687,7 @@ test('Arena account loads actual order ticket without automatically submitting o
   page.on('request', request => { if (request.method() === 'POST' && /orders/.test(request.url())) orders.push(request.url()) })
   await page.goto('/competitions/trade')
   await expect(page.getByRole('form', { name: '대회 일반매매 주문' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '매수 확인', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '매수 주문', exact: true })).toBeVisible()
   expect(orders).toEqual([])
 })
 

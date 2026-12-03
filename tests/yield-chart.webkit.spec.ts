@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './market-browser-fixture'
 const API = 'https://api.orne.test/api/v1'
 const source = { status: 'available', reasons: [], attribution: 'Official observation source', sourceUrl: 'https://example.org/source', sourceNotices: ['Daily observations, not executable prices.'] }
 const observation = (periodStart: string, value: string | null) => ({ periodStart, periodEnd: periodStart, value, valueStatus: value === null ? 'missing' : 'available', publishedAt: null, retrievedAt: '2026-11-05T02:00:00Z' })
@@ -80,7 +81,7 @@ test('CPI uses neutral percentage points, blocked PCE never substitutes sample v
   await expect(page.getByRole('region', { name: '관측값 차트' })).toHaveAttribute('data-points', '2')
   await expect(page.getByTestId('yield-chart-value')).toHaveText('3.70 % YoY')
   await page.goto('/markets/demo-us-pce-yoy')
-  await expect(page.locator('[data-quote-skeleton="unavailable"]')).toHaveAccessibleName('가격 제공 준비 중')
+  await expect(page.getByRole('status').and(page.locator('[data-quote-skeleton="unavailable"]'))).toHaveText('가격 제공 준비 중')
   await expect(page.getByTestId('quote-price')).toHaveCount(0)
   await expect(page.getByRole('region', { name: '관측값 차트' })).toHaveAttribute('data-points', '0')
   await expect(page.getByText('제공되는 관측 이력이 없습니다.')).toBeVisible()

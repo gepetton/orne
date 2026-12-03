@@ -1,27 +1,13 @@
-import { expect, test } from '@playwright/test'
+import { expect, marketFixtures, test } from './market-browser-fixture'
 
 test.use({ viewport: { width: 1440, height: 1000 }, screenshot: 'off' })
 
-test.beforeEach(async ({ page }) => {
-  const headers = { 'Access-Control-Allow-Origin': '*' }
-  await page.route('**/api/v1/instruments/reference-prices/stream?**', route => route.fulfill({ headers, status: 503 }))
-  await page.route('**/api/v1/instruments/reference-prices?**', route => route.fulfill({ headers, json: { items: [] } }))
-  await page.route('**/api/v1/instruments/*/reference-bars?**', route => {
-    const interval = new URL(route.request().url()).searchParams.get('interval')
-    const buckets = interval === '1y'
-      ? [Date.UTC(2024, 0, 1), Date.UTC(2025, 0, 1)]
-      : Array.from({ length: 60 }, (_, index) => Date.UTC(2026, 10, 18, 0, index * (interval === '5m' ? 5 : 1)))
-    return route.fulfill({ headers, json: {
-      status: 'available', reasons: [], barType: 'sampled_converted_reference', nextBefore: null,
-      items: buckets.map(time => ({ openTime: new Date(time).toISOString(), open: '1000', high: '1020', low: '990', close: '1010', sourceVolume: { quantity: '12' } })),
-    } })
-  })
-})
+test.beforeEach(async ({ page }) => { await marketFixtures(page) })
 
 test('five chart indicators toggle, persist and remove their panes', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('/markets/demo-smsn-usdc')
+  await page.goto('/markets/demo-aapl-usdc')
   const chart = page.locator('.candle-chart')
   await expect(chart.locator('canvas').first()).toBeVisible()
   const originalCanvas = await chart.locator('canvas').first().elementHandle()
@@ -44,7 +30,7 @@ test('five chart indicators toggle, persist and remove their panes', async ({ pa
   await expect.poll(() => chart.locator('canvas').count()).toBe(originalCount)
   await page.reload()
   await expect(chart).toHaveAttribute('data-indicators', '')
-  await page.goto('/markets/demo-sk-hynix')
+  await page.goto('/markets/demo-naver')
   await expect(chart).toHaveAttribute('data-indicators', '')
   await page.locator('.candle-indicator-settings summary').click()
   await page.getByRole('switch', { name: 'RSI', exact: true }).focus()
@@ -56,7 +42,7 @@ test('five chart indicators toggle, persist and remove their panes', async ({ pa
 test('line visibility, color, width and periods persist with validation and reset', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('/markets/demo-smsn-usdc')
+  await page.goto('/markets/demo-aapl-usdc')
   await page.locator('.candle-indicator-settings summary').click()
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('orne:chart-indicator-settings')!))
   const first = page.getByRole('checkbox', { name: '이평선 1 표시', exact: true })

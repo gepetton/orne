@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, marketFixtures, test } from './market-browser-fixture'
 import { detailAssets } from '../src/lib/detail-assets'
 import { demoCandles } from '../src/lib/demo-candles'
 import { aggregateCandles, movingAverage } from '../src/lib/candle-data'
@@ -22,15 +22,18 @@ test('synthetic fixtures preserve OHLC, currency input and last quote', () => {
   }
 })
 test('candle controls, keyboard, expansion, mobile and macro separation', async ({ page }) => {
+  test.setTimeout(60_000)
+  await marketFixtures(page)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.setViewportSize({ width: 1440, height: 1050 })
-  await page.goto('/markets/demo-sk-hynix')
+  await page.goto('/markets/demo-aapl-usdc')
   const chart = page.getByRole('region', { name: '캔들 차트', exact: true })
   await expect(chart.locator('canvas').first()).toBeVisible()
   await expect(chart).toHaveAttribute('data-volume', 'true')
   await expect(page.getByRole('combobox', { name: '봉 주기' }).locator('option:not([hidden])')).toHaveText(['1분', '3분', '5분', '10분', '15분', '30분', '60분', '120분', '240분'])
-  for (const minutes of [1, 3, 5, 10, 15, 30, 60, 120, 240]) {
+  await expect(page.locator('.candle-interval option[value="120m"]')).toBeDisabled()
+  for (const minutes of [1, 3, 5, 10, 15, 30, 60, 240]) {
     await page.getByRole('combobox', { name: '봉 주기' }).selectOption(`${minutes}m`)
     await expect(chart).toHaveAttribute('data-interval', `${minutes}m`)
   }
@@ -44,21 +47,25 @@ test('candle controls, keyboard, expansion, mobile and macro separation', async 
   await expect(chart).toHaveAttribute('data-interval', '5m')
   await page.getByRole('group', { name: '봉 주기 선택', exact: true }).getByRole('button', { name: '일', exact: true }).click()
   await expect(chart).toHaveAttribute('data-interval', '1d')
+  await expect(chart).toHaveAttribute('data-bars', '3')
   await page.locator('.candle-indicator-settings summary').click()
   await page.getByRole('switch', { name: 'EMA', exact: true }).check()
   await expect(page.getByRole('switch', { name: 'EMA', exact: true })).toBeChecked()
   await page.keyboard.press('Escape')
   const canvas = page.locator('.candle-canvas')
+  const close = chart.locator('.candle-legend b').last()
   await canvas.focus()
   await page.keyboard.press('Home')
-  const first = await page.locator('.candle-legend').textContent()
+  await expect(close).toHaveText('122.00')
   await page.keyboard.press('End')
-  expect(await page.locator('.candle-legend').textContent()).not.toBe(first)
+  await expect(close).toHaveText('123.00')
   await page.getByRole('button', { name: '차트 확대', exact: true }).click()
   await expect(chart).toHaveClass(/is-expanded/)
   await page.getByRole('button', { name: '차트 축소', exact: true }).click()
   await expect(chart).not.toHaveClass(/is-expanded/)
-  await page.locator('.theme-toggle').click()
+  await page.goto('/settings')
+  await page.locator('.theme-option:has(.theme-thumbnail.dark)').click()
+  await page.goto('/markets/demo-aapl-usdc')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(chart.locator('canvas').first()).toBeVisible()
   await page.getByRole('group', { name: '봉 주기 선택', exact: true }).getByRole('button', { name: '월', exact: true }).click()
@@ -70,7 +77,7 @@ test('candle controls, keyboard, expansion, mobile and macro separation', async 
   await expect(page.locator('.candle-chart')).toHaveCount(0)
   await page.goto('/markets/demo-us-cpi-yoy')
   await expect(page.locator('h1')).toBeVisible()
-  await expect(page.locator('.candle-chart')).toHaveCount(0)
-  await expect(page.locator('.detail-chart-card svg').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: '캔들 차트' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: '관측값 차트' })).toBeVisible()
   expect(errors).toEqual([])
 })

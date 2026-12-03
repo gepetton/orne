@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { arenaFixture, arenaSession } from './arena-fixture'
+import { controlDomesticKrwStream } from './domestic-stock-fixture'
 
 test('mobile guest tabs hide the top header and restore it when returning to the market', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -126,15 +127,23 @@ test('guest Arena uses public competition and rankings, including legacy view wi
 })
 
 test('guest practice fetches live prices and candles without personal account queries', async ({ page }) => {
+  const stream = await controlDomesticKrwStream(page)
   const requests: string[] = []
+  const time = Date.parse('2026-11-25T06:00:00Z')
+  await page.clock.install({ time })
   await page.route('https://api.orne.test/api/v1/**', route => {
     const url = new URL(route.request().url()); requests.push(url.pathname)
-    if (url.pathname.endsWith('/reference-prices')) return route.fulfill({ status: 404, json: {} })
-    if (url.pathname.endsWith('reference-price')) return route.fulfill({ json: { value: '189500', currency: 'KRW', status: 'single_market', reasons: [], asOf: new Date().toISOString(), change24h: null } })
-    if (url.pathname.endsWith('reference-bars')) return route.fulfill({ json: { status: 'available', reasons: [], nextBefore: null, barType: 'sampled_converted_reference', items: [0, 1].map(i => ({ openTime: new Date(Date.now() - (i + 1) * 60000).toISOString(), open: '189000', high: '189600', low: '188900', close: '189500', volume: null })) } })
     return route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } })
   })
   await page.goto('/practice')
+  const instrumentId = 'binance:SAMSUNGUSDT', sourceInstrument = 'hyperliquid:xyz:SMSN'
+  const minute = time / 1000
+  await expect.poll(stream.requests).toContain('?' + new URLSearchParams({ instrument: instrumentId }))
+  await stream.send('snapshot', {
+    items: [{ instrumentId, sourceInstrument, state: 'available', value: '189500', asOf: new Date(time).toISOString(),
+      fxObservedAt: new Date(time - 1000).toISOString(), expiresAt: new Date(time + 29000).toISOString() }],
+    bars: { [sourceInstrument]: [[minute - 60, 188900, 189200, 188900, 189000], [minute, 189000, 189600, 189000, 189500]] },
+  }, instrumentId)
   await expect(page.locator('.feature-login-preview [data-testid="quote-price"]')).toContainText('189,500')
   await expect(page.locator('.feature-login-preview .candle-chart')).toHaveAttribute('data-bars', '2')
   expect(requests.some(path => path.includes('/me/'))).toBe(false)

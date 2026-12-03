@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './market-browser-fixture'
 import { domesticKrwSources } from '../src/lib/market/domestic-stock-view-format'
 import { controlDomesticKrwStream } from './domestic-stock-fixture'
 

@@ -37,8 +37,13 @@ export function domesticStockView(now: number, overrides: Partial<Record<StockKe
 
 export function mockDomesticStocks(page: Page, sample: (now: number) => Partial<Record<StockKey, StockFixture>> = () => ({})) {
   return page.route('**/market-view/domestic-stocks', async route => {
-    const now = await page.evaluate(() => Date.now())
-    await route.fulfill({ contentType: 'text/html', body: domesticStockView(now, sample(now)) })
+    try {
+      const now = await route.request().frame().evaluate(() => Date.now())
+      await route.fulfill({ contentType: 'text/html', body: domesticStockView(now, sample(now)) })
+    } catch (error) {
+      if (!/Execution context was destroyed|Target page, context or browser has been closed/.test(String(error))) throw error
+      await route.abort().catch(() => {})
+    }
   })
 }
 
