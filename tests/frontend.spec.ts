@@ -192,8 +192,9 @@ test('market cards preserve exact prices and identity during resize', async ({ p
   for (const width of [320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 844 })
     await expect(price).toBeVisible()
-    const quote = requiredFixture(await price.boundingBox(), tile = await card.boundingBox())
-    expect(quote.x + quote.width).toBeLessThanOrEqual(requiredFixture(tile).x + requiredFixture(tile).width + 1)
+    const quote = requiredFixture(await price.boundingBox())
+    const tile = requiredFixture(await card.boundingBox())
+    expect(quote.x + quote.width).toBeLessThanOrEqual(tile.x + tile.width + 1)
     await noOverflow(page)
   }
 })
