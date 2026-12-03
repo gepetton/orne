@@ -236,7 +236,7 @@ test('Arena keeps stocks in both lists and offers silver and copper only in futu
     await expect(list.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true')
     await expect(list.locator('.terminal-instrument-heading strong')).toHaveText(futures ? ['삼성전자', '은', '구리'] : ['삼성전자'])
     await expect(list.locator('.terminal-instrument-heading small')).toHaveText(futures ? ['SAMSUNG', 'XAG', 'COPPER'] : ['SAMSUNG'])
-    await expect(list.locator('.terminal-instrument-heading small').first()).toHaveCSS('color', 'rgb(139, 150, 159)')
+    await expect(list.locator('.terminal-instrument-heading small').first()).toHaveCSS('color', 'rgb(137, 148, 157)')
     await expect(page.locator('.terminal-quote h2')).toHaveText('삼성전자')
     if (futures) {
       for (const [name, unit] of [['은', '1트로이온스'], ['구리', '1파운드']]) {

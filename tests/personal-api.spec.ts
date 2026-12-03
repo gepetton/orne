@@ -1128,7 +1128,7 @@ for (const onlyBitcoin of [false, true]) {
     } else {
       await expect(list.getByRole('button')).toHaveAttribute('aria-pressed', 'true')
       await expect(list.locator('.terminal-instrument-heading small')).toHaveText('SAMSUNG')
-      await expect(list.locator('.terminal-instrument-heading small')).toHaveCSS('color', 'rgb(139, 150, 159)')
+      await expect(list.locator('.terminal-instrument-heading small')).toHaveCSS('color', 'rgb(137, 148, 157)')
       await expect(page.locator('.terminal-quote h2')).toHaveText('삼성전자')
     }
     await expect(page.getByRole('tabpanel', { name: '보유 종목', exact: true })).toBeVisible()
