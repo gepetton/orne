@@ -1,10 +1,14 @@
 name: Full browser tests
-run-name: Full browser tests at ${{ inputs.test_ref || github.sha }}
+run-name: Browser tests (${{ inputs.configuration || 'all' }}) at ${{ inputs.test_ref || github.sha }}
 on:
   workflow_dispatch:
     inputs:
       test_ref:
         description: Commit to test (defaults to the workflow commit)
+        type: string
+        required: false
+      configuration:
+        description: Optional Playwright configuration filename for a focused rerun
         type: string
         required: false
 permissions:
@@ -34,6 +38,7 @@ jobs:
       - name: Run all browser configurations
         env:
           ORNE_BROWSER_REPORTS: '1'
+          ORNE_BROWSER_CONFIGURATION: ${{ inputs.configuration }}
         run: |
           cp "$RUNNER_TEMP/test-browser.mjs" tools/test-browser.mjs
           npm run test:browser

@@ -6,9 +6,15 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
+const requestedConfiguration = process.env.ORNE_BROWSER_CONFIGURATION
 const configurations = readdirSync(root)
   .filter(name => /^playwright(?:\.[\w-]+)?\.config\.ts$/.test(name))
+  .filter(name => !requestedConfiguration || name === requestedConfiguration)
   .sort()
+if (configurations.length === 0) {
+  console.error('No matching Playwright configuration')
+  process.exit(1)
+}
 const started = Date.now()
 const results = []
 const saveReports = process.env.ORNE_BROWSER_REPORTS === '1'
@@ -36,4 +42,4 @@ for (const configuration of configurations) {
 
 console.table(results)
 console.log(`Total: ${((Date.now() - started) / 1000).toFixed(1)}s`)
-if (results.length === 0 || results.some(result => !result.passed)) process.exitCode = 1
+if (results.some(result => !result.passed)) process.exitCode = 1
