@@ -14,9 +14,39 @@ on:
 permissions:
   contents: read
 jobs:
-  browser:
+  configurations:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 3
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.test_ref || github.sha }}
+          persist-credentials: false
+      - id: list
+        env:
+          ORNE_BROWSER_CONFIGURATION: ${{ inputs.configuration }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readdirSync } from 'node:fs'
+          const selection = process.env.ORNE_BROWSER_CONFIGURATION
+          const configurations = readdirSync('.')
+            .filter(file => /^playwright(?:\.[\w-]+)?\.config\.ts$/.test(file))
+            .filter(file => !selection || file === selection)
+          if (!configurations.length) throw new Error('No matching browser configuration')
+          appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + JSON.stringify(configurations) + '\n')
+          NODE
+  browser:
+    name: ${{ matrix.configuration }}
+    needs: configurations
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        configuration: ${{ fromJSON(needs.configurations.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,13 +65,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
-        if: ${{ !inputs.configuration || inputs.configuration == 'playwright.config.ts' }}
+        if: ${{ matrix.configuration == 'playwright.config.ts' }}
       - run: npx playwright install --with-deps chromium
-        if: ${{ inputs.configuration && inputs.configuration != 'playwright.config.ts' }}
-      - name: Run all browser configurations
+        if: ${{ matrix.configuration != 'playwright.config.ts' }}
+      - name: Run browser configuration
         env:
           ORNE_BROWSER_REPORTS: '1'
-          ORNE_BROWSER_CONFIGURATION: ${{ inputs.configuration }}
+          ORNE_BROWSER_CONFIGURATION: ${{ matrix.configuration }}
         run: |
           cp "$RUNNER_TEMP/test-browser.mjs" tools/test-browser.mjs
           npm run test:browser
@@ -49,7 +79,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-reports
+          name: browser-reports-${{ matrix.configuration }}
           path: test-results/reports/
           if-no-files-found: warn
           retention-days: 14
