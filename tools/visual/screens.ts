@@ -7,7 +7,7 @@ const screens = [
   { name: 'category', path: '/markets/category/stocks', ready: '.home-asset-grid' },
   { name: 'macro', path: '/macro', ready: '.macro-full' },
   { name: 'settings', path: '/settings', ready: '.theme-option' },
-  { name: 'login', path: '/login', ready: 'button:has-text("카카오")' },
+  { name: 'login', path: '/login', ready: 'button[aria-label="카카오 로그인"]' },
   { name: 'practice-gate', path: '/practice', ready: '.feature-login-panel' },
   { name: 'arena', path: '/competitions/trade?contest=' + contestId, ready: '.arena-equity' },
 ]
