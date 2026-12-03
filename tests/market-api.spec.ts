@@ -939,19 +939,24 @@ test('desktop market cards keep long prices clear of their change amounts', asyn
     const group = await page.locator('.market-spotlight-group').first().boundingBox()
     const summary = await page.locator('.market-headline-estimates').boundingBox()
     expect(summary!.x + summary!.width).toBeLessThanOrEqual(group!.x + group!.width + 1)
-    for (const item of await page.locator('.market-featured-item').all()) {
-      const price = await item.locator('[data-price-value]').boundingBox()
-      const change = await item.locator('.market-featured-change').boundingBox()
-      const bounds = await item.boundingBox()
-      expect(price).not.toBeNull(); expect(change).not.toBeNull(); expect(bounds).not.toBeNull()
-      expect(price!.x + price!.width).toBeLessThanOrEqual(change!.x)
-      expect(Math.abs(price!.y + price!.height - change!.y - change!.height)).toBeLessThan(6)
-      expect(bounds!.height).toBeLessThan(110)
-      expect(change!.x + change!.width).toBeLessThanOrEqual(bounds!.x + bounds!.width)
-      const row = await item.locator('[data-live-quote]').boundingBox()
-      expect(Math.abs(change!.x + change!.width - row!.x - row!.width)).toBeLessThan(1)
-      await expect(item.locator('.market-featured-change')).toHaveCSS('font-size', '12px')
-    }
+    // Card-local ResizeObservers settle independently after each viewport change.
+    await expect.poll(() => page.locator('.market-featured-item').evaluateAll(items => items.flatMap(item => {
+      const id = item.getAttribute('data-market-card')
+      const price = item.querySelector('[data-price-value]')?.getBoundingClientRect()
+      const changeElement = item.querySelector('.market-featured-change')
+      const change = changeElement?.getBoundingClientRect()
+      const row = item.querySelector('[data-live-quote]')?.getBoundingClientRect()
+      if (!price || !change || !changeElement || !row) return [`${id}: missing layout`]
+      const bounds = item.getBoundingClientRect()
+      const issues: string[] = []
+      if (price.right > change.left) issues.push(`${id}: price overlaps change`)
+      if (Math.abs(price.bottom - change.bottom) >= 6) issues.push(`${id}: quote baseline`)
+      if (bounds.height >= 110) issues.push(`${id}: card height`)
+      if (change.right > bounds.right) issues.push(`${id}: change outside card`)
+      if (Math.abs(change.right - row.right) >= 1) issues.push(`${id}: change right edge ${change.right - row.right}`)
+      if (getComputedStyle(changeElement).fontSize !== '12px') issues.push(`${id}: change font size`)
+      return issues
+    })), `quote layout at ${width}px`).toEqual([])
   }
   longValue = false
   await page.reload()

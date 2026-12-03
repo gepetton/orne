@@ -19,13 +19,22 @@ export function LiveMarketQuote({ id, compact = false, summary = false, fitCard 
     let frame = 0
     const fit = () => {
       element.style.removeProperty('--quote-scale')
-      const width = element.clientWidth
+      const width = element.getBoundingClientRect().width
       const gap = Number.parseFloat(getComputedStyle(element).columnGap) || 0
-      const priceWidth = element.firstElementChild?.getBoundingClientRect().width ?? 0
-      const changeWidth = element.lastElementChild === element.firstElementChild ? 0 : element.lastElementChild?.getBoundingClientRect().width ?? 0
-      if (width > gap + changeWidth && priceWidth > 0) {
-        const scale = Math.min(1, (width - gap - changeWidth - 1) / priceWidth)
+      const price = element.firstElementChild
+      const priceWidth = price?.getBoundingClientRect().width ?? 0
+      const changeWidth = element.lastElementChild === price ? 0 : element.lastElementChild?.getBoundingClientRect().width ?? 0
+      const available = width - gap - changeWidth - 1
+      if (price && available > 0 && priceWidth > 0) {
+        const scale = Math.min(1, available / priceWidth)
         element.style.setProperty('--quote-scale', String(Math.floor(scale * 1000) / 1000))
+        if (scale < 1) {
+          // Letter spacing and digit rounding can keep the scaled width above the available space.
+          const fittedWidth = price.getBoundingClientRect().width
+          if (fittedWidth > available) {
+            element.style.setProperty('--quote-scale', String(Math.floor(scale * available / fittedWidth * 1000) / 1000))
+          }
+        }
       }
     }
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit) }
