@@ -40,6 +40,7 @@ export function AnimatedMarketPrice({ value, decimals, animated = true }: { valu
 
   return <span ref={element} className="inline-block whitespace-nowrap tabular-nums" data-price-value={displayed}>
     <NumberFlow value={displayed} locales="ko-KR" format={format} role="img" aria-label={displayed.toLocaleString('ko-KR', format)}
+      className="[&::part(digit)]:w-[1ch] [&::part(digit)]:text-center"
       transformTiming={rollTiming} spinTiming={rollTiming} opacityTiming={fadeTiming}
       animated={animated} respectMotionPreference isolate />
   </span>
