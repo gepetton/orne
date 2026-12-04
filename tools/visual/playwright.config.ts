@@ -20,6 +20,15 @@ export default defineConfig({
     reducedMotion: 'reduce',
     locale: 'ko-KR',
     timezoneId: 'Asia/Seoul',
+    // Rasterize on one CPU path so text, edge antialiasing and gradient dithering
+    // do not depend on compositing timing between otherwise identical captures.
+    launchOptions: {
+      args: [
+        '--disable-gpu', '--disable-gpu-rasterization', '--disable-lcd-text', '--disable-font-subpixel-positioning',
+        '--force-color-profile=srgb', '--disable-partial-raster', '--num-raster-threads=1',
+        '--disable-threaded-animation', '--disable-threaded-scrolling', '--disable-checker-imaging',
+      ],
+    },
   },
   webServer: production
     ? {
