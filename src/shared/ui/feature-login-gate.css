@@ -3,7 +3,7 @@
 @layer components {
   .feature-login-gate { @apply mx-auto max-w-[1200px]; min-height: clamp(560px, calc(100svh - 180px), 760px); }
   .feature-login-overlay { @apply inset-x-0 bottom-0; top: var(--ob-header); }
-  .feature-login-veil { background: color-mix(in srgb, var(--orne-ink) 56%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .feature-login-veil { background: color-mix(in srgb, var(--orne-ink) 56%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   .feature-login-content { @apply px-6; }
   .feature-login-panel { display: contents; }
   .feature-login-content h1 { @apply m-0 text-2xl font-semibold tracking-[-0.04em]; }
@@ -24,8 +24,8 @@
     .feature-login-gate:is([data-feature='practice'], [data-feature='arena']) {
       & .feature-login-veil {
         background: color-mix(in srgb, var(--orne-ink) 32%, transparent);
-        backdrop-filter: none;
         -webkit-backdrop-filter: none;
+        backdrop-filter: none;
       }
       & .feature-login-content { padding: 16px; }
       & .feature-login-panel {
