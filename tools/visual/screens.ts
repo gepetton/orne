@@ -10,7 +10,7 @@ const screens = [
   { name: 'settings', path: '/settings', ready: '.theme-option' },
   { name: 'login', path: '/login', ready: 'button[aria-label="카카오 로그인"]' },
   { name: 'practice-gate', path: '/practice', ready: '.feature-login-panel', settled: '.guest-trading-market .asset-detail' },
-  { name: 'arena', path: '/competitions/trade?contest=' + contestId, ready: '.arena-equity' },
+  { name: 'arena', path: '/competitions/trade?contest=' + contestId, ready: '.arena-equity', settled: '.candle-toolbar' },
   { name: 'my-page', path: '/me', ready: '.my-contest-row' },
   { name: 'account', path: '/me/account', ready: '.account-section' },
   { name: 'friends', path: '/friends', ready: '.friends-layout' },
