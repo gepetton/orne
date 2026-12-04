@@ -24,10 +24,10 @@ const navigation = [
   { to: '/admin/activity', label: '변경 이력', icon: 'clock-3' },
 ]
 function AdminShell({ memberId }: { memberId: string }) {
-  return <div className="admin-shell"><AdminCommandProvider memberId={memberId}>
-    <a href="#admin-main" className="admin-skip">본문으로 이동</a>
-    <aside className="admin-sidebar">
-      <Link to="/admin" className="admin-brand" aria-label="오르네 운영 현황">
+  return <div className="admin-shell min-h-screen min-w-[1024px] text-(--ad-text) [background:var(--ad-canvas)]"><AdminCommandProvider memberId={memberId}>
+    <a href="#admin-main" className="admin-skip fixed z-[80]">본문으로 이동</a>
+    <aside className="admin-sidebar fixed inset-y-0 left-0 z-20 flex w-52 flex-col overflow-y-auto [background:var(--ad-canvas)]">
+      <Link to="/admin" className="admin-brand shrink-0" aria-label="오르네 운영 현황">
         <img src="/assets/brand/on-family/orne_symbol_color_1024.png" width="26" height="26" alt="" />
         <strong>오르네 관리</strong>
       </Link>
@@ -38,10 +38,10 @@ function AdminShell({ memberId }: { memberId: string }) {
       </nav>
       <div className="admin-sidebar-bottom">
         <Link to="/"><Icon name="arrow-up-right" />사이트 보기</Link>
-        <div className="admin-operator"><strong>관리자</strong><span title={memberId}>{memberId.slice(0, 8)}</span></div>
+        <div className="admin-operator justify-between"><strong>관리자</strong><span title={memberId}>{memberId.slice(0, 8)}</span></div>
       </div>
     </aside>
-    <div className="admin-body"><main id="admin-main" className="admin-main" tabIndex={-1}>
+    <div className="admin-body min-h-screen min-w-0 [background:var(--ad-surface)]"><main id="admin-main" className="admin-main" tabIndex={-1}>
       <Routes>
         <Route path="/admin" element={<AdminLiveOverview />} />
         <Route path="/admin/members" element={<AdminRegistry key="member" entities={['member']} title="회원" />} />
@@ -52,7 +52,7 @@ function AdminShell({ memberId }: { memberId: string }) {
         <Route path="/admin/finance" element={<AdminFinance />} />
         <Route path="/admin/bots" element={<AdminRegistry key="bot" entities={['bot']} title="봇" description="등록 상태를 활성으로 바꿔도 전략 실행과 대회 참가에는 별도 조치가 필요합니다." />} />
         <Route path="/admin/activity" element={<AdminLiveActivity />} />
-        <Route path="*" element={<div className="admin-empty"><h1>관리 페이지를 찾을 수 없습니다</h1><Link to="/admin" className="admin-button">운영 현황으로</Link></div>} />
+        <Route path="*" element={<div className="admin-empty flex-col justify-center text-(--ad-muted)"><h1>관리 페이지를 찾을 수 없습니다</h1><Link to="/admin" className="admin-button justify-center whitespace-nowrap">운영 현황으로</Link></div>} />
       </Routes>
     </main></div>
   </AdminCommandProvider></div>
@@ -60,7 +60,7 @@ function AdminShell({ memberId }: { memberId: string }) {
 function AuthorizedAdmin({ memberId }: { memberId: string }) {
   const session = useAdminRead<{ memberId: string; role: string }>('/session')
   if (session.data?.memberId === memberId && session.data.role === 'operator') return <AdminShell key={memberId} memberId={memberId} />
-  return <div className="admin-shell"><main className="max-w-xl p-12"><h1 className="mb-6 text-2xl">운영 관리</h1><ReadState read={session} />{session.data && <p role="alert">관리자 계정을 확인하지 못했습니다.</p>}<Link to="/" className="admin-button mt-6">사이트로 돌아가기</Link></main></div>
+  return <div className="admin-shell min-h-screen min-w-[1024px] text-(--ad-text) [background:var(--ad-canvas)]"><main className="max-w-xl p-12"><h1 className="mb-6 text-2xl">운영 관리</h1><ReadState read={session} />{session.data && <p role="alert">관리자 계정을 확인하지 못했습니다.</p>}<Link to="/" className="admin-button mt-6 justify-center whitespace-nowrap">사이트로 돌아가기</Link></main></div>
 }
 export default function AdminApp() {
   const auth = useAuth(), location = useLocation()

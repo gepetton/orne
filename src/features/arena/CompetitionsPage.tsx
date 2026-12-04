@@ -12,9 +12,9 @@ export function CompetitionsPage({ signedIn, backgroundOnly = false }: { signedI
   const selected = params.get('contest')
   const query = useCompetition(selected)
   if (!backgroundOnly && ['trade', 'portfolio'].includes(params.get('view') || '')) return <Navigate replace to={selected ? tradeHref(selected) : '/competitions/trade'} />
-  return <div className="feature-page arena-page">
+  return <div className="feature-page arena-page w-full">
     <h1 className="sr-only">Arena</h1>
-    {query.loading ? null : query.error ? <div className="feature-empty" role="alert"><p>{query.error}</p><button className="feature-button" onClick={query.reload}>다시 시도</button> <Link to="/competitions">현재 대회 보기</Link></div> : query.competition ? <ArenaWorkspace key={`${query.competition.id}:${query.memberId ?? 'public'}`} competition={query.competition} signedIn={signedIn} /> : <div className="feature-empty"><h2>현재 공개된 월간 대회가 없어요.</h2><p>대회가 공개되면 여기에서 참가할 수 있어요.</p></div>}
+    {query.loading ? null : query.error ? <div className="feature-empty text-center [background:var(--orne-surface-02)]" role="alert"><p>{query.error}</p><button className="feature-button whitespace-nowrap" onClick={query.reload}>다시 시도</button> <Link to="/competitions">현재 대회 보기</Link></div> : query.competition ? <ArenaWorkspace key={`${query.competition.id}:${query.memberId ?? 'public'}`} competition={query.competition} signedIn={signedIn} /> : <div className="feature-empty text-center [background:var(--orne-surface-02)]"><h2>현재 공개된 월간 대회가 없어요.</h2><p>대회가 공개되면 여기에서 참가할 수 있어요.</p></div>}
   </div>
 }
 function ArenaWorkspace({ competition: c, signedIn }: { competition: Competition; signedIn: boolean }) {
@@ -27,12 +27,12 @@ function ArenaWorkspace({ competition: c, signedIn }: { competition: Competition
   if (arenaEntry && account.loading) return null
   if (arenaEntry && account.data) return <Navigate replace to={tradeHref(c.id)} />
   return <section className="arena-workspace min-w-0" aria-labelledby="arena-contest-title">
-    <header className="arena-feature-banner"><div className="arena-banner-copy min-w-0"><span className="arena-status">{competitionStatus(c.status)}</span><h2 id="arena-contest-title">{c.name}</h2><p>실시간 시세로 겨루는 월간 모의매매 대회</p><div className="arena-banner-facts"><span>{competitionPeriod(c.startsAt, c.endsAt, c.timeZone)}</span><span>시작 가상자금 {arenaNumber(c.initialCapital, 0)} {c.initialCurrency}</span></div></div><img src="/assets/arena/human-ai-duel.jpg" alt="" /><div className="arena-banner-actions"><ArenaAdmission competition={c} signedIn={signedIn} account={account} banner
+    <header className="arena-feature-banner relative overflow-hidden text-[white] [background:var(--orne-surface-52)]"><div className="arena-banner-copy min-w-0"><span className="arena-status">{competitionStatus(c.status)}</span><h2 id="arena-contest-title">{c.name}</h2><p>실시간 시세로 겨루는 월간 모의매매 대회</p><div className="arena-banner-facts text-(--orne-text-09)"><span>{competitionPeriod(c.startsAt, c.endsAt, c.timeZone)}</span><span>시작 가상자금 {arenaNumber(c.initialCapital, 0)} {c.initialCurrency}</span></div></div><img src="/assets/arena/human-ai-duel.jpg" alt="" /><div className="arena-banner-actions"><ArenaAdmission competition={c} signedIn={signedIn} account={account} banner
       onJoined={arenaEntry ? () => setParams({ contest: c.id }, { replace: true }) : undefined} /></div></header>
     <nav className="arena-content-tabs" aria-label="대회 내용">{[{ id: 'leaderboard', label: '리더보드' }, { id: 'rules', label: '대회 규칙' }].map(tab => <Link key={tab.id} to={`${competitionHref(c.id)}&view=${tab.id}${filter !== 'all' ? `&filter=${filter}` : ''}`} state={{ preserveScroll: true }} aria-current={view === tab.id ? 'page' : undefined}>{tab.label}</Link>)}</nav>
     <div className="arena-content">{view === 'rules' ? <ArenaRules competition={c} /> : <>
       <div className="feature-toolbar arena-leaderboard-toolbar">
-        <div className="feature-segment" role="group" aria-label="참가자 필터">{[{ id: 'all', label: '전체' }, { id: 'bot', label: 'AI' }, { id: 'friends', label: '친구' }].map(option => <button key={option.id} aria-pressed={filter === option.id} onClick={() => { const next = new URLSearchParams(params); next.set('filter', option.id); setParams(next, { replace: true, state: { preserveScroll: true } }) }}>{option.label}</button>)}</div>
+        <div className="feature-segment [background:var(--orne-surface-04)]" role="group" aria-label="참가자 필터">{[{ id: 'all', label: '전체' }, { id: 'bot', label: 'AI' }, { id: 'friends', label: '친구' }].map(option => <button key={option.id} aria-pressed={filter === option.id} onClick={() => { const next = new URLSearchParams(params); next.set('filter', option.id); setParams(next, { replace: true, state: { preserveScroll: true } }) }}>{option.label}</button>)}</div>
         {friends && signedIn
           ? <Link to="/friends?view=find" className="feature-text-link inline-flex min-h-11 items-center">친구 찾기</Link>
           : null}

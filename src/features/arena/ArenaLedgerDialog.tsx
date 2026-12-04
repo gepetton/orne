@@ -25,7 +25,7 @@ export function ArenaLedgerDialog({ competitionId, onClose }: { competitionId: s
         {ledger.items.map(transaction => <section key={transaction.id} className="border-b border-line pb-4" aria-label={`${kinds[transaction.kind] ?? transaction.kind} ${transaction.currency}`}>
           <h3 className="text-sm font-semibold">{kinds[transaction.kind] ?? transaction.kind} · {transaction.currency}</h3>
           <p className="feature-footnote">{arenaDate(transaction.createdAt)} · 한국 시간</p>
-          {transaction.entries.length === 0 ? <p role="status">세부 잔액 기록을 확인할 수 없습니다.</p> : <table className="feature-table w-full table-fixed" aria-label="잔액 변화">
+          {transaction.entries.length === 0 ? <p role="status">세부 잔액 기록을 확인할 수 없습니다.</p> : <table className="feature-table w-full table-fixed [font-variant-numeric:tabular-nums]" aria-label="잔액 변화">
             <thead><tr><th>잔액 구분</th><th>변동액</th><th>변동 후 잔액</th></tr></thead>
             <tbody>{transaction.entries.map((entry, index) => <tr key={`${entry.accountKind}:${entry.accountSequence}:${index}`}>
               <td>{accounts[entry.accountKind] ?? entry.accountKind}</td>

@@ -19,7 +19,7 @@ export function ArenaPerformanceDialog({ competition, onClose }: { competition: 
         <dl className="arena-performance-metrics grid grid-cols-2 gap-x-6 gap-y-5" aria-label="내 대회 성과">{metrics.map(metric => <div key={metric.label}><dt className="text-xs text-muted">{metric.label}</dt><dd className="mt-1 text-lg font-semibold break-words tabular-nums" title={metric.exact ?? undefined}>{metric.value}</dd></div>)}</dl>
         {board?.status === 'pending_settlement' ? <p role="status">종료 정산 중이에요. 확정 전에는 순위와 성과를 표시하지 않습니다.</p> : mine.valuationStatus !== 'available' ? <p role="status">평가에 필요한 데이터를 확인 중이에요. 확인되지 않은 값은 표시하지 않습니다.</p> : mine.rank == null && <p role="status">다른 참가자의 평가가 완료되면 전체 순위를 확인할 수 있어요.</p>}
         <p>대회 평가 대상 {board?.eligibleCount ?? '—'}명 · 평가 완료 {board?.evaluatedCount ?? '—'}명</p>
-        <button className="feature-button" onClick={query.reload}>성과 새로고침</button>
+        <button className="feature-button whitespace-nowrap" onClick={query.reload}>성과 새로고침</button>
       </>}
     </div>
   </FeatureDialog>

@@ -42,10 +42,10 @@ export function ArenaAdmission({ competition, signedIn, account, banner = false,
     } catch (e) { if (current()) setError(arenaError(e)) }
     finally { lock.current = false; if (current()) setBusy(false) }
   }
-  if (!signedIn) return competition.registrationOpen ? <Link className="feature-button light" to="/login" state={{ returnTo: competitionHref(competition.id) }}>참가하기</Link> : null
+  if (!signedIn) return competition.registrationOpen ? <Link className="feature-button light whitespace-nowrap" to="/login" state={{ returnTo: competitionHref(competition.id) }}>참가하기</Link> : null
   if (account.loading) return null
-  if (account.error) return <div role="alert">{account.error} <button className="feature-button" onClick={account.reload}>다시 확인</button></div>
-  if (account.data) return <Link className="feature-button light" to={tradeHref(competition.id)}>{account.data.tradingEnabled ? '거래하기' : '내 계좌 보기'}</Link>
+  if (account.error) return <div role="alert">{account.error} <button className="feature-button whitespace-nowrap" onClick={account.reload}>다시 확인</button></div>
+  if (account.data) return <Link className="feature-button light whitespace-nowrap" to={tradeHref(competition.id)}>{account.data.tradingEnabled ? '거래하기' : '내 계좌 보기'}</Link>
   if (!competition.registrationOpen) return <span>참가 접수가 종료됐어요.</span>
   const steps = <div className="arena-admission">
     {profile.loading ? null : profile.error ? <p role="alert">{profile.error} <button onClick={profile.reload}>다시 확인</button></p> : !nickname ? <p role="status">닉네임을 확인할 수 없어요. <button onClick={profile.reload}>다시 확인</button></p> : <>
@@ -55,20 +55,20 @@ export function ArenaAdmission({ competition, signedIn, account, banner = false,
       </div>
       <div className="arena-admission-actions flex flex-wrap justify-end gap-2">
         {banner
-          ? <button type="button" className="feature-button" disabled={busy} onClick={() => setOpen(false)}>취소</button>
-          : !busy && <Link className="feature-button" to={competitionHref(competition.id)}>취소</Link>}
-        <button type="button" className={banner ? 'feature-button primary' : 'feature-button light'} disabled={busy} onClick={() => void join(uncertain)}>{busy ? '확인 중…' : uncertain ? '참가 결과 확인' : '공개에 동의하고 참가하기'}</button>
+          ? <button type="button" className="feature-button whitespace-nowrap" disabled={busy} onClick={() => setOpen(false)}>취소</button>
+          : !busy && <Link className="feature-button whitespace-nowrap" to={competitionHref(competition.id)}>취소</Link>}
+        <button type="button" className={banner ? 'feature-button whitespace-nowrap primary' : 'feature-button whitespace-nowrap light'} disabled={busy} onClick={() => void join(uncertain)}>{busy ? '확인 중…' : uncertain ? '참가 결과 확인' : '공개에 동의하고 참가하기'}</button>
       </div>
     </>}
     {banner && (profile.loading || profile.error || !nickname) && <div className="arena-admission-actions flex flex-wrap justify-end gap-2">
-      <button type="button" className="feature-button" disabled={busy} onClick={() => setOpen(false)}>취소</button>
+      <button type="button" className="feature-button whitespace-nowrap" disabled={busy} onClick={() => setOpen(false)}>취소</button>
     </div>}
     {error && <p role="alert">{error}</p>}
     {uncertain && !busy && <p>응답을 확인하지 못했어요. 참가 결과부터 다시 확인해 주세요.</p>}
   </div>
   if (!banner) return steps
   return <>
-    <button type="button" className="feature-button light" aria-haspopup="dialog" onClick={() => {
+    <button type="button" className="feature-button light whitespace-nowrap" aria-haspopup="dialog" onClick={() => {
       if (!uncertain) setError('')
       setOpen(true)
     }}>참가하기</button>

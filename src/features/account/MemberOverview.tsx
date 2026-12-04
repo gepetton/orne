@@ -25,7 +25,7 @@ export function MemberOverview({ signedIn }: { signedIn: boolean }) {
     </div>}
     {!signedIn && <div className="mb-5">
       <p className="mb-4 text-sm text-muted">로그인하면 친구와 내 활동을 확인할 수 있어요.</p>
-      <Link className="feature-button primary min-h-11" to="/login" state={{ returnTo: '/me/overview' }}>로그인</Link>
+      <Link className="feature-button primary min-h-11 whitespace-nowrap" to="/login" state={{ returnTo: '/me/overview' }}>로그인</Link>
     </div>}
     <nav aria-label="내 정보 메뉴">
       <ul className="divide-y divide-line border-y border-line">{destinations.map(({ href, icon, label }) => <li key={href}>

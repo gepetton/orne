@@ -26,7 +26,7 @@ export function PersonalOrderTrades({ id, products, onClose }: ReceiptProps) {
   return <FeatureDialog title="체결 상세" className="personal-receipt personal-receipt-desktop" onClose={onClose}>
     {receipt.error && <p className="feature-dialog-content" role="alert">{receipt.error} <button className="feature-text-link" type="button" onClick={receipt.reload}>다시 불러오기</button></p>}
     {receipt.data && !selected && <p className="feature-dialog-content">이 주문의 체결 기록이 없습니다.</p>}
-    {tradeIds.length > 1 && <label className="personal-receipt-picker flex items-center justify-between gap-3">
+    {tradeIds.length > 1 && <label className="personal-receipt-picker flex items-center justify-between gap-3 text-[13px] text-muted">
       체결 건
       <select value={selected} onChange={event => setSelection(event.target.value)}>
         {tradeIds.map((tradeId, index) => <option key={tradeId} value={tradeId}>{index + 1} / {tradeIds.length}</option>)}

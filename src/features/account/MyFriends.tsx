@@ -10,7 +10,7 @@ export function MyFriends() {
     <p className="my-friends-subtitle">{competition?.name || '이번 달 대회'} · 친구 순위</p>
     {boardLoading ? null : boardError ? <p role="alert">{boardError} <button onClick={() => void refresh()}>다시 시도</button></p> : <>
       <div className="my-friends-people">{board?.items.slice(0, 4).map(friend => <div className="my-friend-row" key={friend.memberId}>
-        <span className="participant-avatar" aria-hidden="true">{friend.nickname?.[0] || '?'}</span><span className="my-friend-name min-w-0"><strong>{friend.nickname || '닉네임 비공개'}</strong><small>{friend.rank == null ? '평가 대기' : `${friend.rank}위`}</small></span><b className={Number(friend.returnPercent) > 0 ? 'feature-up' : Number(friend.returnPercent) < 0 ? 'feature-down' : ''}>{arenaPercent(friend.returnPercent)}</b>
+        <span className="participant-avatar inline-flex items-center justify-center align-middle" aria-hidden="true">{friend.nickname?.[0] || '?'}</span><span className="my-friend-name min-w-0"><strong>{friend.nickname || '닉네임 비공개'}</strong><small>{friend.rank == null ? '평가 대기' : `${friend.rank}위`}</small></span><b className={Number(friend.returnPercent) > 0 ? 'feature-up' : Number(friend.returnPercent) < 0 ? 'feature-down' : ''}>{arenaPercent(friend.returnPercent)}</b>
       </div>)}</div>
       {!competition && <p className="my-friends-context">현재 공개된 월간 대회가 없어요.</p>}
       {competition && !board?.items.length && <p className="my-friends-context">표시할 친구 순위가 없어요.</p>}

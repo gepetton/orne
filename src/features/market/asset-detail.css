@@ -1,6 +1,5 @@
 @layer feature-components {
-.detail-redesign { max-width: 1200px; padding: 0; }
-.detail-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-items: start; }
+.detail-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .detail-redesign .detail-identity { margin-bottom: 20px; }
 .detail-instrument .detail-identity { gap:12px; }
 .detail-redesign .detail-pair { margin-top:4px; }

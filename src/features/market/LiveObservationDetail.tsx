@@ -21,8 +21,8 @@ function Content({ asset }: { asset: DetailAsset }) {
   const quote = useLiveQuote(asset.id) as ObservationQuote
   const change = quote.displayChange === undefined ? quote.percent : quote.displayChange
   const name = asset.name[locale]
-  return <article className="asset-detail detail-redesign mx-auto" data-market={asset.id}>
-    <div className="detail-layout"><div className="detail-primary min-w-0">
+  return <article className="asset-detail detail-redesign mx-auto max-w-300 p-0" data-market={asset.id}>
+    <div className="detail-layout [align-items:start]"><div className="detail-primary min-w-0">
       <div className="detail-identity detail-observation-identity"><MarketDetailBack /><div><h1>{name}</h1><p className="detail-pair text-xs text-muted">{quote.frequency === 'monthly' ? '월별 관측값' : quote.frequency === 'daily' ? '일별 관측값' : '관측값'} · {asset.symbol}</p></div></div>
       <div className="detail-price-row">{quote.value === null ? <QuoteSkeleton status={quote.status} large /> : <><div className="detail-price numerals" data-testid="quote-price">{liveNumber(quote.value)} <small>{quote.currency}</small></div>
         <div className="detail-change-row numerals text-muted"><span data-testid="quote-change">{liveChange(change, quote.changeUnit ?? '%')}</span><span className="detail-change-basis">{quote.comparison}</span></div></>}

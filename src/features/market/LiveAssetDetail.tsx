@@ -135,8 +135,8 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
     </div>
     <div className="terminal-current-quote items-baseline"><LiveMarketQuote id={asset.id} showComparison showKrw />{guide}</div>
   </header>{chart}</div>
-  return <article className="asset-detail detail-redesign detail-instrument mx-auto" data-market={asset.id} data-currency={quote.currency}>
-    <div className="detail-layout"><div className="detail-primary min-w-0">
+  return <article className="asset-detail detail-redesign detail-instrument mx-auto max-w-300 p-0" data-market={asset.id} data-currency={quote.currency}>
+    <div className="detail-layout [align-items:start]"><div className="detail-primary min-w-0">
       <div className="detail-identity flex items-center">
         <MarketDetailBack />
         <div className="detail-asset-logo"><HomeAssetIcon symbol={asset.icon} size={46} /></div>
@@ -158,7 +158,7 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
         {guide}
       </div>
       {chart}
-      {!binding && <div className="feature-empty">차트 연결 준비 중</div>}
+      {!binding && <div className="feature-empty text-center [background:var(--orne-surface-02)]">차트 연결 준비 중</div>}
     </div></div>
   </article>
 }

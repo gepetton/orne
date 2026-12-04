@@ -15,8 +15,6 @@
   .personal-receipt-body { padding: 20px 24px 10px; }
   .personal-receipt-picker {
     margin: 14px 24px 0;
-    font-size: 13px;
-    color: var(--ob-text-muted);
   }
   .personal-receipt-picker select {
     height: 32px;

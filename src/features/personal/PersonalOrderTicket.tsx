@@ -41,7 +41,7 @@ function PersonalOrderReview({ review, busy, pending, error, onClose, onSubmit }
       {error && <p className="personal-order-review-error" role="alert">{error}</p>}
     </div>
     <footer className="personal-order-review-actions flex flex-wrap justify-end gap-2 p-[18px_24px_24px]">
-      <button type="button" className="feature-button" disabled={busy} onClick={onClose}>{pending ? '확인창 닫기' : '취소하기'}</button>
+      <button type="button" className="feature-button whitespace-nowrap" disabled={busy} onClick={onClose}>{pending ? '확인창 닫기' : '취소하기'}</button>
       <button type="button" className="terminal-submit" data-side={order.side} disabled={busy} onClick={onSubmit}>
         {busy ? '주문 확인 중' : pending ? '같은 주문 확인·재시도' : '주문'}
       </button>
@@ -158,7 +158,7 @@ export function PersonalOrderTicket({ member, product, sellOnlyHolding = false, 
         {restored.failed && <p role="alert">이전 주문 복구 정보를 읽을 수 없습니다. 주문 내역을 확인하기 전까지 새 주문을 보낼 수 없습니다.</p>}
         {error && !review && <p role="alert">{error}</p>}
         {pending && !review && <p className="terminal-ticket-note">확인 대기 주문: {pending.side === 'buy' ? '매수' : '매도'} {pending.amount !== undefined ? `금액 상한 ${pending.productId === product?.id ? moneyLabel(pending.amount, product.currency) : pending.amount}` : `수량 ${formatTradeQuantity(pending.quantity)}`}</p>}
-        {pending && !review && <button ref={retryButton} className="feature-button" disabled={busy} onClick={() => { void send(pending) }} type="button">{busy ? '확인 중' : '같은 주문 확인·재시도'}</button>}
+        {pending && !review && <button ref={retryButton} className="feature-button whitespace-nowrap" disabled={busy} onClick={() => { void send(pending) }} type="button">{busy ? '확인 중' : '같은 주문 확인·재시도'}</button>}
       </div>
       <dl className="terminal-estimate">
         {product && minimumNotional != null && <div id="personal-minimum-order"><dt>최소 주문금액</dt><dd title={minimumNotional}>{moneyLabel(minimumNotional, product.currency)}{hasFee && ' · 수수료 별도'}</dd></div>}

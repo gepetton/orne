@@ -5,12 +5,12 @@ type DataColumn<T> = { label: string; numeric?: boolean; render: (item: T) => Re
 
 export function ReadState({ read }: { read: { loading: boolean; error?: unknown; retry: () => void } }) {
   if (read.loading) return null
-  if (read.error) return <div className="admin-read-state admin-error" role="alert"><span>{adminError(read.error)}</span><button className="admin-button" onClick={read.retry}>다시 불러오기</button></div>
+  if (read.error) return <div className="admin-read-state admin-error min-h-10" role="alert"><span>{adminError(read.error)}</span><button className="admin-button justify-center whitespace-nowrap" onClick={read.retry}>다시 불러오기</button></div>
   return null
 }
 
 export function DataTable<T>({ items, columns, label, rowKey }: { items: T[]; columns: DataColumn<T>[]; label: string; rowKey: (item: T) => string }) {
-  return <div className="admin-table-scroll"><table className="admin-table">
+  return <div className="admin-table-scroll overflow-x-auto"><table className="admin-table w-full text-left text-xs">
     <caption className="sr-only">{label}</caption>
     <thead><tr>{columns.map(c => <th key={c.label} className={c.numeric ? 'admin-cell-number' : undefined} scope="col">{c.label}</th>)}</tr></thead>
     <tbody>
@@ -28,12 +28,12 @@ export function PagedTable<T>({ path, cursorParam = 'after', columns, rowKey, la
   const nextCursor = read.data?.nextCursor
   return <div><ReadState read={read} />{read.data && <>
     <DataTable items={read.data.items} columns={columns} label={label} rowKey={rowKey} />
-    <div className="admin-table-footer">
+    <div className="admin-table-footer justify-between text-(--ad-muted)">
       <span>{cursors.length + 1}페이지 ({read.data.items.length}개)</span>
       <div className="admin-table-controls flex flex-wrap items-center gap-2">
-        <button className="admin-text-button" onClick={read.retry}>새로고침</button>
-        <button className="admin-button" disabled={!cursors.length} onClick={() => setCursors(v => v.slice(0, -1))}>이전 페이지</button>
-        <button className="admin-button" disabled={read.data.nextCursor === null} onClick={() => { if (nextCursor != null) setCursors(v => [...v, nextCursor]) }}>다음 페이지</button>
+        <button className="admin-text-button whitespace-nowrap" onClick={read.retry}>새로고침</button>
+        <button className="admin-button justify-center whitespace-nowrap" disabled={!cursors.length} onClick={() => setCursors(v => v.slice(0, -1))}>이전 페이지</button>
+        <button className="admin-button justify-center whitespace-nowrap" disabled={read.data.nextCursor === null} onClick={() => { if (nextCursor != null) setCursors(v => [...v, nextCursor]) }}>다음 페이지</button>
       </div>
     </div>
   </>}</div>

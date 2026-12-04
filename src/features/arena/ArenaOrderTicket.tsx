@@ -157,7 +157,7 @@ export function ArenaOrderTicket({ member, competitionId, product, heldOnly, ava
         {!enabled && <p role="status">현재 신규 주문이 중단됐어요.</p>}
         {restored.failed && <p role="alert">저장된 주문을 복원하지 못했습니다. 주문 내역 확인 전에는 새 주문을 보낼 수 없습니다.</p>}
         {error && <p role="alert">{error}</p>}
-        {pending && !review && <div><p className="terminal-ticket-note">확인 대기: {pending.body.side === 'buy' ? '매수' : '매도'} {formatTradeQuantity(pending.body.quantity)}</p><button type="button" className="feature-button" disabled={busy} onClick={() => void send(pending)}>{busy ? '확인 중' : '같은 주문 확인·재시도'}</button></div>}
+        {pending && !review && <div><p className="terminal-ticket-note">확인 대기: {pending.body.side === 'buy' ? '매수' : '매도'} {formatTradeQuantity(pending.body.quantity)}</p><button type="button" className="feature-button whitespace-nowrap" disabled={busy} onClick={() => void send(pending)}>{busy ? '확인 중' : '같은 주문 확인·재시도'}</button></div>}
       </div>
       {canAttach && <ArenaEntryConditions currency={product.currency} priceTick={product.priceTick} instrumentId={product.instrumentId} key={conditionKey} value={conditions} short={false} onChange={value => setConditionDraft({ key: conditionKey, value })} />}
       <dl className="terminal-estimate">
@@ -177,6 +177,6 @@ export function ArenaOrderTicket({ member, competitionId, product, heldOnly, ava
         {review.total != null && <div><dt>예상 {review.pending.body.side === 'buy' ? '필요 금액' : '수령액'} (수수료 반영)</dt><dd title={review.total}>{moneyLabel(review.total, review.currency)}</dd></div>}
       </dl>
       {review.asOf && <small>호가 기준 {arenaDate(review.asOf)}</small>}
-      <ArenaExitEstimate estimate={review.exitEstimate} currency={review.currency} priceTick={product?.priceTick} instrumentId={product?.instrumentId} />{(review.fx || review.fxIssue) && <ArenaAutoFx estimate={review.fx} issue={review.fxIssue} expired={fxExpired} disabled={busy || !!pending || !enabled} onRefresh={refreshFunding} />}{error && <p role="alert">{error}</p>}<div className="account-dialog-actions"><button type="button" className="feature-button" disabled={busy} onClick={() => setReview(null)}>취소</button><button className="feature-button primary" disabled={busy || (!pending && (reviewBlocked || fxExpired || !enabled))} onClick={() => void send(pending ?? review.pending)}>{busy ? '주문 확인 중' : pending ? '같은 주문 확인·재시도' : '주문'}</button></div></div></FeatureDialog>}
+      <ArenaExitEstimate estimate={review.exitEstimate} currency={review.currency} priceTick={product?.priceTick} instrumentId={product?.instrumentId} />{(review.fx || review.fxIssue) && <ArenaAutoFx estimate={review.fx} issue={review.fxIssue} expired={fxExpired} disabled={busy || !!pending || !enabled} onRefresh={refreshFunding} />}{error && <p role="alert">{error}</p>}<div className="account-dialog-actions"><button type="button" className="feature-button whitespace-nowrap" disabled={busy} onClick={() => setReview(null)}>취소</button><button className="feature-button primary whitespace-nowrap" disabled={busy || (!pending && (reviewBlocked || fxExpired || !enabled))} onClick={() => void send(pending ?? review.pending)}>{busy ? '주문 확인 중' : pending ? '같은 주문 확인·재시도' : '주문'}</button></div></div></FeatureDialog>}
   </>
 }

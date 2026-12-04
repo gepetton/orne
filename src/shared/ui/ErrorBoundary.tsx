@@ -12,7 +12,7 @@ export class ErrorBoundary extends Component<Props, { failed: boolean; reload: b
 
   render() {
     if (!this.state.failed) return this.props.children
-    return <div className="feature-empty" role="alert">
+    return <div className="feature-empty text-center [background:var(--orne-surface-02)]" role="alert">
       <p>{this.props.message ?? '이 화면을 표시할 수 없습니다.'}</p>
       <button type="button" className="underline" onClick={() => {
         if (this.state.reload) window.location.reload()

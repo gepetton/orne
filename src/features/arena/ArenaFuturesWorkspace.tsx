@@ -63,7 +63,7 @@ export function ArenaFuturesWorkspace({ member, competitionId: id, account, buyi
   return <MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} marketDisplay="detail" includeKrw><section className="arena-terminal" aria-label="대회 선물 거래 화면">
     {commands.failed && <p role="alert">이전 주문 복구 정보를 읽지 못했습니다. 주문 내역을 확인하기 전에는 새 주문을 제출하지 마세요.</p>}
     {commands.error && <p role="alert">{commands.error}</p>}
-    {commands.pending && <div className="feature-empty"><p>{commands.pending.label} · 수량 <CompactAmount value={commands.pending.body.quantity} unit="계약" quantityStep={null} />의 처리 결과를 확인해야 합니다.</p><button className="feature-button" disabled={commands.busy} onClick={() => { if (commands.pending) void commands.send(commands.pending) }}>{commands.busy ? '확인 중' : '같은 선물 요청 확인·재시도'}</button></div>}
+    {commands.pending && <div className="feature-empty text-center [background:var(--orne-surface-02)]"><p>{commands.pending.label} · 수량 <CompactAmount value={commands.pending.body.quantity} unit="계약" quantityStep={null} />의 처리 결과를 확인해야 합니다.</p><button className="feature-button whitespace-nowrap" disabled={commands.busy} onClick={() => { if (commands.pending) void commands.send(commands.pending) }}>{commands.busy ? '확인 중' : '같은 선물 요청 확인·재시도'}</button></div>}
     <div className="terminal-workspace">
       <ErrorBoundary message="거래 종목 시세를 표시할 수 없습니다."><TradingInstrumentList products={visibleProducts} selectedId={product?.id} onSelect={setSelection}
         futures note={item => !item.tradingEnabled || futuresEntrySourceIssue(item) ? '조회 전용' : `최대 ${item.maxLeverage}배`} empty={!products.loading && !products.error}>

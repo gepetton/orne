@@ -1,7 +1,7 @@
 import { adminValue } from '../../lib/admin/api'
 import { financeLabels, type FinanceResultKind } from '../../lib/admin/finance'
 export function FinanceFacts({ value }: { value: Record<string, unknown> }) {
-  return <dl className="admin-review-fields">{Object.entries(value).filter(([k]) => k !== 'items').map(([key, entry]) => <div key={key}><dt>{financeLabels[key] ?? key}</dt><dd>{entry === null ? '—' : typeof entry === 'object' ? <pre className="admin-json">{JSON.stringify(entry, null, 2)}</pre> : adminValue(entry)}</dd></div>)}</dl>
+  return <dl className="admin-review-fields flex flex-col gap-3">{Object.entries(value).filter(([k]) => k !== 'items').map(([key, entry]) => <div key={key}><dt>{financeLabels[key] ?? key}</dt><dd>{entry === null ? '—' : typeof entry === 'object' ? <pre className="admin-json max-h-80 max-w-xl overflow-auto break-all whitespace-pre-wrap [background:var(--ad-canvas)]">{JSON.stringify(entry, null, 2)}</pre> : adminValue(entry)}</dd></div>)}</dl>
 }
 export function AdminFinanceResult({ kind, result }: { kind: FinanceResultKind; result: unknown }) {
   const data = result && typeof result === 'object' && !Array.isArray(result) ? result as Record<string, unknown> : { result }

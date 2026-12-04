@@ -56,8 +56,8 @@ export function ArenaEntryConditions({ value, onChange, short, currency, priceTi
         {!ordered && <p role="alert">{short ? '손절가는 익절가보다 높아야 합니다.' : '익절가는 손절가보다 높아야 합니다.'}</p>}
         <div className="entry-condition-actions">
           {(value.stop || value.take) && <button type="button" className="feature-text-link" onClick={() => { onChange(emptyConditions); setAnchor(null) }}>조건 해제</button>}
-          <button type="button" className="feature-button" onClick={() => setAnchor(null)}>취소</button>
-          <button type="button" className="feature-button primary" disabled={!validNumbers || !ordered} onClick={() => { onChange(draft); setAnchor(null) }}>적용</button>
+          <button type="button" className="feature-button whitespace-nowrap" onClick={() => setAnchor(null)}>취소</button>
+          <button type="button" className="feature-button primary whitespace-nowrap" disabled={!validNumbers || !ordered} onClick={() => { onChange(draft); setAnchor(null) }}>적용</button>
         </div>
       </div>
     </ArenaExitPanel>, document.body)}

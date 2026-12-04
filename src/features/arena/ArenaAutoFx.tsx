@@ -16,6 +16,6 @@ export function ArenaAutoFx({ estimate, issue, expired, disabled, onRefresh }: P
       <div><dt>포함된 환전 수수료</dt><dd title={estimate.feeAmount}>{moneyLabel(estimate.feeAmount, 'KRW')}</dd></div>
     </dl>}
     {(issue || expired) && <><p role="alert">{issue || '환율 견적이 만료됐어요.'}</p>
-      <button type="button" className="feature-button" disabled={disabled} onClick={onRefresh}>견적 다시 확인</button></>}
+      <button type="button" className="feature-button whitespace-nowrap" disabled={disabled} onClick={onRefresh}>견적 다시 확인</button></>}
   </div>
 }

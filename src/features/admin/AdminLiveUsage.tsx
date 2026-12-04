@@ -21,11 +21,11 @@ export function AdminLiveUsage() {
         <option value="">전체</option>
         {['binance', 'upbit', 'ecb', 'treasury', 'bls', 'bls-calendar', 'bea', 'bea-calendar', 'fed-calendar', 'nyfed', 'ecos', 'hyperliquid', 'krx', 'eia'].map(p => <option key={p}>{p}</option>)}
       </select></label>
-      <button className="admin-button" onClick={usage.retry}>새로고침</button>
+      <button className="admin-button justify-center whitespace-nowrap" onClick={usage.retry}>새로고침</button>
     </div>
     <p className="admin-note">오르네 수집기가 계측한 요청만 집계합니다. 제공처 계정의 전체 사용량이나 실제 잔여 쿼터가 아닙니다.</p>
     <section className="admin-live-section">
-      <header className="admin-section-heading">
+      <header className="admin-section-heading justify-between">
         <h2>월간 요청{usage.data && <span className="admin-heading-count">{usage.data.attempts.toLocaleString('ko-KR')}회</span>}</h2>
         {usage.data?.firstRecordedAttempt && <span className="admin-helper">계측 시작 {adminTime(usage.data.firstRecordedAttempt)} KST</span>}
       </header>
@@ -62,7 +62,7 @@ export function AdminLiveUsage() {
         { label: '예산', render: r => <span>{r.budgetId}<small>{r.kind}</small></span> },
         { label: '집계', numeric: true, render: r => adminValue(r.used) },
         { label: '한도', numeric: true, render: r => r.limit.toLocaleString('ko-KR') },
-        { label: '확인', render: r => r.acknowledgedAt ? adminTime(r.acknowledgedAt) : <button className="admin-button" disabled={locked} onClick={() => propose({ title: '호출량 알림 확인', path: '/admin/usage-alerts/acknowledge', body: { alertId: r.id } })}>확인 기록</button> },
+        { label: '확인', render: r => r.acknowledgedAt ? adminTime(r.acknowledgedAt) : <button className="admin-button justify-center whitespace-nowrap" disabled={locked} onClick={() => propose({ title: '호출량 알림 확인', path: '/admin/usage-alerts/acknowledge', body: { alertId: r.id } })}>확인 기록</button> },
       ]} />
     </section>
   </>

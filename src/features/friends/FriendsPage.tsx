@@ -16,8 +16,8 @@ export function FriendsPage({ signedIn }: { signedIn: boolean }) {
   const selected = params.get('view')
   const view = selected === 'find' || selected === 'requests' || selected === 'blocked' ? selected : 'list'
   if (!signedIn) return <Navigate to="/login" replace state={{ returnTo: `/friends${params.size ? `?${params}` : ''}` }} />
-  return <div className="feature-page friends-page">
-    <header className="feature-heading"><h1>친구</h1><Link className="friends-manage-link" to="?view=blocked" aria-current={view === 'blocked' ? 'page' : undefined}>차단 관리</Link></header>
+  return <div className="feature-page friends-page w-full">
+    <header className="feature-heading gap-5"><h1>친구</h1><Link className="friends-manage-link" to="?view=blocked" aria-current={view === 'blocked' ? 'page' : undefined}>차단 관리</Link></header>
     <div className="friends-layout">
       <div className="friends-sidebar min-w-0">
         <MyNickname />
@@ -103,7 +103,7 @@ function FriendsContent({ view, initialQuery }: { view: string; initialQuery: st
     {view === 'requests' && <div className="friends-request-tabs" role="group" aria-label="요청 종류">{(['incoming', 'outgoing'] as const).map(value => <button key={value} disabled={busy} aria-pressed={direction === value} onClick={() => { setDirection(value); setCursors([null]); setQuery('') }}>{value === 'incoming' ? '받은 요청' : '보낸 요청'} {friends.summary?.[value] ?? ''}</button>)}</div>}
     {view !== 'blocked' && <form className="friends-search flex gap-2" role="search" onSubmit={event => { event.preventDefault(); const value = query.trim(); if (view === 'find' && value.length < 2) { setError('닉네임은 두 글자 이상 입력하세요.'); return } setSubmitted(value); setCursors([null]); setRetry(v => v + 1); setNotice('') }}>
       <label className="friends-search-field flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg bg-surface-subtle text-muted"><Icon name="search" className="size-4 shrink-0" /><span className="sr-only">{view === 'find' ? '닉네임 검색' : '현재 페이지에서 닉네임 검색'}</span><input className="w-full min-w-0 bg-transparent outline-none" value={query} maxLength={40} placeholder={view === 'find' ? '닉네임 검색' : '현재 페이지에서 검색'} onChange={e => setQuery(e.target.value)} /></label>
-      {view === 'find' && <button className="feature-button primary" disabled={busy || loading}>검색</button>}
+      {view === 'find' && <button className="feature-button primary whitespace-nowrap" disabled={busy || loading}>검색</button>}
     </form>}
     {(error || friends.error) && <p className="friends-error" role="alert">{error || friends.error} <button type="button" onClick={() => { setRetry(v => v + 1); void friends.refresh() }}>다시 시도</button></p>}
     <div className="friends-feedback" role="status">{loading ? null : notice}</div>
@@ -111,10 +111,10 @@ function FriendsContent({ view, initialQuery }: { view: string; initialQuery: st
       <span className="friends-avatar" aria-hidden="true">{Array.from(person.nickname || '?')[0]}</span>
       <div className="friends-person-name"><strong>{person.nickname || '닉네임 확인 불가'}</strong>{person.relationship === 'friend' && view === 'find' && <small>내 친구</small>}{person.relationship === 'outgoing' && <small>수락 대기</small>}</div>
       <div className="friends-row-actions">
-        {person.relationship === 'none' && <button disabled={busy} className="feature-button primary" onClick={() => { void perform(person, 'request') }}>친구 요청</button>}
-        {person.relationship === 'incoming' && <><button disabled={busy} className="feature-button primary" onClick={() => { void perform(person, 'accept') }}>수락</button><button disabled={busy} className="friends-text-action" onClick={() => { void perform(person, 'decline') }}>거절</button></>}
-        {person.relationship === 'outgoing' && <button disabled={busy} className="feature-button" onClick={() => { void perform(person, 'cancel') }}>요청 취소</button>}
-        {person.relationship === 'blocked' ? <button disabled={busy} className="feature-button" onClick={() => { void perform(person, 'unblock') }}>차단 해제</button> : <div className="friends-more" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(null) }} onKeyDown={e => { if (e.key === 'Escape') { setMenu(null); e.currentTarget.querySelector<HTMLButtonElement>('.friends-more-trigger')?.focus() } }}>
+        {person.relationship === 'none' && <button disabled={busy} className="feature-button primary whitespace-nowrap" onClick={() => { void perform(person, 'request') }}>친구 요청</button>}
+        {person.relationship === 'incoming' && <><button disabled={busy} className="feature-button primary whitespace-nowrap" onClick={() => { void perform(person, 'accept') }}>수락</button><button disabled={busy} className="friends-text-action" onClick={() => { void perform(person, 'decline') }}>거절</button></>}
+        {person.relationship === 'outgoing' && <button disabled={busy} className="feature-button whitespace-nowrap" onClick={() => { void perform(person, 'cancel') }}>요청 취소</button>}
+        {person.relationship === 'blocked' ? <button disabled={busy} className="feature-button whitespace-nowrap" onClick={() => { void perform(person, 'unblock') }}>차단 해제</button> : <div className="friends-more" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(null) }} onKeyDown={e => { if (e.key === 'Escape') { setMenu(null); e.currentTarget.querySelector<HTMLButtonElement>('.friends-more-trigger')?.focus() } }}>
           <button disabled={busy} className="friends-more-trigger" aria-label={`${person.nickname || '사용자'} 관리`} aria-expanded={menu === person.memberId} onClick={() => setMenu(menu === person.memberId ? null : person.memberId)}>⋯</button>
           {menu === person.memberId && <div className="friends-more-options">{person.relationship === 'friend' && <button onClick={() => setConfirmation({ person, action: 'remove' })}>친구 삭제</button>}<button onClick={() => setConfirmation({ person, action: 'block' })}>차단</button></div>}
         </div>}
@@ -123,9 +123,9 @@ function FriendsContent({ view, initialQuery }: { view: string; initialQuery: st
     {!loading && !error && !friends.error && rows.length === 0 && <div className="friends-empty">
       <Icon name={view === 'find' ? 'search' : 'users'} />
       <h3>{emptyText}</h3>
-      {view === 'list' && !query.trim() && <Link className="feature-button" to="?view=find">친구 찾기</Link>}
+      {view === 'list' && !query.trim() && <Link className="feature-button whitespace-nowrap" to="?view=find">친구 찾기</Link>}
     </div>}
     {(cursors.length > 1 || result?.nextCursor) && <nav className="friends-pagination" aria-label="친구 목록 페이지"><button disabled={loading || busy || cursors.length === 1} onClick={() => setCursors(value => value.slice(0, -1))}>이전</button><span>{cursors.length}페이지</span><button disabled={loading || busy || !result?.nextCursor} onClick={() => { if (result?.nextCursor) setCursors(value => [...value, result.nextCursor]) }}>다음</button></nav>}
-    {confirmation && <FeatureDialog variant="confirmation" dismissible={!busy} title={confirmation.action === 'block' ? '사용자 차단' : '친구 삭제'} onClose={() => { if (!busy) setConfirmation(null) }}><div className="feature-dialog-content friends-confirm"><p>{confirmation.person.nickname}님을 {confirmation.action === 'block' ? '차단' : '친구에서 삭제'}할까요?</p><p>친구 관계를 복원하려면 다시 요청하고 수락해야 해요.</p>{error && <p role="alert">{error}</p>}<div><button disabled={busy} className="feature-button" onClick={() => setConfirmation(null)}>취소</button><button disabled={busy} className="feature-button primary" onClick={() => { void perform(confirmation.person, confirmation.action) }}>{busy ? '처리 중…' : '확인'}</button></div></div></FeatureDialog>}
+    {confirmation && <FeatureDialog variant="confirmation" dismissible={!busy} title={confirmation.action === 'block' ? '사용자 차단' : '친구 삭제'} onClose={() => { if (!busy) setConfirmation(null) }}><div className="feature-dialog-content friends-confirm"><p>{confirmation.person.nickname}님을 {confirmation.action === 'block' ? '차단' : '친구에서 삭제'}할까요?</p><p>친구 관계를 복원하려면 다시 요청하고 수락해야 해요.</p>{error && <p role="alert">{error}</p>}<div><button disabled={busy} className="feature-button whitespace-nowrap" onClick={() => setConfirmation(null)}>취소</button><button disabled={busy} className="feature-button primary whitespace-nowrap" onClick={() => { void perform(confirmation.person, confirmation.action) }}>{busy ? '처리 중…' : '확인'}</button></div></div></FeatureDialog>}
   </section>
 }

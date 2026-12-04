@@ -7,14 +7,14 @@ export function AdminMaintenance() {
   const query = useAdminRead<SiteState>('/maintenance', revision)
   const state = query.data
   return <section className="admin-live-section admin-maintenance" aria-label="사이트 점검 설정">
-    <div className="admin-section-heading">
+    <div className="admin-section-heading justify-between">
       <div>
         <h2>사이트 점검</h2>
         {state && <p className="admin-helper">{state.maintenance ? '방문자에게 점검 화면을 표시합니다.' : '방문자에게 서비스 화면을 표시합니다.'}</p>}
       </div>
-      <button type="button" role="switch" aria-label="사이트 점검" aria-checked={state?.maintenance ?? false} disabled={!state || locked} className="admin-maintenance-switch" onClick={() => { if (state) propose({ title: state.maintenance ? '사이트 점검 해제' : '사이트 점검 시작', path: '/admin/maintenance/commands', body: { expectedVersion: state.version, data: { maintenance: !state.maintenance } }, before: { maintenance: state.maintenance } }) }}>
+      <button type="button" role="switch" aria-label="사이트 점검" aria-checked={state?.maintenance ?? false} disabled={!state || locked} className="admin-maintenance-switch min-h-10" onClick={() => { if (state) propose({ title: state.maintenance ? '사이트 점검 해제' : '사이트 점검 시작', path: '/admin/maintenance/commands', body: { expectedVersion: state.version, data: { maintenance: !state.maintenance } }, before: { maintenance: state.maintenance } }) }}>
         <span>{state ? state.maintenance ? 'ON' : 'OFF' : '상태 미확인'}</span>
-        {state && <span className="admin-switch-track" aria-hidden="true"><span /></span>}
+        {state && <span className="admin-switch-track flex items-center" aria-hidden="true"><span /></span>}
       </button>
     </div>
     <ReadState read={query} />

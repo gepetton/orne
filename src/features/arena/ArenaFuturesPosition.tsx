@@ -97,7 +97,7 @@ export function ArenaFuturesPosition({ member, id, marginId, label, position, po
         <div className="terminal-quantity"><input id="futures-exit-quantity" inputMode="decimal" value={quantity} onChange={e => setQuantity(e.target.value)} disabled={busy || commands.busy || !!commands.pending} /><button disabled={busy || commands.busy || !!commands.pending} onClick={() => setQuantity(position.quantity)}>전량</button></div>
         {issue && <p role="alert">{issue}</p>}
         {!held.loading && !product && <p role="alert">보유 포지션의 주문 조건을 확인할 수 없어요. <button onClick={held.reload}>다시 확인</button></p>}
-        <button className="feature-button mt-3" disabled={!valid || !enabled || busy || commands.busy || !!commands.pending || commands.failed} onClick={() => void prepare()}>{busy ? '확인 중' : '포지션 종료 확인'}</button>
+        <button className="feature-button mt-3 whitespace-nowrap" disabled={!valid || !enabled || busy || commands.busy || !!commands.pending || commands.failed} onClick={() => void prepare()}>{busy ? '확인 중' : '포지션 종료 확인'}</button>
       </div>}
     </>}
     {error && <p role="alert">{error}</p>}
@@ -106,8 +106,8 @@ export function ArenaFuturesPosition({ member, id, marginId, label, position, po
       {review.kind === 'market' ? <><dl className="terminal-estimate">{([['반환 증거금', review.preview.releasedMargin], ['실현손익', review.preview.realizedPnl], ['종료 수수료', review.preview.fee], ['예상 반환액', review.preview.cashReturn], ['종료 후 증거금', review.preview.remainingMargin]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd title={v}>{formatTradeMoney(v, review.preview.currency)}</dd></div>)}<div><dt>종료 후 수량</dt><dd title={review.preview.remainingQuantity}>{formatTradeQuantity(review.preview.remainingQuantity, product?.quantityStep)}계약</dd></div></dl><p>금액 단위 {currencyLabel(review.preview.currency)} · {arenaDate(review.preview.sourceAt)} 호가 기준</p><p>선택한 수량만 종료하며 반대 포지션을 새로 열지 않습니다. 해당 수량의 호가가 부족하면 종료 요청 전체가 거절됩니다.</p></> : <p>지정가 <span title={review.command.body.limitPrice}>{unitPriceLabel(review.command.body.limitPrice, position?.currency ?? '', product?.priceTick, product?.instrumentId)}</span>에 보유 포지션을 줄이는 주문입니다.</p>}
       {commands.error && <p role="alert">{commands.error}</p>}
       <div className="mt-4 flex gap-3">
-        <button className="feature-button primary" disabled={!ready} onClick={() => void submit()}>{commands.busy ? '처리 중' : samePending ? '같은 종료 요청 확인·재시도' : review.kind === 'limit' ? '지정가 종료 주문' : '동의하고 포지션 종료'}</button>
-        <button className="feature-button" disabled={commands.busy || !!commands.pending} onClick={() => setReview(null)}>수정</button>
+        <button className="feature-button primary whitespace-nowrap" disabled={!ready} onClick={() => void submit()}>{commands.busy ? '처리 중' : samePending ? '같은 종료 요청 확인·재시도' : review.kind === 'limit' ? '지정가 종료 주문' : '동의하고 포지션 종료'}</button>
+        <button className="feature-button whitespace-nowrap" disabled={commands.busy || !!commands.pending} onClick={() => setReview(null)}>수정</button>
       </div>
     </section>}
     {commands.receipt?.kind === 'exit' && commands.receipt.value.marginId === marginId && <p role="status">종료 완료 · 반환액 <span title={commands.receipt.value.cashReturn}>{moneyLabel(commands.receipt.value.cashReturn, commands.receipt.value.currency)}</span> · 남은 수량 {formatTradeQuantity(commands.receipt.value.remainingQuantity, product?.quantityStep)}계약</p>}

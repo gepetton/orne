@@ -35,17 +35,17 @@ export function ArenaTradingPage({ signedIn }: { signedIn: boolean }) {
   const id = params.get('contest')
   const query = useCompetition(id)
   if (!signedIn) return <Navigate replace to="/login" state={{ returnTo: id ? tradeHref(id) : '/competitions/trade' }} />
-  return <div className="feature-page trading-terminal-page arena-trading-page">
+  return <div className="feature-page trading-terminal-page arena-trading-page w-full">
     <h1 className="sr-only">Arena 거래</h1>
     {query.competition
       ? <ArenaAccount key={`${query.competition.id}:${query.memberId}`} competition={query.competition} />
       : <><ArenaHomeLink />{query.loading ? null
         : query.error ? <p role="alert">{query.error} <button onClick={query.reload}>다시 시도</button></p>
-        : <div className="feature-empty"><h2>현재 공개된 월간 대회가 없어요.</h2></div>}</>}
+        : <div className="feature-empty text-center [background:var(--orne-surface-02)]"><h2>현재 공개된 월간 대회가 없어요.</h2></div>}</>}
   </div>
 }
 function ArenaHomeLink({ id }: { id?: string }) {
-  return <Link className="feature-button arena-home-link" to={id ? competitionHref(id) : '/competitions?view=leaderboard'}>Arena 메인</Link>
+  return <Link className="feature-button arena-home-link whitespace-nowrap" to={id ? competitionHref(id) : '/competitions?view=leaderboard'}>Arena 메인</Link>
 }
 function ArenaAccount({ competition: c }: { competition: Competition }) {
   const [revision, setRevision] = useState(0)
@@ -61,7 +61,7 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
   if (!query.data || !query.memberId) return <><ArenaHomeLink id={c.id} />
     {query.loading ? null
       : query.error ? <p role="alert">{query.error} <button onClick={query.reload}>다시 시도</button></p>
-      : <div className="feature-empty"><h2>이 대회에 아직 참가하지 않았어요.</h2><p>닉네임 공개에 동의하고 직접 참가해 주세요.</p><ArenaAdmission competition={c} signedIn account={query} /><button className="feature-text-link" onClick={query.reload}>계좌 다시 확인</button></div>}
+      : <div className="feature-empty text-center [background:var(--orne-surface-02)]"><h2>이 대회에 아직 참가하지 않았어요.</h2><p>닉네임 공개에 동의하고 직접 참가해 주세요.</p><ArenaAdmission competition={c} signedIn account={query} /><button className="feature-text-link" onClick={query.reload}>계좌 다시 확인</button></div>}
   </>
   const account = query.data
   const tradingAccount = { ...account, tradingEnabled: account.tradingEnabled && !query.loading && !query.error }

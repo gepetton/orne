@@ -2,15 +2,15 @@
 @layer components {
 .feature-table tbody tr.interactive-data-row { cursor:pointer; }
 .feature-table tbody tr.interactive-data-row:is(:hover, :focus-within) > td { background:var(--orne-surface-04); }
-.feature-page { @apply mx-auto w-full max-w-[1200px] pb-10; color:var(--orne-brand-graphite); font-size:14px; }
-.feature-heading { @apply flex items-end justify-between mb-7 gap-5; }
+.feature-page { @apply mx-auto max-w-[1200px] pb-10; color:var(--orne-brand-graphite); font-size:14px; }
+.feature-heading { @apply flex items-end justify-between mb-7; }
 .feature-heading h1 { @apply text-[28px] font-bold tracking-[-1px] leading-tight; }
 .feature-heading p { @apply mt-2 text-[14px]; color:var(--orne-text-42); }
 .feature-page h2 { @apply text-[18px] font-bold tracking-[-.5px]; }
 .feature-page h3 { @apply text-[16px] font-semibold; }
 .feature-muted,.feature-footnote { color:var(--orne-text-42); }
 .feature-text-link { @apply text-[13px] font-medium cursor-pointer; color:var(--orne-brand-steel); }
-.feature-button { @apply inline-flex items-center justify-center px-4 h-10 rounded-lg text-[13px] font-semibold cursor-pointer whitespace-nowrap; border:1px solid var(--orne-border-09); background:white; color:var(--orne-text-83); }
+.feature-button { @apply inline-flex items-center justify-center px-4 h-10 rounded-lg text-[13px] font-semibold cursor-pointer; border:1px solid var(--orne-border-09); background:white; color:var(--orne-text-83); }
 .feature-button:hover { background:var(--orne-surface-12); }
 .feature-button.primary { color:white; background:var(--orne-text-85); border-color:var(--orne-text-85); }
 .feature-button.light { color:var(--orne-text-85); background:white; border:0; }
@@ -20,10 +20,10 @@
 .feature-section-heading > span { @apply text-xs; color:var(--orne-text-29); }
 .feature-toolbar { @apply flex items-center justify-between mb-3; }
 .feature-toolbar > span { @apply text-xs; }
-.feature-segment { @apply inline-flex gap-1 p-1 rounded-lg; background:var(--orne-surface-04); }
+.feature-segment { @apply inline-flex gap-1 p-1 rounded-lg; }
 .feature-segment button { @apply px-4 py-1.5 text-[13px] rounded-md cursor-pointer; color:var(--orne-text-42); }
 .feature-segment button[aria-pressed=true] { @apply font-semibold; background:white; color:var(--orne-text-85); box-shadow:0 1px 3px color-mix(in srgb, var(--orne-accent-85) 7.05882352941%, transparent); }
-.feature-table { @apply w-full; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.feature-table { @apply w-full; border-collapse:collapse; }
 .feature-table th { @apply py-3 px-3 text-xs font-normal text-left; color:var(--orne-text-26); border-bottom:1px solid var(--orne-border-03); }
 .feature-table td { @apply px-3 py-4 text-[13px]; border-bottom:1px solid var(--orne-border-02); }
 .feature-table th:nth-last-child(-n+2),.feature-table td:nth-last-child(-n+2) { text-align:right; }
@@ -32,25 +32,25 @@
 .feature-up { color:var(--orne-text-45) !important; }
 .feature-footnote { @apply text-xs leading-6 mt-4; }
 .feature-tag { @apply inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium; background:var(--orne-surface-12); color:var(--orne-text-59); }
-.participant-avatar { @apply inline-flex items-center justify-center w-8 h-8 rounded-full mr-3 text-[12px] font-medium align-middle; background:var(--orne-border-02); color:var(--orne-text-50); }
+.participant-avatar { @apply w-8 h-8 rounded-full mr-3 text-[12px] font-medium; background:var(--orne-border-02); color:var(--orne-text-50); }
 .leaderboard th:first-child { width:64px; }
 .leaderboard td:nth-child(2) { @apply whitespace-nowrap; }
 .leaderboard .feature-tag { @apply ml-2; }
-.feature-empty { @apply text-center py-16 px-8; background:var(--orne-surface-02); border-radius:10px; }
+.feature-empty { @apply py-16 px-8; border-radius:10px; }
 .feature-empty p { @apply text-sm mt-3 mb-5; color:var(--orne-text-28); }
-.arena-feature-banner { @apply relative flex justify-between items-center overflow-hidden rounded-xl px-7 py-5; min-height:175px; background:var(--orne-surface-52); color:white; }
+.arena-feature-banner { @apply flex justify-between items-center rounded-xl px-7 py-5; min-height:175px; }
 .arena-feature-banner > div { z-index:1; position:relative; }
 .arena-feature-banner img { @apply absolute h-full top-0; width:390px; right:155px; object-fit:cover; object-position:center 43%; opacity:.65; mask-image:linear-gradient(90deg,transparent,black 25%,black 75%,transparent); }
 .arena-feature-banner h2 { @apply text-[25px] mt-2 mb-1; }
 .arena-feature-banner p { @apply text-xs; color:var(--orne-text-13); }
 .arena-status { @apply inline-flex rounded px-2 py-0.5 text-[10px] font-medium; color:var(--orne-text-05); background:color-mix(in srgb, var(--orne-paper) 8.23529411765%, transparent); }
-.arena-banner-facts { @apply flex gap-4 mt-4 text-[11px]; color:var(--orne-text-09); }
+.arena-banner-facts { @apply flex gap-4 mt-4 text-[11px]; }
 .arena-banner-facts span+span { border-left:1px solid color-mix(in srgb, var(--orne-paper) 14.9019607843%, transparent); padding-left:16px; }
 .arena-banner-actions { @apply flex flex-col items-center gap-3; }
 .calendar-month-heading { @apply flex justify-between items-center mb-4; }
 .calendar-month-heading > div { @apply flex gap-2; }
 .calendar-month-heading button { @apply px-3 py-1 text-[13px] rounded-md cursor-pointer; border:1px solid var(--orne-border-09); }
-.calendar-week { @apply grid grid-cols-7 rounded-xl overflow-hidden; border:1px solid var(--orne-border-03); }
+.calendar-week { @apply grid rounded-xl overflow-hidden; border:1px solid var(--orne-border-03); }
 .calendar-week button { @apply py-4 text-left pl-5 cursor-pointer; border-right:1px solid var(--orne-border-02); }
 .calendar-week button:last-child { border:0; }
 .calendar-week span { @apply block text-xs; color:var(--orne-text-26); }
@@ -73,9 +73,9 @@
 
 @layer components {
 /* Calendar: compact weekly cards, dedicated country column and readable detail panel. */
-.country-label { @apply inline-flex items-center gap-2 whitespace-nowrap align-middle; }
-.country-flag { width:20px; height:15px; flex:none; display:block; object-fit:cover; border-radius:2px; box-shadow:0 0 0 1px color-mix(in srgb, var(--orne-accent-80) 7.8431372549%, transparent); }
-.calendar-date-controls { @apply flex items-center gap-4 mb-4; }
+.country-label { @apply inline-flex gap-2; }
+.country-flag { width:20px; height:15px; display:block; border-radius:2px; }
+.calendar-date-controls { @apply flex gap-4 mb-4; }
 .calendar-date-controls h2 { font-size:18px; }
 .calendar-week-arrows { @apply inline-flex gap-1; }
 .calendar-week-arrows button { @apply w-8 h-9 rounded-md text-xl cursor-pointer; border:1px solid var(--orne-border-03); color:var(--orne-text-59); }
@@ -92,8 +92,8 @@
 .calendar-month-picker { padding:12px 24px 24px; }
 .calendar-month-heading { margin-bottom:12px; }
 .calendar-month-heading button { width:40px; height:40px; font-size:22px; cursor:pointer; }
-.calendar-month-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
-.calendar-weekday { text-align:center; padding:8px 0; font-size:12px; color:var(--orne-text-35); }
+.calendar-month-grid { display:grid; gap:4px; }
+.calendar-weekday { padding:8px 0; font-size:12px; color:var(--orne-text-35); }
 .calendar-month-grid button { position:relative; height:44px; border-radius:6px; font-size:14px; cursor:pointer; color:var(--orne-brand-graphite); }
 .calendar-month-grid button:hover { background:var(--orne-surface-12); }
 .calendar-month-grid button.outside-month { color:var(--orne-text-20); }
@@ -105,7 +105,7 @@
 .calendar-country-filters > button[aria-pressed=true] { color:var(--orne-paper); background:var(--orne-text-85); }
 .calendar-country-filters .country-flag { width:17px;height:13px; }
 .calendar-content { display:block; }
-.calendar-day-label { @apply flex justify-between items-center mb-3; }
+.calendar-day-label { @apply flex justify-between mb-3; }
 .calendar-day-label h3 { font-size:13px; }
 .calendar-day-label > span { font-size:11px; color:var(--orne-text-25); }
 .calendar-page .calendar-table { table-layout:fixed; }
@@ -141,11 +141,10 @@
 .calendar-detail-page { max-width:1120px; padding-top:24px; }
 .calendar-detail-page .calendar-event-panel { padding:0; border:0; border-radius:0; background:transparent; color:var(--orne-brand-graphite); }
 .calendar-detail-page h1 { font-size:30px; font-weight:700; letter-spacing:-.7px; line-height:1.3; margin:16px 0 10px; overflow-wrap:anywhere; }
-.event-detail-context { display:flex; align-items:center; gap:16px; color:var(--orne-text-61); font-size:13px; }
+.event-detail-context { display:flex; gap:16px; font-size:13px; }
 .event-detail-context > span + span::before { content:'·'; margin-right:16px; color:var(--orne-text-15); }
-.event-detail-time { display:flex; align-items:center; gap:12px; font-size:12px; color:var(--orne-text-46); }
+.event-detail-time { font-size:12px; color:var(--orne-text-46); }
 .event-detail-status { color:var(--orne-text-75); }
-.event-detail-body { display:flex; flex-direction:column; gap:28px; padding-top:28px; }
 .event-detail-body section { scroll-margin-top:96px; }
 .event-detail-body h2 { font-size:19px; line-height:1.5; font-weight:650; letter-spacing:-.5px; margin:0 0 20px; }
 }

@@ -56,7 +56,7 @@ function Empty({ title, children }: { title: string; children: ReactNode }) {
   return <div className="activity-empty"><strong>{title}</strong><p>{children}</p></div>
 }
 export function PersonalPageControl({ data }: { data: { loading: boolean; error?: string; next: string | number | null; more: () => void; retry: () => void } }) {
-  return <div className="activity-page-control">{data.loading && <div role="status" aria-label="내역을 불러오는 중" className="space-y-2 motion-safe:animate-pulse"><div aria-hidden="true" className="h-3 w-3/4 rounded bg-line/40" /><div aria-hidden="true" className="h-3 w-1/2 rounded bg-line/40" /></div>}{data.error ? <><p role="alert">{data.error}</p><button className="feature-button" disabled={data.loading} onClick={data.retry}>다시 불러오기</button></> : data.next !== null && <button className="feature-button" disabled={data.loading} onClick={data.more}>더 보기</button>}</div>
+  return <div className="activity-page-control">{data.loading && <div role="status" aria-label="내역을 불러오는 중" className="space-y-2 motion-safe:animate-pulse"><div aria-hidden="true" className="h-3 w-3/4 rounded bg-line/40" /><div aria-hidden="true" className="h-3 w-1/2 rounded bg-line/40" /></div>}{data.error ? <><p role="alert">{data.error}</p><button className="feature-button whitespace-nowrap" disabled={data.loading} onClick={data.retry}>다시 불러오기</button></> : data.next !== null && <button className="feature-button whitespace-nowrap" disabled={data.loading} onClick={data.more}>더 보기</button>}</div>
 }
 function HoldingValue({ currency, proceeds, krw }: { currency: string; proceeds?: string; krw?: string | null }) {
   if (currency !== 'USD' || krw == null) return <CompactAmount value={proceeds} unit={currency} />
