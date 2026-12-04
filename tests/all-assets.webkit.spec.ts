@@ -53,17 +53,28 @@ test.beforeEach(async ({ page }) => { await marketFixtures(page) })
 const liveDetails = marketPageAssets.filter(asset => !('currency' in asset) || !!asset.overview && asset.overview.kind !== 'yield')
 
 for (const theme of ['light', 'dark']) for (const storedLocale of ['ko', 'en']) {
-  test(`added tradable details fit mobile and desktop in ${theme} with saved locale ${storedLocale}`, async ({ page }) => {
+  test(`added tradable details fit mobile and desktop in ${theme} with saved locale ${storedLocale}`, async ({ context }) => {
     test.setTimeout(150_000)
-    await page.addInitScript(({ theme, storedLocale }) => {
+    await context.addInitScript(({ theme, storedLocale }) => {
       localStorage.setItem('orne:theme', theme)
       localStorage.setItem('orne:locale', storedLocale)
     }, { theme, storedLocale })
     const errors: string[] = []
-    page.on('pageerror', error => errors.push(error.message))
+    // Open each detail in a fresh page. Navigating one page lets the previous detail's reconnect
+    // timer start a request before the next document commits, which WebKit reports as a page error.
+    let page = await context.newPage()
+    const openDetail = async (path: string, options?: Parameters<typeof page.goto>[1]) => {
+      const viewport = page.viewportSize()
+      await page.close()
+      page = await context.newPage()
+      if (viewport) await page.setViewportSize(viewport)
+      page.on('pageerror', error => errors.push(error.message))
+      await marketFixtures(page)
+      await page.goto(path, options)
+    }
     expect(liveDetails.length).toBeGreaterThan(10)
     for (const asset of liveDetails) {
-      await page.goto(`/markets/${asset.id}`, { waitUntil: 'domcontentloaded' })
+      await openDetail(`/markets/${asset.id}`, { waitUntil: 'domcontentloaded' })
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(asset.name.ko)
       await expect(page.locator('.asset-detail')).toHaveAttribute('data-market', asset.id)
       const price = page.getByTestId('quote-price')
@@ -79,7 +90,7 @@ for (const theme of ['light', 'dark']) for (const storedLocale of ['ko', 'en']) 
       }
     }
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/markets/us-treasury-10y')
+    await openDetail('/markets/us-treasury-10y')
     await expect(page.getByRole('region', { name: '관측값 차트' })).toBeVisible()
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
     expect(results.violations.map(item => `${item.id}: ${item.nodes.map(node => node.target).join(', ')}`)).toEqual([])
