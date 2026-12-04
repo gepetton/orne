@@ -50,9 +50,6 @@
     .arena-rules dl > div { grid-template-columns:minmax(0,1fr); gap:4px; }
     .arena-rule-table th, .arena-rule-table td { padding-inline:7px; }
   }
-  .arena-workspace .portfolio-overview { border:0; border-radius:0; padding:4px 0 28px; margin:0; }
-  .arena-workspace .portfolio-layout { gap:22px; }
-  .arena-workspace .portfolio-layout > div+div { padding-left:22px; }
 }
 
 @layer components {

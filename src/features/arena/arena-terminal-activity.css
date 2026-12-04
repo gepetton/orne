@@ -12,7 +12,6 @@
   .arena-history-name time { display:block; color:var(--terminal-muted); font-size:11px; }
   .arena-activity-layout .activity-record-value small { line-height:1.6; }
   .arena-activity-layout .activity-record-value button { padding:5px 0; }
-  .arena-terminal > .terminal-activity:has(.feature-toolbar) { overflow-x:auto; }
   @media (min-width:1024px) {
     .arena-activity-layout { grid-template-columns:minmax(0,58fr) minmax(0,42fr); }
   }

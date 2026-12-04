@@ -45,7 +45,6 @@ body:has(.app-header) { --ob-header: 64px; }
 .app-primary-nav a.active { color:var(--ob-text); font-weight:650; }
 .app-primary-nav a:hover { color: var(--ob-text); }
 .app-primary-nav a:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:-6px; border-radius:4px; }
-.app-header .header-sample, .app-header .header-actions::before { display: none; }
 @media (max-width: 540px) {
   body:has(.app-header) { --ob-header: 58px; }
   .app-header { height: 58px; padding-inline: 16px; gap: 8px; }
@@ -55,7 +54,6 @@ body:has(.app-header) { --ob-header: 64px; }
   .app-primary-nav { gap: 4px; }
   .app-primary-nav a { font-size: 14px; }
   .app-header .header-controls { gap: 0; }
-  .app-header .header-action { width: 44px; min-width: 44px; }
 }
 
 .app-primary-nav .arena-nav { color: var(--orne-text-78); }

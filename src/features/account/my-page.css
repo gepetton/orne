@@ -22,7 +22,6 @@
 .my-history-table td small { font-size:9px;color:var(--orne-text-21); }
 .history-title { font-size:12px;font-weight:500;cursor:pointer;text-align:left;color:var(--orne-text-82); }
 .history-title:hover { text-decoration:underline;text-underline-offset:4px; }
-.my-history-table td.history-drawdown { font-size:11px;color:var(--orne-text-23); }
 .my-page .history-note { font-size:10px;line-height:1.8; }
 .performance-row { display:grid;grid-template-columns:210px minmax(0,1fr) 65px;gap:16px;align-items:center; width:100%;text-align:left;padding:17px 0;border-top:1px solid var(--orne-surface-12);cursor:pointer; }
 .performance-row > span:first-child { font-size:12px;color:var(--orne-text-77); }
@@ -33,7 +32,6 @@
 .performance-track .negative { background:var(--orne-surface-25); }
 .performance-row > strong { font-size:12px;font-weight:500;text-align:right; }
 .performance-row:hover { background:var(--orne-surface-02); }
-.feature-dialog .nickname-help { font-size:11px;display:flex;justify-content:space-between; }
 }
 
 @layer components {
@@ -81,23 +79,16 @@
 .my-history-table th { font-size:12px;color:var(--orne-text-61); }
 .my-history-table td,.history-title { font-size:13px; }
 .my-history-table td small { font-size:12px;color:var(--orne-text-58); }
-.my-history-table td.history-drawdown { font-size:12px;color:var(--orne-text-58); }
 }
 
 @layer components {
 .my-identity > div { min-width:0; }
 .my-identity h2 { overflow-wrap:anywhere; }
-.my-page dl.my-contest-metrics { display:grid;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));gap:24px;margin:28px 0 0; }
-.my-page dl.my-contest-metrics > div { display:block;min-width:0;padding:0;border:0; }
-.my-page .my-contest-metrics dt { font-size:12px;color:var(--orne-text-58); }
-.my-page .my-contest-metrics dd { margin-top:9px;font-size:24px;font-weight:600;line-height:1.3;letter-spacing:-.6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
-.my-page .my-contest-metrics > div:first-child dd { font-size:28px;letter-spacing:-.8px; }
 .history-toolbar { display:flex;align-items:center;justify-content:space-between;gap:16px;margin:20px 0 16px; }
 .history-toolbar .history-view button { min-height:36px;font-size:12px;padding-inline:12px; }
 .history-toolbar select { min-height:36px; }
 .my-history-table tbody tr { cursor:pointer; }
 .my-history-table tbody tr:hover,.my-history-table tbody tr:focus-within { background:var(--orne-surface-02); }
-.my-history-table .history-open { cursor:inherit; }
 .my-history-table td:not(:first-child) { font-variant-numeric:tabular-nums; }
 .my-friend-name strong { overflow-wrap:anywhere; }
 .my-friends-people > button:hover { background:var(--orne-surface-02); }

@@ -26,7 +26,6 @@
 .account-withdraw-row p { color:var(--orne-text-23);font-size:12px;line-height:1.9; }
 .account-withdraw-row .feature-button { color:var(--orne-text-51);height:35px;font-size:11px;border-color:var(--orne-border-12); }
 .account-dialog-actions { display:flex;justify-content:flex-end;gap:10px;margin-top:24px; }
-.feature-dialog-content .account-preview-notice { background:var(--orne-surface-04);border:1px solid var(--orne-border-05);border-radius:7px;padding:12px;font-size:12px;line-height:1.7;color:var(--orne-text-48);margin-top:0; }
 .withdraw-fact { border-bottom:1px solid var(--orne-border-03);padding:15px 0; }
 .withdraw-fact h3 { font-size:13px;margin:0; }
 .withdraw-fact p { font-size:12px;line-height:1.8;margin-bottom:0; }

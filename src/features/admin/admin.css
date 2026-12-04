@@ -33,7 +33,6 @@
   .admin-button.primary:hover { background:var(--ad-accent); border-color:var(--ad-accent); }
   .admin-text-button { @apply text-xs font-semibold whitespace-nowrap; color:var(--ad-accent); }
   .admin-text-button:hover { text-decoration:underline; text-underline-offset:4px; }
-  .admin-text-button.secondary { color:var(--ad-muted); }
   .admin-toolbar { @apply flex items-center gap-2.5 mb-4; }
   .admin-search { @apply flex items-center gap-2 px-3 h-[38px] w-[340px] rounded-md; border:1px solid var(--ad-line); background:var(--ad-surface); color:var(--ad-muted); }
   .admin-search .ob-icon { @apply w-4 h-4; }
@@ -73,7 +72,6 @@
   .admin-empty strong { @apply text-sm font-medium; color:var(--ad-text); }
   .admin-empty span { @apply text-xs; }
   .admin-empty .ob-icon { @apply mb-1; }
-  .admin-attention header > div { @apply flex items-center gap-2; }
   .admin-toast { @apply fixed z-[60] bottom-7 right-8 flex items-center gap-3 rounded-lg px-4 py-3 text-xs max-w-[560px]; background:var(--orne-text-85); color:var(--orne-paper); box-shadow:0 4px 20px color-mix(in srgb, var(--orne-accent-97) 12.5490196078%, transparent); }
   .admin-toast > .ob-icon { @apply w-4 h-4; color:var(--orne-text-06); }
   .admin-toast button { @apply ml-3; }

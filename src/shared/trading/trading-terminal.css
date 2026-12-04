@@ -6,10 +6,6 @@
   .trading-terminal-page .terminal-workspace { border-top:0; }
   .terminal-market { border-right:1px solid var(--terminal-line); padding:16px 12px 18px 0; }
 
-  .terminal-search { @apply flex items-center gap-2 rounded-lg px-3; height:36px; background:var(--orne-surface-04); color:var(--orne-text-31); }
-  .terminal-search svg { width:15px; height:15px; flex-shrink:0; }
-  .terminal-search input { @apply w-full min-w-0 text-xs outline-none; padding:9px 0; color:var(--orne-text-85); background:transparent; }
-  .terminal-search:focus-within { outline:2px solid var(--orne-brand-steel); outline-offset:2px; }
   .terminal-market-label { @apply flex justify-between mt-5 mb-2 px-2 text-[10px]; }
   .terminal-market-label:first-child { margin-top:0; }
   @media (min-width:1024px) {
@@ -154,7 +150,6 @@
   .terminal-submit[data-side=sell] { background:var(--orne-text-36); }
   .terminal-submit:disabled { opacity:.4; cursor:not-allowed; }
   .terminal-ticket-note { color:var(--orne-text-26); font-size:10px; line-height:1.7; margin-top:12px; }
-  .terminal-activity { margin-top:0; }
 }
 
 /* Scope chart sizing to Arena; the asset detail chart keeps its existing controls and scale. */
@@ -175,10 +170,6 @@
 .trading-terminal-page .terminal-instrument-quote .market-headline-value small { font-size:10px; }
 .trading-terminal-page .terminal-instrument-quote .market-featured-change { font-size:11px; }
 .trading-terminal-page .terminal-instrument-quote [data-quote-skeleton] { display:grid; justify-items:end; gap:4px; }
-
-@media (min-width:1024px) {
-  .terminal-analysis .terminal-chart-note { margin:6px 0 0; text-align:right; font-size:10px; line-height:1.5; word-break:keep-all; }
-}
 
 .terminal-ipo-icon { display:contents; }
 .terminal-ipo-label { display:none; }

@@ -21,7 +21,6 @@
   .asset-detail .detail-stats {
     @apply grid grid-cols-2 p-0 rounded-[16px] overflow-hidden;
   }
-  .asset-detail .detail-stats.is-market { @apply md:grid-cols-4; }
   .detail-stats > div {
     @apply min-w-0 px-4 py-3;
   }
@@ -29,10 +28,6 @@
     @apply border-l border-line/60;
   }
   .detail-stats > div:nth-child(n+3) { @apply border-t border-line/60; }
-  @media (min-width: 768px) {
-    .detail-stats.is-market > div:nth-child(n+3) { border-top: 0; }
-    .detail-stats.is-market > div + div { @apply border-l border-line/60; }
-  }
   .detail-stats dt {
     @apply text-[11px] text-muted mb-1;
   }

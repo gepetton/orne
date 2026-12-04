@@ -21,8 +21,7 @@
   .ob-card {
     @apply min-w-0 p-6 border border-glass-edge rounded-card bg-glass bg-sheen shadow-glass backdrop-blur-[16px] max-xs:p-4;
   }
-  .ob-button:active,
-  .ob-button.is-pressed {
+  .ob-button:active {
     transform: translateY(1px);
   }
   .ob-button.primary:hover {
