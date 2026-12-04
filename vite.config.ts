@@ -161,13 +161,10 @@ export default defineConfig(({ command, mode }) => {
         transformIndexHtml: {
           order: 'pre',
           handler() {
-            // Preserve the existing order of Preflight and components in each entry point.
-            const foundation = command === 'serve'
-              ? 'properties, theme, base, components'
-              : 'components, properties, theme, base'
+            // Stylesheet chunks load in a different order in a build, so declare one order for both.
             return [{
               tag: 'style',
-              children: `@layer ${foundation}, feature-components, utilities;`,
+              children: '@layer properties, theme, base, components, feature-components, utilities;',
               injectTo: 'head-prepend',
             }]
           },
