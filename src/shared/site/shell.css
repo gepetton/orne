@@ -1,6 +1,6 @@
 @layer components {
   .skip-link {
-    @apply fixed z-100 left-3 top-[-60px] bg-accent p-3 rounded-lg;
+    @apply left-3 top-[-60px] p-3 rounded-lg;
   }
   .skip-link:focus {
     @apply top-3;
@@ -12,7 +12,7 @@
     @apply w-32 h-auto;
   }
   .header-controls {
-    @apply ml-auto flex items-center gap-4;
+    @apply ml-auto flex gap-4;
   }
   @media (min-width: 1024px) and (max-width: 1279px) {
     .header-controls {

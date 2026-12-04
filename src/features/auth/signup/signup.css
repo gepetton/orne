@@ -1,7 +1,7 @@
 @reference '../../../App.css';
 @layer components {
-  .signup-shell { --signup-ink: var(--orne-brand-graphite); --signup-muted: var(--orne-text-62); --signup-line: var(--orne-border-08); --signup-paper: var(--orne-paper); --signup-accent: var(--orne-accent-72); min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; color: var(--signup-ink); background: var(--signup-paper); }
-  .signup-header { @apply flex items-center justify-between px-12 py-6; }
+  .signup-shell { --signup-ink: var(--orne-brand-graphite); --signup-muted: var(--orne-text-62); --signup-line: var(--orne-border-08); --signup-paper: var(--orne-paper); --signup-accent: var(--orne-accent-72); min-height: 100dvh; display: grid; color: var(--signup-ink); }
+  .signup-header { @apply flex items-center px-12 py-6; }
   .signup-header > a { @apply inline-flex items-center gap-2; }
   .signup-main { width: min(440px, calc(100% - 48px)); margin: auto; padding-block: 54px 72px; animation: signup-enter 240ms ease-out both; }
   .signup-eyebrow { margin: 0 0 15px; font-size: 13px; font-weight: 600; color: var(--signup-muted); }
@@ -16,19 +16,19 @@
   .signup-agreement-row { min-height: 56px; }
   .signup-agreement-row label { @apply flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch; font-size: 15px; letter-spacing: -.025em; }
   .signup-agreement-row small { margin-right: 8px; font-size: 12px; color: var(--signup-muted); }
-  .signup-read { @apply inline-flex shrink-0 cursor-pointer items-center justify-center; width: 44px; height: 44px; border-radius: 8px; color: var(--signup-muted); }
+  .signup-read { @apply inline-flex cursor-pointer items-center; border-radius: 8px; color: var(--signup-muted); }
   .signup-read:hover { background: color-mix(in srgb, var(--signup-ink) 5%, transparent); color: var(--signup-ink); }
   .signup-privacy { margin: 22px 0 32px; padding-left: 34px; color: var(--signup-muted); font-size: 13px; line-height: 1.9; }
   .signup-privacy a { @apply inline-flex cursor-pointer items-center; color: var(--signup-ink); text-decoration: underline; text-underline-offset: 3px; }
   .signup-privacy svg { width: 14px; }
-  .signup-submit { @apply flex w-full cursor-pointer items-center justify-between; height: 56px; border-radius: 10px; padding-inline: 22px; background: var(--signup-accent); color: var(--orne-paper); font-size: 16px; font-weight: 600; transition: background 160ms; }
+  .signup-submit { @apply flex cursor-pointer items-center; border-radius: 10px; padding-inline: 22px; background: var(--signup-accent); color: var(--orne-paper); font-size: 16px; font-weight: 600; transition: background 160ms; }
   .signup-submit:hover:enabled { background: var(--orne-surface-37); }
   .signup-submit:disabled { background: var(--orne-border-02); color: var(--orne-text-24); cursor: not-allowed; }
   .signup-notice { font-size: 13px; line-height: 1.7; margin-top: 16px; color: var(--signup-accent); }
-  .signup-cancel { margin-top: 22px; text-align: center; }
+  .signup-cancel { margin-top: 22px; }
   .signup-cancel > * { @apply inline-flex min-h-11 cursor-pointer items-center; font-size: 13px; color: var(--signup-muted); }
   .signup-cancel > *:hover { color: var(--signup-ink); text-decoration: underline; text-underline-offset: 4px; }
-  .signup-footer { padding: 20px 24px 28px; color: var(--signup-muted); font-size: 11px; text-align: center; }
+  .signup-footer { padding: 20px 24px 28px; color: var(--signup-muted); font-size: 11px; }
   .signup-shell :is(a, button, input):focus-visible { outline: 2px solid var(--signup-accent); outline-offset: 4px; }
   [data-theme='dark'] .signup-shell { --signup-ink: var(--orne-border-05); --signup-muted: var(--orne-border-19); --signup-line: var(--orne-border-30); --signup-paper: var(--orne-accent-99); --signup-accent: var(--orne-accent-64); }
   @keyframes signup-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }

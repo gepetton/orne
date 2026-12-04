@@ -32,10 +32,10 @@ export function HeroVideo({ motion }: { motion: boolean }) {
     }
   }, [motion])
 
-  return <div className="l2-film-background" data-media-slot="hero-background" aria-hidden="true">
+  return <div className="l2-film-background absolute -inset-3 z-[-2] filter-[blur(6px)_saturate(.85)]" data-media-slot="hero-background" aria-hidden="true">
     <video
       ref={videoRef}
-      className="l2-film-video"
+      className="l2-film-video w-full object-cover object-center"
       src="/assets/landing/hero/hero-final.webm"
       poster="/assets/landing/hero/hero-poster.webp"
       muted

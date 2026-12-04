@@ -21,7 +21,7 @@ const marketItems = [
 ] as const
 
 function Candles({ phase }: { phase: Phase }) {
-  return <svg className="fp-chart" viewBox="0 0 240 170" aria-hidden="true">
+  return <svg className="fp-chart w-full" viewBox="0 0 240 170" aria-hidden="true">
     {[30, 75, 120, 165].map(y => <path key={y} d={`M0 ${y}H240`} stroke="#edf0f3" />)}
     {Array.from({ length: 24 }, (_, i) => {
       const y = 125 - i * 3 + Math.sin(i * .7) * 13 + (phase === 3 && i > 15 ? (i - 15) * 7 : 0)
@@ -34,12 +34,12 @@ function Candles({ phase }: { phase: Phase }) {
 
 function PracticePreview({ phase }: { phase: Phase }) {
   return <>
-    <div className="fp-asset"><span className="fp-company">S</span><div><b>삼성전자</b><small>추정가</small></div></div>
+    <div className="fp-asset flex items-center gap-2.25 text-[13px]"><span className="fp-company h-7.5 w-7.5 place-items-center [background:var(--orne-surface-36)]">S</span><div><b>삼성전자</b><small>추정가</small></div></div>
     <strong className="fp-price">{practicePrices[phase]}<span>원</span></strong>
     <p className="fp-positive">내가 고른 종목, 내가 고른 타이밍</p>
     <Candles phase={phase} />
-    <div className="fp-summary"><span>매수 수량</span><b>10주</b><span>매수 금액</span><b>842,000원</b></div>
-    <div className="fp-buy" data-bought={phase > 0}>{phase === 0 ? '모의매수' : '10주 매수 완료'}</div>
+    <div className="fp-summary grid grid-cols-[1fr_auto] gap-2.25 text-[11px]"><span>매수 수량</span><b>10주</b><span>매수 금액</span><b>842,000원</b></div>
+    <div className="fp-buy text-(--orne-paper)" data-bought={phase > 0}>{phase === 0 ? '모의매수' : '10주 매수 완료'}</div>
     <p className="fp-footnote">내가 고른 타이밍을 기록하세요</p>
   </>
 }
@@ -49,8 +49,8 @@ function RankRows({ phase, expanded = false }: { phase: Phase; expanded?: boolea
   return <div className={expanded ? 'fp-race-rows' : 'fp-phone-ranks'}>
     {arenaPeople.map(person => {
       const rank = sorted.indexOf(person)
-      return <div className="fp-race-row" key={person.name} data-me={person.name === '나'} style={{ '--place': rank } as CSSProperties}>
-        <span className="fp-place">{rank + 1}</span><span className="fp-avatar" data-bot={person.kind === 'AI 봇'}>{person.name.slice(0, 1)}</span>
+      return <div className="fp-race-row absolute grid h-(--row-height) [transform:translateY(calc(var(--place)_*_var(--row-height)))] grid-cols-[16px_28px_1fr_auto] items-center gap-2 text-[11px]" key={person.name} data-me={person.name === '나'} style={{ '--place': rank } as CSSProperties}>
+        <span className="fp-place text-center">{rank + 1}</span><span className="fp-avatar h-7 w-7 place-items-center" data-bot={person.kind === 'AI 봇'}>{person.name.slice(0, 1)}</span>
         <div><b>{person.name}</b><small>{person.kind}</small></div><strong>+{person.rates[phase].toFixed(2)}%</strong>
       </div>
     })}
@@ -60,37 +60,37 @@ function RankRows({ phase, expanded = false }: { phase: Phase; expanded?: boolea
 function ArenaPreview({ phase }: { phase: Phase }) {
   return <>
     <div className="fp-arena-heading"><img src="/assets/icons/crown.svg" width="28" height="28" alt="" /><h3>이번 달 대회</h3><p>친구 · AI 봇 · 나</p></div>
-    <div className="fp-standing"><span>내 수익률</span><strong>+{arenaPeople[2].rates[phase].toFixed(2)}%</strong></div>
-    <div className="fp-list-label"><span>리더보드</span><span>수익률</span></div>
+    <div className="fp-standing flex items-center justify-between text-[11px]"><span>내 수익률</span><strong>+{arenaPeople[2].rates[phase].toFixed(2)}%</strong></div>
+    <div className="fp-list-label flex justify-between text-[10px] text-(--orne-text-29)"><span>리더보드</span><span>수익률</span></div>
     <RankRows phase={phase} />
-    <div className="fp-rank"><span>4</span><div><b>한주더</b><small>친구</small></div><strong>+7.91%</strong></div>
+    <div className="fp-rank relative isolate grid h-12.75 grid-cols-[16px_1fr_auto] items-center gap-2.25 text-[11px]"><span>4</span><div><b>한주더</b><small>친구</small></div><strong>+7.91%</strong></div>
     <p className="fp-footnote">가상자금 1억원으로 같은 출발</p>
   </>
 }
 
 function MarketPreview({ phase }: { phase: Phase }) {
   return <>
-    <div className="fp-market-heading"><h3>주요 종목</h3><span><i />추정가</span></div>
+    <div className="fp-market-heading flex items-center justify-between"><h3>주요 종목</h3><span><i />추정가</span></div>
     {[
       ['삼성전자', '84,200원', '+1.45%'], ['SK하이닉스', '189,500원', '+2.34%'], ['SOXL', '$32.48', '+3.12%'], ['KORU', '$41.26', '+2.08%'],
-    ].map(([name, price, rate], i) => <div className="fp-quote" data-selected={phase === i && i < 2} key={name}><b>{name}</b><div><strong>{price}</strong><small className="fp-positive">{rate}</small></div></div>)}
-    <div className="fp-market-heading fp-market-subheading"><h3>시장 지표</h3></div>
-    <div className="fp-indicators"><div data-selected={phase === 2}><span>WTI 원유</span><b>$74.28</b></div><div data-selected={phase === 3}><span>미국 국채 10년</span><b>4.24%</b></div></div>
+    ].map(([name, price, rate], i) => <div className="fp-quote flex items-center justify-between text-[11px]" data-selected={phase === i && i < 2} key={name}><b>{name}</b><div><strong>{price}</strong><small className="fp-positive">{rate}</small></div></div>)}
+    <div className="fp-market-heading fp-market-subheading flex items-center justify-between"><h3>시장 지표</h3></div>
+    <div className="fp-indicators grid grid-cols-[1fr_1fr] gap-3"><div data-selected={phase === 2}><span>WTI 원유</span><b>$74.28</b></div><div data-selected={phase === 3}><span>미국 국채 10년</span><b>4.24%</b></div></div>
     <div className="fp-calendar"><span>다가오는 일정</span><b>미국 기준금리 결정</b><small>목요일 03:00</small></div>
   </>
 }
 
 function EnlargedDetails({ feature, phase }: { feature: Feature; phase: Phase }) {
   const item = marketItems[phase]
-  return <div className="fp-details" aria-hidden="true">
+  return <div className="fp-details pointer-events-none absolute inset-0" aria-hidden="true">
     {feature === 'practice' && <>
-      <div className="fp-extract fp-extract-chart"><div className="fp-extract-title"><b>삼성전자</b><span>{phase < 2 ? '매수 타이밍' : '매수 이후'}</span></div><Candles phase={phase} /><div className="fp-chart-caption"><span>내 매수가</span><b>84,200원</b></div></div>
-      <div className="fp-extract fp-extract-result"><span>{phase === 0 ? '내 판단을 기록하는 순간' : '10주 보유 · 평가손익'}</span><strong className={phase === 3 ? 'fp-negative' : phase === 2 ? 'fp-positive' : ''}>{practiceReturns[phase]}</strong><small>{phase === 0 ? '삼성전자 모의매수' : phase === 1 ? '매수한 뒤의 흐름을 확인하세요' : '매수금액 842,000원 기준'}</small></div>
+      <div className="fp-extract fp-extract-chart absolute [box-shadow:0_16px_44px_color-mix(in_srgb,var(--orne-accent-76)_10.1960784314%,transparent),0_2px_6px_color-mix(in_srgb,var(--orne-accent-76)_3.13725490196%,transparent)]"><div className="fp-extract-title flex items-center justify-between"><b>삼성전자</b><span>{phase < 2 ? '매수 타이밍' : '매수 이후'}</span></div><Candles phase={phase} /><div className="fp-chart-caption flex justify-between text-(--orne-text-37)"><span>내 매수가</span><b>84,200원</b></div></div>
+      <div className="fp-extract fp-extract-result absolute text-(--orne-paper) [box-shadow:0_16px_44px_color-mix(in_srgb,var(--orne-accent-76)_10.1960784314%,transparent),0_2px_6px_color-mix(in_srgb,var(--orne-accent-76)_3.13725490196%,transparent)]"><span>{phase === 0 ? '내 판단을 기록하는 순간' : '10주 보유 · 평가손익'}</span><strong className={phase === 3 ? 'fp-negative' : phase === 2 ? 'fp-positive' : ''}>{practiceReturns[phase]}</strong><small>{phase === 0 ? '삼성전자 모의매수' : phase === 1 ? '매수한 뒤의 흐름을 확인하세요' : '매수금액 842,000원 기준'}</small></div>
     </>}
-    {feature === 'arena' && <div className="fp-extract fp-extract-race"><div className="fp-extract-title"><b>이번 달 순위</b><img src="/assets/icons/crown.svg" width="21" height="21" alt="" /></div><RankRows phase={phase} expanded /><div className="fp-race-caption">{phase === 0 ? '친구와 AI, 같은 출발선' : phase < 3 ? '지금은 내가 한발 앞서는 중' : '다시 앞서가는 AI 봇'}</div></div>}
+    {feature === 'arena' && <div className="fp-extract fp-extract-race absolute [box-shadow:0_16px_44px_color-mix(in_srgb,var(--orne-accent-76)_10.1960784314%,transparent),0_2px_6px_color-mix(in_srgb,var(--orne-accent-76)_3.13725490196%,transparent)]"><div className="fp-extract-title flex items-center justify-between"><b>이번 달 순위</b><img src="/assets/icons/crown.svg" width="21" height="21" alt="" /></div><RankRows phase={phase} expanded /><div className="fp-race-caption text-(--orne-text-37)">{phase === 0 ? '친구와 AI, 같은 출발선' : phase < 3 ? '지금은 내가 한발 앞서는 중' : '다시 앞서가는 AI 봇'}</div></div>}
     {feature === 'market' && <>
-      <div className="fp-extract fp-extract-market"><div className="fp-extract-title"><span className="fp-market-symbol" style={{ backgroundColor: item.color }}>{item.symbol}</span><span>{item.kind}</span></div><div key={item.name} className="fp-selected-value"><b>{item.name}</b><strong>{item.price}</strong><small className={phase === 2 ? 'fp-negative' : 'fp-positive'}>{item.change}</small></div><div className="fp-selection-track">{marketItems.map((entry, i) => <i key={entry.name} data-selected={phase === i} />)}</div></div>
-      <div className="fp-extract fp-extract-calendar"><span>다가오는 일정</span><b>미국 기준금리 결정</b><small>목요일 03:00</small></div>
+      <div className="fp-extract fp-extract-market absolute [box-shadow:0_16px_44px_color-mix(in_srgb,var(--orne-accent-76)_10.1960784314%,transparent),0_2px_6px_color-mix(in_srgb,var(--orne-accent-76)_3.13725490196%,transparent)]"><div className="fp-extract-title flex items-center justify-between"><span className="fp-market-symbol" style={{ backgroundColor: item.color }}>{item.symbol}</span><span>{item.kind}</span></div><div key={item.name} className="fp-selected-value"><b>{item.name}</b><strong>{item.price}</strong><small className={phase === 2 ? 'fp-negative' : 'fp-positive'}>{item.change}</small></div><div className="fp-selection-track flex gap-1.25">{marketItems.map((entry, i) => <i key={entry.name} data-selected={phase === i} />)}</div></div>
+      <div className="fp-extract fp-extract-calendar absolute [box-shadow:0_16px_44px_color-mix(in_srgb,var(--orne-accent-76)_10.1960784314%,transparent),0_2px_6px_color-mix(in_srgb,var(--orne-accent-76)_3.13725490196%,transparent)]"><span>다가오는 일정</span><b>미국 기준금리 결정</b><small>목요일 03:00</small></div>
     </>}
   </div>
 }
@@ -139,13 +139,13 @@ export function FeaturePhone({ feature, motion }: { feature: Feature; motion: bo
     return () => window.clearInterval(timer)
   }, [running])
 
-  return <div ref={root} className="fp-stage" data-running={running} data-seen={seen || !motion} data-feature={feature} data-phase={phase} role="img" aria-label={`${titles[feature]} 앱 사용 과정 미리보기`}>
-    <div className="l2-phone"><div className="l2-phone-screen fp-screen" aria-hidden="true">
-      <div className="l2-phone-status flex items-center justify-between"><span>21:00</span><span className="l2-island" /><span>● ▰</span></div>
-      <div className="fp-app-header"><img src="/assets/brand/on-family/orne_symbol_color_1024.png" width="23" height="23" alt="" /><b>오르네</b></div>
-      <div className="fp-tabs">{(['practice', 'arena', 'market'] as const).map(item => <span key={item} data-active={item === feature}>{titles[item]}</span>)}</div>
+  return <div ref={root} className="fp-stage isolate grid min-w-0 place-items-center [font-variant-numeric:tabular-nums]" data-running={running} data-seen={seen || !motion} data-feature={feature} data-phase={phase} role="img" aria-label={`${titles[feature]} 앱 사용 과정 미리보기`}>
+    <div className="l2-phone h-147.5 w-75 [box-shadow:0_35px_80px_color-mix(in_srgb,var(--orne-accent-74)_14.9019607843%,transparent),inset_0_0_0_2px_var(--orne-paper)] [background:linear-gradient(100deg,var(--orne-surface-20),var(--orne-surface-02)_30%,var(--orne-border-08)_75%,var(--orne-surface-22))]"><div className="l2-phone-screen fp-screen relative h-full text-(--orne-brand-graphite) [background:var(--orne-paper)]" aria-hidden="true">
+      <div className="l2-phone-status relative flex h-11 items-center justify-between"><span>21:00</span><span className="l2-island absolute h-5 w-19.5 [background:var(--orne-surface-49)]" /><span>● ▰</span></div>
+      <div className="fp-app-header flex items-center gap-1.5 text-[17px]"><img src="/assets/brand/on-family/orne_symbol_color_1024.png" width="23" height="23" alt="" /><b>오르네</b></div>
+      <div className="fp-tabs flex gap-5.5 text-[11px] text-(--orne-text-24)">{(['practice', 'arena', 'market'] as const).map(item => <span key={item} data-active={item === feature}>{titles[item]}</span>)}</div>
       <div className="fp-content">{feature === 'practice' ? <PracticePreview phase={phase} /> : feature === 'arena' ? <ArenaPreview phase={phase} /> : <MarketPreview phase={phase} />}</div>
-      <div className="fp-home-bar" />
+      <div className="fp-home-bar absolute h-1 w-21 [background:var(--orne-surface-44)]" />
     </div></div>
     <EnlargedDetails feature={feature} phase={phase} />
   </div>

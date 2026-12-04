@@ -32,7 +32,7 @@ export function WithdrawalDialog({ onClose }: { onClose: () => void }) {
         <div className="withdraw-fact"><h3>재가입과 소셜 계정</h3><p>{freshAccountAfterWithdrawal
           ? '다시 로그인해 가입하면 새 회원으로 시작해요. 이전 모의매매·대회 기록은 복원되지 않아요. 같은 대회에 두 번 참가할 수는 없어요.'
           : '새로 로그인한 뒤 명시적으로 재가입할 수 있어요. 기존 회원과 대회 기록이 이어지며 시작금이 다시 지급되지는 않아요.'} Google·카카오 계정 자체가 삭제되거나 소셜 연결이 해제되지는 않아요.</p><Link to="/privacy" target="_blank" rel="noopener" className="underline">개인정보 처리방침</Link></div>
-        <label className="withdraw-ack"><input type="checkbox" checked={acknowledged} onChange={e=>setAcknowledged(e.target.checked)} />탈퇴 처리와 기록 보존 내용을 확인했어요</label>
+        <label className="withdraw-ack flex cursor-pointer items-start gap-2.25 text-(--orne-text-38)"><input type="checkbox" checked={acknowledged} onChange={e=>setAcknowledged(e.target.checked)} />탈퇴 처리와 기록 보존 내용을 확인했어요</label>
         <div className="account-dialog-actions"><button className="feature-button whitespace-nowrap" onClick={onClose}>계속 이용하기</button><button className="feature-button primary whitespace-nowrap" disabled={!acknowledged} onClick={()=>setStep('confirm')}>확인 단계로</button></div>
       </> : <>
         <p>확인을 위해 아래에 <strong>탈퇴</strong>를 입력해 주세요. 탈퇴하기를 누르면 실제 요청이 전송돼요.</p>

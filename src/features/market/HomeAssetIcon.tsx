@@ -35,7 +35,7 @@ export function HomeAssetIcon({ symbol, size = 24 }: { symbol: string; size?: nu
   if (etf) {
     return (
       <span className={`home-asset-icon is-brand asset-${symbol.toLowerCase()} etf-icon`} aria-hidden="true">
-        <span className="etf-icon-face" style={{ background: etf.background, color: etf.color }} data-label={etf.label} data-second-line={etf.secondLine} />
+        <span className="etf-icon-face flex h-full w-full items-center justify-center gap-px rounded-[50%] whitespace-nowrap" style={{ background: etf.background, color: etf.color }} data-label={etf.label} data-second-line={etf.secondLine} />
       </span>
     )
   }

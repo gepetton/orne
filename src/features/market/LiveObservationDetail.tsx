@@ -24,8 +24,8 @@ function Content({ asset }: { asset: DetailAsset }) {
   return <article className="asset-detail detail-redesign mx-auto max-w-300 p-0" data-market={asset.id}>
     <div className="detail-layout [align-items:start]"><div className="detail-primary min-w-0">
       <div className="detail-identity detail-observation-identity"><MarketDetailBack /><div><h1>{name}</h1><p className="detail-pair text-xs text-muted">{quote.frequency === 'monthly' ? '월별 관측값' : quote.frequency === 'daily' ? '일별 관측값' : '관측값'} · {asset.symbol}</p></div></div>
-      <div className="detail-price-row">{quote.value === null ? <QuoteSkeleton status={quote.status} large /> : <><div className="detail-price numerals" data-testid="quote-price">{liveNumber(quote.value)} <small>{quote.currency}</small></div>
-        <div className="detail-change-row numerals text-muted"><span data-testid="quote-change">{liveChange(change, quote.changeUnit ?? '%')}</span><span className="detail-change-basis">{quote.comparison}</span></div></>}
+      <div className="detail-price-row">{quote.value === null ? <QuoteSkeleton status={quote.status} large /> : <><div className="detail-price numerals whitespace-nowrap" data-testid="quote-price">{liveNumber(quote.value)} <small>{quote.currency}</small></div>
+        <div className="detail-change-row numerals text-muted"><span data-testid="quote-change">{liveChange(change, quote.changeUnit ?? '%')}</span><span className="detail-change-basis opacity-[.72]">{quote.comparison}</span></div></>}
       </div>
       {quote.observation && <p className="my-2 text-xs text-muted">관측 기간 {quote.observation.periodStart}{quote.observation.periodEnd && quote.observation.periodEnd !== quote.observation.periodStart ? ` ~ ${quote.observation.periodEnd}` : ''}</p>}
       <ChartErrorBoundary><ObservationChart asset={asset} unit={quote.currency || ''} /></ChartErrorBoundary>

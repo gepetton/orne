@@ -18,31 +18,24 @@
   .detail-share-actions .detail-social-share img { width:32px; height:32px; object-fit:contain; filter:none; }
   .detail-share-actions .detail-share svg { width:24px; height:24px; }
 }
-.asset-share-feedback { flex-basis:100%; text-align:right; font-size:12px; color:var(--ob-text-muted); overflow-wrap:anywhere; }
+.asset-share-feedback { flex-basis:100%; text-align:right; overflow-wrap:anywhere; }
 .asset-copy-toast {
-  position:fixed;
-  z-index:100;
   inset-inline-start:50%;
   bottom:calc(var(--mobile-tabs-height, 0px) + 16px);
-  transform:translateX(-50%);
   padding:9px 16px;
   border-radius:10px;
-  background:var(--orne-brand-graphite);
-  color:var(--orne-paper);
   font-size:13px;
   line-height:1.5;
-  white-space:nowrap;
-  pointer-events:none;
 }
 .feature-dialog:has(.asset-share-panel) { width:780px; background:var(--ob-background); color:var(--ob-text); }
 .asset-share-panel { display:grid; grid-template-columns:280px minmax(0,1fr); gap:32px; padding:24px; }
-.asset-share-preview { aspect-ratio:9/16; display:grid; place-items:center; background:var(--orne-surface-12); color:var(--orne-text-61); }
+.asset-share-preview { display:grid; }
 @media (max-width:600px) {
   .asset-share-panel { grid-template-columns:minmax(0,1fr); gap:16px; }
   .asset-share-preview { width:min(100%, 190px); justify-self:center; }
 }
 .asset-share-preview img { width:100%; height:auto; display:block; }
-.asset-share-options { display:flex; flex-direction:column; align-items:stretch; justify-content:center; gap:12px; font-size:14px; line-height:1.7; min-width:0; }
+.asset-share-options { display:flex; flex-direction:column; justify-content:center; gap:12px; font-size:14px; line-height:1.7; min-width:0; }
 .asset-share-options p { margin:0; overflow-wrap:anywhere; }
 .asset-share-options .asset-share-caption { color:var(--ob-text-muted); font-size:12px; margin-bottom:12px; }
 .asset-share-options > button,.asset-share-options > a { display:block; padding:10px 16px; border-radius:6px; background:var(--ob-surface); color:var(--ob-text); text-align:center; cursor:pointer; font-weight:600; }
@@ -65,5 +58,5 @@
   border:1px solid var(--ob-border); font-size:14px; font-weight:600; cursor:pointer;
 }
 .kakao-card-body button:disabled { opacity:.55; cursor:wait; }
-.kakao-card-send { display:flex; align-items:center; justify-content:center; gap:8px; }
+.kakao-card-send { display:flex; }
 .kakao-card-send img { width:24px; height:24px; object-fit:contain; } }

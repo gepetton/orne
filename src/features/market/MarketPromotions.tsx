@@ -54,8 +54,8 @@ export function MarketPromotions() {
   return <div className="market-promotions" data-slide={slide}
     onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(true) }}
     onPointerLeave={() => setHovered(false)}>
-    <div className="market-promo-viewport" ref={viewportRef} onPointerDown={() => setPaused(true)} onFocusCapture={() => setPaused(true)}>
-      <div className="market-promo-track">
+    <div className="market-promo-viewport overflow-hidden" ref={viewportRef} onPointerDown={() => setPaused(true)} onFocusCapture={() => setPaused(true)}>
+      <div className="market-promo-track [touch-action:pan-y_pinch-zoom]">
         <ArenaPromo />
         <MarketShareBanner />
       </div>
@@ -70,7 +70,7 @@ export function MarketPromotions() {
       }}>
       <OrneIcon name="chevron-right" size={22} />
     </button>)}
-    <div className="market-promo-controls" role="group" aria-label="마켓 배너">
+    <div className="market-promo-controls items-center" role="group" aria-label="마켓 배너">
       {['Arena 배너', '하이닉스 공유 배너'].map((label, i) => <button type="button" key={label} aria-label={label}
         aria-current={slide === i ? 'true' : undefined} onClick={() => { setPaused(true); if (carousel && i !== carousel.selectedScrollSnap()) carousel.scrollNext() }}><i /></button>)}
       <button type="button" className="market-promo-playback" aria-label={paused ? '배너 자동 재생' : '배너 일시 정지'} onClick={() => setPaused(!paused)}>

@@ -23,9 +23,9 @@ export function SignupPage({ preview = false, busy = false, error, onCancel }: {
   const all = terms && collection
   const eligible = !signupAgeConfirmationRequired || ageConfirmed
   useEffect(() => { if (allRef.current) allRef.current.indeterminate = terms !== collection }, [terms, collection])
-  return <div className="signup-shell">
-    <a className="skip-link" href="#signup-main">본문으로 건너뛰기</a>
-    <header className="signup-header">
+  return <div className="signup-shell grid-rows-[auto_1fr_auto] [background:var(--signup-paper)]">
+    <a className="skip-link fixed z-100 bg-accent" href="#signup-main">본문으로 건너뛰기</a>
+    <header className="signup-header justify-between">
       <Link to="/" aria-label="오르네 홈"><img src="/assets/brand/on-family/orne_symbol_color_1024.png" width="32" height="32" alt="" /><img src={`/assets/brand/logo-${theme}.svg`} width="86" height="34" alt="오르네" /></Link>
     </header>
     <main id="signup-main" className="signup-main" aria-labelledby="signup-title">
@@ -56,27 +56,27 @@ export function SignupPage({ preview = false, busy = false, error, onCancel }: {
           <div className="signup-agreements">
             <div className="signup-agreement-row flex items-center">
               <label><input type="checkbox" required checked={terms} onChange={event => { setTerms(event.target.checked); setNotice(false) }} /><span><small>필수</small>{' '}이용약관 동의</span></label>
-              <a className="signup-read" aria-label="이용약관 읽기" href={signupDocumentPath('terms')} target="_blank" rel="noopener"><Arrow /></a>
+              <a className="signup-read h-11 w-11 shrink-0 justify-center" aria-label="이용약관 읽기" href={signupDocumentPath('terms')} target="_blank" rel="noopener"><Arrow /></a>
             </div>
             <div className="signup-agreement-row flex items-center">
               <label><input type="checkbox" required checked={collection} onChange={event => { setCollection(event.target.checked); setNotice(false) }} /><span><small>필수</small>{' '}개인정보 수집·이용 동의</span></label>
-              <a className="signup-read" aria-label="개인정보 수집·이용 안내 읽기" href={signupDocumentPath('privacy-collection')} target="_blank" rel="noopener"><Arrow /></a>
+              <a className="signup-read h-11 w-11 shrink-0 justify-center" aria-label="개인정보 수집·이용 안내 읽기" href={signupDocumentPath('privacy-collection')} target="_blank" rel="noopener"><Arrow /></a>
             </div>
           </div>
         </fieldset>
         <p className="signup-privacy">개인정보를 어떻게 관리하는지 궁금하다면<br /><a href={signupDocumentPath('privacy')} target="_blank" rel="noopener">개인정보 처리방침<Arrow /></a>을 확인해 주세요.</p>
-        <button type="submit" className="signup-submit" aria-busy={pendingAction === 'signup'} disabled={!all || !eligible || working || !enabled || versionChanged}>{pendingAction === 'signup' ? '가입하는 중…' : '동의하고 가입하기'}<Arrow /></button>
+        <button type="submit" className="signup-submit h-14 w-full justify-between" aria-busy={pendingAction === 'signup'} disabled={!all || !eligible || working || !enabled || versionChanged}>{pendingAction === 'signup' ? '가입하는 중…' : '동의하고 가입하기'}<Arrow /></button>
         {!enabled && <p className="signup-notice" role="status">현재 신규 가입을 받고 있지 않아요.</p>}
         {versionChanged && <button type="button" className="mt-3 underline" onClick={() => window.location.reload()}>새로고침</button>}
         {error && <p className="signup-notice" role="alert">{error}</p>}
         {notice && <p className="signup-notice" role="status">가입을 완료하지 못했어요.</p>}
       </form>
-      <div className="signup-cancel">{preview ? <Link to="/login">로그인으로 돌아가기</Link> : <button type="button" disabled={working} aria-busy={pendingAction === 'cancel'} onClick={async () => {
+      <div className="signup-cancel text-center">{preview ? <Link to="/login">로그인으로 돌아가기</Link> : <button type="button" disabled={working} aria-busy={pendingAction === 'cancel'} onClick={async () => {
         if (working) return
         setPendingAction('cancel')
         try { await onCancel() } finally { setPendingAction(null) }
       }}>가입하지 않고 나가기{pendingAction === 'cancel' && <span aria-hidden="true" className="ml-2 h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />}</button>}</div>
     </main>
-    <footer className="signup-footer">© {new Date().getFullYear()} 오르네</footer>
+    <footer className="signup-footer text-center">© {new Date().getFullYear()} 오르네</footer>
   </div>
 }

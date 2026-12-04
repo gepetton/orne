@@ -1,30 +1,24 @@
 @layer feature-components {
 .market-promotions { min-width:0; margin-top:10px; }
-.market-promo-viewport { overflow:hidden; min-width:0; border-radius:10px; }
-.market-promo-track { display:flex; touch-action:pan-y pinch-zoom; }
+.market-promo-viewport { min-width:0; border-radius:10px; }
+.market-promo-track { display:flex; }
 .market-promo-track > * { flex:0 0 100%; min-width:0; }
 .market-promo-track > .arena-promo { margin:0; }
-.market-share-banner {
-  position:relative; isolation:isolate; display:flex; align-items:center; overflow:hidden;
-  justify-content:space-between; gap:4px; padding:8px 12px 8px 14px; border-radius:10px;
+.market-share-banner { padding:8px 12px 8px 14px; border-radius:10px;
   background:
     radial-gradient(ellipse at 98% -55%, var(--orne-accent-28) 0 39%, transparent 39.3%),
     linear-gradient(153deg, transparent 64%, var(--orne-accent-24) 64.2%),
     linear-gradient(110deg, var(--orne-accent-15), var(--orne-accent-20) 65%, var(--orne-accent-24));
-  color:var(--orne-text-90); text-decoration:none;
 }
-.market-share-copy { flex:none; }
 .market-share-copy h2 { margin:0; font-size:clamp(16px,4.5vw,23px); line-height:1.16; font-weight:800; letter-spacing:-.055em; }
 .market-share-copy p { margin:4px 0 9px; font-size:clamp(11px,2.9vw,14px); line-height:1.25; color:var(--orne-text-86); }
 .market-share-copy strong {
   display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:6px;
   background:var(--orne-surface-53); color:var(--orne-paper); font-size:11px; line-height:1.3; font-weight:700;
 }
-.market-share-card {
-  display:block; width:43%; height:92px; object-fit:contain; object-position:right center;
-  filter:drop-shadow(1px 3px 3px color-mix(in srgb, var(--orne-accent-70) 16.0784313725%, transparent)); pointer-events:none;
+.market-share-card { width:43%; height:92px; object-position:right center;
 }
-.market-promo-controls { display:flex; align-items:center; justify-content:center; }
+.market-promo-controls { display:flex; justify-content:center; }
 .market-promo-controls button { display:grid; place-items:center; width:24px; height:24px; color:var(--ob-text-muted); cursor:pointer; }
 .market-promo-controls i { display:block; width:5px; height:5px; border-radius:4px; background:currentColor; opacity:.5; }
 .market-promo-controls [aria-current] i { width:13px; opacity:1; }

@@ -2,24 +2,24 @@
 @layer components {
 .account-page { max-width:860px; }
 .account-layout { margin-top:34px; }
-.account-section { padding:0 0 30px;margin-bottom:30px;border-bottom:1px solid var(--orne-border-05);scroll-margin-top:95px; }
+.account-section { padding:0 0 30px;margin-bottom:30px;border-bottom:1px solid var(--orne-border-05); }
 .account-section > header { margin-bottom:23px; }
 .account-section > header h2 { font-size:17px; }
 .account-section > header p { font-size:12px;color:var(--orne-text-23);margin-top:7px; }
-.account-provider {padding:18px;background:var(--orne-surface-02);border:1px solid var(--orne-border-05);border-radius:10px; }
-.provider-symbol { width:40px;height:40px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;background:white;border:1px solid var(--orne-border-03);color:var(--orne-text-34);font-size:16px; }
+.account-provider {padding:18px;border:1px solid var(--orne-border-05);border-radius:10px; }
+.provider-symbol {border-radius:11px;background:white;border:1px solid var(--orne-border-03);color:var(--orne-text-34);font-size:16px; }
 .provider-symbol.kakao { background:var(--orne-kakao);border:0;color:var(--orne-text-89);font-weight:700; }
 .account-provider h3 { font-size:14px; }
 .account-provider p { font-size:11px;color:var(--orne-text-23);margin-top:5px; }
-.account-status { margin-left:auto;font-size:10px;color:var(--orne-text-48);border:1px solid var(--orne-border-11);border-radius:4px;padding:4px 7px;background:var(--orne-surface-12); }
+.account-status { margin-left:auto;font-size:10px;color:var(--orne-text-48);border:1px solid var(--orne-border-11);border-radius:4px;padding:4px 7px; }
 .account-content .account-login-facts { margin-top:13px; }
 .account-content .account-login-facts > div { padding:15px 0;font-size:12px; }
 .account-login-facts dd { text-align:right;color:var(--orne-text-73); }
 .account-login-facts small { display:block;font-size:10px;color:var(--orne-text-21);margin-top:5px; }
-.account-logout-row { display:flex;justify-content:space-between;align-items:center;margin-top:20px;gap:20px; }
+.account-logout-row { display:flex;justify-content:space-between;margin-top:20px; }
 .account-logout-row p { font-size:11px;color:var(--orne-text-23); }
 .account-logout-row .feature-button { height:35px;font-size:11px; }
-.account-resource-links { display:grid;grid-template-columns:1fr 1fr;gap:14px; }
+.account-resource-links { display:grid; }
 .account-resource-links a { display:flex;justify-content:space-between;align-items:center;border:1px solid var(--orne-border-05);padding:16px;border-radius:8px;font-size:12px;color:var(--orne-text-67); }
 .account-resource-links small { display:block;margin-top:6px;font-size:10px;color:var(--orne-text-19); }
 .account-withdraw { border-bottom:0;margin-bottom:0; }
@@ -29,7 +29,7 @@
 .withdraw-fact { border-bottom:1px solid var(--orne-border-03);padding:15px 0; }
 .withdraw-fact h3 { font-size:13px;margin:0; }
 .withdraw-fact p { font-size:12px;line-height:1.8;margin-bottom:0; }
-.withdraw-ack { display:flex;align-items:flex-start;gap:9px;font-size:12px;color:var(--orne-text-38);line-height:1.8;margin-top:19px;cursor:pointer; }
+.withdraw-ack {font-size:12px;line-height:1.8;margin-top:19px; }
 .withdraw-ack input { margin-top:4px;accent-color:var(--orne-brand-steel); }
 .feature-button.account-danger-button { color:white;background:var(--orne-surface-31);border-color:var(--orne-surface-31); }
 }

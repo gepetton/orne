@@ -6,7 +6,7 @@
     @apply mb-5;
   }
   .theme-option {
-    @apply border border-line bg-surface text-foreground text-left p-2.5 rounded-xl;
+    @apply border border-line bg-surface text-foreground p-2.5 rounded-xl;
   }
   .theme-option.selected {
     @apply border-2 border-positive p-[9px];

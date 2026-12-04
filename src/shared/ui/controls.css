@@ -1,10 +1,5 @@
 @layer components {
   /* Chart legends and trading rows override this default in their feature layer. */
-  .quote-skeleton {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-  }
 
   .ob-button {
     @apply min-h-11 py-2.5 px-4 inline-flex items-center justify-center gap-2 border border-glass-edge rounded-button text-foreground bg-glass bg-sheen font-medium cursor-pointer transition-[background,box-shadow,transform] duration-150;

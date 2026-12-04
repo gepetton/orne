@@ -47,7 +47,7 @@ export function AppliedFxDetails({ id, blocked }: { id: string; blocked: boolean
   }, [id, revoked])
 
   const visible = blocked || revoked ? null : snapshot
-  return <section className="applied-fx-details" aria-label="적용 환율">
+  return <section className="applied-fx-details mt-3 pt-2.5 [border-top:1px_solid_var(--ob-line)]" aria-label="적용 환율">
     <h3>적용 환율 · 업비트 USDT/KRW</h3>
     {visible === undefined ? <QuoteSkeleton status="loading" compact /> : visible === null ? <p>미제공</p> : <>
       <strong className="numerals">{visible.rate === null ? '미제공' : `1 USDT = ${formatRate(visible.rate)}원`}</strong>

@@ -55,7 +55,7 @@ export function KakaoCardDialog({ snapshot, onClose }: {
         setError('')
         setPreview('')
         setAttempt(n => n + 1)
-      }}>다시 준비하기</button> : <button className="kakao-card-send" disabled={!uploaded} onClick={send}>
+      }}>다시 준비하기</button> : <button className="kakao-card-send items-center justify-center gap-2" disabled={!uploaded} onClick={send}>
         <img src="/assets/social/kakaotalk-official.png" width="24" height="24" alt="" />
         카카오톡으로 보내기
       </button>}

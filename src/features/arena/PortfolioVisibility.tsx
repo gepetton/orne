@@ -11,7 +11,7 @@ export function PortfolioVisibility({ visibility }: { visibility: ReturnType<typ
       </InfoPopover>
       <button id="positions-visibility-toggle" type="button" role="switch" aria-checked={visibility.checked}
         disabled={visibility.disabled} onClick={() => void visibility.toggle()}>
-        <span className="portfolio-privacy-switch" aria-hidden="true"><span /></span>
+        <span className="portfolio-privacy-switch cursor-pointer items-center" aria-hidden="true"><span /></span>
       </button>
     </div>
     {visibility.error && <p role="alert">{visibility.error} <button type="button" onClick={visibility.retry}>다시 확인</button></p>}

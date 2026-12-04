@@ -2,19 +2,17 @@
 
 @layer components {
   .feature-login-gate { @apply mx-auto max-w-[1200px]; min-height: clamp(560px, calc(100svh - 180px), 760px); }
-  .feature-login-preview { @apply select-none pointer-events-none; }
-  .feature-login-overlay { @apply fixed inset-x-0 bottom-0 z-[25]; top: var(--ob-header); }
-  .feature-login-veil { @apply absolute inset-0; background: color-mix(in srgb, var(--orne-ink) 56%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  .feature-login-content { @apply absolute inset-0 flex flex-col items-center justify-center text-center px-6; color: var(--orne-paper); }
+  .feature-login-overlay { @apply inset-x-0 bottom-0; top: var(--ob-header); }
+  .feature-login-veil { background: color-mix(in srgb, var(--orne-ink) 56%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .feature-login-content { @apply px-6; }
   .feature-login-panel { display: contents; }
   .feature-login-content h1 { @apply m-0 text-2xl font-semibold tracking-[-0.04em]; }
   .feature-login-content p { @apply mt-3 mb-7 text-sm leading-6; color: var(--orne-paper); }
-  .feature-login-button { @apply inline-flex h-11 min-w-40 items-center justify-center rounded-xl px-8 text-sm font-semibold transition-colors; background: var(--orne-brand-navy); color: var(--orne-paper); }
+  .feature-login-button { @apply rounded-xl px-8; background: var(--orne-brand-navy); color: var(--orne-paper); }
   .feature-login-button:hover { background: var(--orne-surface-43); }
   .feature-login-button:focus-visible { outline: 2px solid var(--orne-paper); outline-offset: 4px; }
-  .feature-login-pending { @apply flex h-12 w-12 items-center justify-center; }
-  .feature-login-spinner { @apply block h-6 w-6 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin; color: var(--orne-paper); }
-  .guest-trading-market { @apply min-w-0 px-4 pt-4; }
+  .feature-login-spinner { @apply rounded-full border-2 border-current border-r-transparent; color: var(--orne-paper); }
+  .guest-trading-market { @apply px-4 pt-4; }
   .guest-trading-order { @apply p-5; }
   .guest-trading-order h2 { @apply mb-5 text-lg font-semibold; }
   .guest-trading-order label { @apply mb-5 block text-xs text-muted; }

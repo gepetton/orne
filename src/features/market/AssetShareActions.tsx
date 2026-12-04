@@ -85,8 +85,8 @@ export function ShareActions({ capture, copyLabel = '링크 복사' }: { capture
         </svg>
       </button>
     </div>
-    {(status || error) && <div className="asset-share-feedback" role={error ? 'alert' : 'status'}>{error || status}</div>}
-    {copyNotice > 0 && createPortal(<div className="asset-copy-toast" role="status">링크를 복사했습니다.</div>, document.body)}
+    {(status || error) && <div className="asset-share-feedback text-[12px] text-muted" role={error ? 'alert' : 'status'}>{error || status}</div>}
+    {copyNotice > 0 && createPortal(<div className="asset-copy-toast pointer-events-none fixed z-100 [transform:translateX(-50%)] whitespace-nowrap text-(--orne-paper) [background:var(--orne-brand-graphite)]" role="status">링크를 복사했습니다.</div>, document.body)}
     {kakaoCard && <KakaoCardDialog snapshot={kakaoCard} onClose={() => {
       setKakaoCard(null)
       requestAnimationFrame(() => kakaoButton.current?.focus())
@@ -122,11 +122,11 @@ function StoryDialog({ snapshot, copyLabel, onClose }: { snapshot: ShareSnapshot
   }
   return <FeatureDialog title="인스타그램 스토리 이미지" onClose={onClose}>
     <div className="asset-share-panel">
-      <div className="asset-share-preview" aria-busy={!image && !error}>
+      <div className="asset-share-preview aspect-9/16 place-items-center text-(--orne-text-61) [background:var(--orne-surface-12)]" aria-busy={!image && !error}>
         {image ? <img src={image.url} alt={previewAlt} width="1080" height="1920" />
           : <p role="status">{error || '이미지를 만들고 있습니다.'}</p>}
       </div>
-      <div className="asset-share-options">
+      <div className="asset-share-options items-stretch">
         <p>이미지를 저장한 뒤 인스타그램 앱의 스토리에 올려 주세요.</p>
         <p className="asset-share-caption">{performance ? (snapshot.id === 'arena' ? '대회 이름과 평가 시점의 내 순위를 공유합니다.' : '보유 종목의 평가 수익률을 공유합니다.')
           : snapshot.kind === 'asset-link' ? '종목명과 오르네 상세 주소가 이미지에 들어갑니다.'

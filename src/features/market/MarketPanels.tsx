@@ -36,7 +36,7 @@ export function MarketGrid({ markets, singleColumn = false }: { singleColumn?: b
 export function MacroSnapshot({ full = false }: { full?: boolean }) {
   const { t } = usePreferences()
   return <MarketDataProvider marketDisplay ids={macroIndicators.map(item => item.id)}><section className={`ob-card macro-panel ${full ? 'macro-full' : ''}`} aria-label={t('macroSnapshot')}>
-    <div className="section-heading"><h2>{t('macroSnapshot')}</h2></div>
+    <div className="section-heading items-center"><h2>{t('macroSnapshot')}</h2></div>
     <div className="macro-grid">{macroIndicators.map(indicator => <ErrorBoundary key={indicator.id} message={`${t(indicator.nameKey as TextKey)} 정보를 표시할 수 없습니다.`}><MacroCard indicator={indicator} /></ErrorBoundary>)}</div>
   </section></MarketDataProvider>
 }
@@ -46,7 +46,7 @@ function MacroCard({ indicator }: { indicator: typeof macroIndicators[number] })
   return <article className="macro-card">
     <Link to={`/markets/${indicator.id}`} className="block" aria-label={`${t(indicator.nameKey as TextKey)} · ${t('mobileDetail')}`}>
       <div className="macro-card-heading flex items-center gap-2"><span className="country-tag">{indicator.country}</span><h3>{t(indicator.nameKey as TextKey)}</h3></div>
-      <div className="macro-value-line"><LiveMarketQuote id={indicator.id} /></div>
+      <div className="macro-value-line items-center"><LiveMarketQuote id={indicator.id} /></div>
       <p className="macro-caption">{quote.asOf ? `관측일 ${quote.asOf}` : '현재 제공되는 관측값이 없습니다.'}</p>
     </Link>
     {quote.source && <p className="feature-footnote">{quote.source}</p>}

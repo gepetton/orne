@@ -65,7 +65,7 @@ export function InfoPopover({ label, title, className = '', iconOnly = false, ho
       {!iconOnly && <span>{label}</span>}<Icon name="info" />
     </button>
     {createPortal(<div ref={panelRef} id={id} popover="auto" role="dialog" aria-labelledby={`${id}-title`}
-      className="price-guide-popover" onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={scheduleClose}
+      className="price-guide-popover invisible fixed inset-auto m-0 max-h-[calc(100dvh-32px)] w-75 max-w-[calc(100vw-32px)] overflow-auto text-foreground [box-shadow:0_6px_24px_color-mix(in_srgb,var(--orne-brand-graphite)_9.41176470588%,transparent)] [background:var(--ob-surface)]" onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={scheduleClose}
       onToggle={event => {
         const isOpen = event.newState === 'open'
         setOpen(isOpen)

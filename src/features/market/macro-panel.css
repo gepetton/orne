@@ -1,6 +1,6 @@
 @layer components {
   .section-heading {
-    @apply flex justify-between items-center gap-2 mb-4;
+    @apply flex justify-between gap-2 mb-4;
   }
   .section-heading .ob-icon {
     @apply w-4 h-4;
@@ -75,7 +75,7 @@
     @apply block text-[13px];
   }
   .macro-value-line {
-    @apply flex items-center justify-between gap-2 mt-2.5 max-md:mt-1.5;
+    @apply flex justify-between gap-2 mt-2.5 max-md:mt-1.5;
   }
   .macro-full .macro-card {
     @apply p-6 max-md:p-5 max-md:bg-glass max-md:bg-sheen max-md:border max-md:border-glass-edge max-md:rounded-card max-md:shadow-glass max-md:backdrop-blur-[16px];

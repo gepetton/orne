@@ -30,7 +30,7 @@ const DomesticHistoryChart = lazy(() => loadChunk('domestic-history-chart', () =
 function DomesticPriceDetails({ quote, unified }: { quote: LiveQuote; unified: boolean }) {
   const evidence = quote.domesticMarket
   const { formula, timeLabel } = domesticPriceAttribution(false, evidence?.fxSource)
-  return <section className="applied-fx-details" aria-label="국내 주식 가격 근거">
+  return <section className="applied-fx-details mt-3 pt-2.5 [border-top:1px_solid_var(--ob-line)]" aria-label="국내 주식 가격 근거">
     <h3>원화 추정가 산식</h3>
     {quote.value !== null && !evidence?.lastDisplayOnly && <p>{formula}</p>}
     {evidence && <dl>
@@ -147,10 +147,10 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
       <div className="detail-price-row">
         <div className="detail-price-values">
           {quote.value === null ? <QuoteSkeleton status={quote.status} large /> : <>
-          <div className="detail-price numerals" data-testid="quote-price" data-delayed-as-of={quote.delayed ? quote.asOf ?? undefined : undefined}>{quote.currency === 'USD' && <small>$</small>}{liveNumber(quote.value, decimals)}{quote.currency !== 'USD' && <small>{currencyLabel(quote.currency)}</small>}</div>
+          <div className="detail-price numerals whitespace-nowrap" data-testid="quote-price" data-delayed-as-of={quote.delayed ? quote.asOf ?? undefined : undefined}>{quote.currency === 'USD' && <small>$</small>}{liveNumber(quote.value, decimals)}{quote.currency !== 'USD' && <small>{currencyLabel(quote.currency)}</small>}</div>
           {quote.currency === 'USD' && <KrwEquivalent id={asset.id} />}
           {(!domestic || quote.percent !== null) && <div className={`detail-change-row numerals ${direction}`}>
-            {quote.absolute !== null && <span data-testid="quote-absolute">{liveChange(quote.absolute, '', decimals)}</span>}<span data-testid="quote-change">{quote.percent === null ? '' : `(${liveChange(quote.percent)})`}</span><span className="detail-change-basis">{quote.delayed && quote.percent === null ? '' : quote.percent === null ? (quote.comparisonUnavailable ?? '비교 기준 미확보') : quote.comparison}</span>
+            {quote.absolute !== null && <span data-testid="quote-absolute">{liveChange(quote.absolute, '', decimals)}</span>}<span data-testid="quote-change">{quote.percent === null ? '' : `(${liveChange(quote.percent)})`}</span><span className="detail-change-basis opacity-[.72]">{quote.delayed && quote.percent === null ? '' : quote.percent === null ? (quote.comparisonUnavailable ?? '비교 기준 미확보') : quote.comparison}</span>
           </div>}
           </>}
         </div>

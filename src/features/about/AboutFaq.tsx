@@ -27,7 +27,7 @@ export function AboutFaq() {
   const [expanded, setExpanded] = useState<number[]>([])
 
   return <section id="l2-faq" className="l2-faq" aria-labelledby="l2-faq-title" data-scene>
-    <div className="l2-wrap l2-faq-layout">
+    <div className="l2-wrap l2-faq-layout grid [align-items:start]">
       <h2 id="l2-faq-title">자주 묻는 질문</h2>
       <div className="l2-faq-list">
         {questions.map(({ question, answer }, index) => {
@@ -36,7 +36,7 @@ export function AboutFaq() {
           const panelId = `l2-faq-answer-${index}`
           return <div className="l2-faq-item" key={question} data-open={open}>
             <h3><button id={triggerId} type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setExpanded(current => open ? current.filter(item => item !== index) : [...current, index])}>
-              <span>{question}</span><span className="l2-faq-toggle" aria-hidden="true" />
+              <span>{question}</span><span className="l2-faq-toggle relative h-4.5 w-4.5 shrink-0" aria-hidden="true" />
             </button></h3>
             <div id={panelId} className="l2-faq-answer" role="region" aria-labelledby={triggerId} aria-hidden={!open} inert={!open}>
               <div><p>{answer}</p></div>

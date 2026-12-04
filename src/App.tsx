@@ -132,7 +132,7 @@ function Header({ signedIn, onSignOut, authPending = false, loginGate = false }:
           내 정보
         </Link>
       </nav>
-      <div className="header-controls">
+      <div className="header-controls items-center">
         <Link className="header-about" to="/about">서비스 소개</Link>
         {authPending ? <span aria-hidden="true" className="h-[34px] w-[34px] rounded-full bg-line/60" /> : signedIn ? <HeaderProfileMenu key={location.key} onSignOut={onSignOut} /> : <Link className="header-login min-h-11" to="/login" state={{ returnTo: location.pathname + location.search + location.hash }}>로그인</Link>}
       </div>
@@ -168,7 +168,7 @@ function SettingsPage() {
           {(['light', 'dark'] as const).map((value) => (
             <button
               key={value}
-              className={`theme-option ${value === theme ? 'selected' : ''}`}
+              className={`theme-option text-left ${value === theme ? 'selected' : ''}`}
               aria-pressed={value === theme}
               onClick={() => setTheme(value)}
             >
@@ -280,7 +280,7 @@ export default function App() {
     <MemberProfileProvider key={auth.user?.member.id || 'signed-out'} memberId={auth.user?.member.id || null}>
     <FriendsProvider key={auth.user?.member.id || 'signed-out'} memberId={auth.user?.member.id || null}>
       <ScrollMemory />
-      <a className="skip-link" href="#main-content" inert={loginGateVisible} aria-hidden={loginGateVisible || undefined}>
+      <a className="skip-link fixed z-100 bg-accent" href="#main-content" inert={loginGateVisible} aria-hidden={loginGateVisible || undefined}>
         {t('skipContent')}
       </a>
       <Header signedIn={signedIn} authPending={auth.loading} loginGate={loginGateVisible} onSignOut={() => { void signOut() }} />
