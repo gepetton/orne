@@ -85,8 +85,8 @@ export function ShareActions({ capture, copyLabel = '링크 복사' }: { capture
         </svg>
       </button>
     </div>
-    {(status || error) && <div className="asset-share-feedback text-[12px] text-muted" role={error ? 'alert' : 'status'}>{error || status}</div>}
-    {copyNotice > 0 && createPortal(<div className="asset-copy-toast pointer-events-none fixed z-100 [transform:translateX(-50%)] whitespace-nowrap text-(--orne-paper) [background:var(--orne-brand-graphite)]" role="status">링크를 복사했습니다.</div>, document.body)}
+    {(status || error) && <div className="asset-share-feedback" role={error ? 'alert' : 'status'}>{error || status}</div>}
+    {copyNotice > 0 && createPortal(<div className="asset-copy-toast pointer-events-none z-100 [transform:translateX(-50%)] [background:var(--orne-brand-graphite)]" role="status">링크를 복사했습니다.</div>, document.body)}
     {kakaoCard && <KakaoCardDialog snapshot={kakaoCard} onClose={() => {
       setKakaoCard(null)
       requestAnimationFrame(() => kakaoButton.current?.focus())

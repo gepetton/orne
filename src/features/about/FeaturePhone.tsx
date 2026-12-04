@@ -139,7 +139,7 @@ export function FeaturePhone({ feature, motion }: { feature: Feature; motion: bo
     return () => window.clearInterval(timer)
   }, [running])
 
-  return <div ref={root} className="fp-stage isolate grid min-w-0 place-items-center [font-variant-numeric:tabular-nums]" data-running={running} data-seen={seen || !motion} data-feature={feature} data-phase={phase} role="img" aria-label={`${titles[feature]} 앱 사용 과정 미리보기`}>
+  return <div ref={root} className="fp-stage isolate min-w-0 place-items-center" data-running={running} data-seen={seen || !motion} data-feature={feature} data-phase={phase} role="img" aria-label={`${titles[feature]} 앱 사용 과정 미리보기`}>
     <div className="l2-phone h-147.5 w-75 [box-shadow:0_35px_80px_color-mix(in_srgb,var(--orne-accent-74)_14.9019607843%,transparent),inset_0_0_0_2px_var(--orne-paper)] [background:linear-gradient(100deg,var(--orne-surface-20),var(--orne-surface-02)_30%,var(--orne-border-08)_75%,var(--orne-surface-22))]"><div className="l2-phone-screen fp-screen relative h-full text-(--orne-brand-graphite) [background:var(--orne-paper)]" aria-hidden="true">
       <div className="l2-phone-status relative flex h-11 items-center justify-between"><span>21:00</span><span className="l2-island absolute h-5 w-19.5 [background:var(--orne-surface-49)]" /><span>● ▰</span></div>
       <div className="fp-app-header flex items-center gap-1.5 text-[17px]"><img src="/assets/brand/on-family/orne_symbol_color_1024.png" width="23" height="23" alt="" /><b>오르네</b></div>

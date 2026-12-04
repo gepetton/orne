@@ -27,9 +27,11 @@
 @media (max-width: 1023px) { .price-guide-trigger { min-height: 44px; } }
 
 .price-guide-popover {
+  position: fixed;
   padding: 16px;
   border: 1px solid var(--ob-line);
   border-radius: 10px;
+  color: var(--ob-text);
   font-size: 13px;
   line-height: 1.6;
 }

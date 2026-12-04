@@ -18,7 +18,7 @@
 }
 .market-share-card { width:43%; height:92px; object-position:right center;
 }
-.market-promo-controls { display:flex; justify-content:center; }
+.market-promo-controls { display:flex; align-items:center; justify-content:center; }
 .market-promo-controls button { display:grid; place-items:center; width:24px; height:24px; color:var(--ob-text-muted); cursor:pointer; }
 .market-promo-controls i { display:block; width:5px; height:5px; border-radius:4px; background:currentColor; opacity:.5; }
 .market-promo-controls [aria-current] i { width:13px; opacity:1; }

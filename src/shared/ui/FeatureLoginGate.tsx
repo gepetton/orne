@@ -21,7 +21,7 @@ export function FeatureLoginGate({ feature, signedIn, pending, children, backgro
     <div className="feature-login-overlay fixed z-[25]">
       <div className="feature-login-veil absolute inset-0" aria-hidden="true" />
       <div className="feature-login-content absolute inset-0 flex flex-col items-center justify-center text-center text-(--orne-paper)">
-        {pending ? <div role="status" className="feature-login-pending flex h-12 w-12 items-center justify-center">
+        {pending ? <div role="status" className="feature-login-pending h-12 w-12 justify-center">
           <span className="feature-login-spinner block h-6 w-6 motion-safe:animate-spin" aria-hidden="true" />
           <span className="sr-only">로그인 상태 확인 중</span>
         </div> : <div className="feature-login-panel">

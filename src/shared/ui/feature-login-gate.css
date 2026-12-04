@@ -11,6 +11,7 @@
   .feature-login-button { @apply rounded-xl px-8; background: var(--orne-brand-navy); color: var(--orne-paper); }
   .feature-login-button:hover { background: var(--orne-surface-43); }
   .feature-login-button:focus-visible { outline: 2px solid var(--orne-paper); outline-offset: 4px; }
+  .feature-login-pending { @apply flex items-center; }
   .feature-login-spinner { @apply rounded-full border-2 border-current border-r-transparent; color: var(--orne-paper); }
   .guest-trading-market { @apply px-4 pt-4; }
   .guest-trading-order { @apply p-5; }
