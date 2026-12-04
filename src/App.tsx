@@ -2,7 +2,7 @@ import { MemberProfileProvider } from './lib/account/MemberProfileProvider'
 import './App.css'
 import './shared/site/app-header.css'
 import { ErrorBoundary } from './shared/ui/ErrorBoundary'
-import { recoverChunk } from './lib/lazy-with-reload'
+import { loadChunk } from './lib/lazy-with-reload'
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import {
   Link,
@@ -43,12 +43,12 @@ import { marketPageAssets } from './lib/detail-assets'
 import { isSummaryOnlyMarket } from './lib/market/api'
 import { usePreferences } from './lib/preferences-context'
 
-const PersonalTradingPage = lazy(() => import('./features/personal/PersonalTradingPage').catch(recoverChunk).then(module => ({ default: module.PersonalTradingPage })))
-const PublicTradingBackground = lazy(() => import('./shared/trading/PublicTradingBackground').catch(recoverChunk).then(module => ({ default: module.PublicTradingBackground })))
-const CompetitionsPage = lazy(() => import('./features/arena/CompetitionsPage').catch(recoverChunk).then(module => ({ default: module.CompetitionsPage })))
-const ArenaTradingPage = lazy(() => import('./features/arena/ArenaTradingPage').catch(recoverChunk).then(module => ({ default: module.ArenaTradingPage })))
-const AdminApp = lazy(() => import('./features/admin/AdminApp').catch(recoverChunk))
-const AboutPage = lazy(() => import('./features/about/AboutPage').catch(recoverChunk))
+const PersonalTradingPage = lazy(() => loadChunk('personal-trading', () => import('./features/personal/PersonalTradingPage')).then(module => ({ default: module.PersonalTradingPage })))
+const PublicTradingBackground = lazy(() => loadChunk('public-trading', () => import('./shared/trading/PublicTradingBackground')).then(module => ({ default: module.PublicTradingBackground })))
+const CompetitionsPage = lazy(() => loadChunk('competitions', () => import('./features/arena/CompetitionsPage')).then(module => ({ default: module.CompetitionsPage })))
+const ArenaTradingPage = lazy(() => loadChunk('arena-trading', () => import('./features/arena/ArenaTradingPage')).then(module => ({ default: module.ArenaTradingPage })))
+const AdminApp = lazy(() => loadChunk('admin', () => import('./features/admin/AdminApp')))
+const AboutPage = lazy(() => loadChunk('about', () => import('./features/about/AboutPage')))
 
 const pageTitles: Record<string, string> = {
   '/about': '오르네 소개',

@@ -10,7 +10,7 @@ import { currencyLabel } from '../../lib/currency'
 import { ChartErrorBoundary } from '../../shared/chart/ChartErrorBoundary'
 import { ChartSkeleton } from '../../shared/chart/ChartSkeleton'
 import { QuoteSkeleton } from '../../shared/ui/QuoteSkeleton'
-import { recoverChunk } from '../../lib/lazy-with-reload'
+import { loadChunk } from '../../lib/lazy-with-reload'
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import type { MarketAssetIdentity } from '../../lib/detail-assets'
 import { aggregateDomesticMinutes, aggregateCandles, type Candle, type CandleInterval } from '../../lib/candle-data'
@@ -25,8 +25,8 @@ import { HomeAssetIcon } from './HomeAssetIcon'
 import { AssetShareActions } from './AssetShareActions'
 import { PriceGuidePopover } from './PriceGuidePopover'
 import { usePreferences } from '../../lib/preferences-context'
-const CandlestickChart = lazy(() => import('../../shared/chart/CandlestickChart').catch(recoverChunk))
-const DomesticHistoryChart = lazy(() => import('./DomesticHistoryChart').catch(recoverChunk))
+const CandlestickChart = lazy(() => loadChunk('candlestick-chart', () => import('../../shared/chart/CandlestickChart')))
+const DomesticHistoryChart = lazy(() => loadChunk('domestic-history-chart', () => import('./DomesticHistoryChart')))
 function DomesticPriceDetails({ quote, unified }: { quote: LiveQuote; unified: boolean }) {
   const evidence = quote.domesticMarket
   const { formula, timeLabel } = domesticPriceAttribution(false, evidence?.fxSource)

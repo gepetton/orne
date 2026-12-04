@@ -3,7 +3,7 @@ import { MarketDetailBack } from './MarketDetailBack'
 import { ChartErrorBoundary } from '../../shared/chart/ChartErrorBoundary'
 import { ChartSkeleton } from '../../shared/chart/ChartSkeleton'
 import { QuoteSkeleton } from '../../shared/ui/QuoteSkeleton'
-import { recoverChunk } from '../../lib/lazy-with-reload'
+import { loadChunk } from '../../lib/lazy-with-reload'
 import { lazy, Suspense } from 'react'
 import type { DetailAsset } from '../../lib/detail-assets'
 import { MarketDataProvider } from '../../lib/market/context'
@@ -11,7 +11,7 @@ import { useLiveQuote } from '../../lib/market/state'
 import { liveChange, liveNumber } from '../../lib/market/api'
 import { useObservations, type ObservationQuote } from '../../lib/market/observations'
 import { usePreferences } from '../../lib/preferences-context'
-const YieldChart = lazy(() => import('../../shared/chart/YieldChart').catch(recoverChunk))
+const YieldChart = lazy(() => loadChunk('yield-chart', () => import('../../shared/chart/YieldChart')))
 const emptyItems: [] = []
 export default function LiveObservationDetail({ asset }: { asset: DetailAsset }) {
   return <MarketDataProvider ids={[asset.id]}><Content asset={asset} /></MarketDataProvider>
