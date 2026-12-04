@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { marketBinding } from '../../lib/market/api'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { personalAsset, personalPath, isPersonalTradingProduct, sortTradingProducts, type Product, type Valuation, type ValuationSummary } from '../../lib/personal/api'
@@ -70,18 +71,18 @@ function Workspace({ member, revision, refresh }: { member: string; revision: nu
   if (products.loading && !products.items.length) return <PersonalTradingSkeleton />
   return <section className="arena-terminal" aria-label="개인 모의매매 거래 화면">
     <div className="terminal-workspace">
-      <TradingInstrumentList products={visibleProducts} selectedId={product?.id} onSelect={productId => setSelection({ productId })} empty={!products.loading && !products.error}>
+      <ErrorBoundary message="거래 종목 시세를 표시할 수 없습니다."><TradingInstrumentList products={visibleProducts} selectedId={product?.id} onSelect={productId => setSelection({ productId })} empty={!products.loading && !products.error}>
         <PageControl data={products} />
-      </TradingInstrumentList>
+      </TradingInstrumentList></ErrorBoundary>
       <section className="min-w-0" ref={chartPanel} tabIndex={-1} aria-label="선택한 종목 차트">
-        <TradingMarketAnalysis product={product} holding={holding} position={valuations.error ? undefined : position} />
+        <ErrorBoundary message="시세 분석을 표시할 수 없습니다."><TradingMarketAnalysis product={product} holding={holding} position={valuations.error ? undefined : position} /></ErrorBoundary>
       </section>
-      <MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} includeKrw>
+      <ErrorBoundary message="주문 화면을 표시할 수 없습니다."><MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} includeKrw>
         <PersonalOrderTicket member={member} product={product} sellOnlyHolding={!!saleProduct} available={available} availableBuyAmountKrw={desktop ? summary?.availableBuyAmountKrw ?? null : undefined} onChanged={refresh} />
-      </MarketDataProvider>
+      </MarketDataProvider></ErrorBoundary>
     </div>
     <MarketDataProvider ids={quotedHoldings.map(p => p.instrumentId)} includeKrw={includeHoldingKrw}>
-      <PersonalTradingActivity revision={revision} refresh={refresh} products={products.items} valuations={valuations} onOpenChart={openHoldingChart} desktop={desktop} summary={summary} />
+      <ErrorBoundary message="거래 내역을 표시할 수 없습니다."><PersonalTradingActivity revision={revision} refresh={refresh} products={products.items} valuations={valuations} onOpenChart={openHoldingChart} desktop={desktop} summary={summary} /></ErrorBoundary>
     </MarketDataProvider>
   </section>
 }

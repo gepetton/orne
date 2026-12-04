@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { CompactAmount, HoldingQuote } from '../../shared/trading/HoldingAmount'
 import Decimal from 'decimal.js'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -118,7 +119,6 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
   desktop: boolean; onOpenChart: (marketId: string) => void; summary?: ValuationSummary
 }) {
   const mobileOrders = usePersonalPage<Order>(desktop ? null : 'orders', revision, 15000)
-  const trades = usePersonalPage<Trade>(desktop ? null : 'trades', revision, 15000)
   const [tab, setTab] = useState(0)
   const lastTab = desktop ? 1 : tabs.length - 1
   const activeTab = Math.min(tab, lastTab)
@@ -228,21 +228,28 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
       </nav>}
     </section>
     {!desktop && <section id={`${id}-panel-2`} role="tabpanel" aria-labelledby={`${id}-tab-2`} hidden={activeTab !== 2} tabIndex={0}>
-      {trades.items.length > 0 && <div className="activity-table-scroll"><table className="activity-table"><caption className="sr-only">체결 내역 · 한국 시간</caption><thead><tr><th>종목 / 체결 시각</th><th>방향</th><th>체결 수량</th><th>체결금액</th><th>수수료</th><th><span className="sr-only">체결 상세</span></th></tr></thead><tbody>{trades.items.map(trade => <tr key={trade.id}>
-        <td><Asset marketId={trade.marketId} instrumentId={trade.instrumentId} /><div className="activity-order-time"><Timestamp value={trade.executedAt} /></div></td>
-        <td><strong className="activity-side" data-side={trade.side}>{trade.side === 'BUY' ? '매수' : '매도'}</strong></td>
-        <td><CompactAmount value={trade.quantity} unit={personalQuantityUnit(trade)} quantityStep={products.find(p => p.marketId === trade.marketId && p.currency === trade.currency)?.quantityStep ?? null} /></td><td><CompactAmount value={trade.notional} unit={trade.currency} /></td><td><CompactAmount value={trade.fee} unit={trade.currency} /></td>
-        <td><button className="activity-detail" onClick={() => setReceipt({ kind: 'trade', id: trade.id })} aria-label={`${instrumentName(trade.instrumentId)} ${trade.side === 'BUY' ? '매수' : '매도'} 체결 상세`}>상세 보기 <span aria-hidden="true">›</span></button></td>
-      </tr>)}</tbody></table></div>}
-      {!trades.loading && !trades.error && !trades.items.length && <Empty title="체결 내역이 없습니다.">
-        체결된 거래의 금액과 수수료를 확인할 수 있어요.
-      </Empty>}
-      <PersonalPageControl data={trades} />
-      <p className="activity-note">한국 시간 기준 · 상세에서 체결 가격과 당시 손익을 확인할 수 있어요.</p>
+      <ErrorBoundary message="체결 내역을 표시할 수 없습니다."><TradeList revision={revision} products={products} onOpen={id => setReceipt({ kind: 'trade', id })} /></ErrorBoundary>
     </section>}
     </div>
     {desktop && <aside className="activity-promo min-w-0"><ArenaPromo compact /></aside>}
     {receipt?.kind === 'order' && <PersonalOrderTrades key={receipt.id} products={products} id={receipt.id} onClose={() => setReceipt(null)} />}
     {receipt?.kind === 'trade' && <PersonalTradeDetail key={receipt.id} products={products} id={receipt.id} onClose={() => setReceipt(null)} />}
   </section>
+}
+
+function TradeList({ revision, products, onOpen }: { revision: number; products: Product[]; onOpen: (id: string) => void }) {
+  const trades = usePersonalPage<Trade>('trades', revision, 15000)
+  return <>
+      {trades.items.length > 0 && <div className="activity-table-scroll"><table className="activity-table"><caption className="sr-only">체결 내역 · 한국 시간</caption><thead><tr><th>종목 / 체결 시각</th><th>방향</th><th>체결 수량</th><th>체결금액</th><th>수수료</th><th><span className="sr-only">체결 상세</span></th></tr></thead><tbody>{trades.items.map(trade => <tr key={trade.id}>
+        <td><Asset marketId={trade.marketId} instrumentId={trade.instrumentId} /><div className="activity-order-time"><Timestamp value={trade.executedAt} /></div></td>
+        <td><strong className="activity-side" data-side={trade.side}>{trade.side === 'BUY' ? '매수' : '매도'}</strong></td>
+        <td><CompactAmount value={trade.quantity} unit={personalQuantityUnit(trade)} quantityStep={products.find(p => p.marketId === trade.marketId && p.currency === trade.currency)?.quantityStep ?? null} /></td><td><CompactAmount value={trade.notional} unit={trade.currency} /></td><td><CompactAmount value={trade.fee} unit={trade.currency} /></td>
+        <td><button className="activity-detail" onClick={() => onOpen(trade.id)} aria-label={`${instrumentName(trade.instrumentId)} ${trade.side === 'BUY' ? '매수' : '매도'} 체결 상세`}>상세 보기 <span aria-hidden="true">›</span></button></td>
+      </tr>)}</tbody></table></div>}
+      {!trades.loading && !trades.error && !trades.items.length && <Empty title="체결 내역이 없습니다.">
+        체결된 거래의 금액과 수수료를 확인할 수 있어요.
+      </Empty>}
+      <PersonalPageControl data={trades} />
+      <p className="activity-note">한국 시간 기준 · 상세에서 체결 가격과 당시 손익을 확인할 수 있어요.</p>
+  </>
 }

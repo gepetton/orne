@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { conditionalStatus } from '../../lib/arena/exit-orders'
 import { ArenaOrderPages, type ArenaHistoryOrder } from './ArenaOrderPages'
 import Decimal from 'decimal.js'
@@ -64,16 +65,16 @@ export function ArenaFuturesWorkspace({ member, competitionId: id, account, buyi
     {commands.error && <p role="alert">{commands.error}</p>}
     {commands.pending && <div className="feature-empty"><p>{commands.pending.label} · 수량 <CompactAmount value={commands.pending.body.quantity} unit="계약" quantityStep={null} />의 처리 결과를 확인해야 합니다.</p><button className="feature-button" disabled={commands.busy} onClick={() => { if (commands.pending) void commands.send(commands.pending) }}>{commands.busy ? '확인 중' : '같은 선물 요청 확인·재시도'}</button></div>}
     <div className="terminal-workspace">
-      <TradingInstrumentList products={visibleProducts} selectedId={product?.id} onSelect={setSelection}
+      <ErrorBoundary message="거래 종목 시세를 표시할 수 없습니다."><TradingInstrumentList products={visibleProducts} selectedId={product?.id} onSelect={setSelection}
         futures note={item => !item.tradingEnabled || futuresEntrySourceIssue(item) ? '조회 전용' : `최대 ${item.maxLeverage}배`} empty={!products.loading && !products.error}>
         <TradingPageControl data={products} label="선물 상품 페이지" />
-      </TradingInstrumentList>
-      <section className="min-w-0" tabIndex={-1} aria-label="선택한 종목 차트"><TradingMarketAnalysis product={product} sharedQuote /></section>
-      <MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} includeKrw>
+      </TradingInstrumentList></ErrorBoundary>
+      <section className="min-w-0" tabIndex={-1} aria-label="선택한 종목 차트"><ErrorBoundary message="시세 분석을 표시할 수 없습니다."><TradingMarketAnalysis product={product} sharedQuote /></ErrorBoundary></section>
+      <ErrorBoundary message="주문 화면을 표시할 수 없습니다."><MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} includeKrw>
         <div className="arena-order-column">
           <ArenaFuturesTicket key={`ticket:${product?.id ?? 'empty'}`}  member={member} id={id} product={product} buyingPowerLabel={buyingPowerLabel} enabled={account.tradingEnabled} commands={commands} />
         </div>
-      </MarketDataProvider>
+      </MarketDataProvider></ErrorBoundary>
     </div>
     <ArenaHoldingQuotes selectedId={orderAsset?.id} ids={[...performanceIds, ...products.items.filter(item => positions.items.some(p => p.productRuleId === item.id)).map(item => personalAsset(item)?.id ?? item.instrumentId)]}>
       <ArenaActivityTabs holdingsLabel="보유 포지션" performance={performance} visibilityControl={visibilityControl} orders={<ArenaOrderPages id={id} mode="futures" revision={revision}>{(history) => <FuturesActivity products={products.items} history={history} member={member} id={id} revision={revision} refresh={refresh} name={name} />}</ArenaOrderPages>}>

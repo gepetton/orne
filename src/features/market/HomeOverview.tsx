@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { listedEquities } from '../../lib/market/listed-equities'
 import { listedMetals } from '../../lib/market/listed-metals'
 import { MarketDataProvider } from '../../lib/market/context'
@@ -242,15 +243,15 @@ function MarketSpotlight() {
           { id: 'demo-usd-krw', label: 'USD/KRW' },
         ].map(item => <div key={item.id} className="market-headline-estimate">
           <span className="market-headline-label">{item.label}</span>
-          {item.id === 'demo-usd-krw' ? <HomeUsdKrw /> : <LiveMarketQuote id={item.id} summary />}
+          <ErrorBoundary message={`${item.label} 정보를 표시할 수 없습니다.`}>{item.id === 'demo-usd-krw' ? <HomeUsdKrw /> : <LiveMarketQuote id={item.id} summary />}</ErrorBoundary>
         </div>)}
       </div>}
       </div>
       <div className={`market-featured-strip ${group.section === 'stocks' ? 'is-domestic' : group.section === 'oil' ? 'is-energy' : 'is-crypto'}`}>
-        {group.assets.map(asset => <Link key={asset.id} to={`/markets/${asset.id}`} className="market-featured-item" data-market-card={asset.id} data-pre-ipo={asset.overview?.kind === 'pre-ipo' || undefined} aria-label={`${asset.name[locale]} 상세 정보`}>
+        {group.assets.map(asset => <ErrorBoundary key={asset.id} message={`${asset.name[locale]} 시세를 표시할 수 없습니다.`}><Link to={`/markets/${asset.id}`} className="market-featured-item" data-market-card={asset.id} data-pre-ipo={asset.overview?.kind === 'pre-ipo' || undefined} aria-label={`${asset.name[locale]} 상세 정보`}>
           <span className="market-featured-identity flex items-center">{hasMarketIcon(asset) && <span className="market-featured-logo">{asset.overview?.kind === 'pre-ipo' && <span className="market-ipo-label">IPO 예정</span>}<HomeAssetIcon symbol={asset.icon} size={32} /></span>}<span className="market-featured-label font-medium">{asset.name[locale]}</span></span>
           <LiveMarketQuote id={asset.id} fitCard animatePrice={visibleMotionAssets === null || visibleMotionAssets.has(asset.id)} />
-        </Link>)}
+        </Link></ErrorBoundary>)}
       </div>
     </div>)}
   </section>
@@ -272,7 +273,7 @@ function HomeOverviewContent() {
   return (
     <div ref={touchFeedbackRef} className="markets-page home-route home-tabs-page market-redesign min-w-0">
       <h1 className="sr-only">마켓</h1>
-      <MarketPromotions />
+      <ErrorBoundary message="마켓 소식을 표시할 수 없습니다."><MarketPromotions /></ErrorBoundary>
       <div className="home-market-status">
         <p className="mr-auto min-w-0 py-2 text-xs leading-5">
           <span className="max-[359px]:text-[11px] md:hidden">{t('marketPriceNoticeShort')}</span>
@@ -280,13 +281,13 @@ function HomeOverviewContent() {
         </p>
         <PriceGuidePopover />
       </div>
-      <MarketSpotlight />
+      <ErrorBoundary message="주요 종목을 표시할 수 없습니다."><MarketSpotlight /></ErrorBoundary>
       <div className="market-bottom-summary">
         <div className="market-index-summary">
           <div className="home-section-heading market-summary-heading"><h2>{locale === 'ko' ? '주요 지수·환율' : 'Indices & FX'}</h2></div>
           <div className="market-summary-columns" aria-hidden="true"><span /><span>{locale === 'ko' ? '현재값' : 'Value'}</span><span>{locale === 'ko' ? '등락률' : 'Change'}</span></div>
           <div className="home-sections home-indicator-sections">
-            {indicatorGroups.filter(group => ['indices', 'rates-commodities'].includes(group.section)).map(group => <IndicatorSection key={group.section} group={group} expanded={expandedSections.includes(group.section)} onToggle={() => toggleSection(group.section)} />)}
+            {indicatorGroups.filter(group => ['indices', 'rates-commodities'].includes(group.section)).map(group => <ErrorBoundary key={group.section} message={`${t(group.title)} 정보를 표시할 수 없습니다.`}><IndicatorSection group={group} expanded={expandedSections.includes(group.section)} onToggle={() => toggleSection(group.section)} /></ErrorBoundary>)}
           </div>
         </div>
       </div>

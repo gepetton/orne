@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { CompactAmount } from '../../shared/trading/HoldingAmount'
 import { ArenaOrderPages, type ArenaHistoryOrder } from './ArenaOrderPages'
 import { ArenaActivityTabs } from './ArenaActivityTabs'
@@ -44,18 +45,18 @@ export function ArenaSpotWorkspace({ member, competitionId: id, account, buyingP
   const available = position.data?.availableQuantity ?? null
   return <MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} marketDisplay="detail" includeKrw><section className="arena-terminal" aria-label="대회 일반매매 거래 화면">
     <div className="terminal-workspace">
-      <TradingInstrumentList products={visibleProducts} selectedId={product?.id} onSelect={setSelection}
+      <ErrorBoundary message="거래 종목 시세를 표시할 수 없습니다."><TradingInstrumentList products={visibleProducts} selectedId={product?.id} onSelect={setSelection}
         note={item => isEnergyTradingProduct(item) ? '매도 전용' : undefined} empty={!products.loading && !products.error}>
         <TradingPageControl data={products} label="거래 상품 페이지" />
-      </TradingInstrumentList>
-      <section className="min-w-0" tabIndex={-1} aria-label="선택한 종목 차트"><TradingMarketAnalysis product={product} sharedQuote /></section>
-      <MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} includeKrw>
+      </TradingInstrumentList></ErrorBoundary>
+      <section className="min-w-0" tabIndex={-1} aria-label="선택한 종목 차트"><ErrorBoundary message="시세 분석을 표시할 수 없습니다."><TradingMarketAnalysis product={product} sharedQuote /></ErrorBoundary></section>
+      <ErrorBoundary message="주문 화면을 표시할 수 없습니다."><MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} includeKrw>
         <div className="arena-order-column">
           {position.error && <p role="alert">{position.error} <button onClick={position.reload}>매도 가능 수량 재확인</button></p>}
           {lookup.error && <p role="alert">{lookup.error} <button onClick={lookup.reload}>다시 확인</button></p>}
           <ArenaOrderTicket member={member} competitionId={id} product={product} heldOnly={!!lookup.product} available={available} buyingPowerLabel={buyingPowerLabel} enabled={account.tradingEnabled} onChanged={refresh} />
         </div>
-      </MarketDataProvider>
+      </MarketDataProvider></ErrorBoundary>
     </div>
     <ArenaHoldingQuotes selectedId={orderAsset?.id} ids={[...performanceIds, ...positions.items.map(p => p.instrumentId)]}>
       <ArenaActivityTabs holdingsLabel="보유 종목" performance={performance} visibilityControl={visibilityControl} orders={<ArenaOrderPages id={id} mode="spot" revision={revision}>{(history, firstPage) => <SpotActivity history={history} firstPage={firstPage} member={member} id={id} revision={revision} refresh={refresh} products={products.items} />}</ArenaOrderPages>}>

@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { MarketDataProvider } from '../../lib/market/context'
 import { marketBinding } from '../../lib/market/api'
 import { LiveMarketQuote, LiveMarketNotices } from './LiveMarketQuote'
@@ -17,13 +18,13 @@ export function MarketGrid({ markets }: { markets: Pick<Market, 'id' | 'name' | 
     {markets.map(market => {
       const asset = marketPageAssets.find(asset => asset.id === market.id)
       if (!asset) return null
-      return <article className="ob-card market-card home-asset-card" key={market.id} data-market={market.id}>
+      return <ErrorBoundary key={market.id} message={`${market.name[locale]} 시세를 표시할 수 없습니다.`}><article className="ob-card market-card home-asset-card" data-market={market.id}>
         <Link to={`/markets/${market.id}`} className="home-asset-link" aria-label={`${market.name[locale]} · ${t('mobileDetail')}`}>
           <HomeAssetIcon symbol={asset.icon} /><div className="home-asset-identity"><h3 className="market-name">{market.name[locale]}</h3><span className="home-card-ticker">{marketBinding(market.id)?.symbol ?? market.symbol}</span></div>
           <div className="home-asset-quote"><LiveMarketQuote id={market.id} /></div><Icon name="chevron-right" className="home-card-chevron" />
         </Link>
         <SaveButton market={market} />
-      </article>
+      </article></ErrorBoundary>
     })}
   </div></MarketDataProvider>
 }
@@ -31,7 +32,7 @@ export function MacroSnapshot({ full = false }: { full?: boolean }) {
   const { t } = usePreferences()
   return <MarketDataProvider marketDisplay ids={macroIndicators.map(item => item.id)}><section className={`ob-card macro-panel ${full ? 'macro-full' : ''}`} aria-label={t('macroSnapshot')}>
     <div className="section-heading"><h2>{t('macroSnapshot')}</h2></div>
-    <div className="macro-grid">{macroIndicators.map(indicator => <MacroCard key={indicator.id} indicator={indicator} />)}</div>
+    <div className="macro-grid">{macroIndicators.map(indicator => <ErrorBoundary key={indicator.id} message={`${t(indicator.nameKey as TextKey)} 정보를 표시할 수 없습니다.`}><MacroCard indicator={indicator} /></ErrorBoundary>)}</div>
   </section></MarketDataProvider>
 }
 function MacroCard({ indicator }: { indicator: typeof macroIndicators[number] }) {

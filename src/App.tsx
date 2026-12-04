@@ -1,6 +1,8 @@
 import { MemberProfileProvider } from './lib/account/MemberProfileProvider'
 import './App.css'
 import './shared/site/app-header.css'
+import { ErrorBoundary } from './shared/ui/ErrorBoundary'
+import { recoverChunk } from './lib/lazy-with-reload'
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import {
   Link,
@@ -41,12 +43,12 @@ import { marketPageAssets } from './lib/detail-assets'
 import { isSummaryOnlyMarket } from './lib/market/api'
 import { usePreferences } from './lib/preferences-context'
 
-const PersonalTradingPage = lazy(() => import('./features/personal/PersonalTradingPage').then(module => ({ default: module.PersonalTradingPage })))
-const PublicTradingBackground = lazy(() => import('./shared/trading/PublicTradingBackground').then(module => ({ default: module.PublicTradingBackground })))
-const CompetitionsPage = lazy(() => import('./features/arena/CompetitionsPage').then(module => ({ default: module.CompetitionsPage })))
-const ArenaTradingPage = lazy(() => import('./features/arena/ArenaTradingPage').then(module => ({ default: module.ArenaTradingPage })))
-const AdminApp = lazy(() => import('./features/admin/AdminApp'))
-const AboutPage = lazy(() => import('./features/about/AboutPage'))
+const PersonalTradingPage = lazy(() => import('./features/personal/PersonalTradingPage').catch(recoverChunk).then(module => ({ default: module.PersonalTradingPage })))
+const PublicTradingBackground = lazy(() => import('./shared/trading/PublicTradingBackground').catch(recoverChunk).then(module => ({ default: module.PublicTradingBackground })))
+const CompetitionsPage = lazy(() => import('./features/arena/CompetitionsPage').catch(recoverChunk).then(module => ({ default: module.CompetitionsPage })))
+const ArenaTradingPage = lazy(() => import('./features/arena/ArenaTradingPage').catch(recoverChunk).then(module => ({ default: module.ArenaTradingPage })))
+const AdminApp = lazy(() => import('./features/admin/AdminApp').catch(recoverChunk))
+const AboutPage = lazy(() => import('./features/about/AboutPage').catch(recoverChunk))
 
 const pageTitles: Record<string, string> = {
   '/about': '오르네 소개',
@@ -232,7 +234,7 @@ export default function App() {
   const loginReturn = safeLoginReturn(navigationState?.returnTo)
   const signOut = async () => { await logout(); navigate('/', { replace: true }) }
   if (auth.loading && ['/login', '/signup', '/auth/callback', '/me', '/me/overview', '/me/account', '/friends'].includes(pathname)) {
-    if (['/login', '/signup', '/auth/callback'].includes(pathname)) return <LoginPage busy onSignIn={() => {}} />
+    if (['/login', '/signup', '/auth/callback'].includes(pathname)) return <ErrorBoundary key={pathname} homeLink><LoginPage busy onSignIn={() => {}} /></ErrorBoundary>
     return <>
       <Header signedIn={false} authPending onSignOut={() => {}} />
       <main className="mx-auto min-h-[70vh] max-w-[1200px] px-7 pt-[calc(var(--ob-header)_+_40px)] pb-16" aria-busy="true" aria-label="페이지 불러오는 중">
@@ -249,29 +251,29 @@ export default function App() {
   const isHome = pathname === '/markets' || pathname === '/'
   const marketDetailId = /^\/markets\/([^/]+)\/?$/.exec(pathname)?.[1]
   const showDomesticFxCredit = /^\/(?:practice|competitions\/trade)\/?$/.test(pathname) || Boolean(marketDetailId && domesticMarketInstrument(marketDetailId)) || /^\/markets\/category\/(?:domestic|stocks)\/?$/.test(pathname)
-  if (pathname === '/admin' || pathname.startsWith('/admin/')) return <><ScrollMemory /><Suspense fallback={null}><AdminApp /></Suspense></>
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return <><ScrollMemory /><ErrorBoundary key={pathname} homeLink><Suspense fallback={null}><AdminApp /></Suspense></ErrorBoundary></>
   if (pathname === '/signup') {
     const preview = import.meta.env.DEV && new URLSearchParams(search).get('preview') === '1'
     if (!preview && signedIn) return <Navigate to={savedLoginReturn()} replace />
     if (!preview && !auth.needsSignup) return <Navigate to="/login" replace />
-    return <><ScrollMemory /><SignupPage preview={preview} busy={auth.busy} error={auth.error} onCancel={signOut} /></>
+    return <><ScrollMemory /><ErrorBoundary key={pathname} homeLink><SignupPage preview={preview} busy={auth.busy} error={auth.error} onCancel={signOut} /></ErrorBoundary></>
   }
   if (pathname === '/login' || pathname === '/auth/callback') {
-    if (auth.needsRejoin) return <RejoinPage busy={auth.busy} error={auth.error} onCancel={signOut} />
+    if (auth.needsRejoin) return <ErrorBoundary key={pathname} homeLink><RejoinPage busy={auth.busy} error={auth.error} onCancel={signOut} /></ErrorBoundary>
     if (auth.needsSignup) return <Navigate to="/signup" replace />
     const destination = pathname === '/auth/callback' ? savedLoginReturn() : loginReturn
-    return signedIn ? <Navigate to={destination} replace /> : <><ScrollMemory /><LoginPage onSignIn={provider => { void startLogin(provider, destination) }} busy={auth.busy} error={auth.error} notice={navigationState?.notice === '탈퇴가 완료됐어요.' ? navigationState.notice : undefined} /></>
+    return signedIn ? <Navigate to={destination} replace /> : <><ScrollMemory /><ErrorBoundary key={pathname} homeLink><LoginPage onSignIn={provider => { void startLogin(provider, destination) }} busy={auth.busy} error={auth.error} notice={navigationState?.notice === '탈퇴가 완료됐어요.' ? navigationState.notice : undefined} /></ErrorBoundary></>
   }
   if (['/landing', '/landing/', '/landing2', '/landing2/'].includes(pathname)) {
     return <Navigate to={`/about${search}${hash}`} replace />
   }
   if (pathname === '/about' || pathname === '/about/') {
-    return <><ScrollMemory /><Suspense fallback={<main className="min-h-screen bg-white" aria-label="서비스 소개" aria-busy="true" />}><AboutPage /></Suspense></>
+    return <><ScrollMemory /><ErrorBoundary key={pathname} homeLink><Suspense fallback={<main className="min-h-screen bg-white" aria-label="서비스 소개" aria-busy="true" />}><AboutPage /></Suspense></ErrorBoundary></>
   }
   const standalonePolicy = ['privacy', 'privacy-collection', 'terms', 'disclaimer', 'data-sources']
     .find(page => pathname.replace(/\/$/, '') === `/${page}`)
   if (standalonePolicy) {
-    return <><ScrollMemory /><main id="main-content" className="main-content min-h-screen px-7 py-6"><PolicyPage page={standalonePolicy} /></main></>
+    return <><ScrollMemory /><main id="main-content" className="main-content min-h-screen px-7 py-6"><ErrorBoundary key={pathname} homeLink><PolicyPage page={standalonePolicy} /></ErrorBoundary></main></>
   }
   const loginGateVisible = (!signedIn || auth.loading) && /^\/(practice|competitions(?:\/trade)?|calendar(?:\/[^/]+)?)\/?$/.test(pathname)
   return (
@@ -287,6 +289,7 @@ export default function App() {
         id="main-content"
       >
         {auth.error && <p role="alert" className="mb-4 text-sm">{auth.error}</p>}
+        <ErrorBoundary key={pathname}>
         <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<MarketsPage />} />
@@ -315,6 +318,7 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
+        </ErrorBoundary>
       </main>
       <SiteFooter inert={loginGateVisible} homeFx={pathname === '/'} domesticFx={showDomesticFxCredit}>
         <Link className="mobile-about-link" to="/about">서비스 소개</Link>

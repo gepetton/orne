@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { MarketShareBanner } from '../../shared/promotions/MarketShareBanner'
 
@@ -34,11 +35,11 @@ export function ArenaActivityTabs({ holdingsLabel, children, orders, performance
         {visibilityControl}
       </div>
       {[children, orders].map((content, index) => <div key={index} id={`${id}-panel-${index}`} role="tabpanel"
-        aria-labelledby={`${id}-tab-${index}`} hidden={index !== active} tabIndex={0}>{index === active && content}</div>)}
+        aria-labelledby={`${id}-tab-${index}`} hidden={index !== active} tabIndex={0}>{index === active && <ErrorBoundary message={`${index === 0 ? holdingsLabel : '주문 내역'}을 표시할 수 없습니다.`}>{content}</ErrorBoundary>}</div>)}
     </div>
     <aside aria-label="내 성과">
       <h2 className="arena-activity-heading">내 성과</h2>
-      {performance}
+      <ErrorBoundary message="성과를 표시할 수 없습니다.">{performance}</ErrorBoundary>
       <div className="arena-activity-promo hidden lg:block"><MarketShareBanner /></div>
     </aside>
   </div>

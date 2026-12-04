@@ -69,7 +69,7 @@ function marketShareTitle(snapshot: MarketSnapshot) {
 
 export async function readMarketCover(id: string) {
   const cover = `${coverFolder}/${id}.png`
-  const response = await fetch(marketCovers.has(cover) ? cover : `${coverFolder}/market.png`)
+  const response = await fetch(marketCovers.has(cover) ? cover : `${coverFolder}/market.png`, { signal: AbortSignal.timeout(10000) })
   if (!response.ok || response.headers.get('content-type')?.split(';')[0] !== 'image/png') {
     throw new Error('종목 표지 이미지를 불러오지 못했습니다.')
   }

@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { MarketDetailBack } from './MarketDetailBack'
 import { AppliedFxDetails } from './AppliedFxDetails'
 import { domesticMarketInstrument, domesticPriceAttribution, marketTimeKst } from '../../lib/market/domestic-stock-quotes'
@@ -9,6 +10,7 @@ import { currencyLabel } from '../../lib/currency'
 import { ChartErrorBoundary } from '../../shared/chart/ChartErrorBoundary'
 import { ChartSkeleton } from '../../shared/chart/ChartSkeleton'
 import { QuoteSkeleton } from '../../shared/ui/QuoteSkeleton'
+import { recoverChunk } from '../../lib/lazy-with-reload'
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import type { MarketAssetIdentity } from '../../lib/detail-assets'
 import { aggregateDomesticMinutes, aggregateCandles, type Candle, type CandleInterval } from '../../lib/candle-data'
@@ -23,8 +25,8 @@ import { HomeAssetIcon } from './HomeAssetIcon'
 import { AssetShareActions } from './AssetShareActions'
 import { PriceGuidePopover } from './PriceGuidePopover'
 import { usePreferences } from '../../lib/preferences-context'
-const CandlestickChart = lazy(() => import('../../shared/chart/CandlestickChart'))
-const DomesticHistoryChart = lazy(() => import('./DomesticHistoryChart'))
+const CandlestickChart = lazy(() => import('../../shared/chart/CandlestickChart').catch(recoverChunk))
+const DomesticHistoryChart = lazy(() => import('./DomesticHistoryChart').catch(recoverChunk))
 function DomesticPriceDetails({ quote, unified }: { quote: LiveQuote; unified: boolean }) {
   const evidence = quote.domesticMarket
   const { formula, timeLabel } = domesticPriceAttribution(false, evidence?.fxSource)
@@ -111,28 +113,10 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
   const chartNote = streamMinute || hyperliquid
     ? streamMinute && minuteHistory.approximate ? '일부 과거 분봉은 일별 환율로 환산한 추정값입니다.' : undefined
     : candles.retentionNotice
-  const evidence = quote.domesticMarket
-  const notes = hyperliquid ? [] : [...(quote.comparisonNotices ?? [])]
-  if (hyperliquid) {
-    const { formula, timeLabel } = domesticPriceAttribution(true, evidence?.fxSource)
-    if (quote.value !== null && !evidence?.lastDisplayOnly) notes.push(formula)
-    if (quote.asOf) notes.push(`종목 관측: ${marketTimeKst(quote.asOf)}`)
-    if (evidence?.fxObservedAt) {
-      notes.push(`${evidence.lastDisplayOnly && !evidence.fxSource ? '적용 환율 시각' : timeLabel}: ${marketTimeKst(evidence.fxObservedAt)}`)
-    }
-    if (evidence?.baselineKrw) notes.push(`마감 기준가: ${liveNumber(evidence.baselineKrw, 0)}원`)
-    if (evidence?.closesAt) notes.push(`마감 시각: ${marketTimeKst(evidence.closesAt)}`)
-    if (evidence?.basisFxSource) notes.push(`마감 환율: ${evidence.basisFxSource === 'manual' ? '수동 지정' : '제공처 관측'}`)
-    if (chartNote) notes.push(chartNote)
-  }
-  const guide = <PriceGuidePopover className={trading ? 'ml-auto' : '[@media(width>767px)]:mt-1'} chartNote={hyperliquid ? undefined : chartNote} details={binding ? {
-    title: asset.name[locale], source: quote.source, sourceUrl: quote.sourceUrl,
-    notes: [...notes, '차트 시간대는 한국 표준시(KST)입니다.'],
-  } : undefined}>
-    {hyperliquid ? null : domestic ? <DomesticPriceDetails quote={quote} unified={unified} />
-      : binding?.currency === 'KRW' && <AppliedFxDetails key={asset.id} id={asset.id}
-        blocked={quote.reasons.some(reason => reason.includes('POLICY') || reason.includes('DISABLED'))} />}
-  </PriceGuidePopover>
+  const guide = <ErrorBoundary message="가격 근거를 표시할 수 없습니다.">
+    <PriceDetails assetId={asset.id} name={asset.name[locale]} quote={quote} chartNote={chartNote}
+      domestic={domestic} hyperliquid={Boolean(hyperliquid)} unified={unified} trading={trading} currency={binding?.currency} />
+  </ErrorBoundary>
   const chartProps = { asset: chartAsset, instrumentDetail: !trading, averageEntryPrice, currentPriceLine }
   const chart = binding && <ChartErrorBoundary><Suspense fallback={<ChartSkeleton className={trading ? 'h-[350px]' : undefined} />}>
     {longHistoryInstrument
@@ -157,8 +141,8 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
         <MarketDetailBack />
         <div className="detail-asset-logo"><HomeAssetIcon symbol={asset.icon} size={46} /></div>
         <div className="min-w-0 flex-1"><h1>{asset.name[locale]}</h1><p className="detail-pair text-xs leading-normal text-muted">{symbol} · {binding ? '선물 기반 참고가격' : '시장 지표'}{unitNote}</p></div>
-        <AssetShareActions key={asset.id} shareStoryMarketData={!domestic} icon={asset.icon} id={asset.id} name={asset.name[locale]} symbol={symbol}
-          quote={quote} getBars={getShareBars} interval={interval} />
+        <ErrorBoundary message="공유 메뉴를 표시할 수 없습니다."><AssetShareActions key={asset.id} shareStoryMarketData={!domestic} icon={asset.icon} id={asset.id} name={asset.name[locale]} symbol={symbol}
+          quote={quote} getBars={getShareBars} interval={interval} /></ErrorBoundary>
       </div>
       <div className="detail-price-row">
         <div className="detail-price-values">
@@ -177,4 +161,32 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
       {!binding && <div className="feature-empty">차트 연결 준비 중</div>}
     </div></div>
   </article>
+}
+
+function PriceDetails({ assetId, name, quote, chartNote, domestic, hyperliquid, unified, trading, currency }: {
+  assetId: string; name: string; quote: LiveQuote; chartNote?: string; domestic: boolean; hyperliquid: boolean
+  unified: boolean; trading: boolean; currency?: string
+}) {
+  const evidence = quote.domesticMarket
+  const notes = hyperliquid ? [] : [...(quote.comparisonNotices ?? [])]
+  if (hyperliquid) {
+    const { formula, timeLabel } = domesticPriceAttribution(true, evidence?.fxSource)
+    if (quote.value !== null && !evidence?.lastDisplayOnly) notes.push(formula)
+    if (quote.asOf) notes.push(`종목 관측: ${marketTimeKst(quote.asOf)}`)
+    if (evidence?.fxObservedAt) {
+      notes.push(`${evidence.lastDisplayOnly && !evidence.fxSource ? '적용 환율 시각' : timeLabel}: ${marketTimeKst(evidence.fxObservedAt)}`)
+    }
+    if (evidence?.baselineKrw) notes.push(`마감 기준가: ${liveNumber(evidence.baselineKrw, 0)}원`)
+    if (evidence?.closesAt) notes.push(`마감 시각: ${marketTimeKst(evidence.closesAt)}`)
+    if (evidence?.basisFxSource) notes.push(`마감 환율: ${evidence.basisFxSource === 'manual' ? '수동 지정' : '제공처 관측'}`)
+    if (chartNote) notes.push(chartNote)
+  }
+  return <PriceGuidePopover className={trading ? 'ml-auto' : '[@media(width>767px)]:mt-1'} chartNote={hyperliquid ? undefined : chartNote} details={currency ? {
+    title: name, source: quote.source, sourceUrl: quote.sourceUrl,
+    notes: [...notes, '차트 시간대는 한국 표준시(KST)입니다.'],
+  } : undefined}>
+    {hyperliquid ? null : domestic ? <DomesticPriceDetails quote={quote} unified={unified} />
+      : currency === 'KRW' && <AppliedFxDetails key={assetId} id={assetId}
+        blocked={quote.reasons.some(reason => reason.includes('POLICY') || reason.includes('DISABLED'))} />}
+  </PriceGuidePopover>
 }
