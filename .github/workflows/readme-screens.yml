@@ -1,0 +1,26 @@
+name: Capture README screens
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Capture fixture screens
+        run: npx playwright test -c tools/readme/playwright.config.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: readme-screens
+          path: test-results/readme
+          retention-days: 7
