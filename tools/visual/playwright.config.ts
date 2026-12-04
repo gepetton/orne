@@ -1,12 +1,17 @@
 import { defineConfig } from '@playwright/test'
 import { browserServer } from '../../tests/browser-server'
 
+// The development server and the production build order Preflight and components differently,
+// so style changes are captured on both.
+const production = process.env.VISUAL_BUILD === 'production'
+const server = browserServer(5174)
+
 export default defineConfig({
   testDir: '.',
   testMatch: 'screens.ts',
   workers: 1,
   retries: 0,
-  snapshotPathTemplate: '{testDir}/../../test-results/visual-snapshots/{arg}{ext}',
+  snapshotPathTemplate: `{testDir}/../../test-results/visual-snapshots${production ? '-production' : ''}/{arg}{ext}`,
   outputDir: 'test-results/visual-traces',
   use: {
     baseURL: 'http://127.0.0.1:5174',
@@ -16,5 +21,12 @@ export default defineConfig({
     locale: 'ko-KR',
     timezoneId: 'Asia/Seoul',
   },
-  webServer: { ...browserServer(5174), cwd: process.cwd() },
+  webServer: production
+    ? {
+      ...server,
+      command: 'npx vite build --mode browser-test --outDir dist-visual && npx vite preview --mode browser-test --outDir dist-visual --host 127.0.0.1 --port 5174 --strictPort',
+      timeout: 240_000,
+      cwd: process.cwd(),
+    }
+    : { ...server, cwd: process.cwd() },
 })

@@ -11,7 +11,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,10 +44,21 @@ jobs:
           for revision in baseline candidate; do
             (cd "$revision" && npx playwright test -c tools/visual/playwright.config.ts --update-snapshots)
           done
+      - name: Capture both production builds
+        env:
+          VISUAL_BUILD: production
+        run: |
+          for revision in baseline candidate; do
+            (cd "$revision" && npx playwright test -c tools/visual/playwright.config.ts --update-snapshots)
+          done
       - name: Compare full page pixels
         run: |
+          status=0
           "$RUNNER_TEMP/pixel-env/bin/python" candidate/tools/visual/compare.py \
-            baseline/test-results/visual-snapshots candidate/test-results/visual-snapshots pixel-differences
+            baseline/test-results/visual-snapshots candidate/test-results/visual-snapshots pixel-differences || status=1
+          "$RUNNER_TEMP/pixel-env/bin/python" candidate/tools/visual/compare.py \
+            baseline/test-results/visual-snapshots-production candidate/test-results/visual-snapshots-production pixel-differences-production || status=1
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -55,5 +66,8 @@ jobs:
           path: |
             baseline/test-results/visual-snapshots
             candidate/test-results/visual-snapshots
+            baseline/test-results/visual-snapshots-production
+            candidate/test-results/visual-snapshots-production
             pixel-differences
+            pixel-differences-production
           retention-days: 7
