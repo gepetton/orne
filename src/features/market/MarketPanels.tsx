@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { MarketDataProvider } from '../../lib/market/context'
 import { marketBinding } from '../../lib/market/api'
@@ -12,21 +13,25 @@ import { useLiveQuote } from '../../lib/market/state'
 import { HomeAssetIcon } from './HomeAssetIcon'
 import { marketPageAssets } from '../../lib/detail-assets'
 
-export function MarketGrid({ markets }: { markets: Pick<Market, 'id' | 'name' | 'symbol'>[] }) {
+export function AssetCardGrid({ children, singleColumn = false, market = false }: { children: ReactNode; singleColumn?: boolean; market?: boolean }) {
+  return <div className={`home-asset-grid grid grid-cols-1 gap-2.5 md:gap-3 ${singleColumn ? '' : 'xl:grid-cols-2'} ${market ? 'market-grid' : ''}`} data-testid={market ? 'market-grid' : undefined}>{children}</div>
+}
+
+export function MarketGrid({ markets, singleColumn = false }: { singleColumn?: boolean; markets: Pick<Market, 'id' | 'name' | 'symbol'>[] }) {
   const { t, locale } = usePreferences()
-  return <MarketDataProvider marketDisplay ids={markets.map(market => market.id)}><div className="market-grid home-asset-grid" data-testid="market-grid">
+  return <MarketDataProvider marketDisplay ids={markets.map(market => market.id)}><AssetCardGrid market singleColumn={singleColumn}>
     {markets.map(market => {
       const asset = marketPageAssets.find(asset => asset.id === market.id)
       if (!asset) return null
-      return <ErrorBoundary key={market.id} message={`${market.name[locale]} 시세를 표시할 수 없습니다.`}><article className="ob-card market-card home-asset-card" data-market={market.id}>
-        <Link to={`/markets/${market.id}`} className="home-asset-link" aria-label={`${market.name[locale]} · ${t('mobileDetail')}`}>
-          <HomeAssetIcon symbol={asset.icon} /><div className="home-asset-identity"><h3 className="market-name">{market.name[locale]}</h3><span className="home-card-ticker">{marketBinding(market.id)?.symbol ?? market.symbol}</span></div>
-          <div className="home-asset-quote"><LiveMarketQuote id={market.id} /></div><Icon name="chevron-right" className="home-card-chevron" />
+      return <ErrorBoundary key={market.id} message={`${market.name[locale]} 시세를 표시할 수 없습니다.`}><article className="ob-card market-card home-asset-card relative min-w-0" data-market={market.id}>
+        <Link to={`/markets/${market.id}`} className="home-asset-link grid min-w-0 items-center" aria-label={`${market.name[locale]} · ${t('mobileDetail')}`}>
+          <HomeAssetIcon symbol={asset.icon} /><div className="home-asset-identity block min-w-0"><h3 className="market-name">{market.name[locale]}</h3><span className="home-card-ticker block truncate text-[10px] leading-4 tracking-[-.2px] whitespace-nowrap text-muted">{marketBinding(market.id)?.symbol ?? market.symbol}</span></div>
+          <div className="home-asset-quote block min-w-0 text-right"><LiveMarketQuote id={market.id} /></div><Icon name="chevron-right" className="home-card-chevron" />
         </Link>
         <SaveButton market={market} />
       </article></ErrorBoundary>
     })}
-  </div></MarketDataProvider>
+  </AssetCardGrid></MarketDataProvider>
 }
 export function MacroSnapshot({ full = false }: { full?: boolean }) {
   const { t } = usePreferences()

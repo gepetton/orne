@@ -15,9 +15,6 @@
     --ob-market-down: var(--orne-fall-02);
     color: var(--ob-text);
   }
-  .home-market-status {
-    @apply flex items-center justify-between gap-2 min-h-9 mb-2 text-[12px] text-muted max-xs:text-[10px];
-  }
   .home-sections {
     @apply flex flex-col gap-[18px] md:gap-[25px];
   }
@@ -30,33 +27,20 @@
   .market-card {
     @apply px-3 py-2.5 md:p-3.5 rounded-2xl transition-[border-color,box-shadow] duration-150 hover:border-focus/40 hover:shadow-[inset_0_1px_0_color-mix(in_srgb,_var(--orne-paper)_20.7843137255%,_transparent),0_8px_28px_color-mix(in_srgb,_var(--orne-accent-78)_3.13725490196%,_transparent)];
   }
-  .home-asset-grid {
-    @apply grid grid-cols-1 xl:grid-cols-2 gap-2.5 md:gap-3;
-  }
-  .home-stock-group .home-asset-grid {
-    @apply grid-cols-1;
-  }
   .home-asset-card {
-    @apply relative min-w-0;
     container-type: inline-size;
   }
   .home-asset-link {
-    @apply grid items-center min-w-0 min-h-10.5 gap-2 pr-[52px];
+    @apply min-h-10.5 gap-2 pr-[52px];
     grid-template-columns: 34px minmax(0, 1fr) var(--home-spark-width) max-content;
   }
   .home-card-chevron { @apply absolute right-1.5 top-1/2 -translate-y-1/2 size-3.5 text-muted pointer-events-none; }
   .market-card > .home-asset-link::after { content: ''; @apply absolute inset-0 rounded-2xl; }
-  .home-asset-identity {
-    @apply block min-w-0;
-  }
   .home-asset-identity .market-name {
     @apply block truncate text-[14px] leading-5 font-semibold tracking-[-.35px];
   }
-  .home-card-ticker {
-    @apply block text-[10px] leading-4 text-muted whitespace-nowrap truncate tracking-[-.2px];
-  }
   .home-asset-quote {
-    @apply block text-right col-start-4 min-w-0;
+    @apply col-start-4;
   }
   @media (min-width: 768px) {
     .home-route { --home-spark-width: 64px; }
@@ -127,7 +111,6 @@
     @apply flex items-center justify-center shrink-0 w-9 h-9 rounded-[11px] text-[15px] font-semibold bg-surface-subtle/60 bg-sheen max-md:size-8 max-md:rounded-full max-md:text-[14px];
   }
   .home-tabs-page { @apply max-w-240; }
-  .home-tabs-page .home-market-status { @apply min-h-11 mb-0 text-[11px] max-xs:text-[10px]; }
   html:has(.home-tabs-page) {
     scroll-padding-top: calc(var(--ob-header) + 64px);
     scroll-padding-bottom: 24px;
@@ -161,7 +144,7 @@
   .home-section-heading .indicator-toggle { @apply -my-2 pl-2; scroll-margin-top: calc(var(--ob-header) + 66px); }
   .indicator-expansion { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows 200ms ease, opacity 200ms ease, visibility 0s 200ms; }
   .indicator-expansion.is-expanded { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition-delay: 0s; }
-  .indicator-expansion-inner { @apply min-h-0 overflow-hidden; }
+  .indicator-expansion-inner { @apply overflow-hidden; }
   .indicator-expansion .macro-tile:first-child { @apply border-t border-line/55; }
   @media (width < 1024px) {
     .indicator-section > .indicator-section-card {

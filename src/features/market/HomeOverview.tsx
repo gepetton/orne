@@ -20,14 +20,14 @@ import { marketPageAssets } from '../../lib/detail-assets'
 import { markets } from '../../lib/market-data'
 import { usePreferences } from '../../lib/preferences-context'
 import { useTouchFeedback } from '../../lib/use-touch-feedback'
-import { MarketGrid } from './MarketPanels'
+import { AssetCardGrid, MarketGrid } from './MarketPanels'
 import { Icon } from '../../shared/ui/ui'
 import { HomeAssetIcon } from './HomeAssetIcon'
 import type { TextKey } from '../../lib/preferences-context'
 
 function OverviewCards({ items }: { items: OverviewItem[]; compact?: boolean }) {
   const { locale } = usePreferences()
-  return <MarketDataProvider marketDisplay ids={items.map(item => item.id)}><div className="home-asset-grid">{items.map(item => <Link key={item.id} to={`/markets/${item.id}`} className="ob-card home-asset-card"><strong>{item.name[locale]}</strong><LiveMarketQuote id={item.id} /></Link>)}</div></MarketDataProvider>
+  return <MarketDataProvider marketDisplay ids={items.map(item => item.id)}><AssetCardGrid>{items.map(item => <Link key={item.id} to={`/markets/${item.id}`} className="ob-card home-asset-card relative min-w-0"><strong>{item.name[locale]}</strong><LiveMarketQuote id={item.id} /></Link>)}</AssetCardGrid></MarketDataProvider>
 }
 
 const indicatorGroups = [
@@ -115,7 +115,7 @@ function ExpandableHomeSection({ section, title, indicator = false, hiddenCount,
       {preview}
       {hiddenCount > 0 && <>
         <div id={panelId} className={`indicator-expansion ${expanded ? 'is-expanded' : ''}`} inert={!expanded} aria-hidden={!expanded}>
-          <div className="indicator-expansion-inner">{extra}</div>
+          <div className="indicator-expansion-inner min-h-0">{extra}</div>
         </div>
       </>}
     </div>
@@ -137,11 +137,11 @@ function SectionContent({ section }: { section: HomeSection }) {
     <div className="grid gap-2 xl:grid-cols-2 xl:gap-3">
       <div className="home-stock-group min-w-0" role="group" aria-labelledby="domestic-stocks-label">
         <p id="domestic-stocks-label" className="mb-1 text-[12px] leading-4 font-medium text-muted">{t('domestic')}</p>
-        <MarketGrid markets={[...markets.filter(market => market.category === 'korea'), ...listedEquities.filter(asset => asset.category === 'koreanStocks')]} />
+        <MarketGrid singleColumn markets={[...markets.filter(market => market.category === 'korea'), ...listedEquities.filter(asset => asset.category === 'koreanStocks')]} />
       </div>
       <div className="home-stock-group min-w-0" role="group" aria-labelledby="overseas-stocks-label">
         <p id="overseas-stocks-label" className="mb-1 text-[12px] leading-4 font-medium text-muted">{t('overseas')}</p>
-        <MarketGrid markets={[...markets.filter(market => market.category === 'us'), ...listedEquities.filter(asset => asset.category === 'usStocks')]} />
+        <MarketGrid singleColumn markets={[...markets.filter(market => market.category === 'us'), ...listedEquities.filter(asset => asset.category === 'usStocks')]} />
       </div>
     </div>
   )
@@ -185,6 +185,26 @@ function HomeUsdKrw() {
       {change.percent}
     </span>}
   </span>
+}
+
+function FeaturedMarketCard({ asset, animatePrice }: { asset: MarketAssetIdentity; animatePrice: boolean }) {
+  const { locale } = usePreferences()
+  const name = asset.name[locale]
+  const preIpo = asset.overview?.kind === 'pre-ipo'
+  return <ErrorBoundary message={`${name} 시세를 표시할 수 없습니다.`}>
+    <Link to={`/markets/${asset.id}`} aria-label={`${name} 상세 정보`}
+      data-market-card={asset.id} data-pre-ipo={preIpo || undefined}
+      className="market-featured-item flex min-w-0 cursor-pointer flex-col items-stretch gap-3 rounded-lg text-left lg:gap-2 [@media(max-width:767px)]:relative [@media(max-width:767px)]:gap-[3px]">
+      <span className="market-featured-identity flex min-h-8 items-center gap-2.5 lg:min-h-6 [@media(max-width:767px)]:min-h-[22px] [@media(max-width:767px)]:gap-1.5">
+        {hasMarketIcon(asset) && <span className="market-featured-logo">
+          {preIpo && <span className="market-ipo-label">IPO 예정</span>}
+          <HomeAssetIcon symbol={asset.icon} size={32} />
+        </span>}
+        <span className="market-featured-label text-[14px] leading-5 font-medium [@media(max-width:767px)]:text-[13px] [@media(max-width:767px)]:leading-[18px]">{name}</span>
+      </span>
+      <LiveMarketQuote id={asset.id} fitCard animatePrice={animatePrice} />
+    </Link>
+  </ErrorBoundary>
 }
 
 function MarketSpotlight() {
@@ -233,9 +253,9 @@ function MarketSpotlight() {
     }
   }, [])
 
-  return <section ref={spotlight} className="market-spotlight" aria-label="주요 종목·원자재·가상자산">
-    {spotlightGroups.map((group, groupIndex) => <div key={group.title} className="market-spotlight-group" data-home-section={group.section}>
-      <div className="market-spotlight-heading mb-3 flex items-center justify-between gap-4 [@media(max-width:767px)]:has-[.market-headline-estimates]:gap-1.5">
+  return <section ref={spotlight} className="market-spotlight mb-9 lg:mb-0 lg:grid lg:grid-cols-[3fr_2fr] lg:grid-rows-[min-content_1fr] lg:items-start lg:gap-x-7 lg:gap-y-6 [@media(max-width:767px)]:mb-0" aria-label="주요 종목·원자재·가상자산">
+    {spotlightGroups.map((group, groupIndex) => <div key={group.title} className="market-spotlight-group lg:min-w-0" data-home-section={group.section}>
+      <div className="market-spotlight-heading mb-3 flex items-center justify-between gap-4 lg:flex-wrap [@media(max-width:767px)]:has-[.market-headline-estimates]:gap-1.5">
         <h2 className="shrink-0 text-xl leading-tight font-semibold tracking-tight md:max-lg:text-2xl">{group.title}</h2>
       {groupIndex === 0 && <div className="market-headline-estimates" role="group" aria-label="코스피·환율">
         {[
@@ -247,11 +267,9 @@ function MarketSpotlight() {
         </div>)}
       </div>}
       </div>
-      <div className={`market-featured-strip ${group.section === 'stocks' ? 'is-domestic' : group.section === 'oil' ? 'is-energy' : 'is-crypto'}`}>
-        {group.assets.map(asset => <ErrorBoundary key={asset.id} message={`${asset.name[locale]} 시세를 표시할 수 없습니다.`}><Link to={`/markets/${asset.id}`} className="market-featured-item" data-market-card={asset.id} data-pre-ipo={asset.overview?.kind === 'pre-ipo' || undefined} aria-label={`${asset.name[locale]} 상세 정보`}>
-          <span className="market-featured-identity flex items-center">{hasMarketIcon(asset) && <span className="market-featured-logo">{asset.overview?.kind === 'pre-ipo' && <span className="market-ipo-label">IPO 예정</span>}<HomeAssetIcon symbol={asset.icon} size={32} /></span>}<span className="market-featured-label font-medium">{asset.name[locale]}</span></span>
-          <LiveMarketQuote id={asset.id} fitCard animatePrice={visibleMotionAssets === null || visibleMotionAssets.has(asset.id)} />
-        </Link></ErrorBoundary>)}
+      <div className={`market-featured-strip grid gap-4 lg:gap-2.5 [@media(max-width:767px)]:gap-2 ${group.section === 'stocks' ? 'grid-cols-4 lg:grid-cols-3 [@media(max-width:767px)]:grid-cols-2' : 'grid-cols-2'}`}>
+        {group.assets.map(asset => <FeaturedMarketCard key={asset.id} asset={asset}
+          animatePrice={visibleMotionAssets === null || visibleMotionAssets.has(asset.id)} />)}
       </div>
     </div>)}
   </section>
@@ -274,7 +292,7 @@ function HomeOverviewContent() {
     <div ref={touchFeedbackRef} className="markets-page home-route home-tabs-page market-redesign min-w-0">
       <h1 className="sr-only">마켓</h1>
       <ErrorBoundary message="마켓 소식을 표시할 수 없습니다."><MarketPromotions /></ErrorBoundary>
-      <div className="home-market-status">
+      <div className="home-market-status flex min-h-11 items-center justify-end gap-2 text-[12px] text-muted">
         <p className="mr-auto min-w-0 py-2 text-xs leading-5">
           <span className="max-[359px]:text-[11px] md:hidden">{t('marketPriceNoticeShort')}</span>
           <span className="hidden md:inline">{t('marketPriceNotice')}</span>
