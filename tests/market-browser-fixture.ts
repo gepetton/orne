@@ -1,5 +1,5 @@
 import { test as base, type Page } from '@playwright/test'
-import { mockDomesticStocks, mockDomesticStockStream } from './domestic-stock-fixture'
+import { mockDomesticStocks, mockDomesticStockStream, publicStreamPath } from './domestic-stock-fixture'
 
 export const test = base.extend({
   context: async ({ context }, run) => {
@@ -25,6 +25,7 @@ export async function marketFixtures(page: Page) {
     const url = new URL(route.request().url())
     const { pathname, searchParams } = url
     const headers = { 'Access-Control-Allow-Origin': '*' }
+    if (pathname === publicStreamPath) return route.fallback()
     if (pathname.endsWith('/reference-prices')) return route.fulfill({ headers, status: 404 })
     if (pathname.endsWith('/reference-prices/stream')) {
       return route.fulfill({ headers, status: 503 })

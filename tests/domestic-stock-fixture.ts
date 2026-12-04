@@ -77,11 +77,17 @@ function streamEvent(event: 'snapshot' | 'quotes', now: number, overrides: Stock
   return `event: ${event}\ndata: ${JSON.stringify({ items, bars: series, approximate: flags, dailyBars })}\n\n`
 }
 
+// A build reads the same stream from the public API instead of the development proxy.
+export const publicStreamPath = '/api/v1/market-display/hyperliquid-krw/stream'
+
 export function mockDomesticStockStream(page: Page, sample: (now: number) => StockSample = () => ({}), bars: (now: number) => MinuteBars = () => ({})) {
-  return page.route(`**${streamPath}`, async route => {
+  return page.route(url => url.pathname.endsWith(streamPath) || url.pathname === publicStreamPath, async route => {
     try {
       const now = await route.request().frame().evaluate(() => Date.now())
-      await route.fulfill({ contentType: 'text/event-stream', body: streamEvent('snapshot', now, sample(now), bars(now)) })
+      await route.fulfill({
+        contentType: 'text/event-stream', headers: { 'Access-Control-Allow-Origin': '*' },
+        body: streamEvent('snapshot', now, sample(now), bars(now)),
+      })
     } catch (error) {
       if (!/Execution context was destroyed|Target page, context or browser has been closed/.test(String(error))) throw error
       await route.abort().catch(() => {})

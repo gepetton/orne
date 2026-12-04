@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { publicStreamPath } from './domestic-stock-fixture'
 export const contestId = 'd0000000-0000-0000-0000-000000000001'
 export const arenaContest = { id: contestId, name: '11월 월간 대회', status: 'running', startsAt: '2026-11-01T00:00:00+09:00', endsAt: '2026-12-01T00:00:00+09:00', timeZone: 'Asia/Seoul', registrationOpen: true, initialCapital: '100000000', initialCurrency: 'KRW', reportingCurrency: 'KRW', tradingEnabled: true, tradingTimePolicy: 'continuous' }
 export const arenaAccount = { currency: 'KRW', initialCapital: '100000000', competitionId: contestId, participantId: 'p-1', participantStatus: 'funded', tradingEnabled: true, publicNickname: '서현', balances: [{ currency: 'KRW', availableCash: '100000000', reservedCash: '0', totalCash: '100000000', isolatedMargin: '0' }] }
@@ -46,6 +47,7 @@ export async function arenaSession(page: Page) {
   await page.addInitScript(s => localStorage.setItem('orne:auth:v1', JSON.stringify(s)), session)
   await page.route('https://api.orne.test/api/v1/**', route => {
     const path = new URL(route.request().url()).pathname
+    if (path === publicStreamPath) return route.fallback()
     if (path.includes('/instruments/')) return route.fulfill({ status: 503, json: { code: 'QUOTE_UNAVAILABLE' } })
     if (path.includes('/auth/')) return route.fulfill({ json: { member, provider: 'google' } })
     if (path.endsWith('/me/profile')) return route.fulfill({ json: { nickname: '서현' } })
