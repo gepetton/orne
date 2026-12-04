@@ -1,8 +1,8 @@
 import { defineConfig } from '@playwright/test'
 import { browserServer } from '../../tests/browser-server'
 
-// The development server and the production build order Preflight and components differently,
-// so style changes are captured on both.
+// A build splits and minifies stylesheets and reads some data from other paths than the
+// development server, so screens are captured on both and should match.
 const production = process.env.VISUAL_BUILD === 'production'
 const server = browserServer(5174)
 

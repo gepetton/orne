@@ -168,14 +168,13 @@
 /* Stored schedule view: four columns, no result/consensus columns. */
 
 /* Feature pages keep their light cards, segments and hover rows in the dark theme.
-   Page text follows the theme, and text on those light surfaces keeps the light-theme ink.
-   Button states sit in this layer so production, which orders Preflight after it, keeps transparent buttons inheriting. */
+   Page text follows the theme, and text on those light surfaces keeps the light-theme ink. */
 @layer components {
 [data-theme='dark'] .feature-page:not(.friends-page) { color:var(--orne-border-05); }
 :where([data-theme='dark'] .feature-page:not(.friends-page)) :where(.feature-segment, .terminal-order-sides, .exit-mode, .feature-empty, .my-contest-row, .account-provider, .calendar-page .calendar-event-panel, .participant-popover, .feature-table tbody tr.interactive-data-row:is(:hover, :focus-within) > td, .performance-row:hover, .my-friends-people > button:hover, .terminal-instruments button:is(:hover, [aria-pressed=true])) { color:var(--orne-brand-graphite); }
 [data-theme='dark'] .calendar-page .calendar-week button[aria-pressed=true] :is(span, strong) { color:var(--orne-border-05); }
 }
-/* Links keep their component background in production but inherit their ink, so their ink sits above Preflight. */
+/* Link buttons and the calendar detail panel set their own ink over the page text color. */
 @layer feature-components {
 [data-theme='dark'] .feature-page:not(.friends-page) a.feature-button:not(.primary, .light) { color:var(--orne-text-83); }
 [data-theme='dark'] .feature-page:not(.friends-page) a.feature-button.light { color:var(--orne-text-85); }
