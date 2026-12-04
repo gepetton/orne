@@ -28,8 +28,8 @@ function PersonalOrderReview({ review, busy, pending, error, onClose, onSubmit }
   const hasFee = feeRate.gt(0)
   return <FeatureDialog title={<>{name} <span title={order.amount ?? order.quantity}>{size}</span> {method}{side}할까요?</>} variant="confirmation" className="personal-order-review" dismissible={!busy} onClose={onClose}>
     <div className="personal-order-review-body">
-      {order.limitPrice && <p className="personal-order-review-summary">지정가 <strong title={order.limitPrice}>{unitPriceLabel(order.limitPrice, product.currency, product.priceTick, personalAsset(product)?.id)}</strong></p>}
-      {(estimatedQuantity || notional || hasFee) && <dl className="personal-order-review-values">
+      {order.limitPrice && <p className="personal-order-review-summary wrap-anywhere">지정가 <strong title={order.limitPrice}>{unitPriceLabel(order.limitPrice, product.currency, product.priceTick, personalAsset(product)?.id)}</strong></p>}
+      {(estimatedQuantity || notional || hasFee) && <dl className="personal-order-review-values pt-2 [font-variant-numeric:tabular-nums] [border-top:1px_solid_var(--ob-border)]">
         {estimatedQuantity && <div><dt>접수 예상 수량</dt><dd title={estimatedQuantity}>{formatTradeQuantity(estimatedQuantity, product.quantityStep)}{unit}</dd></div>}
         {notional && <div><dt>지정가 기준 금액</dt><dd title={notional.toFixed()}>{moneyLabel(notional.toFixed(), product.currency)}</dd></div>}
         {hasFee && <div>
@@ -40,7 +40,7 @@ function PersonalOrderReview({ review, busy, pending, error, onClose, onSubmit }
       {order.amount !== undefined && <p className="personal-order-review-note">{hasFee ? '수수료 포함 한도이며, 수량은' : '수량은'} 주문 조건에 따라 확정돼요.</p>}
       {error && <p className="personal-order-review-error" role="alert">{error}</p>}
     </div>
-    <footer className="personal-order-review-actions">
+    <footer className="personal-order-review-actions flex flex-wrap justify-end gap-2 p-[18px_24px_24px]">
       <button type="button" className="feature-button" disabled={busy} onClick={onClose}>{pending ? '확인창 닫기' : '취소하기'}</button>
       <button type="button" className="terminal-submit" data-side={order.side} disabled={busy} onClick={onSubmit}>
         {busy ? '주문 확인 중' : pending ? '같은 주문 확인·재시도' : '주문'}
@@ -127,23 +127,23 @@ export function PersonalOrderTicket({ member, product, sellOnlyHolding = false, 
     } finally { lock.current = false; setBusy(false) }
   }
   return <>
-    <form className="terminal-ticket" aria-label="개인 모의매매 주문" onSubmit={preview}>
+    <form className="terminal-ticket min-w-0 self-stretch" aria-label="개인 모의매매 주문" onSubmit={preview}>
       <div className="personal-order-scroll">
         <div className="terminal-ticket-heading"><h2>주문</h2></div>
         <fieldset disabled={entryDisabled} className="m-0 min-w-0 border-0 p-0">
-          <div className="terminal-order-sides" role="group" aria-label="주문 방향">{(['buy', 'sell'] as const).map(value => <button key={value} type="button" data-side={value} disabled={sellOnly && value === 'buy'} aria-pressed={side === value} onClick={() => setSide(value)}>{value === 'buy' ? '매수' : '매도'}</button>)}</div>
+          <div className="terminal-order-sides [background:var(--orne-surface-04)]" role="group" aria-label="주문 방향">{(['buy', 'sell'] as const).map(value => <button key={value} type="button" data-side={value} disabled={sellOnly && value === 'buy'} aria-pressed={side === value} onClick={() => setSide(value)}>{value === 'buy' ? '매수' : '매도'}</button>)}</div>
           <div className="terminal-order-method" role="group" aria-label="주문방법">{(['market', 'limit'] as const).map(value => <button key={value} type="button" aria-pressed={type === value} onClick={() => selectOrderType(value)}>{value === 'market' ? '시장가' : '지정가'}</button>)}</div>
-          {type === 'limit' && <><label className="terminal-quantity-label" htmlFor="personal-limit">주문가격 ({currencyLabel(product?.currency)})</label><div className="terminal-quantity"><input id="personal-limit" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></div></>}
-          {side === 'buy' && <div className="terminal-order-sides terminal-input-mode" role="group" aria-label="매수 입력 방식">{(['quantity', 'amount'] as const).map(value => <button key={value} type="button" aria-pressed={input === value} onClick={() => setInput(value)}>{value === 'quantity' ? '수량으로' : '금액으로'}</button>)}</div>}
+          {type === 'limit' && <><label className="terminal-quantity-label block" htmlFor="personal-limit">주문가격 ({currencyLabel(product?.currency)})</label><div className="terminal-quantity"><input id="personal-limit" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></div></>}
+          {side === 'buy' && <div className="terminal-order-sides terminal-input-mode [background:var(--orne-surface-04)]" role="group" aria-label="매수 입력 방식">{(['quantity', 'amount'] as const).map(value => <button key={value} type="button" aria-pressed={input === value} onClick={() => setInput(value)}>{value === 'quantity' ? '수량으로' : '금액으로'}</button>)}</div>}
           {amountOrder ? <>
-            <label className="terminal-quantity-label" htmlFor="personal-amount">매수 금액 ({hasFee && '수수료 포함 · '}{currency})</label>
+            <label className="terminal-quantity-label block" htmlFor="personal-amount">매수 금액 ({hasFee && '수수료 포함 · '}{currency})</label>
             <div className="terminal-quantity"><input id="personal-amount" inputMode="decimal" aria-describedby={inputDescription ?? undefined} value={amount} onChange={e => setAmount(e.target.value)} /><span>{currency}</span></div>
           </> : <>
-            <label className="terminal-quantity-label" htmlFor="personal-quantity">수량</label>
+            <label className="terminal-quantity-label block" htmlFor="personal-quantity">수량</label>
             <div className="terminal-quantity"><input id="personal-quantity" inputMode="decimal" aria-describedby={inputDescription ?? undefined} value={quantity} onChange={e => setQuantity(e.target.value)} /><span>{unit}</span></div>
             {product && <OrderQuantityShortcuts product={product} type={type} quantity={quantity} setQuantity={setQuantity} available={side === 'sell' ? available : undefined} />}
           </>}
-          {product && <p id="personal-input-hint" className="terminal-input-hint">
+          {product && <p id="personal-input-hint" className="terminal-input-hint break-keep">
             <span className={amountOrder ? 'block' : 'block lg:flex lg:flex-wrap lg:gap-x-2'}>
               {!amountOrder && <span>
                 {new Money(product.quantityStep).toFixed()}{unit} 단위로 입력 가능

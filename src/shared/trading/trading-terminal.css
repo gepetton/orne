@@ -4,13 +4,13 @@
   .arena-terminal { --terminal-line:var(--orne-border-03); --terminal-muted:var(--orne-text-39); font-variant-numeric:tabular-nums; }
   .terminal-workspace { display:grid; grid-template-columns:238px minmax(0,1fr) 304px; align-items:start; border-top:1px solid var(--terminal-line); border-bottom:1px solid var(--terminal-line); }
   .trading-terminal-page .terminal-workspace { border-top:0; }
-  .terminal-market { min-width:0; align-self:stretch; border-right:1px solid var(--terminal-line); padding:16px 12px 18px 0; }
+  .terminal-market { border-right:1px solid var(--terminal-line); padding:16px 12px 18px 0; }
 
   .terminal-search { @apply flex items-center gap-2 rounded-lg px-3; height:36px; background:var(--orne-surface-04); color:var(--orne-text-31); }
   .terminal-search svg { width:15px; height:15px; flex-shrink:0; }
   .terminal-search input { @apply w-full min-w-0 text-xs outline-none; padding:9px 0; color:var(--orne-text-85); background:transparent; }
   .terminal-search:focus-within { outline:2px solid var(--orne-brand-steel); outline-offset:2px; }
-  .terminal-market-label { @apply flex items-center justify-between mt-5 mb-2 px-2 text-[10px]; color:var(--terminal-muted); }
+  .terminal-market-label { @apply flex justify-between mt-5 mb-2 px-2 text-[10px]; }
   .terminal-market-label:first-child { margin-top:0; }
   @media (min-width:1024px) {
     .trading-terminal-page .terminal-workspace { grid-template-columns:260px minmax(0,1fr) 304px; }
@@ -66,21 +66,19 @@
   .terminal-instruments button:hover { background:var(--orne-surface-02); }
   .terminal-instruments button[aria-pressed=true] { background:var(--orne-surface-08); }
   .terminal-instruments .home-asset-icon { width:25px; height:25px; flex-shrink:0; }
-  .terminal-instrument-name { min-width:0; }
   .terminal-instrument-name strong { display:block; font-size:12px; font-weight:600; white-space:nowrap; }
   .terminal-instrument-name small { display:block; font-size:10px; color:var(--orne-text-26); margin-top:5px; }
-  .terminal-instrument-heading { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:5px; row-gap:3px; }
+  .terminal-instrument-heading { column-gap:5px; row-gap:3px; }
   .terminal-instrument-heading strong { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .terminal-instrument-name .terminal-instrument-heading small { margin-top:0; font-size:9px; white-space:nowrap; color:var(--orne-text-26); }
   .trading-terminal-page .terminal-instrument-name { flex:1; }
   .trading-terminal-page .terminal-instrument-heading strong { white-space:normal; overflow-wrap:anywhere; overflow:visible; }
   .terminal-search-empty { padding:25px 8px; color:var(--terminal-muted); font-size:12px; }
   .terminal-analysis { min-width:0; padding:18px 20px 0; }
-  .terminal-asset-heading { @apply flex items-center gap-2.5; }
   .terminal-asset-heading .home-asset-icon { width:28px; height:28px; }
   .terminal-asset-heading h2 { font-size:17px; letter-spacing:-.4px; }
   .terminal-asset-heading > span:last-child { color:var(--orne-text-26); font-size:11px; }
-  .terminal-ticket { min-width:0; align-self:stretch; border-left:1px solid var(--terminal-line); padding:20px 0 22px 20px; }
+  .terminal-ticket { border-left:1px solid var(--terminal-line); padding:20px 0 22px 20px; }
   .terminal-ticket-heading { @apply flex items-center justify-between mb-5; }
   .terminal-ticket-heading h2 { font-size:16px; }
   .futures-ticket-leverage { display:flex; align-items:center; gap:6px; font-size:12px; }
@@ -93,7 +91,7 @@
     .trading-terminal-page .arena-terminal .futures-ticket-field .terminal-quantity-label { margin:0; }
   }
   .terminal-ticket-heading > span { color:var(--terminal-muted); font-size:11px; }
-  .terminal-order-sides { display:flex; align-items:center; gap:4px; padding:4px; background:var(--orne-surface-04); border-radius:8px; margin-bottom:18px; min-height:40px; }
+  .terminal-order-sides { display:flex; align-items:center; gap:4px; padding:4px; border-radius:8px; margin-bottom:18px; min-height:40px; }
   .terminal-order-sides button { flex:1; padding:7px 0; font-size:13px; font-weight:600; color:var(--orne-text-26); border-radius:5px; cursor:pointer; }
   .terminal-order-sides button[aria-pressed=true] { background:white; box-shadow:0 1px 3px color-mix(in srgb, var(--orne-surface-52) 5.09803921569%, transparent); }
   .terminal-order-sides [data-side=buy][aria-pressed=true] { color:var(--orne-text-44); }
@@ -106,12 +104,12 @@
   .terminal-order-method button { padding:0 0 9px; border-bottom:2px solid transparent; color:var(--terminal-muted); font-size:12px; font-weight:500; cursor:pointer; }
   .terminal-order-method button[aria-pressed=true] { border-bottom-color:var(--ob-text); color:var(--ob-text); font-weight:650; }
   .terminal-order-method button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:3px; }
-  .terminal-quantity-label { display:block; font-size:12px; font-weight:500; margin-bottom:8px; }
+  .terminal-quantity-label { font-size:12px; font-weight:500; margin-bottom:8px; }
   .terminal-quantity { display:flex; align-items:center; gap:8px; padding:0 12px; border:1px solid var(--orne-border-11); border-radius:7px; }
   .terminal-quantity:focus-within { outline:2px solid var(--orne-brand-steel); outline-offset:1px; }
   .terminal-quantity input { width:100%; min-width:0; padding:11px 0; font-size:16px; outline:none; background:transparent; }
   .terminal-quantity > span { color:var(--terminal-muted); font-size:12px; white-space:nowrap; }
-  .terminal-presets { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; margin-top:6px; }
+  .terminal-presets { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); margin-top:6px; }
   .terminal-presets button {
     min-height:32px;
     border:1px solid var(--terminal-line);
@@ -148,7 +146,7 @@
   .arena-futures-confirm .arena-review-facts { margin-top:0; }
   .arena-futures-confirm .arena-review-facts > div:first-child { padding-top:0; }
 
-  .terminal-input-hint { margin:6px 0 0; color:var(--orne-text-39); font-size:11px; line-height:1.6; word-break:keep-all; }
+  .terminal-input-hint { margin:6px 0 0; color:var(--orne-text-39); font-size:11px; line-height:1.6; }
   .feature-page .terminal-estimate { margin:9px 0 0; }
   .feature-page .terminal-estimate > div { display:flex; justify-content:space-between; gap:8px; padding:6px 0; font-size:11px; border:0; }
   .terminal-estimate dd { text-align:right; }
@@ -193,7 +191,7 @@
   .trading-terminal-page .terminal-instrument-quote .market-headline-value small { font-size:inherit; font-weight:inherit; }
 }
 
-.terminal-current-quote { display:flex; align-items:baseline; gap:12px; min-width:0; }
+.terminal-current-quote { display:flex; gap:12px; min-width:0; }
 .terminal-current-quote > .market-featured-quote { min-width:0; }
 
 .terminal-current-quote .market-quote-comparison { margin-left:2px; font-size:11px; color:var(--terminal-muted); white-space:nowrap; }
@@ -209,13 +207,10 @@
 .personal-order-review > header h2 { min-width:0; padding-top:3px; font-size:20px; line-height:1.4; font-weight:650; overflow-wrap:anywhere; }
 .personal-order-review > header button { flex-shrink:0; margin-top:-3px; color:var(--ob-text-muted); }
 .personal-order-review-body { padding:0 24px; }
-.personal-order-review-summary { color:var(--ob-text-muted); font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.personal-order-review-summary { color:var(--ob-text-muted); font-size:14px; line-height:1.5; }
 .personal-order-review-summary strong { margin-left:4px; color:var(--ob-text); font-weight:650; font-variant-numeric:tabular-nums; }
 .personal-order-review-values {
   margin-top:16px;
-  padding-top:8px;
-  border-top:1px solid var(--ob-border);
-  font-variant-numeric:tabular-nums;
 }
 .personal-order-review .personal-order-review-values > div {
   display:grid;
@@ -229,7 +224,6 @@
 .personal-order-review-values dd { margin:0; text-align:right; font-weight:550; overflow-wrap:anywhere; }
 .personal-order-review-note { margin-top:12px; color:var(--ob-text-muted); font-size:12px; line-height:1.6; }
 .personal-order-review-error { margin-top:12px; color:var(--ob-market-up, var(--orne-rise)); font-size:13px; line-height:1.5; }
-.personal-order-review-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; padding:18px 24px 24px; }
 .personal-order-review-actions button { font-size:14px; font-weight:600; }
 .personal-order-review-actions .feature-button { min-width:88px; height:44px; border:0; background:transparent; color:var(--ob-text-muted); }
 .personal-order-review-actions .feature-button:hover:enabled { background:color-mix(in srgb, var(--ob-text) 5%, var(--ob-surface)); }

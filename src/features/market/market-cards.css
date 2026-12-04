@@ -2,11 +2,6 @@
   .home-route {
     @apply max-w-280 mx-auto;
     --home-spark-width: 60px;
-    --home-spark-height: 32px;
-    --ob-glass-fill: var(--ob-soft-glass-fill);
-    --ob-glass-edge: var(--ob-soft-glass-edge);
-    --ob-glass-sheen: var(--ob-soft-glass-sheen);
-    --ob-glass-shadow: var(--ob-soft-glass-shadow);
   }
   [data-theme='light'] .home-route {
     --ob-text: var(--orne-surface-dark);
@@ -132,13 +127,13 @@
   .macro-tile:first-child { @apply border-t-0; }
   .macro-tile-identity, .macro-tile-label { display: contents; }
   .macro-tile-icon, .macro-tile-ticker { @apply hidden; }
-  .macro-tile-name { @apply block min-w-0 text-[14px] leading-5 font-semibold; overflow-wrap: anywhere; }
+  .macro-tile-name { @apply min-w-0 text-[14px] leading-5 font-semibold; overflow-wrap: anywhere; }
   .home-indicator-sections .indicator-section,
   .home-indicator-sections .indicator-section-card {
     --ob-glass-edge: var(--ob-soft-glass-edge);
     --ob-glass-shadow: var(--ob-soft-glass-shadow);
   }
-  .indicator-toggle { @apply inline-flex items-center justify-center gap-1.5 min-h-11 shrink-0 text-[12px] font-medium text-muted hover:text-foreground; }
+  .indicator-toggle { @apply inline-flex justify-center min-h-11 shrink-0 text-[12px] font-medium text-muted hover:text-foreground; }
   .indicator-toggle .ob-icon { @apply size-3.5 transition-transform duration-200; }
   .indicator-toggle[aria-expanded='true'] .ob-icon { @apply rotate-180; }
   .home-section-heading .indicator-toggle { @apply -my-2 pl-2; scroll-margin-top: calc(var(--ob-header) + 66px); }

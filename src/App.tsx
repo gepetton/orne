@@ -120,10 +120,10 @@ function Header({ signedIn, onSignOut, authPending = false, loginGate = false }:
       <Link to="/" className="brand" aria-label="ORNE">
         <span className="app-brand-lockup"><img src="/assets/brand/on-family/orne_symbol_color_1024.png" alt="" width="28" height="28" /><span>오르네</span></span>
       </Link>
-      <nav className="app-primary-nav" aria-label="서비스 메뉴">
+      <nav className="app-primary-nav items-stretch" aria-label="서비스 메뉴">
         <Link to="/" className={location.pathname === '/' || location.pathname.startsWith('/markets') ? 'active' : undefined} aria-current={location.pathname === '/' || location.pathname.startsWith('/markets') ? 'page' : undefined}><Icon name="chart-no-axes-combined" className="mobile-tab-icon" />마켓</Link>
         <NavLink to="/practice"><Icon name="coins" className="mobile-tab-icon" />모의매매</NavLink>
-        <NavLink to="/competitions" className="arena-nav" aria-label="오르네 Arena"><span className="relative"><img className="arena-nav-crown" src="/assets/icons/crown.svg" alt="" width="13" height="13" /><span className="arena-nav-word">Arena</span></span></NavLink>
+        <NavLink to="/competitions" className="arena-nav" aria-label="오르네 Arena"><span className="relative"><img className="arena-nav-crown pointer-events-none absolute [transform:rotate(-12deg)]" src="/assets/icons/crown.svg" alt="" width="13" height="13" /><span className="arena-nav-word">Arena</span></span></NavLink>
         <Link to="/me/overview" className="mobile-account-tab" aria-current={accountTabActive ? 'page' : undefined}>
           <span className="relative">
             <Icon name="user-round" className="mobile-tab-icon" />
@@ -134,7 +134,7 @@ function Header({ signedIn, onSignOut, authPending = false, loginGate = false }:
       </nav>
       <div className="header-controls">
         <Link className="header-about" to="/about">서비스 소개</Link>
-        {authPending ? <span aria-hidden="true" className="h-[34px] w-[34px] rounded-full bg-line/60" /> : signedIn ? <HeaderProfileMenu key={location.key} onSignOut={onSignOut} /> : <Link className="header-login" to="/login" state={{ returnTo: location.pathname + location.search + location.hash }}>로그인</Link>}
+        {authPending ? <span aria-hidden="true" className="h-[34px] w-[34px] rounded-full bg-line/60" /> : signedIn ? <HeaderProfileMenu key={location.key} onSignOut={onSignOut} /> : <Link className="header-login min-h-11" to="/login" state={{ returnTo: location.pathname + location.search + location.hash }}>로그인</Link>}
       </div>
     </header>
   </>

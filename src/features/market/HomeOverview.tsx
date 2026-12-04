@@ -70,7 +70,7 @@ function IndicatorTiles({ assets, inherited = false }: { assets: MarketAssetIden
     const homeFx = inherited && asset.id === 'demo-usd-krw'
     const name = homeFx ? 'USD/KRW' : isKospi ? kospiMarketName[locale] : asset.name[locale]
     const quote = <>
-      <span className="macro-tile-identity">{hasMarketIcon(asset) && <span className="macro-tile-icon"><HomeAssetIcon symbol={asset.icon} /></span>}<span className="macro-tile-label"><span className="macro-tile-name">{name}</span>{!isKospi && !homeFx && <span className="macro-tile-ticker">{asset.symbol}</span>}</span></span>
+      <span className="macro-tile-identity">{hasMarketIcon(asset) && <span className="macro-tile-icon"><HomeAssetIcon symbol={asset.icon} /></span>}<span className="macro-tile-label"><span className="macro-tile-name block">{name}</span>{!isKospi && !homeFx && <span className="macro-tile-ticker">{asset.symbol}</span>}</span></span>
       {homeFx ? <HomeUsdKrw /> : <LiveMarketQuote id={asset.id} compact />}
     </>
     if (isSummaryOnlyMarket(asset.id)) return <div key={asset.id} className="macro-tile">{quote}</div>
@@ -109,7 +109,7 @@ function ExpandableHomeSection({ section, title, indicator = false, hiddenCount,
   return <section className={`home-expandable-section ${indicator ? 'indicator-section' : 'home-asset-section'}`} aria-labelledby={`indicator-heading-${section}`} data-home-section={section}>
     <div className="home-section-heading">
       <h2 ref={sectionHeading} tabIndex={-1} id={`indicator-heading-${section}`}>{t(title)}</h2>
-      {hiddenCount > 0 && <button type="button" className="indicator-toggle indicator-toggle-heading" aria-expanded={expanded} aria-controls={panelId} aria-label={`${t(title)} · ${toggleLabel}`} onClick={handleToggle}>{toggleLabel}<Icon name="chevron-down" /></button>}
+      {hiddenCount > 0 && <button type="button" className="indicator-toggle indicator-toggle-heading items-center gap-1.5" aria-expanded={expanded} aria-controls={panelId} aria-label={`${t(title)} · ${toggleLabel}`} onClick={handleToggle}>{toggleLabel}<Icon name="chevron-down" /></button>}
     </div>
     <div className="home-section-cards">
       {preview}
@@ -156,7 +156,7 @@ export function MarketCategoryPage() {
   useEffect(() => { title.current?.focus({ preventScroll: true }) }, [section])
   if (!section) return <Navigate to="/" replace />
   return (
-    <div className="home-route market-category-page min-w-0">
+    <div className="home-route market-category-page min-w-0 [--home-spark-height:32px] [--ob-glass-edge:var(--ob-soft-glass-edge)] [--ob-glass-fill:var(--ob-soft-glass-fill)] [--ob-glass-shadow:var(--ob-soft-glass-shadow)] [--ob-glass-sheen:var(--ob-soft-glass-sheen)]">
       <div className="mb-3 flex min-h-11 items-center gap-2">
         <h1 ref={title} tabIndex={-1} id={`${section}-title`} className="text-[19px] font-bold tracking-[-.5px] focus:outline-none md:text-[21px]">{t(sectionTitles[section])}</h1>
 
@@ -289,7 +289,7 @@ function HomeOverviewContent() {
     setExpandedSections(current => current.includes(section) ? current.filter(item => item !== section) : [...current, section])
   }
   return (
-    <div ref={touchFeedbackRef} className="markets-page home-route home-tabs-page market-redesign min-w-0">
+    <div ref={touchFeedbackRef} className="markets-page home-route home-tabs-page market-redesign min-w-0 [--home-spark-height:32px] [--ob-glass-edge:var(--ob-soft-glass-edge)] [--ob-glass-fill:var(--ob-soft-glass-fill)] [--ob-glass-shadow:var(--ob-soft-glass-shadow)] [--ob-glass-sheen:var(--ob-soft-glass-sheen)]">
       <h1 className="sr-only">마켓</h1>
       <ErrorBoundary message="마켓 소식을 표시할 수 없습니다."><MarketPromotions /></ErrorBoundary>
       <div className="home-market-status flex min-h-11 items-center justify-end gap-2 text-[12px] text-muted">

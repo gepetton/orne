@@ -130,10 +130,10 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
   </Suspense></ChartErrorBoundary>
   if (trading) return <div className="terminal-analysis"><header className="terminal-quote">
     <div className="terminal-quote-heading">
-      <h2 className="terminal-asset-heading text-xl font-semibold"><HomeAssetIcon symbol={asset.icon} />{asset.name.ko}</h2>
+      <h2 className="terminal-asset-heading flex items-center gap-2.5 text-xl font-semibold"><HomeAssetIcon symbol={asset.icon} />{asset.name.ko}</h2>
       <p className="feature-footnote">{symbol.split('/')[0]} · 무기한선물 기반 참고가격{unitNote}</p>
     </div>
-    <div className="terminal-current-quote"><LiveMarketQuote id={asset.id} showComparison showKrw />{guide}</div>
+    <div className="terminal-current-quote items-baseline"><LiveMarketQuote id={asset.id} showComparison showKrw />{guide}</div>
   </header>{chart}</div>
   return <article className="asset-detail detail-redesign detail-instrument mx-auto" data-market={asset.id} data-currency={quote.currency}>
     <div className="detail-layout"><div className="detail-primary min-w-0">

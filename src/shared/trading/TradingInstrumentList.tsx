@@ -30,16 +30,16 @@ export function TradingInstrumentList<T extends Instrument>({
   }
   const rows = products.map(product => ({ product, asset: personalAsset(product) }))
   return <MarketDataProvider ids={rows.flatMap(({ asset }) => asset ? [asset.id] : [])} marketDisplay>
-    <aside className="terminal-market" aria-label={futures ? '선물 거래 종목' : '거래 종목'}>
-      <div className="terminal-market-label"><span>{futures ? '선물 종목' : '거래 가능 종목'}</span></div>
+    <aside className="terminal-market min-w-0 self-stretch" aria-label={futures ? '선물 거래 종목' : '거래 종목'}>
+      <div className="terminal-market-label items-center text-(--terminal-muted)"><span>{futures ? '선물 종목' : '거래 가능 종목'}</span></div>
       <ul className="terminal-instruments" data-scrolling={scrolling} onScroll={revealScrollbar}>{rows.map(({ product, asset }) => {
         const name = asset?.name.ko ?? product.code
         const symbol = tradingSymbol(product)
         const detail = note?.(product)
         return <li key={product.id}><button type="button" aria-pressed={product.id === selectedId} onClick={() => onSelect(product.id)}>
           <TradingInstrumentIcon marketId={product.marketId} />
-          <span className="terminal-instrument-name" title={name}>
-            <span className="terminal-instrument-heading"><strong>{name}</strong>{symbol && <small>{symbol}</small>}</span>
+          <span className="terminal-instrument-name min-w-0" title={name}>
+            <span className="terminal-instrument-heading flex flex-wrap items-baseline"><strong>{name}</strong>{symbol && <small>{symbol}</small>}</span>
             {detail && <small>{detail}</small>}
           </span>
           <span className="terminal-instrument-quote">{asset ? <LiveMarketQuote id={asset.id} compact /> : <QuoteSkeleton status="unavailable" />}</span>
