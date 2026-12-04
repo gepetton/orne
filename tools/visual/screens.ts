@@ -1,5 +1,6 @@
 import { test, expect, marketFixtures } from '../../tests/market-browser-fixture'
 import { arenaFixture, arenaSession, contestId } from '../../tests/arena-fixture'
+import { adminSession } from '../../tests/admin-fixture'
 
 const screens = [
   { name: 'market', path: '/', ready: '.market-featured-item [data-price-value]' },
@@ -10,7 +11,13 @@ const screens = [
   { name: 'login', path: '/login', ready: 'button[aria-label="카카오 로그인"]' },
   { name: 'practice-gate', path: '/practice', ready: '.feature-login-panel' },
   { name: 'arena', path: '/competitions/trade?contest=' + contestId, ready: '.arena-equity' },
+  { name: 'my-page', path: '/me', ready: '.my-contest-row' },
+  { name: 'account', path: '/me/account', ready: '.account-section' },
+  { name: 'friends', path: '/friends', ready: '.friends-layout' },
+  { name: 'admin', path: '/admin', ready: 'nav[aria-label="관리자 메뉴"]' },
+  { name: 'about', path: '/about', ready: '.about-page' },
 ]
+const memberScreens = new Set(['arena', 'my-page', 'account', 'friends'])
 
 for (const width of [1440, 390]) {
   for (const theme of ['light', 'dark'] as const) {
@@ -21,10 +28,11 @@ for (const width of [1440, 390]) {
           await page.clock.setFixedTime(new Date('2026-11-20T22:00:00Z'))
           await page.addInitScript(value => localStorage.setItem('orne:theme', value), theme)
           await marketFixtures(page)
-          if (screen.name === 'arena') {
+          if (memberScreens.has(screen.name)) {
             await arenaSession(page)
             await arenaFixture(page, { joined: true })
           }
+          if (screen.name === 'admin') await adminSession(page)
           await page.goto(screen.path)
           await expect(page.locator(screen.ready).first()).toBeVisible()
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
