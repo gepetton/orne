@@ -18,6 +18,8 @@ if (configurations.length === 0) {
 const started = Date.now()
 const results = []
 const saveReports = process.env.ORNE_BROWSER_REPORTS === '1'
+// Optional Playwright arguments for a focused rerun, such as a spec path, --project or --repeat-each.
+const focusedArguments = (process.env.ORNE_BROWSER_ARGS ?? '').split(/\s+/).filter(Boolean)
 
 for (const configuration of configurations) {
   const start = Date.now()
@@ -26,7 +28,7 @@ for (const configuration of configurations) {
   console.log(`\nRunning ${configuration}`)
   const run = spawnSync(process.execPath, [
     cli, 'test', '--config', configuration, '--output', `test-results/${name}`,
-    ...(saveReports ? ['--reporter=list,json,html'] : []),
+    ...(saveReports ? ['--reporter=list,json,html'] : []), ...focusedArguments,
   ], {
     cwd: root, stdio: 'inherit',
     env: saveReports ? {

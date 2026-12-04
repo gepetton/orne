@@ -1,5 +1,5 @@
 name: Full browser tests
-run-name: Browser tests (${{ inputs.configuration || 'all' }}) at ${{ inputs.test_ref || github.sha }}
+run-name: Browser tests (${{ inputs.configuration || 'all' }}${{ inputs.arguments && ' ' || '' }}${{ inputs.arguments }}) at ${{ inputs.test_ref || github.sha }}
 on:
   workflow_dispatch:
     inputs:
@@ -9,6 +9,10 @@ on:
         required: false
       configuration:
         description: Optional Playwright configuration filename for a focused rerun
+        type: string
+        required: false
+      arguments:
+        description: Optional Playwright arguments for a focused rerun, such as a spec path and --repeat-each
         type: string
         required: false
 permissions:
@@ -72,6 +76,7 @@ jobs:
         env:
           ORNE_BROWSER_REPORTS: '1'
           ORNE_BROWSER_CONFIGURATION: ${{ matrix.configuration }}
+          ORNE_BROWSER_ARGS: ${{ inputs.arguments }}
         run: |
           cp "$RUNNER_TEMP/test-browser.mjs" tools/test-browser.mjs
           npm run test:browser
