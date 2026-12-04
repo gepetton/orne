@@ -25,8 +25,8 @@ export function ArenaEntryConditions({ value, onChange, short, currency, priceTi
     (short ? new Decimal(draft.stop).gt(draft.take) : new Decimal(draft.stop).lt(draft.take))
   const display = (raw: string) => value.mode === 'percent' ? `${raw}%` : unitPriceLabel(raw, currency, priceTick, instrumentId)
   return <>
-    <div className="entry-condition-control">
-      <button type="button" className="arena-exit-trigger" aria-haspopup="dialog" aria-expanded={!!anchor}
+    <div className="entry-condition-control min-h-11">
+      <button type="button" className="arena-exit-trigger gap-1" aria-haspopup="dialog" aria-expanded={!!anchor}
         aria-controls={anchor ? id : undefined} aria-describedby={value.stop || value.take ? id + '-summary' : undefined}
         onClick={e => { if (!anchor) { setDraft(value); setAnchor(e.currentTarget) } }}>
         조건 주문
@@ -41,7 +41,7 @@ export function ArenaEntryConditions({ value, onChange, short, currency, priceTi
     </div>
     {anchor && createPortal(<ArenaExitPanel id={id} anchor={anchor} title="조건 주문" compact busy={false} onClose={() => setAnchor(null)}>
       <div className="entry-condition-fields">
-        <div className="exit-mode" role="group" aria-label="조건 입력 방식">
+        <div className="exit-mode [background:var(--orne-surface-04)]" role="group" aria-label="조건 입력 방식">
           {(['percent', 'price'] as const).map(mode => <button key={mode} type="button" aria-pressed={draft.mode === mode}
             onClick={() => { if (draft.mode !== mode) setDraft({ ...emptyConditions, mode }) }}>
             {mode === 'percent' ? '비율' : '가격'}

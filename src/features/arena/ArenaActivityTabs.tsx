@@ -38,7 +38,7 @@ export function ArenaActivityTabs({ holdingsLabel, children, orders, performance
         aria-labelledby={`${id}-tab-${index}`} hidden={index !== active} tabIndex={0}>{index === active && <ErrorBoundary message={`${index === 0 ? holdingsLabel : '주문 내역'}을 표시할 수 없습니다.`}>{content}</ErrorBoundary>}</div>)}
     </div>
     <aside aria-label="내 성과">
-      <h2 className="arena-activity-heading">내 성과</h2>
+      <h2 className="arena-activity-heading flex min-h-14 items-center">내 성과</h2>
       <ErrorBoundary message="성과를 표시할 수 없습니다.">{performance}</ErrorBoundary>
       <div className="arena-activity-promo hidden lg:block"><MarketShareBanner /></div>
     </aside>

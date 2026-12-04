@@ -9,8 +9,7 @@
   .personal-activity :is(button,[role=tabpanel]):focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:4px; border-radius:4px; }
   .activity-tabbar [role=tab]:hover { color:var(--orne-text-85); }
   .personal-activity [role=tabpanel] { min-height:230px; }
-  .activity-table-scroll { overflow-x:auto; }
-  .activity-table { width:100%; border-collapse:collapse; white-space:nowrap; }
+  .activity-table { border-collapse:collapse; white-space:nowrap; }
   .activity-table th { padding:18px 16px 12px; color:var(--terminal-muted); font-size:12px; font-weight:400; text-align:right; }
   .activity-table td { padding:18px 16px; text-align:right; font-size:13px; vertical-align:middle; border-bottom:1px solid var(--terminal-line); }
   .activity-table :is(th,td):first-child { text-align:left; padding-left:8px; }
@@ -25,9 +24,9 @@
   .activity-amount[data-direction=up], .activity-side[data-side=BUY] { color:var(--orne-text-44); }
   .activity-amount[data-direction=down], .activity-side[data-side=SELL] { color:var(--orne-text-36); }
   .activity-table small .activity-amount { font-weight:400; }
-  .activity-order-time { color:var(--terminal-muted); font-size:10px; margin:7px 0 0 38px; }
+  .activity-order-time { font-size:10px; margin:7px 0 0 38px; }
   .activity-order-time small { display:inline; font-size:inherit; margin-left:5px; }
-  .activity-status { display:inline-flex; align-items:center; min-height:27px; padding:4px 9px; background:color-mix(in srgb, var(--orne-text-85) 4%, transparent); color:var(--terminal-muted); font-size:11px; border-radius:6px; }
+  .activity-status { padding:4px 9px; background:color-mix(in srgb, var(--orne-text-85) 4%, transparent); color:var(--terminal-muted); font-size:11px; border-radius:6px; }
   .activity-status[data-waiting=true] { color:var(--orne-brand-steel); background:color-mix(in srgb, var(--orne-brand-steel) 9%, transparent); }
   .activity-action { padding:8px 12px; border:1px solid var(--terminal-line); border-radius:7px; font-size:12px; cursor:pointer; }
   .activity-action:hover { background:color-mix(in srgb, var(--orne-text-85) 4%, transparent); }
@@ -35,7 +34,7 @@
   .activity-detail { display:inline-flex; align-items:center; gap:9px; padding:8px 0 8px 10px; color:var(--terminal-muted); font-size:12px; cursor:pointer; }
   .activity-detail:hover { color:var(--orne-text-85); }
   .activity-detail span { font-size:20px; line-height:1; }
-  .activity-empty { min-height:195px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; }
+  .activity-empty { min-height:195px; display:flex; align-items:center; justify-content:center; gap:9px; }
   .activity-empty strong { font-size:14px; font-weight:550; }
   .activity-empty p { font-size:12px; color:var(--terminal-muted); }
   .activity-note { color:var(--terminal-muted); font-size:11px; line-height:1.7; margin:14px 8px 0; }
@@ -44,19 +43,18 @@
   .activity-page-control .feature-button { margin-top:8px; }
   .activity-order-filter { display:flex; justify-content:flex-end; padding-block:8px; }
   .activity-order-filter select { max-width:100%; min-height:32px; padding:0 8px; border:1px solid var(--terminal-line); border-radius:6px; font-size:12px; cursor:pointer; }
-  .activity-order-pages { display:flex; justify-content:center; align-items:center; gap:8px; margin-top:12px; font-size:12px; }
+  .activity-order-pages { margin-top:12px; }
   .activity-order-pages button { min-height:32px; padding-inline:10px; border-radius:6px; cursor:pointer; }
   .activity-order-pages button:hover:not(:disabled) { background:color-mix(in srgb, currentColor 6%, transparent); }
   .activity-order-pages button:disabled { opacity:.45; cursor:default; }
   .activity-order-pages > span { min-width:20px; text-align:center; font-weight:600; }
   .activity-order-filter select:focus-visible, .activity-order-pages button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:2px; }
   .activity-error { padding:14px 8px 0; font-size:12px; }
-  .activity-split { display:grid; grid-template-columns:minmax(0,58fr) minmax(0,42fr); align-items:start; gap:24px; }
   .activity-split .activity-history { min-width:0; }
   .activity-promo { margin-top:16px; }
   .activity-split .activity-holdings { min-width:0; padding-top:12px; }
   .activity-split .activity-tabbar { display:flex; align-items:center; min-height:56px; }
-  .activity-summary-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:4px 0 16px; border-bottom:1px solid var(--terminal-line); }
+  .activity-summary-header { display:flex; align-items:center; justify-content:space-between; gap:8px 16px; padding:4px 0 16px; border-bottom:1px solid var(--terminal-line); }
   .feature-page .activity-summary { display:flex; flex-wrap:wrap; gap:8px 28px; align-items:flex-end; margin:0; }
   .activity-summary-header .detail-share-actions { margin-inline-start:auto; }
   .activity-summary-header > .asset-share-feedback { @apply sr-only; }
@@ -65,7 +63,6 @@
   .activity-summary dd { margin:4px 0 0; min-height:28px; display:flex; align-items:baseline; gap:4px; font-size:16px; }
   .activity-summary > div:first-child dd { font-size:24px; font-weight:650; letter-spacing:-.02em; }
   .activity-summary > div:first-child .activity-amount { font-weight:inherit; }
-  .activity-missing { color:var(--terminal-muted); }
   .activity-holding-rows tr:has(button.activity-asset) { cursor:pointer; }
   .activity-holding-table :is(td, th) { padding-inline:8px; }
   .activity-holding-table th { padding-block:12px 9px; }
@@ -77,7 +74,7 @@
   .activity-records .activity-asset :is(strong, .activity-order-direction) { overflow-wrap:anywhere; }
   .activity-records time small { display:inline; margin-left:4px; font-size:inherit; }
   .activity-records small { display:block; margin-top:3px; font-size:11px; color:var(--terminal-muted); }
-  .activity-record-value { text-align:right; font-size:13px; overflow-wrap:anywhere; }
+  .activity-record-value { font-size:13px; }
   .activity-order-price-label { color:var(--terminal-muted); font-size:11px; }
   .activity-record-value .activity-action { border:0; padding:1px 0 1px 7px; font-size:inherit; }
   .activity-record-value .activity-detail { padding:1px 0 1px 7px; gap:4px; font-size:inherit; }

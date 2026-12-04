@@ -3,7 +3,6 @@
     align-self: flex-start;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
     min-height: 44px;
     padding: 0;
     background: transparent;
@@ -44,7 +43,7 @@
   }
   .exit-field input, .exit-review dd { text-align: right; }
   .exit-note { color: var(--ob-text-muted); font-size: 12px; }
-  .exit-mode { display: flex; padding: 3px; margin-block: 14px 8px; border-radius: 7px; background: var(--orne-surface-04); }
+  .exit-mode { display: flex; padding: 3px; margin-block: 14px 8px; border-radius: 7px; }
   .exit-mode button { flex: 1; padding: 5px; border-radius: 5px; font-size: 13px; cursor: pointer; }
   .exit-mode button[aria-pressed=true] { background: white; font-weight: 600; }
   .exit-review dd { font-variant-numeric: tabular-nums; }
@@ -57,7 +56,6 @@
     flex-wrap: wrap;
     gap: 4px 10px;
   }
-  .entry-condition-control { min-height: 44px; }
   .entry-condition-control .arena-exit-trigger {
     align-self: center;
     min-height: 34px;

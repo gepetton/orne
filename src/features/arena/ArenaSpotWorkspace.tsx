@@ -51,7 +51,7 @@ export function ArenaSpotWorkspace({ member, competitionId: id, account, buyingP
       </TradingInstrumentList></ErrorBoundary>
       <section className="min-w-0" tabIndex={-1} aria-label="선택한 종목 차트"><ErrorBoundary message="시세 분석을 표시할 수 없습니다."><TradingMarketAnalysis product={product} sharedQuote /></ErrorBoundary></section>
       <ErrorBoundary message="주문 화면을 표시할 수 없습니다."><MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} includeKrw>
-        <div className="arena-order-column">
+        <div className="arena-order-column flex-col">
           {position.error && <p role="alert">{position.error} <button onClick={position.reload}>매도 가능 수량 재확인</button></p>}
           {lookup.error && <p role="alert">{lookup.error} <button onClick={lookup.reload}>다시 확인</button></p>}
           <ArenaOrderTicket member={member} competitionId={id} product={product} heldOnly={!!lookup.product} available={available} buyingPowerLabel={buyingPowerLabel} enabled={account.tradingEnabled} onChanged={refresh} />
@@ -61,7 +61,7 @@ export function ArenaSpotWorkspace({ member, competitionId: id, account, buyingP
     <ArenaHoldingQuotes selectedId={orderAsset?.id} ids={[...performanceIds, ...positions.items.map(p => p.instrumentId)]}>
       <ArenaActivityTabs holdingsLabel="보유 종목" performance={performance} visibilityControl={visibilityControl} orders={<ArenaOrderPages id={id} mode="spot" revision={revision}>{(history, firstPage) => <SpotActivity history={history} firstPage={firstPage} member={member} id={id} revision={revision} refresh={refresh} products={products.items} />}</ArenaOrderPages>}>
         <section aria-label="보유 종목">
-          {positions.items.length > 0 && <div className="activity-table-scroll"><table className="activity-table activity-holding-table">
+          {positions.items.length > 0 && <div className="activity-table-scroll overflow-x-auto"><table className="activity-table activity-holding-table w-full">
             <thead><tr><th>종목</th><th>현재가</th><th title="현재가 기준 평가손익과 잔여 매입원가 대비 수익률">평가손익(수익률)</th><th>매도 예약</th><th>매도 가능</th></tr></thead>
             <tbody className="activity-holding-rows">{positions.items.map(p => {
               const item = products.items.find(item => item.id === p.productRuleId && item.instrumentId === p.instrumentId && item.currency === p.currency)
@@ -83,7 +83,7 @@ export function ArenaSpotWorkspace({ member, competitionId: id, account, buyingP
               </tr>
             })}</tbody>
           </table></div>}
-          {hasNoRecords(positions) && <div className="activity-empty"><strong>보유 종목이 없습니다.</strong></div>}
+          {hasNoRecords(positions) && <div className="activity-empty flex-col"><strong>보유 종목이 없습니다.</strong></div>}
           <TradingPageControl data={positions} label="보유 종목 페이지" />
         </section>
       </ArenaActivityTabs>
@@ -143,7 +143,7 @@ function SpotActivity({ history, firstPage, member, id, revision, refresh, produ
           </HistoryRecord>
         })}</ul>
         {!history && pages.map(({ page, label }) => <TradingPageControl key={label} data={page} label={label + ' 페이지'} />)}
-        {empty && !rows.length && pages.every(({ page }) => hasNoRecords(page)) && <div className="activity-empty"><strong>주문 내역이 없습니다.</strong></div>}
+        {empty && !rows.length && pages.every(({ page }) => hasNoRecords(page)) && <div className="activity-empty flex-col"><strong>주문 내역이 없습니다.</strong></div>}
       </>}
     </ArenaExitOrders>
     {selected && <FeatureDialog title={selected.name + ' ' + side(selected.order.side) + ' 상세'} onClose={() => setSelection(null)}>

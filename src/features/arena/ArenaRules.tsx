@@ -12,7 +12,7 @@ import { instrumentName, personalQuantityUnit } from '../../lib/personal/api'
 export function ArenaRules({ competition: c }: { competition: Competition }) {
   const continuous = ['continuous', 'continuous_24_7'].includes(c.tradingTimePolicy)
   const capital = formatTradeMoney(c.initialCapital, c.initialCurrency)
-  return <section className="arena-rules" aria-label={`${c.name} 규칙`}>
+  return <section className="arena-rules max-w-185 text-foreground" aria-label={`${c.name} 규칙`}>
     <section>
       <h3>참가 조건</h3>
       <p>{competitionPeriod(c.startsAt, c.endsAt, c.timeZone)} ({c.timeZone === 'Asia/Seoul' ? '한국 시간' : c.timeZone}). 접수 기간에는 대회가 시작된 뒤에도 참가할 수 있습니다.</p>
@@ -71,7 +71,7 @@ function ProductRules({ id, leverage }: { id: string; leverage: boolean }) {
   const products = query.data?.items.filter(leverage ? isArenaFuturesOpeningProduct : isArenaOpeningProduct) ?? []
   return <section className="arena-product-rules"><h3>{title}</h3>
     {query.loading ? null : query.error ? <p role="alert">{query.error} <button onClick={query.reload}>다시 시도</button></p> : !products.length ? <p>{next || cursors.length > 1 ? '이 페이지에 표시할 상품이 없습니다.' : '등록된 상품이 없습니다.'}</p> :
-      <div className="arena-rule-table"><table className="feature-table [font-variant-numeric:tabular-nums]">
+      <div className="arena-rule-table max-w-full overflow-x-auto"><table className="feature-table [font-variant-numeric:tabular-nums]">
         <caption className="sr-only">{title}</caption>
         <thead><tr><th scope="col">상품</th><th scope="col">수량 단위</th><th scope="col">체결 수수료</th>{leverage && <><th scope="col">최대 배수</th><th scope="col">강제청산 수수료</th></>}</tr></thead>
         <tbody>{products.map(p => <tr key={p.id}>
@@ -82,6 +82,6 @@ function ProductRules({ id, leverage }: { id: string; leverage: boolean }) {
           {leverage && <><td>{p.maxLeverage == null ? '—' : `${p.maxLeverage}배`}</td><td>{executionFeeLabel(p.totalLiquidationFeeRate)}</td></>}
         </tr>)}</tbody>
       </table></div>}
-      {!query.loading && !query.error && (cursors.length > 1 || next) && <nav className="leaderboard-pagination" aria-label={leverage ? '선물 상품 페이지' : '일반 상품 페이지'}><button disabled={cursors.length === 1} onClick={() => setCursors(v => v.slice(0, -1))}>이전</button><button disabled={!next} onClick={() => { if (next) setCursors(v => [...v, next]) }}>다음</button></nav>}
+      {!query.loading && !query.error && (cursors.length > 1 || next) && <nav className="leaderboard-pagination items-center" aria-label={leverage ? '선물 상품 페이지' : '일반 상품 페이지'}><button disabled={cursors.length === 1} onClick={() => setCursors(v => v.slice(0, -1))}>이전</button><button disabled={!next} onClick={() => { if (next) setCursors(v => [...v, next]) }}>다음</button></nav>}
   </section>
 }

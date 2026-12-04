@@ -9,7 +9,7 @@ type AmountProps = {
 }
 
 export function CompactAmount({ value, unit, profit = unit === '%', priceTick, quantityStep, showRawValue = true }: AmountProps) {
-  if (value == null) return <span className="activity-missing">—</span>
+  if (value == null) return <span className="activity-missing text-(--terminal-muted)">—</span>
   let text: string
   if (unit === '%') text = formatTradeRate(value)
   else if (quantityStep !== undefined || unit === '주' || unit === '계약') text = formatTradeQuantity(value, quantityStep)

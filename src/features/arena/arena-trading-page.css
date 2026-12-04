@@ -15,11 +15,11 @@
     font-size:14px;
     font-weight:600;
   }
-  .arena-trade-modes { display:flex; gap:16px; margin-left:auto; }
+  .arena-trade-modes { gap:16px; margin-left:auto; }
   .arena-activity-header { display:flex; align-items:baseline; gap:24px; border-bottom:1px solid var(--terminal-line); }
   .arena-activity-header .activity-tabbar { gap:inherit; border-bottom:0; }
-  .arena-visibility-control { margin-inline-start:auto; text-align:right; }
-  .arena-visibility-actions { display:inline-flex; align-items:center; font-size:13px; color:var(--terminal-muted); white-space:nowrap; }
+  .arena-visibility-control { margin-inline-start:auto; }
+  .arena-visibility-actions { display:inline-flex; align-items:center; font-size:13px; }
   .arena-visibility-control [role=switch] { display:inline-flex; align-items:center; gap:8px; min-height:44px; color:var(--terminal-muted); font-size:13px; white-space:nowrap; cursor:pointer; }
   .arena-visibility-control [role=switch]:disabled { opacity:.6; cursor:default; }
   .arena-visibility-control [role=alert] { font-size:12px; }
@@ -34,7 +34,7 @@
     cursor:pointer;
   }
   .arena-trade-modes button[aria-pressed=true] { color:var(--ob-text); border-color:currentColor; }
-  .arena-order-column { display:flex; flex-direction:column; align-self:stretch; min-width:0; }
+  .arena-order-column { display:flex; align-self:stretch; min-width:0; }
   .arena-order-column > .terminal-ticket { flex:1; }
 }
 
@@ -55,7 +55,7 @@
   .arena-activity-promo .market-share-card { height:78px; width:36%; }
 }
 
-.arena-rank-share { display:grid; grid-template-columns:auto max-content; justify-content:start; align-items:center; gap:4px 12px; }
+.arena-rank-share { grid-template-columns:auto max-content; gap:4px 12px; }
 .arena-rank-share h3 { margin:0; color:var(--ob-text-muted); font-size:13px; font-weight:500; }
 .arena-rank-share .asset-share-feedback { grid-column:1 / -1; min-width:0; text-align:start; }
 @media (min-width:1024px) {

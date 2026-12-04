@@ -71,7 +71,7 @@ export function ArenaFuturesWorkspace({ member, competitionId: id, account, buyi
       </TradingInstrumentList></ErrorBoundary>
       <section className="min-w-0" tabIndex={-1} aria-label="선택한 종목 차트"><ErrorBoundary message="시세 분석을 표시할 수 없습니다."><TradingMarketAnalysis product={product} sharedQuote /></ErrorBoundary></section>
       <ErrorBoundary message="주문 화면을 표시할 수 없습니다."><MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} includeKrw>
-        <div className="arena-order-column">
+        <div className="arena-order-column flex-col">
           <ArenaFuturesTicket key={`ticket:${product?.id ?? 'empty'}`}  member={member} id={id} product={product} buyingPowerLabel={buyingPowerLabel} enabled={account.tradingEnabled} commands={commands} />
         </div>
       </MarketDataProvider></ErrorBoundary>
@@ -80,14 +80,14 @@ export function ArenaFuturesWorkspace({ member, competitionId: id, account, buyi
       <ArenaActivityTabs holdingsLabel="보유 포지션" performance={performance} visibilityControl={visibilityControl} orders={<ArenaOrderPages id={id} mode="futures" revision={revision}>{(history) => <FuturesActivity products={products.items} history={history} member={member} id={id} revision={revision} refresh={refresh} name={name} />}</ArenaOrderPages>}>
         <section aria-label="선물 보유 포지션">
           {positions.items.length > 0 &&
-            <div className="activity-table-scroll"><table className="activity-table activity-holding-table">
+            <div className="activity-table-scroll overflow-x-auto"><table className="activity-table activity-holding-table w-full">
               <thead><tr><th>종목</th><th>평균 진입가</th><th>현재가</th><th title="현재가 × 보유 계약 수">포지션 규모</th><th title="현재가 기준 가격 손익 및 투입 증거금 대비 수익률">평가손익(수익률)</th><th><span className="sr-only">청산</span></th></tr></thead>
               <tbody>{positions.items.map(p => <FuturesHoldingRow key={p.marginId} competition={id} position={p}
                 listed={products.items.find(item => item.id === p.productRuleId && item.currency === p.currency)}
                 valuation={valuationExits?.find(v => v.kind === 'perpetual' && v.marginId === p.marginId && v.ruleId === p.productRuleId && v.currency === p.currency && v.exitSide === (p.side === 'short' ? 'buy' : 'sell') && new Decimal(v.quantity).eq(p.quantity))}
                 catalogLoading={products.loading} chartId={orderAsset?.id} onClose={label => setDetail({ marginId: p.marginId, label })} />)}</tbody>
             </table></div>}
-          {hasNoRecords(positions) && <div className="activity-empty"><strong>보유 선물 포지션이 없습니다.</strong></div>}
+          {hasNoRecords(positions) && <div className="activity-empty flex-col"><strong>보유 선물 포지션이 없습니다.</strong></div>}
           <TradingPageControl data={positions} label="선물 포지션 페이지" />
         </section>
       </ArenaActivityTabs>
@@ -179,7 +179,7 @@ function FuturesActivity({ history, member, id, revision, refresh, name, product
           </HistoryRecord>
         })}</ul>
         {!history && pages.map(({ page, label }) => <TradingPageControl key={label} data={page} label={label + ' 페이지'} />)}
-        {empty && !rows.length && pages.every(({ page }) => hasNoRecords(page)) && <div className="activity-empty"><strong>주문 내역이 없습니다.</strong></div>}
+        {empty && !rows.length && pages.every(({ page }) => hasNoRecords(page)) && <div className="activity-empty flex-col"><strong>주문 내역이 없습니다.</strong></div>}
       </>}
     </ArenaExitOrders>
     {selected && order && <FeatureDialog title={`${selected.label} ${futuresSide(order.side)}${order.leverage ? ` ${order.leverage}배` : ''} 상세`} onClose={() => setSelection(null)}>

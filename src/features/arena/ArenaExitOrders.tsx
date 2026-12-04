@@ -114,7 +114,7 @@ export function ArenaExitOrders({ products, member, id, kind, name, parents, mar
             <strong>{name(o.productRuleId)}</strong>
             <small>손절 {o.stopLoss ? price(o.stopLoss) : '미설정'} / 익절 {o.takeProfit ? price(o.takeProfit) : '미설정'}</small>
           </div>
-          <div className="activity-record-value">{conditionalStatus(o.status)}
+          <div className="activity-record-value text-right wrap-anywhere">{conditionalStatus(o.status)}
           <div>주문 수량 <CompactAmount value={o.monitoredQuantity} unit="" quantityStep={null} /> ({o.triggerBasis === 'executable_ask' ? '매도 호가 기준' : '매수 호가 기준'})</div>
           {o.triggerKind && <div>{o.triggerKind === 'stop_loss' ? '손절 발동' : o.triggerKind === 'take_profit' ? '익절 발동' : o.triggerKind} 가격 {triggerPrice ? price(triggerPrice) : '—'}</div>}
           {o.executionStatus && <div>{statusLabel(o.executionStatus)} (체결 <CompactAmount value={o.filledQuantity} unit="" quantityStep={product?.quantityStep ?? null} /> / 취소 <CompactAmount value={o.cancelledQuantity} unit="" quantityStep={product?.quantityStep ?? null} />)</div>}

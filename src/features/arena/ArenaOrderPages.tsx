@@ -26,7 +26,7 @@ export function ArenaOrderPages({ id, mode, revision, children }: {
   return <>
     {query.data && children(query.data.items, !after)}
     {query.error && <p role="alert">{query.error} <button onClick={query.reload}>다시 확인</button></p>}
-    {(cursors.length > 1 || next) && <nav className="activity-order-pages" aria-label="주문 내역 페이지">
+    {(cursors.length > 1 || next) && <nav className="activity-order-pages flex items-center justify-center gap-2 text-[12px]" aria-label="주문 내역 페이지">
       <button type="button" disabled={cursors.length === 1} onClick={() => setCursors(cursors.slice(0, -1))}>이전</button>
       <span aria-current="page" aria-live="polite">{cursors.length}<span className="sr-only"> 페이지</span></span>
       <button type="button" disabled={!next || query.loading || !!query.error} onClick={() => next && setCursors([...cursors, next])}>다음</button>

@@ -1,7 +1,7 @@
 @layer components {
   .arena-activity-layout { color:var(--ob-text); }
   .arena-activity-layout > section { min-width:0; }
-  .arena-activity-heading { display:flex; align-items:center; min-height:56px; margin:0; border-bottom:1px solid var(--terminal-line); font-size:15px; font-weight:600; }
+  .arena-activity-heading { margin:0; border-bottom:1px solid var(--terminal-line); font-size:15px; font-weight:600; }
   .arena-activity-layout .activity-empty { min-height:144px; }
   .arena-activity-layout .activity-table { white-space:normal; overflow-wrap:anywhere; }
   .arena-activity-layout .activity-table :is(th,td) { padding-inline:6px; }

@@ -53,7 +53,7 @@ function Timestamp({ value }: { value: string }) {
   return <time dateTime={value}>{date.toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' })}<small>{date.toLocaleTimeString('en-GB', { timeZone: 'Asia/Seoul', hour12: false })}</small></time>
 }
 function Empty({ title, children }: { title: string; children: ReactNode }) {
-  return <div className="activity-empty"><strong>{title}</strong><p>{children}</p></div>
+  return <div className="activity-empty flex-col"><strong>{title}</strong><p>{children}</p></div>
 }
 export function PersonalPageControl({ data }: { data: { loading: boolean; error?: string; next: string | number | null; more: () => void; retry: () => void } }) {
   return <div className="activity-page-control">{data.loading && <div role="status" aria-label="내역을 불러오는 중" className="space-y-2 motion-safe:animate-pulse"><div aria-hidden="true" className="h-3 w-3/4 rounded bg-line/40" /><div aria-hidden="true" className="h-3 w-1/2 rounded bg-line/40" /></div>}{data.error ? <><p role="alert">{data.error}</p><button className="feature-button whitespace-nowrap" disabled={data.loading} onClick={data.retry}>다시 불러오기</button></> : data.next !== null && <button className="feature-button whitespace-nowrap" disabled={data.loading} onClick={data.more}>더 보기</button>}</div>
@@ -81,7 +81,7 @@ function CompactHoldings({ valuations, products, complete, summary, onOpenChart 
   const empty = complete && valuations.items.length === 0
   const returnPercent = summary?.netReturnPercent
   return <div className="activity-holdings">
-    <div className="activity-summary-header">
+    <div className="activity-summary-header flex-wrap">
       <dl className="activity-summary" aria-label="전체 보유 평가">
         <div><dt>총 평가금액</dt><dd><CompactAmount value={summary?.netProceedsKrw} unit="KRW" /></dd></div>
         <div><dt>평가손익</dt><dd>
@@ -91,7 +91,7 @@ function CompactHoldings({ valuations, products, complete, summary, onOpenChart 
       </dl>
       <ShareActions capture={summary && returnPercent != null ? () => practiceShareSnapshot(returnPercent, summary.evaluatedAt) : null} copyLabel="공유 문구 복사" />
     </div>
-    {valuations.items.length > 0 && <div className="activity-table-scroll"><table className="activity-table activity-holding-table">
+    {valuations.items.length > 0 && <div className="activity-table-scroll overflow-x-auto"><table className="activity-table activity-holding-table w-full">
       <caption className="sr-only">보유 종목별 평균 매입가, 현재가, 평가금액, 평가손익과 수익률</caption>
       <thead><tr><th scope="col">종목</th><th scope="col">내 평균</th><th scope="col">현재가</th><th scope="col">평가금액</th><th scope="col">평가손익(수익률)</th></tr></thead>
       <tbody className="activity-holding-rows" onClick={openHoldingFromCell}>{valuations.items.map(valuation => {
@@ -142,12 +142,12 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
     catch (e) { setError(personalError(e)) }
     finally { setBusy(null) }
   }
-  return <section className={`personal-activity${desktop ? ' activity-split' : ''}`} aria-label="보유 및 거래 내역">
+  return <section className={`personal-activity${desktop ? ' activity-split grid grid-cols-[minmax(0,58fr)_minmax(0,42fr)] [align-items:start] gap-6' : ''}`} aria-label="보유 및 거래 내역">
     <div className="activity-history">
     <div className="activity-tabbar" role="tablist" aria-label="거래 내역 종류">{tabs.slice(0, lastTab + 1).map((label, index) => <button key={label} ref={element => { buttons.current[index] = element }} id={`${id}-tab-${index}`} type="button" role="tab" aria-selected={activeTab === index} aria-controls={`${id}-panel-${index}`} tabIndex={activeTab === index ? 0 : -1} onClick={() => setTab(index)} onKeyDown={event => navigate(event, index)}>{label}</button>)}</div>
     <section id={`${id}-panel-0`} role="tabpanel" aria-labelledby={`${id}-tab-0`} hidden={activeTab !== 0} tabIndex={0}>
       {desktop ? <CompactHoldings products={products} valuations={valuations} complete={holdingsComplete} summary={summary} onOpenChart={onOpenChart} /> : <>
-      {valuations.items.length > 0 && <div className="activity-table-scroll"><table className="activity-table"><caption className="sr-only">보유 종목별 수량과 평가 손익</caption><thead><tr><th>종목</th><th>보유 수량</th><th>평균 매수가</th><th>평가금액</th><th>미실현 순손익</th><th>원화 손익</th></tr></thead><tbody className="activity-holding-rows" onClick={openHoldingFromCell}>{valuations.items.map(valuation => {
+      {valuations.items.length > 0 && <div className="activity-table-scroll overflow-x-auto"><table className="activity-table w-full"><caption className="sr-only">보유 종목별 수량과 평가 손익</caption><thead><tr><th>종목</th><th>보유 수량</th><th>평균 매수가</th><th>평가금액</th><th>미실현 순손익</th><th>원화 손익</th></tr></thead><tbody className="activity-holding-rows" onClick={openHoldingFromCell}>{valuations.items.map(valuation => {
         const { position: p, value, reporting } = valuation
         const product = holdingProduct(valuation, products)
         return <tr key={p.marketId}>
@@ -193,7 +193,7 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
                 : <>{orderAmount != null && currency && <><CompactAmount value={orderAmount} unit={currency} />{' '}</>}{sideLabel}</>}
             </span>{' '}{order.type === 'market' ? '시장가' : '지정가'}{' '}<Timestamp value={order.createdAt} />
           </Asset>
-          <div className="activity-record-value">
+          <div className="activity-record-value text-right wrap-anywhere">
             <div>
               {order.type === 'limit' && <><span className="activity-order-price-label">주문가 </span><CompactAmount value={order.limitPrice} priceTick={product?.priceTick ?? null} unit={currency} />{' '}</>}
               <CompactAmount value={order.quantity} quantityStep={product?.quantityStep ?? null} unit={unit} />
@@ -204,24 +204,24 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
             {filled && <small><button className="activity-detail" type="button" onClick={() => setReceipt({ kind: 'order', id: order.id })} aria-label={`${name} ${side} 체결 상세`}>체결 상세 <span aria-hidden="true">›</span></button></small>}
           </div>
         </li>
-      })}</ul> : <div className="activity-table-scroll"><table className="activity-table"><caption className="sr-only">주문 접수 및 처리 내역 · 한국 시간</caption><thead><tr><th>종목 / 접수 시각</th><th>주문</th><th>주문가격</th><th>체결 수량</th><th>대기 / 취소 수량</th><th>상태</th><th><span className="sr-only">주문 취소</span></th></tr></thead><tbody>{orders.items.map(order => {
+      })}</ul> : <div className="activity-table-scroll overflow-x-auto"><table className="activity-table w-full"><caption className="sr-only">주문 접수 및 처리 내역 · 한국 시간</caption><thead><tr><th>종목 / 접수 시각</th><th>주문</th><th>주문가격</th><th>체결 수량</th><th>대기 / 취소 수량</th><th>상태</th><th><span className="sr-only">주문 취소</span></th></tr></thead><tbody>{orders.items.map(order => {
         const product = products.find(p => p.id === order.productId)
         const unit = product ? personalQuantityUnit(product) : ''
         return <tr key={order.id}>
-          <td><Asset marketId={product?.marketId} product={product} fallback={order.productId} /><div className="activity-order-time"><Timestamp value={order.createdAt} /></div></td>
+          <td><Asset marketId={product?.marketId} product={product} fallback={order.productId} /><div className="activity-order-time text-(--terminal-muted)"><Timestamp value={order.createdAt} /></div></td>
           <td><strong className="activity-side" data-side={order.side}>{order.side === 'BUY' ? '매수' : '매도'}</strong><small>{order.type === 'market' ? '시장가' : '지정가'}</small></td>
           <td>{order.type === 'market' ? '시장가' : <CompactAmount value={order.limitPrice} priceTick={product?.priceTick ?? null} unit={order.currency ?? product?.currency ?? ''} />}{order.inputAmount && <small>금액 상한 <CompactAmount value={order.inputAmount} unit={order.currency ?? product?.currency ?? ''} /></small>}</td>
           <td><CompactAmount value={order.filledQuantity} quantityStep={product?.quantityStep ?? null} unit={unit} /><small>접수 <CompactAmount value={order.quantity} quantityStep={product?.quantityStep ?? null} unit={unit} /></small></td>
           <td><CompactAmount value={order.remainingQuantity} quantityStep={product?.quantityStep ?? null} unit={unit} /><small>취소 <CompactAmount value={order.cancelledQuantity} quantityStep={product?.quantityStep ?? null} unit={unit} /></small></td>
-          <td><span className="activity-status" data-waiting={Number(order.remainingQuantity) > 0}>{orderStatus(order)}</span></td>
+          <td><span className="activity-status inline-flex min-h-6.75 items-center" data-waiting={Number(order.remainingQuantity) > 0}>{orderStatus(order)}</span></td>
           <td>{Number(order.remainingQuantity) > 0 && <button className="activity-action" disabled={busy !== null} onClick={() => { void cancel(order.id) }}>{busy === order.id ? '취소 중' : '주문 취소'}</button>}</td>
         </tr>
       })}</tbody></table></div>)}
       {!orders.loading && !orders.error && !orders.items.length && (desktop && orderHistory.productId
-        ? <div className="activity-empty"><strong>이 종목의 주문 내역이 없습니다.</strong></div>
+        ? <div className="activity-empty flex-col"><strong>이 종목의 주문 내역이 없습니다.</strong></div>
         : <Empty title="주문 내역이 없습니다.">접수한 주문과 {desktop ? '체결 결과' : '진행 상태'}를 여기에서 확인할 수 있어요.</Empty>)}
       <PersonalPageControl data={desktop ? { ...orderHistory, next: null } : mobileOrders} />
-      {desktop && (orderHistory.page > 1 || orderHistory.hasNext) && <nav className="activity-order-pages" aria-label="주문 내역 페이지">
+      {desktop && (orderHistory.page > 1 || orderHistory.hasNext) && <nav className="activity-order-pages flex items-center justify-center gap-2 text-[12px]" aria-label="주문 내역 페이지">
         <button type="button" disabled={orderHistory.page === 1} onClick={orderHistory.back}>이전</button>
         <span aria-current="page" aria-live="polite">{orderHistory.page}<span className="sr-only"> 페이지</span></span>
         <button type="button" disabled={orderHistory.loading || !!orderHistory.error || !orderHistory.hasNext} onClick={orderHistory.more}>다음</button>
@@ -240,8 +240,8 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
 function TradeList({ revision, products, onOpen }: { revision: number; products: Product[]; onOpen: (id: string) => void }) {
   const trades = usePersonalPage<Trade>('trades', revision, 15000)
   return <>
-      {trades.items.length > 0 && <div className="activity-table-scroll"><table className="activity-table"><caption className="sr-only">체결 내역 · 한국 시간</caption><thead><tr><th>종목 / 체결 시각</th><th>방향</th><th>체결 수량</th><th>체결금액</th><th>수수료</th><th><span className="sr-only">체결 상세</span></th></tr></thead><tbody>{trades.items.map(trade => <tr key={trade.id}>
-        <td><Asset marketId={trade.marketId} instrumentId={trade.instrumentId} /><div className="activity-order-time"><Timestamp value={trade.executedAt} /></div></td>
+      {trades.items.length > 0 && <div className="activity-table-scroll overflow-x-auto"><table className="activity-table w-full"><caption className="sr-only">체결 내역 · 한국 시간</caption><thead><tr><th>종목 / 체결 시각</th><th>방향</th><th>체결 수량</th><th>체결금액</th><th>수수료</th><th><span className="sr-only">체결 상세</span></th></tr></thead><tbody>{trades.items.map(trade => <tr key={trade.id}>
+        <td><Asset marketId={trade.marketId} instrumentId={trade.instrumentId} /><div className="activity-order-time text-(--terminal-muted)"><Timestamp value={trade.executedAt} /></div></td>
         <td><strong className="activity-side" data-side={trade.side}>{trade.side === 'BUY' ? '매수' : '매도'}</strong></td>
         <td><CompactAmount value={trade.quantity} unit={personalQuantityUnit(trade)} quantityStep={products.find(p => p.marketId === trade.marketId && p.currency === trade.currency)?.quantityStep ?? null} /></td><td><CompactAmount value={trade.notional} unit={trade.currency} /></td><td><CompactAmount value={trade.fee} unit={trade.currency} /></td>
         <td><button className="activity-detail" onClick={() => onOpen(trade.id)} aria-label={`${instrumentName(trade.instrumentId)} ${trade.side === 'BUY' ? '매수' : '매도'} 체결 상세`}>상세 보기 <span aria-hidden="true">›</span></button></td>

@@ -80,7 +80,7 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
           serverEquity={finalResult ? finalResult.equityKrw : funds.equityKrw} serverLabel={funds.equityLabel} finalPercent={finalResult?.returnPercent ?? null} />
         <div><dt>내 순위</dt><dd style={{ fontSize: fittedMetricSize(rankLabel, 18) }}>{rankLabel}</dd></div>
       </dl>
-      <section className="arena-rank-share" aria-labelledby="arena-rank-share-title">
+      <section className="arena-rank-share grid items-center [justify-content:start]" aria-labelledby="arena-rank-share-title">
         <h3 id="arena-rank-share-title">공유하기</h3>
         <ShareActions capture={rank != null && evaluatedAt ? () => arenaRankSnapshot(c.id, c.name, rank, evaluatedAt) : null} copyLabel="순위 문구 복사" />
       </section>
@@ -91,7 +91,7 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
   return <>
     <header className="arena-terminal-toolbar">
       <ArenaHomeLink id={c.id} />
-      <nav className="arena-trade-modes" aria-label="매매 방식">
+      <nav className="arena-trade-modes flex" aria-label="매매 방식">
         <button type="button" aria-pressed={mode === 'spot'} onClick={() => setMode('spot')}>일반 매매</button>
         <button type="button" aria-pressed={mode === 'futures'} onClick={() => setMode('futures')}>선물 매매</button>
       </nav>
