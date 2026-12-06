@@ -9,6 +9,7 @@ import {
   validDomesticStamp, type SampledCandle,
 } from './domestic-stock-view-format'
 import { fetchMarketView } from './fetch-market-view'
+import { subscribeTabView, tabStreamSupported } from './tab-stream'
 
 type DisplayPrice = {
   state: 'available' | 'delayed'; value: string; asOf: string; expiresAt: string; fxObservedAt: string
@@ -137,6 +138,10 @@ function createFeed(unified: boolean, instrument?: string, onEmpty?: () => void)
   let failures = 0
   let hasSnapshot = false
   let fallbackActive = false
+  // The domestic-krw contract rides the tab-wide stream where the API offers it. The dedicated
+  // stream remains the transport while the tab stream refuses this view.
+  let detachView: (() => void) | undefined
+  let viewRefused = false
 
   function setFallback(active: boolean) {
     if (fallbackActive === active) return
@@ -198,7 +203,10 @@ function createFeed(unified: boolean, instrument?: string, onEmpty?: () => void)
   }
 
   function receive(data: string, snapshot: boolean) {
-    const json: unknown = JSON.parse(data)
+    receivePacket(JSON.parse(data), snapshot)
+  }
+
+  function receivePacket(json: unknown, snapshot: boolean) {
     if (!json || typeof json !== 'object' || Array.isArray(json)) throw new Error('Invalid domestic stream packet')
     const packet = json as Record<string, unknown>
     const now = Date.now()
@@ -267,7 +275,63 @@ function createFeed(unified: boolean, instrument?: string, onEmpty?: () => void)
     publish(unified ? changed : undefined)
   }
 
+  function attachView() {
+    if (detachView) return
+    const view = instrument ? `domestic-krw:${instrument}` : 'domestic-krw'
+    let ready = false
+    detachView = subscribeTabView(view, {
+      frame(snapshot, data) {
+        if (!snapshot && (!ready || viewRefused)) return
+        if (viewRefused) {
+          // The view is served again: the tab stream replaces the dedicated connection.
+          viewRefused = false
+          clearTimeout(retry)
+          const current = connection
+          connection = undefined
+          current?.abort()
+        }
+        try {
+          receivePacket(data, snapshot)
+          ready = true
+          failures = 0
+        } catch {
+          // Resubscribe for a fresh snapshot of this view.
+          ready = false
+          detachView?.()
+          detachView = undefined
+          clearTimeout(retry)
+          if (listeners.size) retry = setTimeout(connect, Math.min(30_000, 3000 * 2 ** Math.min(failures++, 4)))
+        }
+      },
+      unavailable() {
+        ready = false
+        if (viewRefused) return
+        viewRefused = true
+        clearTimeout(retry)
+        if (listeners.size && !document.hidden) retry = setTimeout(connect, 0)
+      },
+      down() {
+        ready = false
+        publish()
+        if (!viewRefused && Date.now() >= nextStreamAttemptAt && !hasSnapshot) setFallback(true)
+      },
+      disabled() {
+        ready = false
+        detachView?.()
+        detachView = undefined
+        viewRefused = false
+        clearTimeout(retry)
+        if (listeners.size && !document.hidden) retry = setTimeout(connect, 0)
+      },
+    })
+  }
+
   async function connect() {
+    if (!listeners.size || document.hidden || connection) return
+    if (unified && !viewRefused && await tabStreamSupported()) {
+      if (listeners.size && !document.hidden && !viewRefused) attachView()
+      return
+    }
     if (!listeners.size || document.hidden || connection) return
     const remaining = nextStreamAttemptAt - Date.now()
     if (remaining > 0) {
@@ -376,6 +440,9 @@ function createFeed(unified: boolean, instrument?: string, onEmpty?: () => void)
         const current = connection
         connection = undefined
         current?.abort()
+        detachView?.()
+        detachView = undefined
+        viewRefused = false
         failures = 0
         rows = new Map()
         bars = {}

@@ -1,5 +1,6 @@
 import { marketOrigin, marketResponse, marketRetryDelay, MarketRateLimitError } from './http'
 import { marketGet, marketBinding, referenceQuote, unavailableQuote, type LiveQuote, type ReferenceResponse } from './api'
+import { resetTabStream, setTabQuotes, tabStreamSupported, type QuoteSink } from './tab-stream'
 
 type Packet = { full?: boolean; sentAt?: string; items: (ReferenceResponse & { key: string })[] }
 
@@ -55,6 +56,8 @@ let regroup: ReturnType<typeof setTimeout> | undefined
 let teardown = false
 let watchdog: ReturnType<typeof setInterval> | undefined
 let active = false
+// The keys ride the tab-wide stream instead of a dedicated connection.
+let tab = false
 let epoch = 0
 let revision = 0
 let failures = 0
@@ -122,8 +125,40 @@ async function snapshot(generation: number) {
   }
 }
 function disconnect() { source?.abort(); source = undefined; live = false }
+const tabSink: QuoteSink = {
+  rows(rows, sentAt) {
+    if (!active || !tab) return
+    const items = rows.filter(row => connected.has(row.key)) as unknown as Packet['items']
+    if (!items.length) return
+    try {
+      dispatch(decode({ items }, false, sentAt)); live = true; failures = 0; revision++
+      clearTimeout(poll); poll = undefined
+    } catch {
+      revision++
+      clear('error')
+      resetTabStream()
+    }
+  },
+  down() {
+    if (!active || !tab) return
+    live = false
+    if (poll === undefined) void snapshot(epoch)
+  },
+  disabled() {
+    if (!tab) return
+    tab = false; live = false
+    if (active) void connect(epoch)
+  },
+}
 async function connect(generation: number) {
   if (!active || document.hidden || generation !== epoch || !marketOrigin || legacy) return
+  if (await tabStreamSupported()) {
+    if (!active || document.hidden || generation !== epoch || legacy) return
+    tab = true
+    setTabQuotes(tabSink, connected.keys())
+    return
+  }
+  if (!active || document.hidden || generation !== epoch) return
   const delay = marketRetryDelay(streamPath)
   if (delay > 0) {
     retry = setTimeout(() => { void connect(generation) }, delay)
@@ -197,6 +232,8 @@ function start() {
   path = `/instruments/reference-prices?${query}`
   streamPath = `/instruments/reference-prices/stream?${query}`
   const regrouping = active
+  // The tab-wide stream changes its keys in place: no reconnect, no REST snapshot.
+  if (regrouping && tab) { setTabQuotes(tabSink, connected.keys()); return }
   if (!active) {
     active = true
     watchdog = setInterval(() => {
@@ -209,6 +246,7 @@ function start() {
 function stop() {
   if (!active) return
   active = false; epoch++; disconnect(); controller.abort(); controller = new AbortController()
+  if (tab) { tab = false; setTabQuotes(undefined) }
   clearTimeout(retry); clearTimeout(poll); poll = undefined; clearInterval(watchdog)
   document.removeEventListener('visibilitychange', onVisibility)
   connected = new Map(); latest.clear(); failures = 0; legacy = false

@@ -34,9 +34,70 @@ let rows: (ReturnType<typeof bars>[number] & { lastObservedAt?: string })[] = ba
 let retention: { policy: string; days: number; retainedFrom?: string; automaticDownsampling: boolean } | undefined
 function quote(key: string) { const itemValue = key.endsWith('|KRW') && krwValue !== undefined ? krwValue : value; return { key, value: itemValue, currency: currencyOverride ?? key.split('|')[1], status: itemValue === null ? 'unavailable' : 'single_market', reasons: itemValue === null ? [reason] : [], asOf: sourceAt ?? new Date().toISOString(), change, changeBasis: { kind: /SAMSUNG|NAVER|SKHYNIX|HYUNDAI|AAPL/.test(key) ? 'regular_session_close_estimate' : 'utc_day_estimate', sessionDate: basisDate, closesAt }, display: delayed } }
 function send(response: ServerResponse, full: boolean, sentAt?: string) { response.write(`event: quotes\ndata: ${JSON.stringify({ full, sentAt, items: full ? (streamKeys.get(response) ?? [streamKey]).map(quote) : [quote(streamKey)] })}\n\n`) }
+// Tab-wide stream (/api/v1/stream). Served only while the capability is advertised.
+let tabCapability = false
+let tabRefusal: number | undefined
+type TabStream = { res: ServerResponse; items: Set<string>; views: Set<string> }
+const tabStreams = new Map<string, TabStream>()
+const tabOpened: URL[] = []
+const tabChanges: Record<string, string[]>[] = []
+const tabViewFrames = new Map<string, () => Record<string, unknown>>()
+function tabSend(res: ServerResponse, event: string, data: Record<string, unknown>) { res.write(`event: ${event}\ndata: ${JSON.stringify({ v: 1, ...data })}\n\n`) }
+function tabRows(stream: TabStream, keys: Iterable<string>) {
+  const items = [...keys].map(key => ({ key, row: quote(key) }))
+  if (items.length) tabSend(stream.res, 'quotes', { items, sentAt: new Date().toISOString() })
+}
+function tabViews(stream: TabStream, views: Iterable<string>) {
+  for (const view of views) {
+    const frame = tabViewFrames.get(view)
+    tabSend(stream.res, 'domestic', frame ? { view, snapshot: true, data: frame() } : { view, unavailable: 'SITE_MAINTENANCE' })
+  }
+}
+function tabPatch(patch: Record<string, unknown>, key = streamKey) {
+  tabStreams.forEach(stream => { if (stream.items.has(key)) tabSend(stream.res, 'quotes', { items: [{ key, patch }], sentAt: new Date().toISOString() }) })
+}
 const server = createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1:5184')
   const url = new URL(requiredFixture(req.url), 'http://127.0.0.1:5195'); paths.push(url)
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' }); res.end(); return
+  }
+  if (url.pathname === '/api/v1/site-status') {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ maintenance: false, version: 0, updatedAt: null, capabilities: { arenaEntryExits: 1, ...(tabCapability && { unifiedStream: 1 }) } })); return
+  }
+  if (url.pathname === '/api/v1/stream' && tabCapability) {
+    tabOpened.push(url)
+    if (tabRefusal) { res.writeHead(tabRefusal); res.end(); return }
+    const id = Math.random().toString(36).slice(2).padEnd(22, 'x').slice(0, 22)
+    const stream = { res, items: new Set(url.searchParams.getAll('item')), views: new Set(url.searchParams.getAll('view')) }
+    tabStreams.set(id, stream)
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })
+    tabSend(res, 'hello', { id, limits: { items: 64, views: 8 } })
+    tabRows(stream, stream.items)
+    tabViews(stream, stream.views)
+    req.on('close', () => tabStreams.delete(id)); return
+  }
+  const tabChange = /^\/api\/v1\/stream\/([^/]+)\/subscriptions$/.exec(url.pathname)
+  if (tabChange && req.method === 'POST') {
+    let body = ''
+    req.on('data', chunk => { body += chunk })
+    req.on('end', () => {
+      const stream = tabStreams.get(tabChange[1] ?? '')
+      if (!stream) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end('{"code":"STREAM_NOT_FOUND"}'); return }
+      const change = JSON.parse(body) as Record<string, string[]>
+      tabChanges.push(change)
+      change.removeItems?.forEach(key => stream.items.delete(key))
+      change.removeViews?.forEach(view => stream.views.delete(view))
+      const added = (change.addItems ?? []).filter(key => !stream.items.has(key))
+      added.forEach(key => stream.items.add(key))
+      change.addViews?.forEach(view => stream.views.add(view))
+      tabRows(stream, added)
+      tabViews(stream, change.addViews ?? [])
+      res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ items: stream.items.size, views: stream.views.size }))
+    })
+    return
+  }
   const retryAfter = url.pathname.endsWith('/reference-prices/stream') ? streamRetryAfter
     : url.pathname.endsWith('/reference-prices') ? batchRetryAfter : undefined
   if (retryAfter) {
@@ -57,8 +118,8 @@ const server = createServer((req, res) => {
   res.statusCode = 503; res.end('{}')
 })
 test.beforeAll(async () => { await new Promise<void>(resolve => server.listen(5195, '127.0.0.1', resolve)) })
-test.afterAll(async () => { streams.forEach(s => s.end()); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())) })
-test.beforeEach(() => { batchRetryAfter = undefined; streamRetryAfter = undefined; value = '123.45'; krwValue = undefined; change = null; closesAt = undefined; currencyOverride = undefined; sourceAt = undefined; basisDate = '2026-11-13'; retention = undefined; delayed = null; reason = 'SOURCE_POLICY_UNRESOLVED'; streamKey = 'binance:CLUSDT|USD'; paths.length = 0; connections = 0; rows = bars() })
+test.afterAll(async () => { streams.forEach(s => s.end()); tabStreams.forEach(s => s.res.end()); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())) })
+test.beforeEach(() => { tabCapability = false; tabRefusal = undefined; tabOpened.length = 0; tabChanges.length = 0; tabViewFrames.clear(); batchRetryAfter = undefined; streamRetryAfter = undefined; value = '123.45'; krwValue = undefined; change = null; closesAt = undefined; currencyOverride = undefined; sourceAt = undefined; basisDate = '2026-11-13'; retention = undefined; delayed = null; reason = 'SOURCE_POLICY_UNRESOLVED'; streamKey = 'binance:CLUSDT|USD'; paths.length = 0; connections = 0; rows = bars() })
 test('real event stream updates price, clears revoked data, and reconnects with full snapshot', async ({ page }) => {
   await page.goto('/markets/wti-spot')
   const price = page.locator('[data-testid="quote-price"]')
@@ -253,6 +314,73 @@ test('providers in one tab share one quote stream and regroup their keys', async
   expect(connections).toBe(2)
   await page.evaluate(() => { const { stops } = window as unknown as Window; stops.wti?.(); stops.second?.() })
   await expect.poll(() => streams.size).toBe(0)
+})
+test('the tab-wide stream carries patched quotes and changes keys without reconnecting', async ({ page }) => {
+  tabCapability = true
+  await page.goto('/markets/wti-spot')
+  const price = page.getByTestId('quote-price')
+  await expect(price).toContainText('123.45')
+  await expect.poll(() => tabStreams.size).toBe(1)
+  expect(connections).toBe(0)
+  expect(tabOpened[0]?.searchParams.getAll('item')).toContain('binance:CLUSDT|USD')
+  tabPatch({ value: '125.50', asOf: new Date().toISOString() })
+  await expect(price).toContainText('125.50')
+
+  await page.evaluate(async () => {
+    const modulePath = '/src/lib/market/stream.ts'
+    const { subscribeMarketQuotes } = await import(modulePath)
+    const received: string[] = []
+    Object.assign(window, { brent: received })
+    subscribeMarketQuotes(['brent-spot'], (quotes: Record<string, { value: string | null }>) => {
+      for (const [id, quote] of Object.entries(quotes)) received.push(`${id}=${quote.value}`)
+    })
+  })
+  await expect.poll(() => page.evaluate(() => (window as unknown as { brent: string[] }).brent)).toEqual(['brent-spot=123.45'])
+  expect(tabChanges).toEqual([{ addItems: ['binance:BZUSDT|USD'], removeItems: [], addViews: [], removeViews: [] }])
+  expect(tabOpened).toHaveLength(1)
+  expect(connections).toBe(0)
+  // A patch without its row restarts the stream from full rows.
+  tabStreams.forEach(stream => tabSend(stream.res, 'quotes', { items: [{ key: 'binance:CLUSDT|XYZ', patch: { value: '1' } }] }))
+  await expect.poll(() => tabOpened.length, { timeout: 10_000 }).toBe(2)
+  expect(tabOpened[1]?.searchParams.getAll('item').sort()).toEqual(['binance:BZUSDT|USD', 'binance:CLUSDT|KRW', 'binance:CLUSDT|USD'])
+  await expect(price).toContainText('123.45')
+  await page.goto('/about')
+  await expect.poll(() => tabStreams.size).toBe(0)
+})
+
+test('a refused tab-wide stream leaves quotes on the dedicated stream', async ({ page }) => {
+  tabCapability = true
+  tabRefusal = 404
+  await page.goto('/markets/wti-spot')
+  await expect(page.getByTestId('quote-price')).toContainText('123.45')
+  await expect.poll(() => streams.size).toBe(1)
+  expect(tabOpened).toHaveLength(1)
+  value = '127.25'; streams.forEach(s => send(s, false))
+  await expect(page.getByTestId('quote-price')).toContainText('127.25')
+})
+
+test('a domestic view rides the tab-wide stream and falls back while it is refused', async ({ page }) => {
+  tabCapability = true
+  let dedicated = 0
+  await page.route('**/market-view/domestic-krw-stream*', route => { dedicated++; return route.fulfill({ status: 503 }) })
+  await page.goto('/')
+  await expect.poll(() => [...tabStreams.values()].some(stream => stream.views.has('domestic-krw'))).toBe(true)
+  // Maintenance: the view is refused and the dedicated stream is tried instead.
+  await expect.poll(() => dedicated).toBeGreaterThan(0)
+  const now = await page.evaluate(() => Date.now())
+  tabViewFrames.set('domestic-krw', () => ({ items: [
+    ['binance:SAMSUNGUSDT', 'hyperliquid:xyz:SMSN'], ['binance:SKHYNIXUSDT', 'hyperliquid:xyz:SKHX'], ['binance:HYUNDAIUSDT', 'hyperliquid:xyz:HYUNDAI'],
+    ['binance:NAVERUSDT', 'binance:NAVERUSDT'], ['binance:LGELECTRONICSUSDT', 'binance:LGELECTRONICSUSDT'], ['binance:HANMIUSDT', 'binance:HANMIUSDT'],
+    ['binance:SAMSUNGEMUSDT', 'binance:SAMSUNGEMUSDT'],
+  ].map(([instrumentId, sourceInstrument]) => ({
+    instrumentId, sourceInstrument, state: 'available', value: '61234', asOf: new Date(now - 1000).toISOString(),
+    fxObservedAt: new Date(now - 1000).toISOString(), expiresAt: new Date(now + 30_000).toISOString(),
+  })) }))
+  tabStreams.forEach(stream => tabViews(stream, ['domestic-krw']))
+  await expect(page.locator('[data-live-quote="demo-hyundai"] [data-price-value]').first()).toHaveAttribute('data-price-value', '61234')
+  const settled = dedicated
+  await page.waitForTimeout(4000)
+  expect(dedicated).toBe(settled)
 })
 test('refresh retains the chart silently on failure and recovers with the overlapping tail', async ({ page }) => {
   value = null; reason = 'STALE_INPUT'
