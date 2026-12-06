@@ -13,6 +13,7 @@ React와 TypeScript를 사용하며 Vite로 빌드한다. 화면과 관련 CSS�
 - Node.js 22.12 이상에서 `npm ci`로 잠금 파일의 의존성을 설치하고 `npm run dev`로 실행한다.
 - `npm run typecheck`, `npm run lint`, `npm run build`를 실행한다.
 - 전체 브라우저 설정은 GitHub Actions의 수동 `Full browser tests`에서 실행한다. 로컬 검증은 단일 스펙 파일을 `--workers=1`로 실행하는 범위까지 허용한다.
+- 기본 브라우저 설정은 루트 `playwright.config.ts`, 따로 서버와 환경 변수를 띄우는 묶음 설정은 `tests/config/<묶음>.config.ts`에 둔다. 묶음 하나는 `npx playwright test --config tests/config/<묶음>.config.ts <스펙>`, Actions에서는 `configuration` 입력에 `<묶음>.config.ts`를 넣는다. Vercel middleware가 쓰는 보조 코드는 `edge/`에 둔다.
 - 변경 전후에 Git 상태를 확인하고 다른 작업자의 변경을 보존한다. 화면 수정 시 PC·모바일 적용 범위를 확인한다.
 - 금액과 수량의 원본 정밀도를 계산과 요청에서 보존한다. 지연·결측·권한 오류를 임의의 시세나 영점으로 바꾸지 않는다.
 - 키와 토큰, 개인 계정, 내부 운영 기록을 공개 저장소에 포함하지 않는다. 정적 자산은 출처와 사용 조건을 확인한다.

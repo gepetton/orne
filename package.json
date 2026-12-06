@@ -11,7 +11,7 @@
     "typecheck": "tsc -b --pretty false",
     "test": "playwright test",
     "test:ui": "playwright test --ui",
-    "test:auth": "playwright test --config playwright.auth.config.ts",
+    "test:auth": "playwright test --config tests/config/auth.config.ts",
     "test:browser": "node tools/test-browser.mjs",
     "style:check": "node tools/check-styles.mjs",
     "style:fix": "node tools/check-styles.mjs --write"

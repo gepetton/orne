@@ -14,7 +14,7 @@ SNAPSHOT = ROOT / "release-inputs.json"
 BUILD_INPUTS = (
     "package.json", "package-lock.json", "index.html", "vite.config.ts",
     "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json", "middleware.ts",
-    "maintenance-document.ts", "market-fx-view.ts", "vercel.json", "src", "public",
+    "edge", "vercel.json", "src", "public",
 )
 
 

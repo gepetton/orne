@@ -1,15 +1,20 @@
 import { spawnSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
 const requestedConfiguration = process.env.ORNE_BROWSER_CONFIGURATION
-const configurations = readdirSync(root)
-  .filter(name => /^playwright(?:\.[\w-]+)?\.config\.ts$/.test(name))
-  .filter(name => !requestedConfiguration || name === requestedConfiguration)
+// The default configuration stays at the root; the separately served suites live in tests/config.
+// Root playwright.*.config.ts files are still found so historical revisions can be tested.
+const configurations = [
+  ...readdirSync(root).filter(name => /^playwright(?:\.[\w-]+)?\.config\.ts$/.test(name)),
+  ...(existsSync(join(root, 'tests/config')) ? readdirSync(join(root, 'tests/config'))
+    .filter(name => name.endsWith('.config.ts')).map(name => `tests/config/${name}`) : []),
+]
+  .filter(path => !requestedConfiguration || path === requestedConfiguration || basename(path) === requestedConfiguration)
   .sort()
 if (configurations.length === 0) {
   console.error('No matching Playwright configuration')
@@ -23,7 +28,7 @@ const focusedArguments = (process.env.ORNE_BROWSER_ARGS ?? '').split(/\s+/).filt
 
 for (const configuration of configurations) {
   const start = Date.now()
-  const name = configuration.replace(/\.config\.ts$/, '')
+  const name = basename(configuration).replace(/\.config\.ts$/, '')
   const reportDir = join(root, 'test-results', 'reports', name)
   console.log(`\nRunning ${configuration}`)
   const run = spawnSync(process.execPath, [

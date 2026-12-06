@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test'
-import { browserServer } from '../../tests/browser-server'
+import { browserServer } from '../../tests/config/browser-server'
 
 // A build splits and minifies stylesheets and reads some data from other paths than the
 // development server, so screens are captured on both and should match.

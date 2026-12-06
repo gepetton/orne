@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test'
-import { browserServer } from './tests/browser-server'
+import { browserServer } from './tests/config/browser-server'
 
 export default defineConfig({
   testDir: './tests',

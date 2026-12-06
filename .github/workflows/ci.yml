@@ -23,6 +23,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Market, practice and Arena smoke tests
         run: |
-          npx playwright test --config playwright.market.config.ts -g 'home uses real response currencies'
-          npx playwright test --config playwright.personal.config.ts -g 'market, practice and both Arena modes'
-          npx playwright test --config playwright.arena.config.ts -g 'live performance applies'
+          npx playwright test --config tests/config/market.config.ts -g 'home uses real response currencies'
+          npx playwright test --config tests/config/personal.config.ts -g 'market, practice and both Arena modes'
+          npx playwright test --config tests/config/arena.config.ts -g 'live performance applies'

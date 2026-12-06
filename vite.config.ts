@@ -12,7 +12,7 @@ import {
   domesticKrwHistoryPath, domesticKrwSources, domesticKrwStreamPath,
   domesticMinuteHistoryPath, domesticMinuteQuery, domesticStockStreamPath,
 } from './src/lib/market/domestic-stock-view-format.js'
-import { isMarketViewPath, marketFxViewPath, marketViewRequestError, marketViewResponse, readPrivateMarketView } from './market-fx-view.js'
+import { isMarketViewPath, marketFxViewPath, marketViewRequestError, marketViewResponse, readPrivateMarketView } from './edge/market-fx-view.js'
 
 async function readLocalFxView(path: string) {
   const file = await open(path, 'r')

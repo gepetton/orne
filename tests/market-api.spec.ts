@@ -3,7 +3,7 @@ import { controlDomesticKrwStream, controlDomesticStockStream, mockDomesticStock
 import { test, expect, type Page } from '@playwright/test'
 import { aggregateDomesticMinutes } from '../src/lib/candle-data'
 import { parseDomesticMinutePage } from '../src/lib/market/domestic-stock-view-format'
-import { marketViewResponse } from '../market-fx-view'
+import { marketViewResponse } from '../edge/market-fx-view'
 const API = 'https://api.orne.test/api/v1'
 const homeFxUrl = 'https://api.exchangerate.dev/v1/latest/USD?symbols=KRW'
 const homeFxObservedAt = '2026-11-20T21:59:59Z'

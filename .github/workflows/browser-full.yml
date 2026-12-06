@@ -8,7 +8,7 @@ on:
         type: string
         required: false
       configuration:
-        description: Optional Playwright configuration filename for a focused rerun
+        description: Optional configuration file name for a focused rerun, such as playwright.config.ts or personal.config.ts
         type: string
         required: false
       arguments:
@@ -33,11 +33,14 @@ jobs:
           ORNE_BROWSER_CONFIGURATION: ${{ inputs.configuration }}
         run: |
           node --input-type=module <<'NODE'
-          import { appendFileSync, readdirSync } from 'node:fs'
+          import { appendFileSync, existsSync, readdirSync } from 'node:fs'
           const selection = process.env.ORNE_BROWSER_CONFIGURATION
-          const configurations = readdirSync('.')
-            .filter(file => /^playwright(?:\.[\w-]+)?\.config\.ts$/.test(file))
-            .filter(file => !selection || file === selection)
+          // File names only: the root playwright.config.ts plus tests/config/*.config.ts
+          // (older revisions keep playwright.*.config.ts at the root).
+          const configurations = [
+            ...readdirSync('.').filter(file => /^playwright(?:\.[\w-]+)?\.config\.ts$/.test(file)),
+            ...(existsSync('tests/config') ? readdirSync('tests/config').filter(file => file.endsWith('.config.ts')) : []),
+          ].filter(file => !selection || file === selection || 'tests/config/' + file === selection)
           if (!configurations.length) throw new Error('No matching browser configuration')
           appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + JSON.stringify(configurations) + '\n')
           NODE

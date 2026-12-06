@@ -1,9 +1,9 @@
-import { maxMarketFxViewBytes, parseMarketFxView } from './src/lib/market/market-fx-view-format.js'
-import { isTemporaryMarketViewStatus } from './src/lib/market/domestic-stock-view-format.js'
+import { maxMarketFxViewBytes, parseMarketFxView } from '../src/lib/market/market-fx-view-format.js'
+import { isTemporaryMarketViewStatus } from '../src/lib/market/domestic-stock-view-format.js'
 import {
   domesticStockHistoryOhlcPath, domesticStockHistoryPath, maxDomesticStockHistoryBytes, maxDomesticStockHistoryOhlcBytes,
   parseDomesticStockHistory, parseDomesticStockHistoryOhlc,
-} from './src/lib/market/domestic-stock-history-format.js'
+} from '../src/lib/market/domestic-stock-history-format.js'
 
 export const marketFxViewPath = '/market-view/usd-krw'
 export const temporarilyUnavailable = 503

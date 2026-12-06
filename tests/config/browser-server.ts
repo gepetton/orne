@@ -1,3 +1,8 @@
+import { fileURLToPath } from 'node:url'
+
+// Every browser configuration starts Vite from the application root, wherever the configuration lives.
+const root = fileURLToPath(new URL('../../', import.meta.url))
+
 export function browserServer(port: number, overrides: Record<string, string> = {}) {
   const inherited = Object.fromEntries(Object.keys(process.env)
     .filter(key => key.startsWith('VITE_'))
@@ -6,6 +11,7 @@ export function browserServer(port: number, overrides: Record<string, string> = 
     command: `npm run dev -- --mode browser-test --port ${port}`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
+    cwd: root,
     env: {
       ...inherited,
       VITE_API_BASE_URL: 'https://api.orne.test',

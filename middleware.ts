@@ -1,8 +1,8 @@
 import { next } from '@vercel/functions'
 import { maintenanceAccessPath } from './src/lib/site/maintenance-policy.js'
 import { readSiteStatus } from './src/lib/site/site-status.js'
-import { maintenanceHtml } from './maintenance-document.js'
-import { isMarketViewPath, marketViewResponse, readPrivateMarketView, temporarilyUnavailable } from './market-fx-view.js'
+import { maintenanceHtml } from './edge/maintenance-document.js'
+import { isMarketViewPath, marketViewResponse, readPrivateMarketView, temporarilyUnavailable } from './edge/market-fx-view.js'
 import { isTemporaryMarketViewStatus } from './src/lib/market/domestic-stock-view-format.js'
 
 export const config = { runtime: 'nodejs' }
