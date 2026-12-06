@@ -29,8 +29,13 @@ function httpsOrigin(value: string | undefined): string | null {
   } catch { return null }
 }
 
-// Unset means off: the switch stays off until the edge and origin are verified.
-export const dataOrigin = httpsOrigin(import.meta.env.VITE_PUBLIC_DATA_BASE_URL)
+const productionApi = 'https://api.xn--950bq1nn2k.kr'
+const productionData = 'https://data.xn--950bq1nn2k.kr'
+const configured = import.meta.env.VITE_PUBLIC_DATA_BASE_URL?.trim()
+// On by default for the production API host. 'off' turns it off; an https origin replaces it.
+export const dataOrigin = configured === 'off' ? null
+  : configured ? httpsOrigin(configured)
+    : apiOrigin === productionApi ? productionData : null
 let fallbackUntil = 0
 
 function readFallback() {
