@@ -24,9 +24,12 @@
     .feature-login-gate:is([data-feature='practice'], [data-feature='arena']) {
       & .feature-login-veil {
         background: color-mix(in srgb, var(--orne-ink) 32%, transparent);
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
       }
+      /* The guest background follows the mobile trading order: list, chart, then order. */
+      & .terminal-workspace { grid-template-columns: minmax(0, 1fr); }
+      & .terminal-market { border-right: 0; padding-inline: 0; }
+      & .guest-trading-market { padding-inline: 0; }
+      & .guest-trading-order { padding-inline: 0; border-top: 1px solid var(--terminal-line, var(--ob-border)); }
       & .feature-login-content { padding: 16px; }
       & .feature-login-panel {
         display: flex;

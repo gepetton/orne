@@ -25,7 +25,7 @@ export function MarketGrid({ markets, singleColumn = false }: { singleColumn?: b
       if (!asset) return null
       return <ErrorBoundary key={market.id} message={`${market.name[locale]} 시세를 표시할 수 없습니다.`}><article className="ob-card market-card home-asset-card relative min-w-0" data-market={market.id}>
         <Link to={`/markets/${market.id}`} className="home-asset-link grid min-w-0 items-center" aria-label={`${market.name[locale]} · ${t('mobileDetail')}`}>
-          <HomeAssetIcon symbol={asset.icon} /><div className="home-asset-identity block min-w-0"><h3 className="market-name">{market.name[locale]}</h3><span className="home-card-ticker block truncate text-[10px] leading-4 tracking-[-.2px] whitespace-nowrap text-muted">{marketBinding(market.id)?.symbol ?? market.symbol}</span></div>
+          <HomeAssetIcon symbol={asset.icon} label={market.name[locale]} /><div className="home-asset-identity block min-w-0"><h3 className="market-name">{market.name[locale]}</h3><span className="home-card-ticker block truncate text-[10px] leading-4 tracking-[-.2px] whitespace-nowrap text-muted">{marketBinding(market.id)?.symbol ?? market.symbol}</span></div>
           <div className="home-asset-quote block min-w-0 text-right"><LiveMarketQuote id={market.id} /></div><Icon name="chevron-right" className="home-card-chevron" />
         </Link>
         <SaveButton market={market} />
@@ -46,8 +46,9 @@ function MacroCard({ indicator }: { indicator: typeof macroIndicators[number] })
   return <article className="macro-card">
     <Link to={`/markets/${indicator.id}`} className="block" aria-label={`${t(indicator.nameKey as TextKey)} · ${t('mobileDetail')}`}>
       <div className="macro-card-heading flex items-center gap-2"><span className="country-tag">{indicator.country}</span><h3>{t(indicator.nameKey as TextKey)}</h3></div>
-      <div className="macro-value-line items-center"><LiveMarketQuote id={indicator.id} /></div>
-      <p className="macro-caption">{quote.asOf ? `관측일 ${quote.asOf}` : '현재 제공되는 관측값이 없습니다.'}</p>
+      {/* Loading shows the skeleton only; a settled missing value shows the message only. */}
+      {quote.value === null && quote.status !== 'loading' ? null : <div className="macro-value-line items-center"><LiveMarketQuote id={indicator.id} /></div>}
+      {quote.asOf ? <p className="macro-caption">관측일 {quote.asOf}</p> : quote.status === 'loading' ? null : <p className="macro-caption">현재 제공되는 관측값이 없습니다.</p>}
     </Link>
     {quote.source && <p className="feature-footnote">{quote.source}</p>}
     <details className="mt-2 text-xs text-muted"><summary>출처와 계산 기준</summary><LiveMarketNotices id={indicator.id} />{quote.sourceUrl && <a className="underline" href={quote.sourceUrl} target="_blank" rel="noopener noreferrer">원자료 보기</a>}</details>

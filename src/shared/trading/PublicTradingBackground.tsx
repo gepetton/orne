@@ -13,7 +13,7 @@ export function PublicTradingBackground() {
   return <div className="feature-page trading-terminal-page personal-trading-page w-full"><MarketDataProvider ids={assets.map(asset => asset.id)} marketDisplay>
     <div className="terminal-workspace">
       <aside className="terminal-market min-w-0 self-stretch"><div className="terminal-market-label items-center text-(--terminal-muted)">종목</div><ul className="terminal-instruments">
-        {assets.map(asset => <li key={asset.id}><button type="button" tabIndex={-1}><HomeAssetIcon symbol={asset.icon} /><span className="terminal-instrument-name min-w-0">{asset.name.ko}</span><LiveMarketQuote id={asset.id} compact /></button></li>)}
+        {assets.map(asset => <li key={asset.id}><button type="button" tabIndex={-1}><HomeAssetIcon symbol={asset.icon} label={asset.name.ko} /><span className="terminal-instrument-name min-w-0">{asset.name.ko}</span><LiveMarketQuote id={asset.id} compact /></button></li>)}
       </ul></aside>
       <div className="guest-trading-market min-w-0">{assets[0] && <LiveAssetDetail asset={assets[0]} />}</div>
       <aside className="guest-trading-order"><h2>주문</h2><div className="feature-segment mb-6 [background:var(--ob-feature-well)]"><button disabled>매수</button><button disabled>매도</button></div>

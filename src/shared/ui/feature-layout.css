@@ -206,6 +206,8 @@
 [data-theme='dark'] .calendar-month-grid button[aria-pressed=true] { background:var(--orne-border-05); color:var(--orne-surface-dark); }
 [data-theme='dark'] .participant-popover { background:var(--orne-accent-94); border-color:var(--orne-border-31); color:var(--orne-border-05); }
 [data-theme='dark'] .participant-popover > header button:hover { background:var(--orne-border-31); }
+[data-theme='dark'] .feature-page :is(.my-identity, .my-side, .my-contest-actions, .my-friends-people > button + button, .my-friend-invite, .account-section, .feature-input, dl > div, .feature-table th, .feature-table td, .calendar-week, .calendar-page .calendar-week, .arena-content-tabs, .arena-disclosure) { border-color:var(--orne-border-31); }
+[data-theme='dark'] .feature-page .arena-terminal { --terminal-line:var(--orne-border-31); }
 }
 /* Link buttons and the calendar detail panel set their own ink over the page text color. */
 @layer feature-components {

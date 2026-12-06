@@ -51,10 +51,12 @@ export function MarketPromotions() {
     return () => window.clearInterval(timer)
   }, [carousel, paused, desktop, hovered])
 
+  // Embla measures offsetLeft. Its translated track becomes the slides' offset parent, so the
+  // viewport must be one too, or a re-measure shifts slides by the page gutter.
   return <div className="market-promotions" data-slide={slide}
     onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(true) }}
     onPointerLeave={() => setHovered(false)}>
-    <div className="market-promo-viewport overflow-hidden" ref={viewportRef} onPointerDown={() => setPaused(true)} onFocusCapture={() => setPaused(true)}>
+    <div className="market-promo-viewport relative overflow-hidden" ref={viewportRef} onPointerDown={() => setPaused(true)} onFocusCapture={() => setPaused(true)}>
       <div className="market-promo-track [touch-action:pan-y_pinch-zoom]">
         <ArenaPromo />
         <MarketShareBanner />
