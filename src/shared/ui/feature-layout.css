@@ -188,7 +188,8 @@
 [data-theme='dark'] .feature-page .feature-segment button[aria-pressed=true] { color:var(--orne-border-05); }
 [data-theme='dark'] .feature-page .terminal-instruments button:hover { background:var(--orne-accent-94); }
 [data-theme='dark'] .feature-page .terminal-instruments button[aria-pressed=true] { background:var(--orne-border-31); }
-[data-theme='dark'] .feature-page .activity-tabbar [aria-selected=true] { color:var(--orne-border-05); }
+[data-theme='dark'] .feature-page :is(.personal-activity, .activity-tabbar [aria-selected=true], .activity-tabbar [role=tab]:hover, .activity-detail:hover) { color:var(--orne-border-05); }
+[data-theme='dark'] .feature-page .arena-content-tabs a[aria-current=page] { color:var(--orne-border-05); border-color:var(--orne-border-05); }
 [data-theme='dark'] .feature-page :is(.feature-table tbody tr.interactive-data-row:is(:hover, :focus-within) > td, .performance-row:hover, .my-friends-people > button:hover, .my-history-table tbody tr:is(:hover, :focus-within), .calendar-page .calendar-table tbody tr:hover:not(.selected-event)) { background:var(--orne-accent-94); }
 [data-theme='dark'] .feature-page .history-selects select { background:var(--orne-surface-dark); border-color:var(--orne-border-31); color:var(--orne-border-05); }
 [data-theme='dark'] .feature-page .account-provider { border-color:var(--orne-border-31); }
