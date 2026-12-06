@@ -5,6 +5,7 @@ import { QuoteSkeleton } from '../../shared/ui/QuoteSkeleton'
 import { AnimatedMarketPrice } from './AnimatedMarketPrice'
 import { useLiveQuote } from '../../lib/market/state'
 import { liveChange, marketPriceDecimals } from '../../lib/market/api'
+import { useQuoteViewport } from '../../lib/market/visible-quotes'
 export function LiveMarketQuote({ id, compact = false, summary = false, fitCard = false, animatePrice = true, showComparison = false, showKrw = false }: { id: string; compact?: boolean; summary?: boolean; fitCard?: boolean; animatePrice?: boolean; showComparison?: boolean; showKrw?: boolean }) {
   const quote = useLiveQuote(id)
   const isCompact = compact || summary
@@ -12,6 +13,7 @@ export function LiveMarketQuote({ id, compact = false, summary = false, fitCard 
   const missing = value === null
   const decimals = marketPriceDecimals(id, quote.currency)
   const row = useRef<HTMLSpanElement>(null)
+  useQuoteViewport(id, row)
   useLayoutEffect(() => {
     const element = row.current
     if (!fitCard || missing || !element) return

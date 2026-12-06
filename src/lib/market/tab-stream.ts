@@ -221,9 +221,24 @@ function close() {
   clearTimeout(retry); retry = undefined
   clearTimeout(changeTimer); changeTimer = undefined
   const current = connection
+  const id = connectionId
   connection = undefined
   connectionId = undefined
   current?.abort()
+  if (current && id) release(id)
+}
+
+/**
+ * Tells the server the connection is over, so its slot is free for this address at once instead of
+ * after a failed write. A body-less POST needs no preflight; keepalive lets it leave on page hide.
+ */
+function release(id: string) {
+  try {
+    void fetch(`${marketOrigin}/api/v1/stream/${id}/close`, { method: 'POST', keepalive: true, cache: 'no-store', credentials: 'omit' })
+      .then(response => { void response.body?.cancel().catch(() => {}) }, () => {})
+  } catch {
+    // The server still finds the closed socket on its next write.
+  }
 }
 
 /** Drops the connection's delivered state; the next connection starts from full rows. */
@@ -300,10 +315,14 @@ function onVisibility() {
   else if (wanted()) void connect()
 }
 
+// Reload and navigation: release the slot before the page goes away.
+function onPageHide() { close() }
+
 function startListening() {
   if (listening) return
   listening = true
   document.addEventListener('visibilitychange', onVisibility)
+  window.addEventListener('pagehide', onPageHide)
   watchdog = setInterval(() => {
     if (connection && !document.hidden && Date.now() - lastEvent > 25_000) restart()
   }, 5000)
@@ -313,6 +332,7 @@ function stopListening() {
   if (!listening) return
   listening = false
   document.removeEventListener('visibilitychange', onVisibility)
+  window.removeEventListener('pagehide', onPageHide)
   clearInterval(watchdog)
   failures = 0
 }

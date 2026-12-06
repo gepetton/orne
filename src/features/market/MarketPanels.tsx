@@ -19,7 +19,7 @@ export function AssetCardGrid({ children, singleColumn = false, market = false }
 
 export function MarketGrid({ markets, singleColumn = false }: { singleColumn?: boolean; markets: Pick<Market, 'id' | 'name' | 'symbol'>[] }) {
   const { t, locale } = usePreferences()
-  return <MarketDataProvider marketDisplay ids={markets.map(market => market.id)}><AssetCardGrid market singleColumn={singleColumn}>
+  return <MarketDataProvider marketDisplay lazy ids={markets.map(market => market.id)}><AssetCardGrid market singleColumn={singleColumn}>
     {markets.map(market => {
       const asset = marketPageAssets.find(asset => asset.id === market.id)
       if (!asset) return null

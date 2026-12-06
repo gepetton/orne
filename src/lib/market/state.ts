@@ -7,9 +7,16 @@ type Listener = () => void
 export class MarketQuoteStore {
   private quotes = new Map<string, LiveQuote>()
   private listeners = new Map<string, Set<Listener>>()
+  private onDemand: () => void = () => {}
 
   get(id: string) { return this.quotes.get(id) ?? loadingQuote }
   entries() { return this.quotes.entries() }
+  consumes(id: string) { return this.listeners.has(id) }
+  /** Called when a quote gains its first reader or loses its last one. */
+  listenDemand(listener: () => void) {
+    this.onDemand = listener
+    return () => { if (this.onDemand === listener) this.onDemand = () => {} }
+  }
 
   publish(updates: Record<string, LiveQuote>) {
     const affected = new Set<Listener>()
@@ -27,11 +34,15 @@ export class MarketQuoteStore {
     if (!group) {
       group = new Set()
       this.listeners.set(id, group)
+      this.onDemand()
     }
     group.add(listener)
     return () => {
       group.delete(listener)
-      if (!group.size) this.listeners.delete(id)
+      if (!group.size && this.listeners.get(id) === group) {
+        this.listeners.delete(id)
+        this.onDemand()
+      }
     }
   }
 }

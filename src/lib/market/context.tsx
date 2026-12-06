@@ -6,13 +6,20 @@ import { subscribeMarketQuotes } from './stream'
 import { domesticMarketInstrument } from './domestic-stock-quotes'
 import { subscribeDomesticKrwSnapshot, subscribeDomesticKrwStream, subscribeDomesticStockStream } from './domestic-stock-stream'
 import { hyperliquidDomesticSource } from './domestic-stock-view-format'
-export function MarketDataProvider({ ids, children, includeKrw = false, marketDisplay = false }: { ids: string[]; children: ReactNode; includeKrw?: boolean; marketDisplay?: boolean | 'detail' }) {
+import { QuoteVisibility, QuoteVisibilityContext } from './visible-quotes'
+/**
+ * `lazy` is for lists: an overseas key rides the tab stream only while its quote is near the
+ * viewport. Detail, order and holding screens keep the default and receive every key.
+ */
+export function MarketDataProvider({ ids, children, includeKrw = false, marketDisplay = false, lazy = false }: { ids: string[]; children: ReactNode; includeKrw?: boolean; marketDisplay?: boolean | 'detail'; lazy?: boolean }) {
   const idSignature = [...new Set(ids)].sort().join(',')
   // A new subscription scope starts empty, even when the same symbol appears in both.
   const scope = useMemo(() => ({
     ids: idSignature.split(',').filter(Boolean), includeKrw, marketDisplay, store: new MarketQuoteStore(),
   }), [idSignature, includeKrw, marketDisplay])
   const { store } = scope
+  const visibility = useMemo(() => lazy ? new QuoteVisibility(id => store.consumes(id)) : undefined, [lazy, store])
+  useEffect(() => () => visibility?.dispose(), [visibility])
   useEffect(() => {
     const controller = new AbortController()
     const { ids: all, includeKrw, marketDisplay } = scope
@@ -61,7 +68,8 @@ export function MarketDataProvider({ ids, children, includeKrw = false, marketDi
     const stopUnified = domestic.length
       ? subscribeDomesticKrwStream(quotes => forAssets(quotes), fallback, marketDisplay === 'detail' ? domestic[0]?.instrument : undefined)
       : undefined
-    const unsubscribe = marketIds.length ? subscribeMarketQuotes(marketIds, publish, includeKrw) : () => {}
+    const stopDemand = visibility ? store.listenDemand(() => visibility.onChange()) : undefined
+    const unsubscribe = marketIds.length ? subscribeMarketQuotes(marketIds, publish, includeKrw, visibility) : () => {}
     let timer: ReturnType<typeof setTimeout> | undefined
     let running = false
     const nextRead = new Map<string, number>()
@@ -101,11 +109,14 @@ export function MarketDataProvider({ ids, children, includeKrw = false, marketDi
         timer = setTimeout(() => { void refresh() }, Math.min(2_147_483_647, Math.max(0, delay)))
       }
     }
-    const visibility = () => { if (!document.hidden && requested.length) void refresh(true); else clearTimeout(timer) }
-    document.addEventListener('visibilitychange', visibility)
+    const onVisibility = () => { if (!document.hidden && requested.length) void refresh(true); else clearTimeout(timer) }
+    document.addEventListener('visibilitychange', onVisibility)
     if (requested.length) void refresh()
-    return () => { stopUnified?.(); stopFallback?.(); unsubscribe(); controller.abort(); clearTimeout(timer); document.removeEventListener('visibilitychange', visibility) }
-  }, [scope, store])
+    return () => {
+      stopDemand?.()
+      stopUnified?.(); stopFallback?.(); unsubscribe(); controller.abort(); clearTimeout(timer); document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [scope, store, visibility])
   useEffect(() => {
     const timer = setInterval(() => {
       const updates: Record<string, LiveQuote> = {}
@@ -121,5 +132,5 @@ export function MarketDataProvider({ ids, children, includeKrw = false, marketDi
     }, 1000)
     return () => clearInterval(timer)
   }, [store])
-  return <MarketContext.Provider value={store}>{children}</MarketContext.Provider>
+  return <MarketContext.Provider value={store}><QuoteVisibilityContext.Provider value={visibility}>{children}</QuoteVisibilityContext.Provider></MarketContext.Provider>
 }

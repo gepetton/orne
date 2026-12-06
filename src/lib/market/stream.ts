@@ -35,7 +35,9 @@ async function readQuoteEvents(response: Response, receive: (type: string, data:
   }
 }
 type Binding = NonNullable<ReturnType<typeof marketBinding>>
-type Subscriber = { bindings: Map<string, { id: string; binding: Binding }>; update: (quotes: Record<string, LiveQuote>) => void }
+/** A list provider's viewport demand. `wanted` takes a binding id (`x` or `x|KRW`). */
+export type QuoteDemand = { wanted: (id: string) => boolean; onChange: () => void }
+type Subscriber = { bindings: Map<string, { id: string; binding: Binding }>; update: (quotes: Record<string, LiveQuote>) => void; demand?: QuoteDemand }
 // Joins arriving within this window share one reconnect. The first subscription starts at once.
 const regroupDelayMs = 200
 
@@ -58,6 +60,9 @@ let watchdog: ReturnType<typeof setInterval> | undefined
 let active = false
 // The keys ride the tab-wide stream instead of a dedicated connection.
 let tab = false
+// Viewport demand narrows the keys only on the tab stream, where a change is a small POST. The
+// dedicated stream would reconnect for every change, so it keeps every key. Unknown counts as yes.
+let tabCapable: boolean | undefined
 let epoch = 0
 let revision = 0
 let failures = 0
@@ -146,19 +151,27 @@ const tabSink: QuoteSink = {
   },
   disabled() {
     if (!tab) return
-    tab = false; live = false
-    if (active) void connect(epoch)
+    tab = false; live = false; tabCapable = false
+    if (active) { applyKeys(wanted()); void connect(epoch) }
   },
 }
 async function connect(generation: number) {
   if (!active || document.hidden || generation !== epoch || !marketOrigin || legacy) return
-  if (await tabStreamSupported()) {
+  const supported = await tabStreamSupported()
+  const narrowed = tabCapable !== false
+  tabCapable = supported
+  if (supported) {
     if (!active || document.hidden || generation !== epoch || legacy) return
     tab = true
+    const keys = wanted()
+    if (!keys.size) { stop(); return }
+    if (!sameKeys(keys, connected)) applyKeys(keys)
     setTabQuotes(tabSink, connected.keys())
     return
   }
   if (!active || document.hidden || generation !== epoch) return
+  // Keys hidden by viewport demand return for the dedicated stream.
+  if (narrowed) applyKeys(wanted())
   const delay = marketRetryDelay(streamPath)
   if (delay > 0) {
     retry = setTimeout(() => { void connect(generation) }, delay)
@@ -212,8 +225,25 @@ function resume(streamOnly = false) {
 const onVisibility = () => resume()
 function wanted() {
   const keys = new Map<string, Binding>()
-  for (const subscriber of subscribers) for (const [key, { binding }] of subscriber.bindings) keys.set(key, binding)
+  const narrow = tabCapable !== false && !legacy
+  for (const subscriber of subscribers) {
+    for (const [key, { id, binding }] of subscriber.bindings) {
+      if (narrow && subscriber.demand && !subscriber.demand.wanted(id)) continue
+      keys.set(key, binding)
+    }
+  }
   return keys
+}
+function applyKeys(keys: Map<string, Binding>) {
+  // A REST batch in flight was read for the previous keys: drop it instead of reporting a mismatch.
+  if (!sameKeys(keys, connected)) revision++
+  // Quotes of keys that left the tab would no longer refresh. Never hand them to a later provider.
+  for (const key of latest.keys()) if (!keys.has(key)) latest.delete(key)
+  connected = keys
+  const query = new URLSearchParams()
+  connected.forEach((_, key) => query.append('item', key))
+  path = `/instruments/reference-prices?${query}`
+  streamPath = `/instruments/reference-prices/stream?${query}`
 }
 function sameKeys(a: Map<string, Binding>, b: Map<string, Binding>) {
   return a.size === b.size && [...a.keys()].every(key => b.has(key))
@@ -224,15 +254,10 @@ function start() {
   const keys = wanted()
   if (!subscribers.size || !keys.size) return stop()
   if (active && sameKeys(keys, connected)) return
-  // Quotes of keys that left the tab would no longer refresh. Never hand them to a later provider.
-  for (const key of latest.keys()) if (!keys.has(key)) latest.delete(key)
-  connected = keys
-  const query = new URLSearchParams()
-  connected.forEach((_, key) => query.append('item', key))
-  path = `/instruments/reference-prices?${query}`
-  streamPath = `/instruments/reference-prices/stream?${query}`
+  applyKeys(keys)
   const regrouping = active
   // The tab-wide stream changes its keys in place: no reconnect, no REST snapshot.
+  // While the tab stream is down, the REST poll picks up the new keys on its next read (15 s).
   if (regrouping && tab) { setTabQuotes(tabSink, connected.keys()); return }
   if (!active) {
     active = true
@@ -262,7 +287,7 @@ function schedule(immediate: boolean) {
   else regroup = setTimeout(start, regroupDelayMs)
 }
 
-export function subscribeMarketQuotes(ids: string[], update: (quotes: Record<string, LiveQuote>) => void, includeKrw = false) {
+export function subscribeMarketQuotes(ids: string[], update: (quotes: Record<string, LiveQuote>) => void, includeKrw = false, demand?: QuoteDemand) {
   const bindings = new Map<string, { id: string; binding: Binding }>(ids.flatMap(id => {
     const binding = marketBinding(id)
     if (!binding) return []
@@ -270,7 +295,9 @@ export function subscribeMarketQuotes(ids: string[], update: (quotes: Record<str
     if (includeKrw && binding.currency === 'USD') entries.push([`${binding.instrumentId}|KRW`, { id: `${id}|KRW`, binding: { ...binding, currency: 'KRW' } }])
     return entries
   }))
-  const subscriber: Subscriber = { bindings, update }
+  const subscriber: Subscriber = { bindings, update, demand }
+  // Scrolling regroups like a screen change: one POST on the tab stream after the regroup delay.
+  if (demand) demand.onChange = () => { if (subscribers.has(subscriber)) schedule(!active) }
   // A provider of the next screen can join before the previous screen's teardown runs.
   const replacing = teardown
   teardown = false
@@ -292,6 +319,7 @@ export function subscribeMarketQuotes(ids: string[], update: (quotes: Record<str
   return () => {
     if (stopped) return
     stopped = true
+    if (demand) demand.onChange = () => {}
     subscribers.delete(subscriber)
     if (subscribers.size) { schedule(false); return }
     clearTimeout(regroup); regroup = undefined

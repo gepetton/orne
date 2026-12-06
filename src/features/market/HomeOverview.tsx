@@ -27,7 +27,7 @@ import type { TextKey } from '../../lib/preferences-context'
 
 function OverviewCards({ items }: { items: OverviewItem[]; compact?: boolean }) {
   const { locale } = usePreferences()
-  return <MarketDataProvider marketDisplay ids={items.map(item => item.id)}><AssetCardGrid>{items.map(item => <Link key={item.id} to={`/markets/${item.id}`} className="ob-card home-asset-card relative min-w-0"><strong>{item.name[locale]}</strong><LiveMarketQuote id={item.id} /></Link>)}</AssetCardGrid></MarketDataProvider>
+  return <MarketDataProvider marketDisplay lazy ids={items.map(item => item.id)}><AssetCardGrid>{items.map(item => <Link key={item.id} to={`/markets/${item.id}`} className="ob-card home-asset-card relative min-w-0"><strong>{item.name[locale]}</strong><LiveMarketQuote id={item.id} /></Link>)}</AssetCardGrid></MarketDataProvider>
 }
 
 const indicatorGroups = [
@@ -78,7 +78,7 @@ function IndicatorTiles({ assets, inherited = false }: { assets: MarketAssetIden
       {quote}<Icon name="chevron-right" className="home-card-chevron" />
     </Link>
   })}</div>
-  return inherited ? content : <MarketDataProvider marketDisplay ids={assets.map(asset => asset.id)}>{content}</MarketDataProvider>
+  return inherited ? content : <MarketDataProvider marketDisplay lazy ids={assets.map(asset => asset.id)}>{content}</MarketDataProvider>
 }
 
 function IndicatorSection({ group, expanded, onToggle }: { group: typeof indicatorGroups[number]; expanded: boolean; onToggle: () => void }) {
@@ -276,7 +276,7 @@ function MarketSpotlight() {
 }
 
 export function HomeOverview() {
-  return <MarketDataProvider marketDisplay ids={[...spotlightGroups.flatMap(group => group.assets.map(asset => asset.id)), kospiEstimateId]}><HomeOverviewContent /></MarketDataProvider>
+  return <MarketDataProvider marketDisplay lazy ids={[...spotlightGroups.flatMap(group => group.assets.map(asset => asset.id)), kospiEstimateId]}><HomeOverviewContent /></MarketDataProvider>
 }
 function HomeOverviewContent() {
   const { locale, t } = usePreferences()
