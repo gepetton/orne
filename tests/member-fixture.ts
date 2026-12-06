@@ -10,7 +10,7 @@ export async function memberFixtures(page: Page) {
     const req = route.request(), url = new URL(req.url()), path = url.pathname.replace('/api/v1',''), method = req.method()
     if (path.startsWith('/auth/')) return route.fallback()
     // Public market requests must not be treated as authenticated member API calls.
-    if (/^\/(instruments|indices|fx|macro)\//.test(path) || path === '/site-status') {
+    if (/^\/(instruments|indices|fx|macro|market-display)\//.test(path) || path === '/site-status') {
       expect(req.headers().authorization).toBeUndefined()
       return route.fulfill({ json: { value: null, absoluteChange: null, percentChange: null, currency: 'USDT', status: 'unavailable', reasons: [], items: [], nextBefore: null } })
     }
