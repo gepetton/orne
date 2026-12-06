@@ -22,7 +22,7 @@ function Source({ event, compact = false }: { event: Release; compact?: boolean 
 }
 function RequestState({ error, retry }: { error?: string; retry: () => void }) {
   if (!error) return null
-  return <div className="feature-empty text-center [background:var(--orne-surface-02)]" role="alert"><p>{error}</p><button className="feature-button whitespace-nowrap" onClick={retry}>다시 불러오기</button></div>
+  return <div className="feature-empty text-center [background:var(--ob-feature-panel)]" role="alert"><p>{error}</p><button className="feature-button whitespace-nowrap" onClick={retry}>다시 불러오기</button></div>
 }
 export function CalendarPage() {
   const [calendarOpen, setCalendarOpen] = useState(false)
@@ -87,7 +87,7 @@ export function CalendarPage() {
           <td><ReleaseCountry country={event.country} /></td>
           <td><Link className="calendar-event-link text-[13px]/[1.6] font-medium hover:underline hover:underline-offset-3" to={`/calendar/${encodeURIComponent(event.id)}`}>{event.title}</Link><small>{event.timePrecision === 'date' ? `${event.scheduledDate} ~ ${event.scheduledEndDate} · 현지 날짜` : event.referencePeriod}</small></td>
           <td className="w-35 text-left"><Source event={event} compact /></td>
-        </tr>)}</tbody></table> : <div className="feature-empty text-center [background:var(--orne-surface-02)]"><h3>{dayEvents.length ? '선택한 국가의 일정이 없습니다' : '등록된 일정이 없습니다'}</h3>{dayEvents.length ? <button className="feature-button whitespace-nowrap" onClick={() => selectCountries('all')}>전체 국가 보기</button> : <p>다른 날짜를 선택해보세요.</p>}</div>}
+        </tr>)}</tbody></table> : <div className="feature-empty text-center [background:var(--ob-feature-panel)]"><h3>{dayEvents.length ? '선택한 국가의 일정이 없습니다' : '등록된 일정이 없습니다'}</h3>{dayEvents.length ? <button className="feature-button whitespace-nowrap" onClick={() => selectCountries('all')}>전체 국가 보기</button> : <p>다른 날짜를 선택해보세요.</p>}</div>}
       {matches.length > 0 && <p className="feature-footnote">{[...new Set(matches.map(event => event.attribution))].join(" · ")}</p>}
       <p className="feature-footnote">BEA·Federal Reserve 공식 일정입니다. 날짜만 제공되는 회의는 현지 날짜로 표시합니다. 발표 수치·예상치는 제공하지 않습니다.</p>
     </section></div>
@@ -97,7 +97,7 @@ export function CalendarEventPage() {
   const { eventId } = useParams()
   const { data, error, retry } = useCalendarApi<Release | { status: 'unavailable' }>(`/releases/${encodeURIComponent(eventId ?? '')}`)
   return <div className="feature-page calendar-detail-page w-full">
-    {error || !data ? <RequestState error={error} retry={retry} /> : !('id' in data) ? <div className="feature-empty text-center [background:var(--orne-surface-02)]"><h1>현재 제공되지 않는 일정입니다</h1><Link to="/calendar">경제 캘린더</Link></div> :
+    {error || !data ? <RequestState error={error} retry={retry} /> : !('id' in data) ? <div className="feature-empty text-center [background:var(--ob-feature-panel)]"><h1>현재 제공되지 않는 일정입니다</h1><Link to="/calendar">경제 캘린더</Link></div> :
       <article className="calendar-event-panel" aria-label="일정 상세">
         <header className="event-detail-header"><div className="event-detail-context items-center text-(--orne-text-61)"><ReleaseCountry country={data.country} /><span>{data.attribution}</span></div><h1>{data.title}</h1>
           <p className="event-detail-time flex items-center gap-3"><span className="event-detail-status">{releaseStatus(data)}</span><time>{releaseDay(data)}{data.timePrecision === 'date' && data.scheduledEndDate !== data.scheduledDate ? ` ~ ${data.scheduledEndDate}` : ''}</time><span>{releaseTime(data)}{data.scheduledAt ? ' KST' : ' · 현지 날짜'}</span></p>

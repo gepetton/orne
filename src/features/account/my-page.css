@@ -97,3 +97,19 @@
 @layer feature-components{
 .my-page dl.arena-performance-metrics > div { display:block; min-width:0; padding:0 0 12px; }
 }
+
+/* Mobile: one column, friends below the competitions, toolbar controls wrap. */
+@layer feature-components{
+@media (max-width: 767px) {
+  .my-layout { grid-template-columns:minmax(0,1fr); gap:40px; }
+  .my-side { padding-left:0; border-left:0; padding-top:32px; border-top:1px solid var(--orne-border-03); }
+  .my-contest-row { padding:18px 16px 16px; }
+  .my-contest-actions .feature-button { padding-inline:16px; }
+  .history-toolbar { flex-wrap:wrap; align-items:flex-end; }
+  .history-selects { flex-wrap:wrap; align-items:flex-end; }
+  .my-history .feature-section-heading { align-items:flex-start; gap:12px; }
+  .my-history .feature-section-heading > button { flex-shrink:0; }
+  .my-page .performance-row { grid-template-columns:minmax(0,1fr) 65px; }
+  .my-page .performance-row > .performance-track { display:none; }
+}
+}

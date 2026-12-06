@@ -41,7 +41,7 @@ export function ArenaEntryConditions({ value, onChange, short, currency, priceTi
     </div>
     {anchor && createPortal(<ArenaExitPanel id={id} anchor={anchor} title="조건 주문" compact busy={false} onClose={() => setAnchor(null)}>
       <div className="entry-condition-fields">
-        <div className="exit-mode [background:var(--orne-surface-04)]" role="group" aria-label="조건 입력 방식">
+        <div className="exit-mode [background:var(--ob-feature-well)]" role="group" aria-label="조건 입력 방식">
           {(['percent', 'price'] as const).map(mode => <button key={mode} type="button" aria-pressed={draft.mode === mode}
             onClick={() => { if (draft.mode !== mode) setDraft({ ...emptyConditions, mode }) }}>
             {mode === 'percent' ? '비율' : '가격'}

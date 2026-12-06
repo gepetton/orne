@@ -30,7 +30,7 @@ export function PersonalTradingContent({ member }: { member: string }) {
   const [revision, setRevision] = useState(0)
   const account = usePersonalAccount(revision)
   if (account.status === 'loading') return <PersonalTradingSkeleton />
-  if (account.status === 'error') return <div className="feature-empty text-center [background:var(--orne-surface-02)]"><p role="alert">{account.error}</p><button className="feature-button whitespace-nowrap" onClick={() => setRevision(n => n + 1)}>다시 불러오기</button></div>
+  if (account.status === 'error') return <div className="feature-empty text-center [background:var(--ob-feature-panel)]"><p role="alert">{account.error}</p><button className="feature-button whitespace-nowrap" onClick={() => setRevision(n => n + 1)}>다시 불러오기</button></div>
   return <Workspace member={member} revision={revision} refresh={() => setRevision(n => n + 1)} />
 }
 function Workspace({ member, revision, refresh }: { member: string; revision: number; refresh: () => void }) {

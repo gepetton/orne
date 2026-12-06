@@ -41,7 +41,7 @@ export function ArenaTradingPage({ signedIn }: { signedIn: boolean }) {
       ? <ArenaAccount key={`${query.competition.id}:${query.memberId}`} competition={query.competition} />
       : <><ArenaHomeLink />{query.loading ? null
         : query.error ? <p role="alert">{query.error} <button onClick={query.reload}>다시 시도</button></p>
-        : <div className="feature-empty text-center [background:var(--orne-surface-02)]"><h2>현재 공개된 월간 대회가 없어요.</h2></div>}</>}
+        : <div className="feature-empty text-center [background:var(--ob-feature-panel)]"><h2>현재 공개된 월간 대회가 없어요.</h2></div>}</>}
   </div>
 }
 function ArenaHomeLink({ id }: { id?: string }) {
@@ -61,7 +61,7 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
   if (!query.data || !query.memberId) return <><ArenaHomeLink id={c.id} />
     {query.loading ? null
       : query.error ? <p role="alert">{query.error} <button onClick={query.reload}>다시 시도</button></p>
-      : <div className="feature-empty text-center [background:var(--orne-surface-02)]"><h2>이 대회에 아직 참가하지 않았어요.</h2><p>닉네임 공개에 동의하고 직접 참가해 주세요.</p><ArenaAdmission competition={c} signedIn account={query} /><button className="feature-text-link" onClick={query.reload}>계좌 다시 확인</button></div>}
+      : <div className="feature-empty text-center [background:var(--ob-feature-panel)]"><h2>이 대회에 아직 참가하지 않았어요.</h2><p>닉네임 공개에 동의하고 직접 참가해 주세요.</p><ArenaAdmission competition={c} signedIn account={query} /><button className="feature-text-link" onClick={query.reload}>계좌 다시 확인</button></div>}
   </>
   const account = query.data
   const tradingAccount = { ...account, tradingEnabled: account.tradingEnabled && !query.loading && !query.error }
