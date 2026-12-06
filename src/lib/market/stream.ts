@@ -84,17 +84,17 @@ function dispatch(quotes: Map<string, LiveQuote>) {
   }
 }
 const clear = (status: string) => dispatch(new Map([...connected.keys()].map(key => [key, unavailableQuote(status)])))
-function decode(packet: Packet, full: boolean, streamPublishedAt?: number) {
+function decode(packet: Packet, full: boolean, streamPublishedAt?: number, keys = connected) {
   if (!Array.isArray(packet.items)) throw new Error('INVALID_QUOTE_PACKET')
   const result = new Map<string, LiveQuote>()
   for (const item of packet.items) {
-    const binding = connected.get(item.key)
+    const binding = keys.get(item.key)
     if (!binding || result.has(item.key) || item.currency !== binding.currency || !Array.isArray(item.reasons)
       || typeof item.status !== 'string' || (item.value !== null && typeof item.value !== 'string')) throw new Error('INVALID_QUOTE_PACKET')
     const quote = referenceQuote(binding, item)
     result.set(item.key, streamPublishedAt === undefined ? quote : { ...quote, streamPublishedAt })
   }
-  if (full && result.size !== connected.size) throw new Error('INCOMPLETE_QUOTE_PACKET')
+  if (full && result.size !== keys.size) throw new Error('INCOMPLETE_QUOTE_PACKET')
   return result
 }
 async function snapshot(generation: number) {
@@ -109,23 +109,34 @@ async function snapshot(generation: number) {
   readingGeneration = generation
   const version = revision
   const signal = controller.signal
+  // Viewport demand can change the keys while this read is in flight. The reply is checked against
+  // the keys it was requested for, and only keys still wanted are delivered.
+  let keys = connected
   try {
     let quotes: Map<string, LiveQuote>
-    try { quotes = decode(await marketGet<Packet>(path, signal), true) }
+    try { quotes = decode(await marketGet<Packet>(path, signal), true, undefined, keys) }
     catch (error) {
       // Rolling deploy: old API has no batch endpoint. Do not mask other batch failures.
       if (!(error instanceof Error) || error.message !== 'API_404') throw error
       legacy = true; disconnect(); clearTimeout(retry)
-      const pairs = await Promise.all([...connected].map(async ([key, binding]) => [key, referenceQuote(binding, await marketGet<ReferenceResponse>(`/instruments/${encodeURIComponent(binding.instrumentId)}/reference-price?currency=${binding.currency}`, signal))] as const))
+      // The per-key fallback does not follow the viewport: read every key the screens hold.
+      const all = wanted()
+      if (all.size && !sameKeys(all, connected)) applyKeys(all)
+      keys = connected
+      const pairs = await Promise.all([...keys].map(async ([key, binding]) => [key, referenceQuote(binding, await marketGet<ReferenceResponse>(`/instruments/${encodeURIComponent(binding.instrumentId)}/reference-price?currency=${binding.currency}`, signal))] as const))
       quotes = new Map(pairs)
     }
-    if (active && generation === epoch && version === revision && !document.hidden) dispatch(quotes)
+    if (active && generation === epoch && version === revision && !document.hidden) {
+      dispatch(new Map([...quotes].filter(([key]) => connected.has(key))))
+    }
   } catch (error) {
     if (!(error instanceof MarketRateLimitError) && active && generation === epoch && version === revision && !live) clear('error')
   } finally {
     if (readingGeneration === generation) readingGeneration = undefined
     if (active && generation === epoch && !live && !document.hidden) {
-      clearTimeout(poll); poll = setTimeout(() => { void snapshot(generation) }, Math.max(15_000, marketRetryDelay(path)))
+      // Keys added during the read are read now rather than at the next poll.
+      const missed = [...connected.keys()].some(key => !keys.has(key))
+      clearTimeout(poll); poll = setTimeout(() => { void snapshot(generation) }, missed ? 0 : Math.max(15_000, marketRetryDelay(path)))
     }
   }
 }
@@ -235,8 +246,6 @@ function wanted() {
   return keys
 }
 function applyKeys(keys: Map<string, Binding>) {
-  // A REST batch in flight was read for the previous keys: drop it instead of reporting a mismatch.
-  if (!sameKeys(keys, connected)) revision++
   // Quotes of keys that left the tab would no longer refresh. Never hand them to a later provider.
   for (const key of latest.keys()) if (!keys.has(key)) latest.delete(key)
   connected = keys
