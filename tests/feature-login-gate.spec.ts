@@ -23,7 +23,7 @@ test('mobile guest tabs hide the top header and restore it when returning to the
       await expect(header.getByRole('link', { name: '로그인', exact: true })).toBeHidden()
       await expect(tabs.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page')
       await expect(overlay.getByRole('link', { name: '로그인', exact: true })).toBeVisible()
-      await expect(overlay.locator('.feature-login-veil')).toHaveCSS('backdrop-filter', 'none')
+      await expect(overlay.locator('.feature-login-veil')).toHaveCSS('backdrop-filter', 'blur(8px)')
       await expect(overlay.locator('.feature-login-veil')).toHaveCSS('background-color', 'color(srgb 0 0 0 / 0.32)')
       await expect(overlay.locator('.feature-login-panel')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
       await expect(page.locator('.feature-login-preview')).toHaveAttribute('inert', '')
