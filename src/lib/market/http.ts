@@ -1,5 +1,6 @@
 import { apiOrigin } from '../auth/client'
 import { retryAfterMs } from '../retry-after'
+import { publicFetch } from './public-data'
 
 export const marketOrigin = import.meta.env.DEV && import.meta.env.ORNE_MOBILE_PREVIEW ? window.location.origin : apiOrigin
 const quoteBatch = '/instruments/reference-prices'
@@ -62,7 +63,7 @@ export async function marketResponse(path: string, init: RequestInit & { signal:
   const groups = scopes(path)
   const paused = activePause(groups)
   if (paused) throw paused
-  const response = await fetch(`${marketOrigin}/api/v1${path}`, init)
+  const response = await publicFetch(marketOrigin, path, init)
   if (response.ok) return response
   const now = Date.now()
   const delay = retryAfterMs(response.headers.get('Retry-After'), now)

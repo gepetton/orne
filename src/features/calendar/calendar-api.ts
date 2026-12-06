@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiOrigin } from '../../lib/auth/client'
+import { publicFetch } from '../../lib/market/public-data'
 
 export type Release = {
   id: string; title: string; scheduledAt: string | null
@@ -22,7 +23,7 @@ export function useCalendarApi<T>(path: string) {
     async function load() {
       try {
         if (!apiOrigin) throw new Error('API 연결 설정이 필요합니다.')
-        const response = await fetch(`${apiOrigin}/api/v1${path}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]) })
+        const response = await publicFetch(apiOrigin, path, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]) })
         if (!response.ok) throw new Error(response.status === 404 ? '일정을 찾을 수 없습니다.' : '일정을 불러오지 못했습니다.')
         const data = await response.json() as T
         if (!controller.signal.aborted) setState({ path, data })

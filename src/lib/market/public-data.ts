@@ -1,0 +1,75 @@
+import { apiOrigin } from '../auth/client'
+
+// Cacheable public GETs served by the data CDN. Keep this list equal to the edge allowlist:
+// the CDN answers every other path with 403, so member, admin, auth, stream, site-status,
+// no-store and revalidated reads always go to the API host.
+const cdnRoutes = [
+  /^\/instruments$/,
+  /^\/instruments\/[^/]+\/(?:markets|bars|reference-bars|candles)$/,
+  /^\/sources$/,
+  /^\/macro\/series$/,
+  /^\/macro\/series\/[^/]+\/observations(?:\/[^/]+\/revisions)?$/,
+  /^\/macro\/snapshot$/,
+  /^\/releases(?:\/[^/]+(?:\/revisions)?)?$/,
+  /^\/fx\/reference-rates(?:\/[^/]+\/observations)?$/,
+  /^\/competitions(?:\/[^/]+(?:\/(?:schedule|spot-products|leverage-products))?)?$/,
+  /^\/market-display\/domestic-krw\/quotes$/,
+]
+// A slow or failing edge sends this tab back to the API host for a while.
+const cdnTimeoutMs = 5_000
+const fallbackMs = 5 * 60_000
+const fallbackKey = 'orne:data-cdn:fallback-until'
+
+function httpsOrigin(value: string | undefined): string | null {
+  if (!value?.trim()) return null
+  try {
+    const parsed = new URL(value.trim())
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.search || parsed.hash || !['', '/'].includes(parsed.pathname)) return null
+    return parsed.origin
+  } catch { return null }
+}
+
+// Unset means off: the switch stays off until the edge and origin are verified.
+export const dataOrigin = httpsOrigin(import.meta.env.VITE_PUBLIC_DATA_BASE_URL)
+let fallbackUntil = 0
+
+function readFallback() {
+  try { return Number(sessionStorage.getItem(fallbackKey)) || 0 } catch { return 0 }
+}
+
+function fallBack() {
+  fallbackUntil = Date.now() + fallbackMs
+  try { sessionStorage.setItem(fallbackKey, String(fallbackUntil)) } catch { /* memory only */ }
+}
+
+export function cdnPath(path: string): boolean {
+  return cdnRoutes.some(route => route.test(path.split('?')[0] ?? path))
+}
+
+function cdnActive(base: string | null, path: string) {
+  if (!dataOrigin || base !== apiOrigin || !cdnPath(path)) return false
+  if (!fallbackUntil) fallbackUntil = readFallback()
+  return fallbackUntil <= Date.now()
+}
+
+// 403 is the edge refusing the path, 5xx the edge or origin failing. Other answers (404, 429 with
+// the viewer's own budget, 503 maintenance via the API) are the API's and pass through as they are.
+function edgeFailure(response: Response) {
+  return response.status === 403 || (response.status >= 500 && !response.headers.has('Retry-After'))
+}
+
+/** Fetches `/api/v1${path}` from the data CDN when allowed, otherwise or on failure from `base`. */
+export async function publicFetch(base: string | null, path: string, init: RequestInit = {}): Promise<Response> {
+  if (cdnActive(base, path)) {
+    const timeout = AbortSignal.timeout(cdnTimeoutMs)
+    try {
+      const response = await fetch(`${dataOrigin}/api/v1${path}`, { ...init, signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout })
+      if (!edgeFailure(response)) return response
+      void response.body?.cancel().catch(() => {})
+    } catch (error) {
+      if (init.signal?.aborted) throw error
+    }
+    fallBack()
+  }
+  return fetch(`${base}/api/v1${path}`, init)
+}
