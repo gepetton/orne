@@ -33,133 +33,232 @@ async function readQuoteEvents(response: Response, receive: (type: string, data:
     reader.releaseLock()
   }
 }
-/** Public display channel only. Reconnect starts with a full snapshot, never replays financial events. */
+type Binding = NonNullable<ReturnType<typeof marketBinding>>
+type Subscriber = { bindings: Map<string, { id: string; binding: Binding }>; update: (quotes: Record<string, LiveQuote>) => void }
+// Joins arriving within this window share one reconnect. The first subscription starts at once.
+const regroupDelayMs = 200
+
+/**
+ * One public display stream per tab. Every provider's keys share a single connection; each provider
+ * receives only its own keys. Reconnect starts with a full snapshot, never replays financial events.
+ */
+const subscribers = new Set<Subscriber>()
+// Last decoded quote per key, handed to a provider that joins keys the tab already receives.
+const latest = new Map<string, LiveQuote>()
+let connected = new Map<string, Binding>()
+let source: AbortController | undefined
+let readingGeneration: number | undefined
+let controller = new AbortController()
+let retry: ReturnType<typeof setTimeout> | undefined
+let poll: ReturnType<typeof setTimeout> | undefined
+let regroup: ReturnType<typeof setTimeout> | undefined
+let teardown = false
+let watchdog: ReturnType<typeof setInterval> | undefined
+let active = false
+let epoch = 0
+let revision = 0
+let failures = 0
+let live = false
+let legacy = false
+let lastEvent = Date.now()
+let path = ''
+let streamPath = ''
+
+function dispatch(quotes: Map<string, LiveQuote>) {
+  for (const [key, quote] of quotes) latest.set(key, quote)
+  for (const subscriber of subscribers) {
+    const update: Record<string, LiveQuote> = {}
+    for (const [key, { id }] of subscriber.bindings) {
+      const quote = quotes.get(key)
+      if (quote) update[id] = quote
+    }
+    if (Object.keys(update).length) subscriber.update(update)
+  }
+}
+const clear = (status: string) => dispatch(new Map([...connected.keys()].map(key => [key, unavailableQuote(status)])))
+function decode(packet: Packet, full: boolean, streamPublishedAt?: number) {
+  if (!Array.isArray(packet.items)) throw new Error('INVALID_QUOTE_PACKET')
+  const result = new Map<string, LiveQuote>()
+  for (const item of packet.items) {
+    const binding = connected.get(item.key)
+    if (!binding || result.has(item.key) || item.currency !== binding.currency || !Array.isArray(item.reasons)
+      || typeof item.status !== 'string' || (item.value !== null && typeof item.value !== 'string')) throw new Error('INVALID_QUOTE_PACKET')
+    const quote = referenceQuote(binding, item)
+    result.set(item.key, streamPublishedAt === undefined ? quote : { ...quote, streamPublishedAt })
+  }
+  if (full && result.size !== connected.size) throw new Error('INCOMPLETE_QUOTE_PACKET')
+  return result
+}
+async function snapshot(generation: number) {
+  if (!active || generation !== epoch || document.hidden || readingGeneration === generation) return
+  clearTimeout(poll)
+  poll = undefined
+  const delay = marketRetryDelay(path)
+  if (delay > 0) {
+    poll = setTimeout(() => { void snapshot(generation) }, delay)
+    return
+  }
+  readingGeneration = generation
+  const version = revision
+  const signal = controller.signal
+  try {
+    let quotes: Map<string, LiveQuote>
+    try { quotes = decode(await marketGet<Packet>(path, signal), true) }
+    catch (error) {
+      // Rolling deploy: old API has no batch endpoint. Do not mask other batch failures.
+      if (!(error instanceof Error) || error.message !== 'API_404') throw error
+      legacy = true; disconnect(); clearTimeout(retry)
+      const pairs = await Promise.all([...connected].map(async ([key, binding]) => [key, referenceQuote(binding, await marketGet<ReferenceResponse>(`/instruments/${encodeURIComponent(binding.instrumentId)}/reference-price?currency=${binding.currency}`, signal))] as const))
+      quotes = new Map(pairs)
+    }
+    if (active && generation === epoch && version === revision && !document.hidden) dispatch(quotes)
+  } catch (error) {
+    if (!(error instanceof MarketRateLimitError) && active && generation === epoch && version === revision && !live) clear('error')
+  } finally {
+    if (readingGeneration === generation) readingGeneration = undefined
+    if (active && generation === epoch && !live && !document.hidden) {
+      clearTimeout(poll); poll = setTimeout(() => { void snapshot(generation) }, Math.max(15_000, marketRetryDelay(path)))
+    }
+  }
+}
+function disconnect() { source?.abort(); source = undefined; live = false }
+async function connect(generation: number) {
+  if (!active || document.hidden || generation !== epoch || !marketOrigin || legacy) return
+  const delay = marketRetryDelay(streamPath)
+  if (delay > 0) {
+    retry = setTimeout(() => { void connect(generation) }, delay)
+    return
+  }
+  disconnect()
+  const connection = new AbortController()
+  source = connection
+  let initialized = false
+  lastEvent = Date.now()
+  try {
+    const response = await marketResponse(streamPath, {
+      headers: { Accept: 'text/event-stream' }, cache: 'no-store', signal: connection.signal,
+    })
+    await readQuoteEvents(response, (type, data) => {
+      if (source !== connection || !active || generation !== epoch) return
+      lastEvent = Date.now()
+      if (type === 'heartbeat') return
+      try {
+        const packet = JSON.parse(data) as Packet
+        if (!initialized && packet.full !== true) throw new Error('INITIAL_SNAPSHOT_REQUIRED')
+        const published = typeof packet.sentAt === 'string' ? Date.parse(packet.sentAt) : NaN
+        const quotes = decode(packet, packet.full === true, Number.isFinite(published) ? published : undefined)
+        dispatch(quotes); initialized = true; live = true; failures = 0; revision++
+        clearTimeout(poll); poll = undefined
+      } catch (error) {
+        revision++
+        clear('error')
+        throw error
+      }
+    })
+  } catch {
+    // Keep the last valid quote while REST or the stream recovers.
+  } finally {
+    if (source === connection && generation === epoch && active) {
+      disconnect()
+      if (poll === undefined) void snapshot(generation)
+      const backoff = Math.min(30_000, 3000 * 2 ** Math.min(failures++, 3)) + Math.random() * 500
+      retry = setTimeout(() => { void connect(generation) }, Math.max(backoff, marketRetryDelay(streamPath)))
+    }
+  }
+}
+function resume(streamOnly = false) {
+  // A live stream replaced for new keys sends a full snapshot. REST runs only if that stream fails.
+  const reconnectLive = streamOnly === true && live
+  epoch++; controller.abort(); controller = new AbortController(); clearTimeout(retry); clearTimeout(poll); poll = undefined; disconnect()
+  if (document.hidden || !active) return
+  if (!reconnectLive) void snapshot(epoch)
+  void connect(epoch)
+}
+const onVisibility = () => resume()
+function wanted() {
+  const keys = new Map<string, Binding>()
+  for (const subscriber of subscribers) for (const [key, { binding }] of subscriber.bindings) keys.set(key, binding)
+  return keys
+}
+function sameKeys(a: Map<string, Binding>, b: Map<string, Binding>) {
+  return a.size === b.size && [...a.keys()].every(key => b.has(key))
+}
+function start() {
+  regroup = undefined
+  scheduled++
+  const keys = wanted()
+  if (!subscribers.size || !keys.size) return stop()
+  if (active && sameKeys(keys, connected)) return
+  // Quotes of keys that left the tab would no longer refresh. Never hand them to a later provider.
+  for (const key of latest.keys()) if (!keys.has(key)) latest.delete(key)
+  connected = keys
+  const query = new URLSearchParams()
+  connected.forEach((_, key) => query.append('item', key))
+  path = `/instruments/reference-prices?${query}`
+  streamPath = `/instruments/reference-prices/stream?${query}`
+  const regrouping = active
+  if (!active) {
+    active = true
+    watchdog = setInterval(() => {
+      if (source && !document.hidden && Date.now() - lastEvent > 25000) resume()
+    }, 5000)
+    document.addEventListener('visibilitychange', onVisibility)
+  }
+  resume(regrouping)
+}
+function stop() {
+  if (!active) return
+  active = false; epoch++; disconnect(); controller.abort(); controller = new AbortController()
+  clearTimeout(retry); clearTimeout(poll); poll = undefined; clearInterval(watchdog)
+  document.removeEventListener('visibilitychange', onVisibility)
+  connected = new Map(); latest.clear(); failures = 0; legacy = false
+}
+let scheduled = 0
+function schedule(immediate: boolean) {
+  clearTimeout(regroup)
+  regroup = undefined
+  const token = ++scheduled
+  // A synchronous unmount (including Strict Mode) shouldn't open a disposable stream. Screens mount
+  // their providers in one commit, so the first start and the teardown wait only for a microtask.
+  if (immediate) queueMicrotask(() => { if (token === scheduled) start() })
+  else regroup = setTimeout(start, regroupDelayMs)
+}
+
 export function subscribeMarketQuotes(ids: string[], update: (quotes: Record<string, LiveQuote>) => void, includeKrw = false) {
-  const bindings = new Map<string, { id: string; binding: NonNullable<ReturnType<typeof marketBinding>> }>(ids.flatMap(id => {
+  const bindings = new Map<string, { id: string; binding: Binding }>(ids.flatMap(id => {
     const binding = marketBinding(id)
     if (!binding) return []
     const entries = [[`${binding.instrumentId}|${binding.currency}`, { id, binding }] as const]
     if (includeKrw && binding.currency === 'USD') entries.push([`${binding.instrumentId}|KRW`, { id: `${id}|KRW`, binding: { ...binding, currency: 'KRW' } }])
     return entries
   }))
-  const query = new URLSearchParams()
-  bindings.forEach((_, key) => query.append('item', key))
-  const path = `/instruments/reference-prices?${query}`
-  const streamPath = `/instruments/reference-prices/stream?${query}`
-  let source: AbortController | undefined
-  let readingGeneration: number | undefined
-  let controller = new AbortController()
-  let retry: ReturnType<typeof setTimeout> | undefined
-  let poll: ReturnType<typeof setTimeout> | undefined
+  const subscriber: Subscriber = { bindings, update }
+  // A provider of the next screen can join before the previous screen's teardown runs.
+  const replacing = teardown
+  teardown = false
+  subscribers.add(subscriber)
+  if (active && [...bindings.keys()].every(key => connected.has(key))) {
+    // The tab already receives these keys. Hand over the last decoded values without reconnecting.
+    queueMicrotask(() => {
+      if (!subscribers.has(subscriber)) return
+      const known = Object.fromEntries([...bindings].flatMap(([key, { id }]) => {
+        const quote = latest.get(key)
+        return quote ? [[id, quote]] : []
+      }))
+      if (Object.keys(known).length) update(known)
+    })
+    // Drop keys only the previous screen needed.
+    if (replacing) schedule(false)
+  } else schedule(!active)
   let stopped = false
-  let epoch = 0
-  let revision = 0
-  let failures = 0
-  let live = false
-  let legacy = false
-  let lastEvent = Date.now()
-  const clear = (status: string) => update(Object.fromEntries([...bindings.values()].map(({ id }) => [id, unavailableQuote(status)])))
-  const decode = (packet: Packet, full: boolean, streamPublishedAt?: number) => {
-    if (!Array.isArray(packet.items)) throw new Error('INVALID_QUOTE_PACKET')
-    const result: Record<string, LiveQuote> = {}
-    const seen = new Set<string>()
-    for (const item of packet.items) {
-      const entry = bindings.get(item.key)
-      if (!entry || seen.has(item.key) || item.currency !== entry.binding.currency || !Array.isArray(item.reasons)
-        || typeof item.status !== 'string' || (item.value !== null && typeof item.value !== 'string')) throw new Error('INVALID_QUOTE_PACKET')
-      seen.add(item.key)
-      const quote = referenceQuote(entry.binding, item)
-      result[entry.id] = streamPublishedAt === undefined ? quote : { ...quote, streamPublishedAt }
-    }
-    if (full && seen.size !== bindings.size) throw new Error('INCOMPLETE_QUOTE_PACKET')
-    return result
+  return () => {
+    if (stopped) return
+    stopped = true
+    subscribers.delete(subscriber)
+    if (subscribers.size) { schedule(false); return }
+    clearTimeout(regroup); regroup = undefined
+    const token = ++scheduled
+    teardown = true
+    queueMicrotask(() => { if (token === scheduled && teardown) { teardown = false; stop() } })
   }
-  async function snapshot(generation: number) {
-    if (stopped || generation !== epoch || document.hidden || readingGeneration === generation) return
-    clearTimeout(poll)
-    poll = undefined
-    const delay = marketRetryDelay(path)
-    if (delay > 0) {
-      poll = setTimeout(() => { void snapshot(generation) }, delay)
-      return
-    }
-    readingGeneration = generation
-    const version = revision
-    try {
-      let quotes: Record<string, LiveQuote>
-      try { quotes = decode(await marketGet<Packet>(path, controller.signal), true) }
-      catch (error) {
-        // Rolling deploy: old API has no batch endpoint. Do not mask other batch failures.
-        if (!(error instanceof Error) || error.message !== 'API_404') throw error
-        legacy = true; disconnect(); clearTimeout(retry)
-        const pairs = await Promise.all([...bindings.values()].map(async ({ id, binding }) => [id, referenceQuote(binding, await marketGet<ReferenceResponse>(`/instruments/${encodeURIComponent(binding.instrumentId)}/reference-price?currency=${binding.currency}`, controller.signal))] as const))
-        quotes = Object.fromEntries(pairs)
-      }
-      if (!stopped && generation === epoch && version === revision && !document.hidden) update(quotes)
-    } catch (error) {
-      if (!(error instanceof MarketRateLimitError) && !stopped && generation === epoch && version === revision && !live) clear('error')
-    } finally {
-      if (readingGeneration === generation) readingGeneration = undefined
-      if (!stopped && generation === epoch && !live && !document.hidden) {
-        clearTimeout(poll); poll = setTimeout(() => { void snapshot(generation) }, Math.max(15_000, marketRetryDelay(path)))
-      }
-    }
-  }
-  function disconnect() { source?.abort(); source = undefined; live = false }
-  async function connect(generation: number) {
-    if (stopped || document.hidden || generation !== epoch || !marketOrigin || legacy) return
-    const delay = marketRetryDelay(streamPath)
-    if (delay > 0) {
-      retry = setTimeout(() => { void connect(generation) }, delay)
-      return
-    }
-    disconnect()
-    const connection = new AbortController()
-    source = connection
-    let initialized = false
-    lastEvent = Date.now()
-    try {
-      const response = await marketResponse(streamPath, {
-        headers: { Accept: 'text/event-stream' }, cache: 'no-store', signal: connection.signal,
-      })
-      await readQuoteEvents(response, (type, data) => {
-        if (source !== connection || stopped || generation !== epoch) return
-        lastEvent = Date.now()
-        if (type === 'heartbeat') return
-        try {
-          const packet = JSON.parse(data) as Packet
-          if (!initialized && packet.full !== true) throw new Error('INITIAL_SNAPSHOT_REQUIRED')
-          const published = typeof packet.sentAt === 'string' ? Date.parse(packet.sentAt) : NaN
-          const quotes = decode(packet, packet.full === true, Number.isFinite(published) ? published : undefined)
-          update(quotes); initialized = true; live = true; failures = 0; revision++
-          clearTimeout(poll); poll = undefined
-        } catch (error) {
-          revision++
-          clear('error')
-          throw error
-        }
-      })
-    } catch {
-      // Keep the last valid quote while REST or the stream recovers.
-    } finally {
-      if (source === connection && generation === epoch && !stopped) {
-        disconnect()
-        if (poll === undefined) void snapshot(generation)
-        const backoff = Math.min(30_000, 3000 * 2 ** Math.min(failures++, 3)) + Math.random() * 500
-        retry = setTimeout(() => { void connect(generation) }, Math.max(backoff, marketRetryDelay(streamPath)))
-      }
-    }
-  }
-  function resume() {
-    epoch++; controller.abort(); controller = new AbortController(); clearTimeout(retry); clearTimeout(poll); poll = undefined; disconnect()
-    if (document.hidden || stopped) return
-    void snapshot(epoch); void connect(epoch)
-  }
-  const watchdog = setInterval(() => {
-    if (source && !document.hidden && Date.now() - lastEvent > 25000) resume()
-  }, 5000)
-  document.addEventListener('visibilitychange', resume)
-  // A synchronous unmount (including Strict Mode) shouldn't open a disposable stream.
-  queueMicrotask(() => { if (!stopped && epoch === 0) resume() })
-  return () => { stopped = true; epoch++; disconnect(); controller.abort(); clearTimeout(retry); clearTimeout(poll); clearInterval(watchdog); document.removeEventListener('visibilitychange', resume) }
 }

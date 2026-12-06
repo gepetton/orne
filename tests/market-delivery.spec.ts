@@ -215,6 +215,45 @@ test('a stream interruption reuses its in-flight quote snapshot', async ({ page 
     expect(requests).toBe(1)
   } finally { release() }
 })
+test('providers in one tab share one quote stream and regroup their keys', async ({ page }) => {
+  await page.goto('/privacy')
+  type Window = { received: Record<string, string[]>; stops: Record<string, () => void> }
+  await page.evaluate(async () => {
+    const modulePath = '/src/lib/market/stream.ts'
+    const { subscribeMarketQuotes } = await import(modulePath)
+    const state = window as unknown as Window
+    state.received = {}; state.stops = {}
+    const join = (name: string, ids: string[]) => {
+      state.received[name] = []
+      state.stops[name] = subscribeMarketQuotes(ids, (quotes: Record<string, { value: string | null }>) => {
+        for (const [id, quote] of Object.entries(quotes)) state.received[name]?.push(`${id}=${quote.value}`)
+      })
+    }
+    Object.assign(window, { join })
+    join('wti', ['wti-spot'])
+    join('brent', ['brent-spot'])
+  })
+  const received = (name: string) => page.evaluate(key => (window as unknown as Window).received[key] ?? [], name)
+  const keys = () => [...streamKeys.values()].map(items => [...items].sort().join(','))
+  await expect.poll(keys).toEqual(['binance:BZUSDT|USD,binance:CLUSDT|USD'])
+  await expect.poll(() => received('brent')).toContain('brent-spot=123.45')
+  expect(connections).toBe(1)
+  value = '130.00'; streams.forEach(s => send(s, false))
+  await expect.poll(() => received('wti')).toContain('wti-spot=130.00')
+  expect((await received('wti')).every(item => item.startsWith('wti-spot='))).toBe(true)
+  expect((await received('brent')).every(item => item.startsWith('brent-spot='))).toBe(true)
+
+  // A provider for keys the tab already receives gets the last value without a new connection.
+  await page.evaluate(() => (window as unknown as { join: (name: string, ids: string[]) => void }).join('second', ['wti-spot']))
+  await expect.poll(() => received('second')).toEqual(['wti-spot=130.00'])
+  expect(connections).toBe(1)
+
+  await page.evaluate(() => (window as unknown as Window).stops.brent?.())
+  await expect.poll(keys).toEqual(['binance:CLUSDT|USD'])
+  expect(connections).toBe(2)
+  await page.evaluate(() => { const { stops } = window as unknown as Window; stops.wti?.(); stops.second?.() })
+  await expect.poll(() => streams.size).toBe(0)
+})
 test('refresh retains the chart silently on failure and recovers with the overlapping tail', async ({ page }) => {
   value = null; reason = 'STALE_INPUT'
   await page.clock.install()
