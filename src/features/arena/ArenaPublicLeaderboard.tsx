@@ -27,8 +27,8 @@ export function ArenaPublicLeaderboard({ competition, signedIn, friends = false,
     const trigger = participantTrigger.current
     requestAnimationFrame(() => { if (trigger?.isConnected) trigger.focus() })
   }
-  if (competition.status === 'registration') return <p className="feature-empty text-center [background:var(--orne-surface-02)]">대회 시작 후 순위가 표시됩니다.</p>
-  if (friends && !signedIn) return <p className="feature-empty text-center [background:var(--orne-surface-02)]"><Link to="/login" state={{ returnTo: `${competitionHref(competition.id)}&filter=friends` }}>로그인하고 친구 순위 보기</Link></p>
+  if (competition.status === 'registration') return <p className="feature-empty text-center [background:var(--ob-feature-panel)]">대회 시작 후 순위가 표시됩니다.</p>
+  if (friends && !signedIn) return <p className="feature-empty text-center [background:var(--ob-feature-panel)]"><Link to="/login" state={{ returnTo: `${competitionHref(competition.id)}&filter=friends` }}>로그인하고 친구 순위 보기</Link></p>
   if (query.loading) return null
   if (query.error) return <p role="alert">{query.error} <button className="feature-button whitespace-nowrap" onClick={query.reload}>다시 시도</button></p>
   const board = query.data
@@ -43,7 +43,7 @@ export function ArenaPublicLeaderboard({ competition, signedIn, friends = false,
     <div className="arena-ranking-table overflow-x-auto"><table className="feature-table leaderboard [font-variant-numeric:tabular-nums]"><caption className="sr-only">{competition.name} {friends ? '친구 ' : kind === 'bot' ? 'AI ' : ''}순위</caption><thead><tr><th scope="col">순위</th><th scope="col">닉네임</th><th scope="col">수익률</th><th scope="col">평가금액</th><th scope="col">보유 종목</th></tr></thead>
       <tbody>{board?.items.map(row => <tr key={row.participantId} className="interactive-data-row" onClick={openParticipant}><td>{row.rank ?? '평가 대기'}</td><td>{row.nickname || (row.kind === 'bot' ? 'AI 참가자' : '닉네임 비공개')}{row.kind === 'bot' && <span className="feature-tag">AI</span>}</td><td className={row.returnPercent != null && Number(row.returnPercent) > 0 ? 'feature-up' : row.returnPercent != null && Number(row.returnPercent) < 0 ? 'feature-down' : ''}>{arenaPercent(row.returnPercent)}</td><td>{row.equityKrw == null ? '—' : `${arenaNumber(row.equityKrw, 0)}원`}</td><td><button data-participant-trigger className="feature-text-link" aria-haspopup="dialog" aria-label={`${row.nickname || (row.kind === 'bot' ? 'AI 참가자' : '참가자')} 보유 종목 보기`} onClick={event => { participantTrigger.current = event.currentTarget; setSelected(row) }}>보기</button></td></tr>)}</tbody>
     </table></div>
-    {!board?.items.length && <p className="feature-empty text-center [background:var(--orne-surface-02)]">{friends ? '표시할 친구 순위가 없어요.' : kind === 'bot' ? '표시할 AI 참가자가 없어요.' : '아직 표시할 순위가 없어요.'}</p>}
+    {!board?.items.length && <p className="feature-empty text-center [background:var(--ob-feature-panel)]">{friends ? '표시할 친구 순위가 없어요.' : kind === 'bot' ? '표시할 AI 참가자가 없어요.' : '아직 표시할 순위가 없어요.'}</p>}
     <div className="leaderboard-footer"><nav className="leaderboard-pagination items-center" aria-label={friends ? '친구 순위 페이지' : '리더보드 페이지'}>
       <button disabled={offsets.length === 1} onClick={() => setOffsets(v => v.slice(0, -1))}>이전</button>
       {board && count > 0 && <span className="leaderboard-range">

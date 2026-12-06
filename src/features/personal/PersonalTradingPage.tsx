@@ -27,6 +27,6 @@ export function PersonalTradingPage() {
 
   return <div className="feature-page trading-terminal-page personal-trading-page w-full">
     <h1 className="sr-only">모의매매</h1>
-    {auth.loading ? <PersonalTradingSkeleton /> : auth.user ? <PersonalTradingContent key={auth.user.member.id} member={auth.user.member.id} /> : <div className="feature-empty text-center [background:var(--orne-surface-02)]"><h2>로그인 후 모의매매를 시작하세요</h2><Link className="feature-button primary whitespace-nowrap" to="/login" state={{ returnTo: '/practice' }}>로그인</Link></div>}
+    {auth.loading ? <PersonalTradingSkeleton /> : auth.user ? <PersonalTradingContent key={auth.user.member.id} member={auth.user.member.id} /> : <div className="feature-empty text-center [background:var(--ob-feature-panel)]"><h2>로그인 후 모의매매를 시작하세요</h2><Link className="feature-button primary whitespace-nowrap" to="/login" state={{ returnTo: '/practice' }}>로그인</Link></div>}
   </div>
 }

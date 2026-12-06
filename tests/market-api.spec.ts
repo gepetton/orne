@@ -701,8 +701,10 @@ test('observations recover an initial quota refusal and preserve their quote and
 })
 
 test('refresh keeps loaded history and viewport while updating overlapping candles', async ({ page }) => {
-  await page.clock.install()
-  const rows = candleRows(1200)
+  // The 1m refresh window is relative to now; pin now just after the fixture's newest bar.
+  const end = Date.UTC(2026, 10, 5, 12)
+  await page.clock.install({ time: end + 30000 })
+  const rows = candleRows(1200, end)
   const api = await candlePages(page, rows); await page.goto('/markets/wti-spot')
   const chart = page.locator('.candle-chart')
   await expect(chart).toHaveAttribute('data-bars', '500')

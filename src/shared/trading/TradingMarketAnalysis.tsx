@@ -13,6 +13,6 @@ export function TradingMarketAnalysis({ product, position, holding, sharedQuote 
     ? average : undefined
   if (asset) return <LiveAssetDetail key={asset.id} asset={asset} trading sharedQuote={sharedQuote} averageEntryPrice={averageEntryPrice} />
   return <div className="terminal-analysis">{product
-    ? <div className="feature-empty text-center [background:var(--orne-surface-02)]">{product.code} · 차트 연결 준비 중</div>
+    ? <div className="feature-empty text-center [background:var(--ob-feature-panel)]">{product.code} · 차트 연결 준비 중</div>
     : <ChartSkeleton loading={false} className="h-[350px]" />}</div>
 }

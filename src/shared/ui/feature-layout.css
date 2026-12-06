@@ -36,6 +36,13 @@
 .leaderboard th:first-child { width:64px; }
 .leaderboard td:nth-child(2) { @apply whitespace-nowrap; }
 .leaderboard .feature-tag { @apply ml-2; }
+/* Shared by Arena, exchange history and My page record lists. */
+.leaderboard-pagination { grid-column:2; display:flex; gap:4px; }
+.leaderboard-pagination button { min-width:36px; height:36px; padding:0 10px; border-radius:6px; font-size:12px; color:var(--orne-text-75); cursor:pointer; }
+.leaderboard-pagination button:hover:not(:disabled) { background:var(--orne-surface-12); }
+.leaderboard-pagination button[aria-current="page"] { background:var(--orne-brand-graphite); color:white; font-weight:650; }
+.leaderboard-pagination button:disabled { opacity:.35; cursor:default; }
+.leaderboard-pagination button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:2px; }
 .feature-empty { @apply py-16 px-8; border-radius:10px; }
 .feature-empty p { @apply text-sm mt-3 mb-5; color:var(--orne-text-28); }
 .arena-feature-banner { @apply flex justify-between items-center rounded-xl px-7 py-5; min-height:175px; }
@@ -167,16 +174,42 @@
 
 /* Stored schedule view: four columns, no result/consensus columns. */
 
-/* Feature pages keep their light cards, segments and hover rows in the dark theme.
-   Page text follows the theme, and text on those light surfaces keeps the light-theme ink. */
+/* Dark feature pages use the friends dark palette: panel accent-94, raised control border-31,
+   ink border-05 and muted accent-41. Text on those panels follows the page ink. */
 @layer components {
 [data-theme='dark'] .feature-page:not(.friends-page) { color:var(--orne-border-05); }
-:where([data-theme='dark'] .feature-page:not(.friends-page)) :where(.feature-segment, .terminal-order-sides, .exit-mode, .feature-empty, .my-contest-row, .account-provider, .calendar-page .calendar-event-panel, .participant-popover, .feature-table tbody tr.interactive-data-row:is(:hover, :focus-within) > td, .performance-row:hover, .my-friends-people > button:hover, .terminal-instruments button:is(:hover, [aria-pressed=true])) { color:var(--orne-brand-graphite); }
 [data-theme='dark'] .calendar-page .calendar-week button[aria-pressed=true] :is(span, strong) { color:var(--orne-border-05); }
+[data-theme='dark'] .calendar-page .calendar-week button[aria-pressed=true]::after { background:var(--orne-border-05); }
+[data-theme='dark'] .feature-page:not(.friends-page) .feature-button:not(.primary, .light) { background:var(--orne-surface-dark); border-color:var(--orne-border-31); color:var(--orne-border-05); }
+[data-theme='dark'] .feature-page:not(.friends-page) .feature-button:not(.primary, .light):hover { background:var(--orne-accent-94); }
+[data-theme='dark'] .feature-page:not(.friends-page) .feature-button.primary { background:var(--orne-border-05); border-color:var(--orne-border-05); color:var(--orne-surface-dark); }
+[data-theme='dark'] .feature-page :is(.feature-segment, .terminal-order-sides, .exit-mode) button[aria-pressed=true] { background:var(--orne-border-31); box-shadow:none; }
+[data-theme='dark'] .feature-page .feature-segment button { color:var(--orne-accent-41); }
+[data-theme='dark'] .feature-page .feature-segment button[aria-pressed=true] { color:var(--orne-border-05); }
+[data-theme='dark'] .feature-page .terminal-instruments button:hover { background:var(--orne-accent-94); }
+[data-theme='dark'] .feature-page .terminal-instruments button[aria-pressed=true] { background:var(--orne-border-31); }
+[data-theme='dark'] .feature-page .activity-tabbar [aria-selected=true] { color:var(--orne-border-05); }
+[data-theme='dark'] .feature-page :is(.feature-table tbody tr.interactive-data-row:is(:hover, :focus-within) > td, .performance-row:hover, .my-friends-people > button:hover, .my-history-table tbody tr:is(:hover, :focus-within), .calendar-page .calendar-table tbody tr:hover:not(.selected-event)) { background:var(--orne-accent-94); }
+[data-theme='dark'] .feature-page .history-selects select { background:var(--orne-surface-dark); border-color:var(--orne-border-31); color:var(--orne-border-05); }
+[data-theme='dark'] .feature-page .account-provider { border-color:var(--orne-border-31); }
+[data-theme='dark'] .feature-page .account-resource-links a { border-color:var(--orne-border-31); color:var(--orne-border-05); }
+[data-theme='dark'] .feature-page .feature-tag { background:var(--orne-accent-94); color:var(--orne-accent-41); }
+[data-theme='dark'] .feature-page .leaderboard-pagination button { color:var(--orne-accent-41); }
+[data-theme='dark'] .feature-page .leaderboard-pagination button:hover:not(:disabled) { background:var(--orne-accent-94); }
+[data-theme='dark'] .feature-page .leaderboard-pagination button[aria-current="page"] { background:var(--orne-border-05); color:var(--orne-surface-dark); }
+[data-theme='dark'] .feature-page .calendar-event-panel { background:var(--orne-accent-94); border-color:var(--orne-border-31); }
+[data-theme='dark'] .feature-page .calendar-country-filters > button { background:var(--orne-accent-94); color:var(--orne-accent-41); }
+[data-theme='dark'] .feature-page .calendar-country-filters > button[aria-pressed=true] { background:var(--orne-border-05); color:var(--orne-surface-dark); }
+[data-theme='dark'] .feature-page .calendar-page .calendar-table th, [data-theme='dark'] .calendar-page .calendar-table th { background:var(--orne-accent-94); color:var(--orne-accent-41); }
+[data-theme='dark'] .calendar-month-grid button { color:var(--orne-border-05); }
+[data-theme='dark'] .calendar-month-grid button:hover { background:var(--orne-accent-94); }
+[data-theme='dark'] .calendar-month-grid button[aria-pressed=true] { background:var(--orne-border-05); color:var(--orne-surface-dark); }
+[data-theme='dark'] .participant-popover { background:var(--orne-accent-94); border-color:var(--orne-border-31); color:var(--orne-border-05); }
+[data-theme='dark'] .participant-popover > header button:hover { background:var(--orne-border-31); }
 }
 /* Link buttons and the calendar detail panel set their own ink over the page text color. */
 @layer feature-components {
-[data-theme='dark'] .feature-page:not(.friends-page) a.feature-button:not(.primary, .light) { color:var(--orne-text-83); }
+[data-theme='dark'] .feature-page:not(.friends-page) a.feature-button:not(.primary, .light) { color:var(--orne-border-05); }
 [data-theme='dark'] .feature-page:not(.friends-page) a.feature-button.light { color:var(--orne-text-85); }
 [data-theme='dark'] .calendar-detail-page .calendar-event-panel { color:var(--orne-border-05); }
 }

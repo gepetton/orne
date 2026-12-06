@@ -42,8 +42,9 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @layer base {
-  :root, [data-theme='light'] { --ob-background: var(--orne-paper); }
-  [data-theme='dark'] { --ob-background: var(--orne-surface-dark); }
+  /* Feature cards, empty panels and segment wells; dark uses the friends panel colors. */
+  :root, [data-theme='light'] { --ob-background: var(--orne-paper); --ob-feature-card: var(--orne-paper); --ob-feature-panel: var(--orne-surface-02); --ob-feature-well: var(--orne-surface-04); }
+  [data-theme='dark'] { --ob-background: var(--orne-surface-dark); --ob-feature-card: var(--orne-accent-94); --ob-feature-panel: var(--orne-accent-94); --ob-feature-well: var(--orne-accent-94); }
   :root {
     font-synthesis: none;
     text-rendering: optimizeLegibility;

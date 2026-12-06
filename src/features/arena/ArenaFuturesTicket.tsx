@@ -109,7 +109,7 @@ export function ArenaFuturesTicket({ member, id, product, enabled, buyingPowerLa
         </div>
       </div>
       <fieldset className="m-0 min-w-0 border-0 p-0" disabled={!allowed || busy || commands.busy}>
-        <div className="terminal-order-sides [background:var(--orne-surface-04)]" role="group" aria-label="선물 주문 방향">{(['long', 'short'] as const).map(s => <button type="button" key={s} aria-pressed={side === s} data-side={s === 'long' ? 'buy' : 'sell'} onClick={() => setSide(s)}>{futuresSide(s)}</button>)}</div>
+        <div className="terminal-order-sides [background:var(--ob-feature-well)]" role="group" aria-label="선물 주문 방향">{(['long', 'short'] as const).map(s => <button type="button" key={s} aria-pressed={side === s} data-side={s === 'long' ? 'buy' : 'sell'} onClick={() => setSide(s)}>{futuresSide(s)}</button>)}</div>
         <div className="terminal-order-method" role="group" aria-label="주문방법">{(['market', 'limit'] as const).map(t => <button type="button" key={t} aria-pressed={type === t} onClick={() => selectOrderType(t)}>{t === 'market' ? '시장가' : '지정가'}</button>)}</div>
         {type === 'limit' && <div className="futures-ticket-field"><label htmlFor="futures-price" className="terminal-quantity-label block">주문가격</label><div className="terminal-quantity"><input id="futures-price" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /><span>{currencyLabel(product?.currency)}</span></div></div>}
         <div className="futures-ticket-field"><label htmlFor="futures-quantity" className="terminal-quantity-label block">수량</label>
