@@ -17,6 +17,7 @@ export default defineConfig({
         'arena-api.spec.ts', 'arena-trading.spec.ts', 'arena-fx.spec.ts', 'arena-futures.spec.ts', 'arena-exits.spec.ts',
         'asset-share.spec.ts', 'auth.spec.ts', 'calendar-api.spec.ts', 'feature-login-gate.spec.ts',
         'maintenance.spec.ts', 'market-api.spec.ts', 'market-delivery.spec.ts', 'personal-api.spec.ts',
+        'stream-measure.spec.ts',
       ],
       use: { browserName: 'chromium' },
     },
