@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test'
-import { browserServer } from '../../tests/config/browser-server'
+import { browserServer } from '../../tests/browser-server'
 
 // Screens for README.md, drawn from fixtures only.
 export default defineConfig({

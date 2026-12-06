@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 
 // Every browser configuration starts Vite from the application root, wherever the configuration lives.
-const root = fileURLToPath(new URL('../../', import.meta.url))
+const root = fileURLToPath(new URL('../', import.meta.url))
 
 export function browserServer(port: number, overrides: Record<string, string> = {}) {
   const inherited = Object.fromEntries(Object.keys(process.env)
