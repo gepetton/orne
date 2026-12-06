@@ -148,7 +148,7 @@ export async function installStreamMeter(page: Page, options: StreamMeterOptions
       signal?.addEventListener('abort', () => { if (!conn.closed) { conn.closed = true; try { conn.controller.error(new DOMException('Aborted', 'AbortError')) } catch { /* closed */ } } })
       queueMicrotask(() => {
         if (kind === 'unified') {
-          conn.id = crypto.randomUUID()
+          conn.id = crypto.randomUUID().replace(/-/g, '').slice(0, 22)
           write(conn, 'hello', { v: 1, id: conn.id })
           write(conn, 'status', { v: 1, maintenance: false, version: 0 })
         }
