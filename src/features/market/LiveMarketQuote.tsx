@@ -17,6 +17,7 @@ export function LiveMarketQuote({ id, compact = false, summary = false, fitCard 
     if (!fitCard || missing || !element) return
     const desktop = window.matchMedia('(min-width: 1024px)')
     let observer: ResizeObserver | undefined
+    let contents: MutationObserver | undefined
     let frame = 0
     const fit = () => {
       element.style.removeProperty('--quote-scale')
@@ -46,6 +47,8 @@ export function LiveMarketQuote({ id, compact = false, summary = false, fitCard 
     const stopFitting = () => {
       observer?.disconnect()
       observer = undefined
+      contents?.disconnect()
+      contents = undefined
       cancelAnimationFrame(frame)
       element.style.removeProperty('--quote-scale')
     }
@@ -58,6 +61,14 @@ export function LiveMarketQuote({ id, compact = false, summary = false, fitCard 
       observer = desktopObserver
       desktopObserver.observe(element)
       Array.from(element.children).forEach(child => desktopObserver.observe(child))
+      // A change amount can mount after the price (a late comparison or a recovered stream row).
+      // The row keeps its width then, so refit when its children change.
+      contents?.disconnect()
+      contents = new MutationObserver(() => {
+        Array.from(element.children).forEach(child => desktopObserver.observe(child))
+        schedule()
+      })
+      contents.observe(element, { childList: true })
       fit()
     }
     desktop.addEventListener('change', syncFitting)

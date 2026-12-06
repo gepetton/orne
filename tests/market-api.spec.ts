@@ -970,6 +970,31 @@ test('desktop market cards keep long prices clear of their change amounts', asyn
   await expect.poll(() => card.locator('[data-live-quote]').evaluate(el => el.style.getPropertyValue('--quote-scale'))).toBe('1')
 })
 
+test('a desktop card refits when its change amount arrives after the price', async ({ page }) => {
+  await sources(page)
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const stream = await controlDomesticStockStream(page)
+  await page.goto('/')
+  await expect.poll(stream.connections).toBe(1)
+  await stream.send('snapshot', { SKHYNIX: { value: '1234567.89' } })
+  const card = page.getByRole('link', { name: 'SK하이닉스 상세 정보', exact: true })
+  await expect(card.locator('[data-price-value]')).toHaveAttribute('data-price-value', '1234568')
+  await expect(card.locator('.market-featured-change')).toHaveCount(0)
+  await stream.send('quotes', { SKHYNIX: { value: '1234567.89', comparison: {
+    baseline: '1269135.78', absolute: '-34567.89', percent: '-2.72', source: 'provider',
+  } } })
+  await expect(card.locator('.market-featured-change')).toHaveText('-34,568(-2.72%)')
+  await expect.poll(() => card.evaluate(item => {
+    const price = item.querySelector('[data-price-value]')?.getBoundingClientRect()
+    const change = item.querySelector('.market-featured-change')?.getBoundingClientRect()
+    const bounds = item.getBoundingClientRect()
+    if (!price || !change) return 'missing layout'
+    if (price.right > change.left) return 'price overlaps change'
+    if (change.right > bounds.right) return 'change outside card'
+    return 'fits'
+  })).toBe('fits')
+})
+
 test('domestic snapshot keeps only unexpired quotes on transient failures and clears explicit unavailability', async ({ page }) => {
   await sources(page)
   await page.clock.install()
