@@ -15,7 +15,8 @@ const logoClientId = import.meta.env.VITE_BRANDFETCH_CLIENT_ID?.trim()
 
 // A company without a loadable logo keeps its icon slot with the first letter of its name.
 function AssetMarker({ label }: { label: string }) {
-  return <span className="home-asset-icon is-marker text-[12px] font-semibold" aria-hidden="true">{Array.from(label)[0]}</span>
+  // The letter is drawn by CSS so it never joins the row's text content.
+  return <span className="home-asset-icon is-marker text-[12px] font-semibold" data-initial={Array.from(label)[0]} aria-hidden="true" />
 }
 
 function CompanyLogo({ src, symbol, brand, label }: { src: string; symbol: string; brand: string; label: string }) {
