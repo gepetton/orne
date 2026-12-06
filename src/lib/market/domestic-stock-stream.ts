@@ -168,13 +168,14 @@ function createFeed(unified: boolean, instrument?: string, onEmpty?: () => void,
       if (!changed.has(id) && !(deadline <= now && quotes[id]?.displayExpiresAt)) continue
       const market = {
         sourceInstrument, sampledBars: bars[sourceInstrument], dailyBars: dailyBars[sourceInstrument],
-        ...(unified && { unifiedStream: true as const }),
+        // The polled list keeps the fallback display: stored charts, no retained last price.
+        ...(unified && !poll && { unifiedStream: true as const }),
         fxSource: row?.fxSource, fxObservedAt: row?.fxObservedAt ?? null, closesAt: current?.closesAt ?? null,
         baselineKrw: current?.baselineKrw ?? null, basisFxSource: current?.basisFxSource ?? null,
       }
       const unavailable = { ...unavailableQuote('unavailable'), currency: 'KRW', domesticMarket: market }
       if (!row || row.state === 'retained' || deadline <= now) {
-        if (!unified || !row) { updated[id] = unavailable; continue }
+        if (!unified || poll || !row) { updated[id] = unavailable; continue }
         const { source, sourceUrl } = domesticPriceAttribution(sourceInstrument.startsWith('hyperliquid:'), row.fxSource)
         updated[id] = {
           ...unavailable, status: 'delayed', delayed: true, value: row.value, asOf: row.asOf, source, sourceUrl,
