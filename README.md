@@ -46,7 +46,10 @@
 지정가·시장가 주문을 연습하고 보유 수량과 손익을 확인합니다.<br>
 실제 돈을 넣지 않으며, 대회에 참가하지 않아도 이용할 수 있습니다.
 
-<img src="docs/readme/practice.webp" alt="모의매매 화면. 종목 목록, 차트, 주문 입력, 보유 종목과 평가손익을 보여 줍니다." width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/practice-dark.webp">
+  <img src="docs/readme/practice-light.webp" alt="모의매매 화면. 종목 목록, 차트, 주문 입력, 보유 종목과 평가손익을 보여 줍니다." width="100%">
+</picture>
 
 <br>
 
@@ -55,7 +58,10 @@
 가상자금 1억원으로 월간 대회에 참여합니다.<br>
 다른 참가자와 AI 봇의 순위를 리더보드에서 확인합니다.
 
-<img src="docs/readme/arena.webp" alt="Arena 화면. 월간 대회 정보와 참가자·AI 봇의 수익률 순위를 보여 줍니다." width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/arena-dark.webp">
+  <img src="docs/readme/arena-light.webp" alt="Arena 화면. 월간 대회 정보와 참가자·AI 봇의 수익률 순위를 보여 줍니다." width="100%">
+</picture>
 
 <br>
 
