@@ -403,6 +403,34 @@ test('a domestic view rides the tab-wide stream and falls back while it is refus
   await page.waitForTimeout(4000)
   expect(dedicated).toBe(settled)
 })
+test('a brief unavailable frame with the same last display keeps the domestic comparison as delayed', async ({ page }) => {
+  tabCapability = true
+  await page.goto('/')
+  await expect.poll(() => [...tabStreams.values()].some(stream => stream.views.has('domestic-krw'))).toBe(true)
+  const now = await page.evaluate(() => Date.now())
+  const asOf = new Date(now - 1000).toISOString(), fxObservedAt = new Date(now - 600_000).toISOString()
+  const naver = (state: Record<string, unknown>) => ({ instrumentId: 'binance:NAVERUSDT', sourceInstrument: 'binance:NAVERUSDT', ...state })
+  tabViewFrames.set('domestic-krw', () => ({ items: domesticItems(now, '61234').map(item => item.instrumentId !== 'binance:NAVERUSDT' ? item : naver({
+    state: 'available', value: '140000', asOf, fxObservedAt, expiresAt: new Date(now + 50_000).toISOString(),
+    closesAt: '2026-12-05T06:30:00+00:00', baselineKrw: '135000', absolute: '5000', percent: '3.70', basisFxSource: 'provider',
+  })) }))
+  tabStreams.forEach(stream => tabViews(stream, ['domestic-krw']))
+  const card = page.locator('[data-live-quote="demo-naver"]').first()
+  await expect(card).toContainText('+3.70%')
+  await expect(card).toHaveAttribute('data-live-status', 'single_market')
+  const pause = (value: string) => tabStreams.forEach(stream => tabSend(stream.res, 'domestic', { view: 'domestic-krw', snapshot: false, data: { items: [
+    naver({ state: 'unavailable', lastDisplay: { usage: 'display_only', value, asOf, fxObservedAt } }),
+  ] } }))
+  // The same displayed price: the comparison stays, marked delayed.
+  pause('140000')
+  await expect(card).toHaveAttribute('data-live-status', 'delayed')
+  await expect(card).toContainText('+3.70%')
+  await expect(card.locator('[data-price-value]').first()).toHaveAttribute('data-price-value', '140000')
+  // A different last display never inherits the old comparison.
+  pause('139000')
+  await expect(card.locator('[data-price-value]').first()).toHaveAttribute('data-price-value', '139000')
+  await expect(card).not.toContainText('%')
+})
 test('a down domestic stream polls the JSON snapshot every few seconds, backs off on failure, and stops on recovery', async ({ page }) => {
   test.setTimeout(60_000)
   tabCapability = true

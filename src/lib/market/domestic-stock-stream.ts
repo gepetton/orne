@@ -115,6 +115,22 @@ function readRows(items: unknown, now: number, expected: Map<string, string>, fu
   return seen
 }
 
+// An older API sends a brief Binance input-timing pause as `unavailable` with only the last
+// display. When that display is exactly the price already shown with a comparison, keep the
+// comparison as delayed until the price's own deadline (at most a minute after it was observed).
+// Any other value, time or FX observation clears it, as before.
+const comparisonHoldMs = 60_000
+function holdComparison(next: DisplayRows, shown: DisplayRows, now: number) {
+  for (const [id, row] of next) {
+    const last = shown.get(id)
+    if (row?.state !== 'retained' || !last || last.state === 'retained' || last.percent === null) continue
+    if (row.value !== last.value || row.asOf !== last.asOf || row.fxObservedAt !== last.fxObservedAt ||
+        row.fxSource !== last.fxSource) continue
+    if (now - Date.parse(last.asOf) >= comparisonHoldMs || Date.parse(last.expiresAt) <= now) continue
+    next.set(id, { ...last, state: 'delayed' })
+  }
+}
+
 function readSeriesField(raw: unknown, source: string) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).length !== 1 || !Object.hasOwn(raw, source)) {
     throw new Error('Invalid domestic bar source')
@@ -217,6 +233,7 @@ function createFeed(unified: boolean, instrument?: string, onEmpty?: () => void,
     const packet = json as Record<string, unknown>
     const now = Date.now()
     const nextRows = readRows(packet.items, now, expected, snapshot || !unified, unified)
+    if (unified) holdComparison(nextRows, rows, now)
     const changed = new Set(nextRows.keys())
     let nextBars = snapshot ? {} : bars
     let nextDays = snapshot ? {} : dailyBars
