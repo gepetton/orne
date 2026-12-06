@@ -130,7 +130,7 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
   </Suspense></ChartErrorBoundary>
   if (trading) return <div className="terminal-analysis"><header className="terminal-quote">
     <div className="terminal-quote-heading">
-      <h2 className="terminal-asset-heading flex items-center gap-2.5 text-xl font-semibold"><HomeAssetIcon symbol={asset.icon} />{asset.name.ko}</h2>
+      <h2 className="terminal-asset-heading flex items-center gap-2.5 text-xl font-semibold"><HomeAssetIcon symbol={asset.icon} label={asset.name.ko} />{asset.name.ko}</h2>
       <p className="feature-footnote">{symbol.split('/')[0]} · 무기한선물 기반 참고가격{unitNote}</p>
     </div>
     <div className="terminal-current-quote items-baseline"><LiveMarketQuote id={asset.id} showComparison showKrw />{guide}</div>
@@ -139,7 +139,7 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
     <div className="detail-layout [align-items:start]"><div className="detail-primary min-w-0">
       <div className="detail-identity flex items-center">
         <MarketDetailBack />
-        <div className="detail-asset-logo"><HomeAssetIcon symbol={asset.icon} size={46} /></div>
+        <div className="detail-asset-logo"><HomeAssetIcon symbol={asset.icon} size={46} label={asset.name[locale]} /></div>
         <div className="min-w-0 flex-1"><h1>{asset.name[locale]}</h1><p className="detail-pair text-xs leading-normal text-muted">{symbol} · {binding ? '선물 기반 참고가격' : '시장 지표'}{unitNote}</p></div>
         <ErrorBoundary message="공유 메뉴를 표시할 수 없습니다."><AssetShareActions key={asset.id} shareStoryMarketData={!domestic} icon={asset.icon} id={asset.id} name={asset.name[locale]} symbol={symbol}
           quote={quote} getBars={getShareBars} interval={interval} /></ErrorBoundary>

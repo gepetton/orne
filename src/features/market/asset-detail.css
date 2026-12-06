@@ -5,6 +5,8 @@
 .detail-redesign .detail-pair { margin-top:4px; }
 .detail-redesign .detail-identity h1 { font-size: 28px; font-weight: 650; letter-spacing: -.8px; }
 .detail-redesign .detail-asset-logo .home-asset-icon { background: transparent; border-radius: 0; }
+.detail-redesign .detail-asset-logo .home-asset-icon.is-marker { background: var(--orne-border-02); border-radius: 50%; }
+[data-theme='dark'] .detail-redesign .detail-asset-logo .home-asset-icon.is-marker { background: var(--orne-surface-38); color: var(--orne-accent-04); }
 .detail-redesign .detail-price-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 24px; }
 .detail-price-values { display: contents; }
 .detail-redesign .detail-price { font-size: 40px; line-height: 1.2; letter-spacing: -1.4px; font-weight: 600; }

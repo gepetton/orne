@@ -198,7 +198,7 @@ function FeaturedMarketCard({ asset, animatePrice }: { asset: MarketAssetIdentit
       <span className="market-featured-identity flex min-h-8 items-center gap-2.5 lg:min-h-6 [@media(max-width:767px)]:min-h-[22px] [@media(max-width:767px)]:gap-1.5">
         {hasMarketIcon(asset) && <span className="market-featured-logo">
           {preIpo && <span className="market-ipo-label">IPO 예정</span>}
-          <HomeAssetIcon symbol={asset.icon} size={32} />
+          <HomeAssetIcon symbol={asset.icon} size={32} label={name} />
         </span>}
         <span className="market-featured-label text-[14px] leading-5 font-medium [@media(max-width:767px)]:text-[13px] [@media(max-width:767px)]:leading-[18px]">{name}</span>
       </span>
