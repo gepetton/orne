@@ -114,6 +114,7 @@
   .home-tabs-page .home-section-heading { @apply min-h-6 mb-2.5; }
   .home-tabs-page .home-section-heading h2 { @apply text-[14px] leading-5 font-bold tracking-[-.2px]; }
   [data-theme='dark'] .home-tabs-page .home-asset-icon:not(:has(img)):not(.orne-icon-badge) { @apply bg-[var(--orne-surface-38)] text-[color:var(--orne-accent-04)]; }
+  .home-asset-icon.is-marker::before { content: attr(data-initial); }
   [data-theme='dark'] .home-asset-icon.is-marker { @apply bg-[var(--orne-surface-38)] text-[color:var(--orne-accent-04)]; }
   .home-indicator-sections { @apply grid grid-cols-1; }
   .home-indicator-sections .indicator-section { @apply min-w-0; }
