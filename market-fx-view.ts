@@ -1,5 +1,5 @@
 import { maxMarketFxViewBytes, parseMarketFxView } from './src/lib/market/market-fx-view-format.js'
-import { domesticStockViewPath, isTemporaryMarketViewStatus, maxDomesticStockViewBytes, parseDomesticStockView } from './src/lib/market/domestic-stock-view-format.js'
+import { isTemporaryMarketViewStatus } from './src/lib/market/domestic-stock-view-format.js'
 import {
   domesticStockHistoryOhlcPath, domesticStockHistoryPath, maxDomesticStockHistoryBytes, maxDomesticStockHistoryOhlcBytes,
   parseDomesticStockHistory, parseDomesticStockHistoryOhlc,
@@ -17,7 +17,7 @@ const headers = {
 }
 
 export function isMarketViewPath(path: string) {
-  return path === marketFxViewPath || path === domesticStockViewPath ||
+  return path === marketFxViewPath ||
     path === domesticStockHistoryPath || path === domesticStockHistoryOhlcPath
 }
 
@@ -51,7 +51,7 @@ export async function marketViewResponse(url: URL, method: string, requestHeader
     if (source === temporarilyUnavailable) return new Response(null, { status: url.pathname === marketFxViewPath ? 204 : 503, headers })
     const parse = url.pathname === marketFxViewPath ? parseMarketFxView
       : url.pathname === domesticStockHistoryOhlcPath ? parseDomesticStockHistoryOhlc
-      : url.pathname === domesticStockHistoryPath ? parseDomesticStockHistory : parseDomesticStockView
+      : parseDomesticStockHistory
     const body = source && parse(source, Date.now())?.html
     if (body) return new Response(body, { headers })
   } catch { /* The market remains usable when the private object is unavailable. */ }
@@ -63,7 +63,7 @@ export async function readPrivateMarketView(path: string, env: Record<string, st
   const source = path === marketFxViewPath ? env.ORNE_MARKET_FX_VIEW_URL : env.ORNE_DOMESTIC_STOCK_VIEW_URL
   const byteLimit = path === marketFxViewPath ? maxMarketFxViewBytes
     : path === domesticStockHistoryOhlcPath ? maxDomesticStockHistoryOhlcBytes
-    : path === domesticStockHistoryPath ? maxDomesticStockHistoryBytes : maxDomesticStockViewBytes
+    : maxDomesticStockHistoryBytes
   const token = env.ORNE_MARKET_FX_VIEW_TOKEN
   if (!source || !token) return null
   const url = new URL(source)

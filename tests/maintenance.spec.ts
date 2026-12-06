@@ -44,7 +44,7 @@ test.beforeEach(async () => {
 })
 test.afterEach(async () => { await Promise.all([new Promise<void>(resolve => gateway.close(() => resolve())), new Promise<void>(resolve => api.close(() => resolve()))]) })
 test('concurrent visitors share the status read and rejected market-view requests do not reach it', async ({ request }) => {
-  const path = origin + '/market-view/domestic-stocks'
+  const path = origin + '/market-view/domestic-stock-history'
   expect((await request.get(path)).status()).toBe(403)
   expect((await request.get(path + '?bad=1')).status()).toBe(400)
   expect((await request.post(path)).status()).toBe(405)
@@ -111,7 +111,7 @@ test('routing HTTP observes maintenance changes on expiry and never reuses an ex
   expect((await request.get(`${origin}/practice`)).status()).toBe(503)
   expect(await (await request.get(`${origin}/site-status.json`)).json()).toEqual({ maintenance: true, unavailable: true })
   const sameOriginFetch = { headers: { 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Dest': 'empty' } }
-  expect((await request.get(origin + '/market-view/domestic-stocks', sameOriginFetch)).status()).toBe(503)
+  expect((await request.get(origin + '/market-view/domestic-stock-history', sameOriginFetch)).status()).toBe(503)
   expect((await request.get(origin + '/market-view/usd-krw', sameOriginFetch)).status()).toBe(204)
   expect((await request.get(`${origin}/admin`)).status()).toBe(200)
   failure = false

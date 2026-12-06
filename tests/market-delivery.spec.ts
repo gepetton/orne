@@ -436,9 +436,7 @@ test('a down domestic stream polls the JSON snapshot every few seconds, backs of
   tabCapability = true
   snapshotCapability = true
   snapshotFailures = 1
-  let html = 0
   await page.route('**/market-view/domestic-krw-stream*', route => route.fulfill({ status: 503 }))
-  await page.route('**/market-view/domestic-stocks', route => { html++; return route.fulfill({ status: 503 }) })
   await page.goto('/')
   const naver = page.locator('[data-live-quote="demo-naver"] [data-price-value]').first()
   // One failed read, a doubled wait, then reads every four seconds.
@@ -450,7 +448,6 @@ test('a down domestic stream polls the JSON snapshot every few seconds, backs of
   expect(third - second).toBeLessThanOrEqual(5_500)
   snapshotValue = '62000'
   await expect(naver).toHaveAttribute('data-price-value', '62000', { timeout: 6_000 })
-  expect(html).toBe(0)
   // The stream serves the view again: the poll stops at once.
   const now = await page.evaluate(() => Date.now())
   tabViewFrames.set('domestic-krw', () => ({ items: domesticItems(now, '70000') }))
@@ -459,15 +456,6 @@ test('a down domestic stream polls the JSON snapshot every few seconds, backs of
   const settled = snapshotReads.length
   await page.waitForTimeout(6_000)
   expect(snapshotReads.length).toBe(settled)
-})
-test('without the snapshot capability the fallback keeps the HTML view', async ({ page }) => {
-  tabCapability = true
-  let html = 0
-  await page.route('**/market-view/domestic-krw-stream*', route => route.fulfill({ status: 503 }))
-  await page.route('**/market-view/domestic-stocks', route => { html++; return route.fulfill({ status: 503 }) })
-  await page.goto('/')
-  await expect.poll(() => html, { timeout: 10_000 }).toBeGreaterThan(0)
-  expect(snapshotReads).toHaveLength(0)
 })
 test('refresh retains the chart silently on failure and recovers with the overlapping tail', async ({ page }) => {
   value = null; reason = 'STALE_INPUT'

@@ -18,33 +18,59 @@ const defaultStock: StockFixture = {
   comparison: { baseline: '120', absolute: '3.45', percent: '2.88', source: 'provider' },
 }
 
-export function domesticStockView(now: number, overrides: Partial<Record<StockKey, StockFixture>> = {}) {
-  const iso = (ms: number) => new Date(ms).toISOString()
-  const rows = (Object.keys(names) as StockKey[]).map(key => {
-    const stock = overrides[key] ?? defaultStock
-    const instrument = `data-instrument="binance:${key}USDT"`
-    if (stock.value === null) return `<p ${instrument} data-state="unavailable">${names[key]} <strong>—</strong></p>`
-    const state = stock.state ?? 'available'
-    const close = stock.comparison?.closesAt ?? '2026-11-20T11:00:00+00:00'
-    const basis = stock.comparison ? ` data-baseline-krw="${stock.comparison.baseline}" data-change="${stock.comparison.absolute}" data-percent="${stock.comparison.percent}" data-basis-fx-source="${stock.comparison.source}"` : ''
-    const num = Number(stock.value).toLocaleString('en-US', { maximumFractionDigits: 0 })
-    const diff = stock.comparison ? ` (${Number(stock.comparison.percent) < 0 ? '' : '+'}${Number(stock.comparison.percent).toFixed(2)}%)` : ''
-    return `<p ${instrument} data-stock-observed-at="${iso(stock.observedAt ?? now - 200)}" data-expires-at="${iso(stock.expiresAt ?? now + 59000)}" data-state="${state}" data-closes-at="${close}" data-value="${stock.value}"${basis}>${names[key]} <strong>${num}원${state === 'delayed' ? ' (지연)' : ''}</strong>${diff}</p>`
-  })
-  return [`<section data-method="stock-usdt-usd-market-krw-v1" data-rendered-at="${iso(now)}" data-fx-observed-at="${iso(now - 900000)}">`, ...rows,
-    '<footer>Binance · <a href="https://exchangerate.dev">Rates by Exchangerate.dev</a></footer></section>'].join('\n')
-}
+const snapshotSources: Partial<Record<StockKey, string>> = { SAMSUNG: 'SMSN', SKHYNIX: 'SKHX', HYUNDAI: 'HYUNDAI' }
+export const domesticSnapshotPath = '/api/v1/market-display/domestic-krw/quotes'
 
-export function mockDomesticStocks(page: Page, sample: (now: number) => Partial<Record<StockKey, StockFixture>> = () => ({})) {
-  return page.route('**/market-view/domestic-stocks', async route => {
-    try {
-      const now = await route.request().frame().evaluate(() => Date.now())
-      await route.fulfill({ contentType: 'text/html', body: domesticStockView(now, sample(now)) })
-    } catch (error) {
-      if (!/Execution context was destroyed|Target page, context or browser has been closed/.test(String(error))) throw error
-      await route.abort().catch(() => {})
+/** The in-memory JSON list: the unified stream's domestic snapshot event of the seven stocks. */
+export function domesticSnapshot(now: number, overrides: Partial<Record<StockKey, StockFixture>> = {}) {
+  const iso = (ms: number) => new Date(ms).toISOString()
+  const items = (Object.keys(names) as StockKey[]).map(key => {
+    const instrumentId = `binance:${key}USDT`
+    const coin = snapshotSources[key]
+    const identity = { instrumentId, sourceInstrument: coin ? `hyperliquid:xyz:${coin}` : instrumentId }
+    const stock = overrides[key] ?? defaultStock
+    if (stock.value === null) return { ...identity, state: 'unavailable' }
+    const comparison = stock.comparison
+    return {
+      ...identity, state: stock.state ?? 'available', value: stock.value, asOf: iso(stock.observedAt ?? now - 200),
+      expiresAt: iso(stock.expiresAt ?? now + 59_000), fxObservedAt: iso(now - 900_000),
+      ...(comparison && {
+        closesAt: comparison.closesAt ?? '2026-11-20T11:00:00+00:00', baselineKrw: comparison.baseline,
+        absolute: comparison.absolute, percent: comparison.percent, basisFxSource: comparison.source,
+      }),
     }
   })
+  return { v: 1, view: 'domestic-krw', snapshot: true, data: { items } }
+}
+
+type SnapshotSample = (now: number) => Partial<Record<StockKey, StockFixture>> | number
+const snapshotSamples = new WeakMap<Page, { sample: SnapshotSample; reads: number }>()
+
+/**
+ * Answers the JSON snapshot inside the page, ahead of any API route a spec installs. A number
+ * from the sample is an HTTP status. A later call replaces the sample of the page.
+ */
+export async function mockDomesticStocks(page: Page, sample: SnapshotSample = () => ({})) {
+  const known = snapshotSamples.get(page)
+  if (known) { known.sample = sample; return known }
+  const state = { sample, reads: 0 }
+  snapshotSamples.set(page, state)
+  await page.exposeFunction('orneDomesticSnapshot', (now: number) => {
+    state.reads++
+    const result = state.sample(now)
+    return typeof result === 'number' ? result : JSON.stringify(domesticSnapshot(now, result))
+  })
+  await page.addInitScript(path => {
+    const fetchOriginal = window.fetch
+    window.fetch = async (input, init) => {
+      if (new URL(input instanceof Request ? input.url : input, location.href).pathname !== path) return fetchOriginal(input, init)
+      const read = (window as unknown as { orneDomesticSnapshot: (now: number) => Promise<string | number> }).orneDomesticSnapshot
+      const body = await read(Date.now())
+      return typeof body === 'number' ? new Response(null, { status: body })
+        : new Response(body, { headers: { 'Content-Type': 'application/json' } })
+    }
+  }, domesticSnapshotPath)
+  return state
 }
 
 const streamPath = '/market-view/domestic-stocks-stream'

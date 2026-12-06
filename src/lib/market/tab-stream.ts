@@ -46,11 +46,6 @@ export function tabStreamSupported(): Promise<boolean> {
   return siteCapabilities().then(listed => listed.unifiedStream === format)
 }
 
-/** The in-memory JSON list that replaces the HTML view while the display stream is down. */
-export function domesticSnapshotSupported(): Promise<boolean> {
-  return siteCapabilities().then(listed => listed.domesticSnapshot === 1)
-}
-
 let quoteSink: QuoteSink | undefined
 let quoteKeys = new Set<string>()
 const views = new Map<string, ViewSink>()

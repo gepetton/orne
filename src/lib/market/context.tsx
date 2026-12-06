@@ -3,9 +3,8 @@ import { readLiveQuote, unavailableQuote, marketBinding, comparisonDay, type Liv
 import { MarketContext, MarketQuoteStore } from './state'
 import { MarketRateLimitError } from './http'
 import { subscribeMarketQuotes } from './stream'
-import { domesticMarketInstrument, subscribeDomesticStockQuotes } from './domestic-stock-quotes'
+import { domesticMarketInstrument } from './domestic-stock-quotes'
 import { subscribeDomesticKrwSnapshot, subscribeDomesticKrwStream, subscribeDomesticStockStream } from './domestic-stock-stream'
-import { domesticSnapshotSupported } from './tab-stream'
 import { hyperliquidDomesticSource } from './domestic-stock-view-format'
 export function MarketDataProvider({ ids, children, includeKrw = false, marketDisplay = false }: { ids: string[]; children: ReactNode; includeKrw?: boolean; marketDisplay?: boolean | 'detail' }) {
   const idSignature = [...new Set(ids)].sort().join(',')
@@ -54,16 +53,10 @@ export function MarketDataProvider({ ids, children, includeKrw = false, marketDi
     const fallback = (active: boolean) => {
       if (!active) { stopFallback?.(); stopFallback = undefined; return }
       if (stopFallback) return
-      // The JSON list where the API offers it; the HTML view only for an API without it.
-      let stopPoll: (() => void) | undefined
-      let stopped = false
-      if (polled.length) void domesticSnapshotSupported().then(json => {
-        if (stopped || controller.signal.aborted) return
-        const listen = (quotes: Record<string, LiveQuote>) => forAssets(quotes, polled)
-        stopPoll = json ? subscribeDomesticKrwSnapshot(listen) : subscribeDomesticStockQuotes(listen)
-      })
+      // The in-memory JSON list, polled until the display stream serves the view again.
+      const stopPoll = polled.length ? subscribeDomesticKrwSnapshot(quotes => forAssets(quotes, polled)) : undefined
       const stopStream = streamed.length ? subscribeDomesticStockStream(quotes => forAssets(quotes, streamed)) : undefined
-      stopFallback = () => { stopped = true; stopPoll?.(); stopStream?.() }
+      stopFallback = () => { stopPoll?.(); stopStream?.() }
     }
     const stopUnified = domestic.length
       ? subscribeDomesticKrwStream(quotes => forAssets(quotes), fallback, marketDisplay === 'detail' ? domestic[0]?.instrument : undefined)

@@ -1,5 +1,5 @@
 import { requiredFixture } from './required-fixture'
-import { controlDomesticKrwStream, controlDomesticStockStream, domesticStockView, mockDomesticStocks, mockDomesticStockStream, type StockFixture } from './domestic-stock-fixture'
+import { controlDomesticKrwStream, controlDomesticStockStream, mockDomesticStocks, mockDomesticStockStream, type StockFixture } from './domestic-stock-fixture'
 import { test, expect, type Page } from '@playwright/test'
 import { aggregateDomesticMinutes } from '../src/lib/candle-data'
 import { parseDomesticMinutePage } from '../src/lib/market/domestic-stock-view-format'
@@ -970,34 +970,31 @@ test('desktop market cards keep long prices clear of their change amounts', asyn
   await expect.poll(() => card.locator('[data-live-quote]').evaluate(el => el.style.getPropertyValue('--quote-scale'))).toBe('1')
 })
 
-test('domestic market keeps only unexpired quotes on transient failures and clears explicit unavailability', async ({ page }) => {
+test('domestic snapshot keeps only unexpired quotes on transient failures and clears explicit unavailability', async ({ page }) => {
   await sources(page)
   await page.clock.install()
   let status = 200
-  await page.route('**/market-view/domestic-stocks', async route => {
-    const now = await page.evaluate(() => Date.now())
-    const body = status === 200 ? domesticStockView(now, { NAVER: { value: '165000', expiresAt: now + 30000 } }) : undefined
-    await route.fulfill({ status, contentType: 'text/html', body })
-  })
+  let naverValue: string | null = '165000'
+  const snapshot = await mockDomesticStocks(page, now => status !== 200 ? status
+    : { NAVER: { value: naverValue, expiresAt: now + 30000 }, ...(naverValue === null && { LGELECTRONICS: { value: null } }) })
   await page.goto('/')
   const card = (id: string) => page.locator(`[data-live-quote="${id}"]`).first()
   const naver = card('demo-naver'), lg = card('lg-electronics')
-  const refresh = async (next: number) => {
-    status = next
-    const received = page.waitForResponse(response => response.url().endsWith('/market-view/domestic-stocks') && response.status() === next)
-    await page.clock.fastForward(20100)
-    await received
-  }
   await expect(naver).toHaveAttribute('data-live-status', 'single_market')
-  await refresh(503)
-  await expect(naver).toHaveAttribute('data-live-status', 'delayed')
+  status = 503
+  const before = snapshot.reads
+  await page.clock.fastForward(4100)
+  await expect.poll(() => snapshot.reads).toBeGreaterThan(before)
+  // A failed read keeps the unexpired row unchanged.
+  await expect(naver).toHaveAttribute('data-live-status', 'single_market')
   await expect(naver.locator('[data-price-value]')).toHaveAttribute('data-price-value', '165000')
-  await page.clock.fastForward(10100)
+  await page.clock.fastForward(27_000)
   await expect(naver.locator('[data-quote-skeleton]')).toBeVisible()
-  await expect(lg).toHaveAttribute('data-live-status', 'delayed')
-  await refresh(200)
+  status = 200
+  await page.clock.fastForward(31_000)
   await expect(naver).toHaveAttribute('data-live-status', 'single_market')
-  await refresh(204)
+  naverValue = null
+  await page.clock.fastForward(4100)
   await expect(naver.locator('[data-quote-skeleton]')).toBeVisible()
   await expect(lg.locator('[data-quote-skeleton]')).toBeVisible()
 })
@@ -1039,8 +1036,9 @@ test('domestic stream honors the shared retry deadline on resume without startin
   await page.clock.install()
   let attempts = 0
   let legacyReads = 0
+  const snapshot = await mockDomesticStocks(page)
   page.on('request', request => {
-    if (/\/market-view\/domestic-stocks(?:-stream)?$/.test(new URL(request.url()).pathname)) legacyReads++
+    if (new URL(request.url()).pathname === '/market-view/domestic-stocks-stream') legacyReads++
   })
   await page.route('**/market-view/domestic-krw-stream*', route => {
     attempts++
@@ -1056,6 +1054,7 @@ test('domestic stream honors the shared retry deadline on resume without startin
   await page.clock.fastForward(30_000)
   expect(attempts).toBe(1)
   expect(legacyReads).toBe(0)
+  expect(snapshot.reads).toBe(0)
   await page.clock.fastForward(6000)
   await expect.poll(() => attempts).toBe(2)
 })
@@ -1400,7 +1399,12 @@ test('domestic chart marks the live price separately from the stored candle at e
 test('domestic row expires on its own deadline and never falls back to available legacy KRW', async ({ page }) => {
   await sources(page)
   await page.clock.install()
-  await mockDomesticStocks(page, now => ({ NAVER: { value: '155000', state: 'delayed', observedAt: now - 65000, expiresAt: now + 4000 } }))
+  // Later reads of the 4-second poll still carry the first row and its deadline.
+  let deadline: number | undefined
+  await mockDomesticStocks(page, now => {
+    deadline ??= now + 4000
+    return { NAVER: { value: '155000', state: 'delayed', observedAt: deadline - 69000, expiresAt: deadline } }
+  })
   await page.goto('/markets/demo-naver')
   const price = page.getByTestId('quote-price')
   await expect(price).toHaveText('155,000원')
@@ -1415,10 +1419,7 @@ test('domestic display replaces reconnect snapshots, merges minute updates and e
   const time = Date.parse('2026-11-25T06:00:00Z')
   await page.clock.install({ time })
   const stream = await controlDomesticStockStream(page)
-  const legacyReads: string[] = []
-  page.on('request', request => {
-    if (new URL(request.url()).pathname === '/market-view/domestic-stocks') legacyReads.push(request.url())
-  })
+  const snapshot = await mockDomesticStocks(page)
   await page.goto('/markets/demo-sk-hynix')
   await expect.poll(stream.connections).toBe(1)
   const price = page.getByTestId('quote-price')
@@ -1450,7 +1451,7 @@ test('domestic display replaces reconnect snapshots, merges minute updates and e
   await expect(price).toHaveText('175,000원')
   await expect(chart).toHaveAttribute('data-bars', '1')
   await expect(close).toHaveText('173,000')
-  expect(legacyReads).toEqual([])
+  expect(snapshot.reads).toBe(0)
   expect(paths.filter(path => path.includes('SKHYNIXUSDT'))).toEqual([])
 })
 
@@ -1624,7 +1625,7 @@ test('migrated domestic charts use Hyperliquid OHLC for all displayed periods', 
   })
   const legacyHistory: string[] = []
   page.on('request', request => {
-    if (['/market-view/domestic-stock-history', '/market-view/domestic-stocks'].includes(new URL(request.url()).pathname)) legacyHistory.push(request.url())
+    if (['/market-view/domestic-stock-history'].includes(new URL(request.url()).pathname)) legacyHistory.push(request.url())
   })
   const chart = page.getByRole('region', { name: '캔들 차트' })
   for (const [id, , coin] of assets) {
