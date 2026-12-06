@@ -36,6 +36,21 @@ function quote(key: string) { const itemValue = key.endsWith('|KRW') && krwValue
 function send(response: ServerResponse, full: boolean, sentAt?: string) { response.write(`event: quotes\ndata: ${JSON.stringify({ full, sentAt, items: full ? (streamKeys.get(response) ?? [streamKey]).map(quote) : [quote(streamKey)] })}\n\n`) }
 // Tab-wide stream (/api/v1/stream). Served only while the capability is advertised.
 let tabCapability = false
+// In-memory domestic JSON list, advertised as `domesticSnapshot`.
+let snapshotCapability = false
+let snapshotFailures = 0
+let snapshotValue = '61234'
+const snapshotReads: number[] = []
+function domesticItems(now: number, itemValue: string) {
+  return [
+    ['binance:SAMSUNGUSDT', 'hyperliquid:xyz:SMSN'], ['binance:SKHYNIXUSDT', 'hyperliquid:xyz:SKHX'], ['binance:HYUNDAIUSDT', 'hyperliquid:xyz:HYUNDAI'],
+    ['binance:NAVERUSDT', 'binance:NAVERUSDT'], ['binance:LGELECTRONICSUSDT', 'binance:LGELECTRONICSUSDT'], ['binance:HANMIUSDT', 'binance:HANMIUSDT'],
+    ['binance:SAMSUNGEMUSDT', 'binance:SAMSUNGEMUSDT'],
+  ].map(([instrumentId, sourceInstrument]) => instrumentId === 'binance:LGELECTRONICSUSDT' ? { instrumentId, sourceInstrument, state: 'unavailable' } : {
+    instrumentId, sourceInstrument, state: 'available', value: itemValue, asOf: new Date(now - 1000).toISOString(),
+    fxObservedAt: new Date(now - 1000).toISOString(), expiresAt: new Date(now + 30_000).toISOString(),
+  })
+}
 let tabRefusal: number | undefined
 type TabStream = { res: ServerResponse; items: Set<string>; views: Set<string> }
 const tabStreams = new Map<string, TabStream>()
@@ -64,7 +79,13 @@ const server = createServer((req, res) => {
   }
   if (url.pathname === '/api/v1/site-status') {
     res.writeHead(200, { 'Content-Type': 'application/json' })
-    res.end(JSON.stringify({ maintenance: false, version: 0, updatedAt: null, capabilities: { arenaEntryExits: 1, ...(tabCapability && { unifiedStream: 1 }) } })); return
+    res.end(JSON.stringify({ maintenance: false, version: 0, updatedAt: null, capabilities: { arenaEntryExits: 1, ...(tabCapability && { unifiedStream: 1 }), ...(snapshotCapability && { domesticSnapshot: 1 }) } })); return
+  }
+  if (url.pathname === '/api/v1/market-display/domestic-krw/quotes') {
+    snapshotReads.push(Date.now())
+    if (snapshotFailures > 0) { snapshotFailures--; res.writeHead(503, { 'Content-Type': 'application/json' }); res.end('{"code":"DISPLAY_QUOTE_NOT_READY"}'); return }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=2' })
+    res.end(JSON.stringify({ v: 1, view: 'domestic-krw', snapshot: true, data: { items: domesticItems(Date.now(), snapshotValue) } })); return
   }
   if (url.pathname === '/api/v1/stream' && tabCapability) {
     tabOpened.push(url)
@@ -119,7 +140,7 @@ const server = createServer((req, res) => {
 })
 test.beforeAll(async () => { await new Promise<void>(resolve => server.listen(5195, '127.0.0.1', resolve)) })
 test.afterAll(async () => { streams.forEach(s => s.end()); tabStreams.forEach(s => s.res.end()); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())) })
-test.beforeEach(() => { tabCapability = false; tabRefusal = undefined; tabOpened.length = 0; tabChanges.length = 0; tabViewFrames.clear(); batchRetryAfter = undefined; streamRetryAfter = undefined; value = '123.45'; krwValue = undefined; change = null; closesAt = undefined; currencyOverride = undefined; sourceAt = undefined; basisDate = '2026-11-13'; retention = undefined; delayed = null; reason = 'SOURCE_POLICY_UNRESOLVED'; streamKey = 'binance:CLUSDT|USD'; paths.length = 0; connections = 0; rows = bars() })
+test.beforeEach(() => { snapshotCapability = false; snapshotFailures = 0; snapshotValue = '61234'; snapshotReads.length = 0; tabCapability = false; tabRefusal = undefined; tabOpened.length = 0; tabChanges.length = 0; tabViewFrames.clear(); batchRetryAfter = undefined; streamRetryAfter = undefined; value = '123.45'; krwValue = undefined; change = null; closesAt = undefined; currencyOverride = undefined; sourceAt = undefined; basisDate = '2026-11-13'; retention = undefined; delayed = null; reason = 'SOURCE_POLICY_UNRESOLVED'; streamKey = 'binance:CLUSDT|USD'; paths.length = 0; connections = 0; rows = bars() })
 test('real event stream updates price, clears revoked data, and reconnects with full snapshot', async ({ page }) => {
   await page.goto('/markets/wti-spot')
   const price = page.locator('[data-testid="quote-price"]')
@@ -381,6 +402,44 @@ test('a domestic view rides the tab-wide stream and falls back while it is refus
   const settled = dedicated
   await page.waitForTimeout(4000)
   expect(dedicated).toBe(settled)
+})
+test('a down domestic stream polls the JSON snapshot every few seconds, backs off on failure, and stops on recovery', async ({ page }) => {
+  test.setTimeout(60_000)
+  tabCapability = true
+  snapshotCapability = true
+  snapshotFailures = 1
+  let html = 0
+  await page.route('**/market-view/domestic-krw-stream*', route => route.fulfill({ status: 503 }))
+  await page.route('**/market-view/domestic-stocks', route => { html++; return route.fulfill({ status: 503 }) })
+  await page.goto('/')
+  const naver = page.locator('[data-live-quote="demo-naver"] [data-price-value]').first()
+  // One failed read, a doubled wait, then reads every four seconds.
+  await expect.poll(() => snapshotReads.length, { timeout: 20_000 }).toBeGreaterThanOrEqual(3)
+  await expect(naver).toHaveAttribute('data-price-value', '61234')
+  const [first = 0, second = 0, third = 0] = snapshotReads
+  expect(second - first).toBeGreaterThanOrEqual(7_500)
+  expect(third - second).toBeGreaterThanOrEqual(3_000)
+  expect(third - second).toBeLessThanOrEqual(5_500)
+  snapshotValue = '62000'
+  await expect(naver).toHaveAttribute('data-price-value', '62000', { timeout: 6_000 })
+  expect(html).toBe(0)
+  // The stream serves the view again: the poll stops at once.
+  const now = await page.evaluate(() => Date.now())
+  tabViewFrames.set('domestic-krw', () => ({ items: domesticItems(now, '70000') }))
+  tabStreams.forEach(stream => tabViews(stream, ['domestic-krw']))
+  await expect(naver).toHaveAttribute('data-price-value', '70000')
+  const settled = snapshotReads.length
+  await page.waitForTimeout(6_000)
+  expect(snapshotReads.length).toBe(settled)
+})
+test('without the snapshot capability the fallback keeps the HTML view', async ({ page }) => {
+  tabCapability = true
+  let html = 0
+  await page.route('**/market-view/domestic-krw-stream*', route => route.fulfill({ status: 503 }))
+  await page.route('**/market-view/domestic-stocks', route => { html++; return route.fulfill({ status: 503 }) })
+  await page.goto('/')
+  await expect.poll(() => html, { timeout: 10_000 }).toBeGreaterThan(0)
+  expect(snapshotReads).toHaveLength(0)
 })
 test('refresh retains the chart silently on failure and recovers with the overlapping tail', async ({ page }) => {
   value = null; reason = 'STALE_INPUT'

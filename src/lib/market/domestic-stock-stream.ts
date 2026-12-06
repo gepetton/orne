@@ -9,6 +9,7 @@ import {
   validDomesticStamp, type SampledCandle,
 } from './domestic-stock-view-format'
 import { fetchMarketView } from './fetch-market-view'
+import { marketOrigin } from './http'
 import { subscribeTabView, tabStreamSupported } from './tab-stream'
 
 type DisplayPrice = {
@@ -22,6 +23,10 @@ type Series = Record<string, SampledCandle[]>
 type Listener = (quotes: Record<string, LiveQuote>) => void
 type Subscriber = { notify: Listener; fallback?: (active: boolean) => void }
 const maxFrameSize = 65_536
+// The JSON list fallback: 3-5 s while it answers, doubling up to 30 s while it fails.
+export const domesticSnapshotPath = '/api/v1/market-display/domestic-krw/quotes'
+export const domesticSnapshotPollMs = 4_000
+const maxSnapshotBackoffMs = 30_000
 // The domestic list, detail, and legacy streams share one server-side connection budget.
 let nextStreamAttemptAt = 0
 
@@ -122,7 +127,7 @@ function dailyValid(bars: Series, now: number) {
   return Object.values(bars).every(series => series.every(bar => bar.time === today || bar.time === today - domesticDailySeconds))
 }
 
-function createFeed(unified: boolean, instrument?: string, onEmpty?: () => void) {
+function createFeed(unified: boolean, instrument?: string, onEmpty?: () => void, poll = false) {
   const expected = new Map([...domesticKrwSources].filter(([id]) => instrument ? id === instrument : unified || hyperliquidDomesticInstruments.includes(id)))
   const detailSource = instrument ? expected.get(instrument) : undefined
   const suffix = instrument ? '?' + new URLSearchParams({ instrument }) : ''
@@ -326,8 +331,44 @@ function createFeed(unified: boolean, instrument?: string, onEmpty?: () => void)
     })
   }
 
+  // One read of the in-memory list; the next read follows its outcome.
+  async function readSnapshot() {
+    const controller = new AbortController()
+    connection = controller
+    let delay = domesticSnapshotPollMs
+    try {
+      const response = await fetch(new URL(domesticSnapshotPath, marketOrigin ?? undefined), {
+        headers: { Accept: 'application/json' }, credentials: 'omit', cache: 'no-cache',
+        referrerPolicy: 'no-referrer', redirect: 'error', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4_000)]),
+      })
+      if (!response.ok || !/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') ?? '')) {
+        const wait = retryAfterMs(response.headers.get('Retry-After'))
+        await response.body?.cancel()
+        delay = Math.max(wait ?? 0, Math.min(maxSnapshotBackoffMs, domesticSnapshotPollMs * 2 ** Math.min(++failures, 3)))
+        return
+      }
+      const text = await response.text()
+      if (text.length > maxFrameSize) throw new Error('Oversized domestic snapshot')
+      const packet: unknown = JSON.parse(text)
+      const { v, view, snapshot, data } = packet && typeof packet === 'object' ? packet as Record<string, unknown> : {}
+      if (v !== 1 || view !== 'domestic-krw' || snapshot !== true) throw new Error('Invalid domestic snapshot')
+      if (connection !== controller) return
+      receivePacket(data, true)
+      failures = 0
+    } catch {
+      delay = Math.min(maxSnapshotBackoffMs, domesticSnapshotPollMs * 2 ** Math.min(++failures, 3))
+    } finally {
+      if (connection === controller) {
+        connection = undefined
+        publish(new Set())
+        if (listeners.size && !document.hidden) retry = setTimeout(connect, delay)
+      }
+    }
+  }
+
   async function connect() {
     if (!listeners.size || document.hidden || connection) return
+    if (poll) return readSnapshot()
     if (unified && !viewRefused && await tabStreamSupported()) {
       if (listeners.size && !document.hidden && !viewRefused) attachView()
       return
@@ -457,6 +498,8 @@ function createFeed(unified: boolean, instrument?: string, onEmpty?: () => void)
 }
 
 export const subscribeDomesticStockStream = createFeed(false)
+/** Polls the in-memory JSON list; only while the API advertises `domesticSnapshot`. */
+export const subscribeDomesticKrwSnapshot = createFeed(true, undefined, undefined, true)
 const unifiedFeeds = new Map<string, ReturnType<typeof createFeed>>()
 export function subscribeDomesticKrwStream(notify: Listener, fallback: NonNullable<Subscriber['fallback']>, instrument?: string) {
   const key = instrument ?? ''

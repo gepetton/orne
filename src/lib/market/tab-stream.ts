@@ -21,24 +21,34 @@ const rowCacheLimit = 256
 const changeDelayMs = 50
 const maxFrame = 256 * 1024
 
-let capability: Promise<boolean> | undefined
+let capabilities: Promise<Record<string, unknown>> | undefined
 let capabilityCheckedAt = 0
 // A server that advertised the stream but refused its contract stays on the dedicated streams.
 let disabled = false
 
-export function tabStreamSupported(): Promise<boolean> {
-  if (disabled || !marketOrigin) return Promise.resolve(false)
-  if (capability && Date.now() - capabilityCheckedAt < 300_000) return capability
+function siteCapabilities(): Promise<Record<string, unknown>> {
+  if (!marketOrigin) return Promise.resolve({})
+  if (capabilities && Date.now() - capabilityCheckedAt < 300_000) return capabilities
   capabilityCheckedAt = Date.now()
-  capability = fetch(`${marketOrigin}/api/v1/site-status`, {
+  capabilities = fetch(`${marketOrigin}/api/v1/site-status`, {
     cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000),
   }).then(async response => {
-    if (!response.ok) { void response.body?.cancel().catch(() => {}); return false }
+    if (!response.ok) { void response.body?.cancel().catch(() => {}); return {} }
     const status: unknown = await response.json()
-    const capabilities = status && typeof status === 'object' ? (status as { capabilities?: unknown }).capabilities : undefined
-    return !!capabilities && typeof capabilities === 'object' && (capabilities as Record<string, unknown>).unifiedStream === format
-  }).catch(() => false)
-  return capability
+    const listed = status && typeof status === 'object' ? (status as { capabilities?: unknown }).capabilities : undefined
+    return listed && typeof listed === 'object' && !Array.isArray(listed) ? listed as Record<string, unknown> : {}
+  }).catch(() => ({}))
+  return capabilities
+}
+
+export function tabStreamSupported(): Promise<boolean> {
+  if (disabled) return Promise.resolve(false)
+  return siteCapabilities().then(listed => listed.unifiedStream === format)
+}
+
+/** The in-memory JSON list that replaces the HTML view while the display stream is down. */
+export function domesticSnapshotSupported(): Promise<boolean> {
+  return siteCapabilities().then(listed => listed.domesticSnapshot === 1)
 }
 
 let quoteSink: QuoteSink | undefined
