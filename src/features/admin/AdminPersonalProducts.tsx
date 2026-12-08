@@ -41,13 +41,12 @@ export function AdminPersonalProducts() {
   return <section className="admin-live-section" aria-label="개인 모의매매 상품">
     <h2>개인 모의매매 상품</h2><p className="admin-helper"><Link className="admin-text-button whitespace-nowrap" to="/admin/competitions">월간 대회</Link>의 거래 상품에서 일반매매 규칙을 선택해 등록할 수 있습니다.</p>
     <PagedTable<Registration> path="/personal-products" label="개인 모의매매 상품 목록" rowKey={r => r.product.id} columns={[
-      { label: '상품 / 시장', render: r => <span>{r.product.code}<small>{r.product.marketId}</small></span> },
+      { label: '상품 / 시장', render: r => <span title={`원본 규칙 ID ${adminValue(r.sourceRuleId)} · 개인매매 상품 ID ${r.product.id}`}>{r.product.code}<small>{r.product.marketId}</small></span> },
       { label: '상태', render: r => r.enabled ? '활성' : '이전 규칙' },
       { label: '통화', render: r => r.product.currency },
       { label: '수량 단위', numeric: true, render: r => <span>{r.product.quantityStep}<small>{r.product.unit}</small></span> },
       { label: '최대 수량', numeric: true, render: r => r.product.maxQuantity },
       { label: '수수료율', numeric: true, render: r => r.product.feeRate },
-      { label: '등록 근거', render: r => <details><summary>규칙 확인</summary><dl className="admin-facts grid grid-cols-2 gap-x-6 gap-y-4"><div><dt>원본 규칙 ID</dt><dd>{adminValue(r.sourceRuleId)}</dd></div><div><dt>개인매매 상품 ID</dt><dd>{r.product.id}</dd></div></dl></details> },
     ]} />
   </section>
 }

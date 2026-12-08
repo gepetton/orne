@@ -74,7 +74,7 @@ export function AdminCompetitionProducts({ id }: { id: string }) {
   const [kind, setKind] = useState<ProductKind>('spot')
   const contest = read.data
   return <section className="admin-live-section" aria-label="대회 거래 상품 설정"><ReadState read={read} />{contest && <>
-    <h2>{contest.name} 거래 상품</h2><p className="admin-helper">{contestStatusLabel(contest.status)} (버전 {contest.version})</p><p className="admin-helper">초안 대회에서도 등록된 금융 규칙은 변경할 수 없습니다.</p>
+    <h2>{contest.name} 거래 상품</h2><p className="admin-helper">{contestStatusLabel(contest.status)}</p><p className="admin-helper">초안 대회에서도 등록된 금융 규칙은 변경할 수 없습니다.</p>
     <div className="admin-tabs" role="group" aria-label="상품 종류">{(['spot', 'perpetual'] as const).map(k => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{k === 'spot' ? '일반매매' : '선물'}</button>)}</div>
     <PagedTable<Product> key={`${id}:${kind}`} path={`/competitions/${encodeURIComponent(id)}/${kind}-products`} rowKey={r => r.id} label={`${kind === 'spot' ? '일반매매' : '선물'} 상품 규칙`} columns={[
       { label: '상품', render: r => <span>{r.code}<small>{r.id}</small></span> }, { label: '통화', render: r => r.currency }, { label: '수량 단위', numeric: true, render: r => r.quantityStep }, { label: '최대 수량', numeric: true, render: r => r.maxQuantity }, { label: '거래 수수료율', numeric: true, render: r => r.executionFeeRate }, { label: '최대 배수', render: r => kind === 'spot' ? '해당 없음' : `${adminValue(r.maxLeverage)}배` },

@@ -3,7 +3,7 @@ import { AdminSystemUsage, type SystemUsage } from './AdminSystemUsage'
 import { useState } from 'react'
 import { adminAmount, adminTime, adminValue, useAdminRead } from '../../lib/admin/api'
 import { useAdminCommands } from '../../lib/admin/command-context'
-import { auditActionLabels, entityNames, fieldLabel, fieldValue, pendingWorkLabels, stateLabels, streamErrorLabels, workerLabels } from '../../lib/admin/fields'
+import { auditActionLabels, entityNames, fieldLabel, fieldValue, pendingWorkLabels, stateLabels, workerLabels } from '../../lib/admin/fields'
 import { financeLabels } from '../../lib/admin/finance'
 import { PageHeading } from './AdminUI'
 import { DataTable, PagedTable, ReadState, StateBadge } from './AdminLiveUI'
@@ -32,8 +32,7 @@ export function AdminLiveOverview() {
         { label: '상태', render: r => !r.enabled ? <StateBadge value="disabled" label="비활성" /> : <StateBadge value={r.state} label={stateLabels[r.state] ?? r.state} /> },
         { label: '마지막 성공 (KST)', render: r => adminTime(r.lastSuccessAt) },
         { label: '실행', numeric: true, render: r => adminAmount(r.completedTicks) },
-        { label: '실패', numeric: true, render: r => adminAmount(r.failedTicks) },
-        { label: '부분 실패', numeric: true, render: r => adminAmount(r.degradedTicks) },
+        { label: '실패 (부분)', numeric: true, render: r => <span title={`실패 ${r.failedTicks}회, 부분 실패 ${r.degradedTicks}회`}>{adminAmount(r.failedTicks)}<small>부분 {adminAmount(r.degradedTicks)}</small></span> },
         { label: '점검', render: r => r.attentionRequired ? <strong className="admin-attention-text">확인 필요</strong> : '—' },
       ]} />}
     </section>
@@ -48,16 +47,6 @@ export function AdminLiveOverview() {
           { label: '오류 코드', render: r => adminValue(r.errorCode) },
           { label: '장시간 실행', numeric: true, render: r => adminAmount(r.staleRunningCount) },
         ]} />
-      </section>
-      <section className="admin-live-section">
-        <h2>호가 스트림 기록</h2>
-        <dl className="admin-metadata flex flex-wrap items-baseline gap-x-6 gap-y-1.5 text-[13px]">
-          <div><dt>기록 상태</dt><dd>{stateLabels[status.stream.current.state] ?? status.stream.current.state}</dd></div>
-          <div><dt>점유 기한</dt><dd>{status.stream.current.expired ? '만료' : '유효'}</dd></div>
-          <div><dt>갱신 (KST)</dt><dd>{adminTime(status.stream.current.updatedAt)}</dd></div>
-          {status.stream.current.lastError && <div><dt>최근 오류</dt><dd title={status.stream.current.lastError}>{streamErrorLabels[status.stream.current.lastError] ?? status.stream.current.lastError}</dd></div>}
-        </dl>
-        <p className="admin-helper">공유 DB에 저장된 점유 기록입니다. 실제 연결 여부는 수집 프로세스에서 확인하세요.</p>
       </section>
       <section className="admin-live-section">
         <h2>처리 대기</h2>

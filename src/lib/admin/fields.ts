@@ -51,4 +51,3 @@ const optionKeys = new Set([...Object.values(registryFields).flat().filter(field
 // Translates a value only where the field holds a fixed code, so free text such as names is never rewritten.
 export function fieldValue(key: string, value: unknown) { return optionKeys.has(key) && typeof value === 'string' ? optionLabel(value) : value }
 export function contestStatusLabel(status: string) { return status === 'running' ? '진행 중' : stateLabels[status] ?? status }
-export const streamErrorLabels: Record<string, string> = { CONNECT_FAILED: '연결 실패', CONNECTION_CLOSED: '연결 끊김', INVALID_MESSAGE: '해석할 수 없는 메시지', QUEUE_FULL: '처리 대기열 초과', STORAGE_FAILED: '저장 실패', LEASE_LOST: '점유 상실', ROTATION: '정기 재연결', IDLE_TIMEOUT: '수신 없음 시간 초과', CATALOG_CHANGED: '종목 목록 변경', STOPPED: '중지' }

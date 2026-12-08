@@ -63,7 +63,9 @@ test('version conflict requires fresh review, never reports a local save', async
   await expect(page.getByRole('alert')).toContainText('다른 작업에서 변경')
   await expect(page.getByRole('button', { name: '같은 요청으로 결과 확인' })).toBeDisabled()
   await page.getByRole('button', { name: '닫고 최신 내용 확인' }).click()
-  await expect(page.getByRole('cell', { name: '5', exact: true })).toBeVisible(); expect(writes).toBe(1)
+  // The list no longer prints versions; a fresh review must carry the reloaded version.
+  await page.getByRole('button', { name: '비활성화', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('확인한 버전5'); expect(writes).toBe(1)
 })
 test('usage budget update sends only editable fields as numbers and booleans', async ({ page }) => {
   await session(page); let body: Record<string, unknown> | undefined
