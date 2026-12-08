@@ -1,4 +1,4 @@
-import { useState, useRef, type MouseEvent } from 'react'
+import { useState, useRef, type MouseEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { arenaNumber, arenaPercent, competitionHref, competitionPath, type Board, type Competition, type Rank } from '../../lib/arena/api'
 import { useArenaRead } from '../../lib/arena/use-arena'
@@ -8,7 +8,7 @@ const evaluationClock = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 })
 
-export function ArenaPublicLeaderboard({ competition, signedIn, friends = false, kind = 'all', mineId }: { competition: Competition; signedIn: boolean; friends?: boolean; kind?: 'all' | 'bot'; mineId?: string | null }) {
+export function ArenaPublicLeaderboard({ competition, signedIn, friends = false, kind = 'all', mineId, filter, facts = [] }: { competition: Competition; signedIn: boolean; friends?: boolean; kind?: 'all' | 'bot'; mineId?: string | null; filter?: ReactNode; facts?: { text: string | null; strong?: boolean }[] }) {
   const [offsets, setOffsets] = useState([0])
   const [selected, setSelected] = useState<Rank | null>(null)
   const participantTrigger = useRef<HTMLButtonElement | null>(null)
@@ -27,18 +27,25 @@ export function ArenaPublicLeaderboard({ competition, signedIn, friends = false,
     const trigger = participantTrigger.current
     requestAnimationFrame(() => { if (trigger?.isConnected) trigger.focus() })
   }
-  if (competition.status === 'registration') return <p className="feature-empty text-center [background:var(--ob-feature-panel)]">대회 시작 후 순위가 표시됩니다.</p>
-  if (friends && !signedIn) return <p className="feature-empty text-center [background:var(--ob-feature-panel)]"><Link to="/login" state={{ returnTo: `${competitionHref(competition.id)}&filter=friends` }}>로그인하고 친구 순위 보기</Link></p>
-  if (query.loading) return null
-  if (query.error) return <p role="alert">{query.error} <button className="feature-button whitespace-nowrap" onClick={query.reload}>다시 시도</button></p>
+  const head = (evaluatedAt?: string | null) => {
+    const at = Date.parse(evaluatedAt ?? '')
+    const shown = facts.filter(fact => fact.text)
+    return <div className="arena-board-head">{filter}{(shown.length > 0 || Number.isFinite(at)) && <p className="leaderboard-caption arena-board-meta">
+      {shown.map(fact => <span key={fact.text} className={fact.strong ? 'arena-board-meta-strong' : undefined}>{fact.text}</span>)}
+      {Number.isFinite(at) && <time dateTime={evaluatedAt ?? undefined}>{evaluationClock.format(at)} 기준</time>}
+    </p>}</div>
+  }
+  if (competition.status === 'registration') return <>{head()}<p className="feature-empty text-center [background:var(--ob-feature-panel)]">대회 시작 후 순위가 표시됩니다.</p></>
+  if (friends && !signedIn) return <>{head()}<p className="feature-empty text-center [background:var(--ob-feature-panel)]"><Link to="/login" state={{ returnTo: `${competitionHref(competition.id)}&filter=friends` }}>로그인하고 친구 순위 보기</Link></p></>
+  if (query.loading) return head()
+  if (query.error) return <>{head()}<p role="alert">{query.error} <button className="feature-button whitespace-nowrap" onClick={query.reload}>다시 시도</button></p></>
   const board = query.data
-  const evaluatedAt = Date.parse(board?.evaluatedAt ?? '')
   const count = board?.items.length ?? 0
   const first = (offset + 1).toLocaleString('ko-KR')
   const last = (offset + count).toLocaleString('ko-KR')
   const range = count === 1 ? `${first}번째` : `${first}–${last}명`
   return <>
-    {Number.isFinite(evaluatedAt) && <p className="leaderboard-caption"><time dateTime={board?.evaluatedAt ?? undefined}>{evaluationClock.format(evaluatedAt)} 기준</time></p>}
+    {head(board?.evaluatedAt)}
     {board?.status !== 'available' && <p role="status" className="leaderboard-caption">일부 평가가 완료되지 않았어요. 확인되지 않은 순위·수익률은 표시하지 않습니다.</p>}
     <div className="arena-ranking-table overflow-x-auto"><table className="feature-table leaderboard [font-variant-numeric:tabular-nums]"><caption className="sr-only">{competition.name} {friends ? '친구 ' : kind === 'bot' ? 'AI ' : ''}순위</caption><thead><tr><th scope="col">순위</th><th scope="col">닉네임</th><th scope="col">수익률</th><th scope="col">평가금액</th><th scope="col">보유 종목</th></tr></thead>
       <tbody>{board?.items.map(row => <tr key={row.participantId} className="interactive-data-row" data-podium={row.rank != null && row.rank <= 3 ? '' : undefined} data-mine={mineId && row.participantId === mineId ? '' : undefined} onClick={openParticipant}><td>{row.rank ?? '평가 대기'}</td><td>{row.nickname || (row.kind === 'bot' ? 'AI 참가자' : '닉네임 비공개')}{row.kind === 'bot' && <span className="feature-tag">AI</span>}{mineId && row.participantId === mineId && <span className="feature-tag arena-mine-tag">나</span>}</td><td className={`arena-return ${row.returnPercent != null && Number(row.returnPercent) > 0 ? 'feature-up' : row.returnPercent != null && Number(row.returnPercent) < 0 ? 'feature-down' : ''}`}>{arenaPercent(row.returnPercent)}</td><td>{row.equityKrw == null ? '—' : `${arenaNumber(row.equityKrw, 0)}원`}</td><td><button data-participant-trigger className="feature-text-link" aria-haspopup="dialog" aria-label={`${row.nickname || (row.kind === 'bot' ? 'AI 참가자' : '참가자')} 보유 종목 보기`} onClick={event => { participantTrigger.current = event.currentTarget; setSelected(row) }}>보기</button></td></tr>)}</tbody>
