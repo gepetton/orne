@@ -2,6 +2,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { competitionPeriod, arenaNumber, accountPath, competitionHref, competitionStatus, tradeHref, type Account, type Competition } from '../../lib/arena/api'
 import { useArenaRead, useCompetition } from '../../lib/arena/use-arena'
 import { ArenaAdmission } from './ArenaAdmission'
+import { ArenaBoardSummary } from './ArenaBoardSummary'
 import { ArenaPublicLeaderboard } from './ArenaPublicLeaderboard'
 import { ArenaRules } from './ArenaRules'
 import '../../shared/ui/feature-layout.css'
@@ -31,13 +32,14 @@ function ArenaWorkspace({ competition: c, signedIn }: { competition: Competition
       onJoined={arenaEntry ? () => setParams({ contest: c.id }, { replace: true }) : undefined} /></div></header>
     <nav className="arena-content-tabs flex items-center gap-6.75" aria-label="대회 내용">{[{ id: 'leaderboard', label: '리더보드' }, { id: 'rules', label: '대회 규칙' }].map(tab => <Link key={tab.id} to={`${competitionHref(c.id)}&view=${tab.id}${filter !== 'all' ? `&filter=${filter}` : ''}`} state={{ preserveScroll: true }} aria-current={view === tab.id ? 'page' : undefined}>{tab.label}</Link>)}</nav>
     <div className="arena-content min-h-92.5">{view === 'rules' ? <ArenaRules competition={c} /> : <>
+      <ArenaBoardSummary competition={c} account={account.data ?? null} />
       <div className="feature-toolbar arena-leaderboard-toolbar">
         <div className="feature-segment [background:var(--ob-feature-well)]" role="group" aria-label="참가자 필터">{[{ id: 'all', label: '전체' }, { id: 'bot', label: 'AI' }, { id: 'friends', label: '친구' }].map(option => <button key={option.id} aria-pressed={filter === option.id} onClick={() => { const next = new URLSearchParams(params); next.set('filter', option.id); setParams(next, { replace: true, state: { preserveScroll: true } }) }}>{option.label}</button>)}</div>
         {friends && signedIn
           ? <Link to="/friends?view=find" className="feature-text-link inline-flex min-h-11 items-center">친구 찾기</Link>
           : null}
       </div>
-      <ArenaPublicLeaderboard key={`${c.id}:${filter}`} competition={c} signedIn={signedIn} friends={friends} kind={filter === 'bot' ? 'bot' : 'all'} />
+      <ArenaPublicLeaderboard key={`${c.id}:${filter}`} competition={c} signedIn={signedIn} friends={friends} kind={filter === 'bot' ? 'bot' : 'all'} mineId={account.data?.participantId} />
     </>}</div><p className="arena-disclosure">실제 자금을 사용하지 않는 모의매매입니다. 각 월간 대회는 독립적으로 평가합니다.</p>
   </section>
 }

@@ -11,14 +11,15 @@
   .arena-workspace .arena-feature-banner h2 { font-size:23px; letter-spacing:-.65px; }
   .arena-workspace .arena-feature-banner img { width:330px; right:105px; opacity:.5; }
   .arena-workspace .arena-banner-actions { flex-shrink:0; }
-  .arena-workspace .arena-banner-facts { gap:12px; font-size:11px; }
-  .arena-workspace .arena-banner-facts span+span { padding-left:12px; }
+  .arena-workspace .arena-feature-banner p { font-size:13px; }
+  .arena-workspace .arena-banner-facts { gap:14px; margin-top:14px; font-size:13px; font-weight:550; color:var(--orne-text-05); }
+  .arena-workspace .arena-banner-facts span+span { padding-left:14px; }
   .arena-content-tabs { margin:18px 0 22px; border-bottom:1px solid var(--orne-border-09); }
   .arena-content-tabs a { display:block; padding:15px 0 13px; border-bottom:2px solid transparent; font-size:14px; color:var(--orne-text-57); }
   .arena-content-tabs a[aria-current=page] { border-color:var(--orne-brand-graphite); color:var(--orne-brand-graphite); font-weight:650; }
   .arena-content-tabs > span { margin-left:auto; color:var(--orne-text-31); font-size:11px; white-space:nowrap; }
   .arena-leaderboard-toolbar { margin-bottom:16px; }
-  .arena-disclosure { border-top:1px solid var(--orne-border-03); padding-top:20px; margin-top:28px; color:var(--orne-text-39); font-size:11px; line-height:1.8; }
+  .arena-disclosure { border-top:1px solid var(--orne-border-03); padding-top:20px; margin-top:28px; color:var(--orne-text-61); font-size:12px; line-height:1.8; }
   .arena-rules { min-width:0; padding-top:4px;
   }
   .arena-rules > section + section { margin-top:32px; padding-top:24px; border-top:1px solid var(--ob-border); }
@@ -57,5 +58,44 @@
     .arena-ranking-table .leaderboard :is(th, td) { padding-inline: 4px; }
     .arena-ranking-table .leaderboard th { white-space: nowrap; }
     .arena-ranking-table .leaderboard td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; }
+  }
+}
+
+/* Arena main leaderboard: readable secondary ink, podium and own-row emphasis (12/08). */
+@layer components {
+  .arena-board-summary { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, max-content)); gap:12px 40px; margin:0 0 20px; padding:16px 22px; border-radius:12px; background:var(--ob-feature-panel); }
+  .feature-page .arena-board-summary > div { display:grid; align-content:start; gap:4px; min-width:0; padding:0; border:0; font-size:inherit; }
+  .arena-board-summary dt { font-size:12px; color:var(--orne-text-61); }
+  .arena-board-summary dd { margin:0; font-size:18px; line-height:1.3; font-weight:700; letter-spacing:-.02em; color:var(--orne-brand-graphite); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .arena-workspace .leaderboard-caption { margin:0 0 4px; font-size:12px; color:var(--orne-text-61); }
+  .arena-ranking-table .leaderboard th { font-size:12px; font-weight:600; color:var(--orne-text-61); }
+  .arena-ranking-table .leaderboard td { font-size:14px; }
+  .arena-ranking-table .leaderboard td:first-child { font-weight:600; color:var(--orne-text-61); font-variant-numeric:tabular-nums; }
+  .arena-ranking-table .leaderboard tr[data-podium] td:first-child { font-size:16px; font-weight:800; color:var(--orne-brand-graphite); }
+  .arena-ranking-table .leaderboard tr[data-podium] td:nth-child(2) { font-weight:650; }
+  .arena-ranking-table .leaderboard .arena-return { font-size:15px; font-weight:650; }
+  .arena-ranking-table .leaderboard td:nth-child(4) { font-weight:500; color:var(--orne-brand-graphite); }
+  .arena-ranking-table .leaderboard tr[data-mine] > td { background:var(--orne-surface-12); }
+  .arena-ranking-table .leaderboard tr[data-mine] td:first-child { color:var(--orne-brand-graphite); font-weight:800; }
+  .arena-ranking-table .leaderboard .arena-mine-tag { margin-left:6px; background:var(--orne-brand-graphite); color:var(--orne-paper); }
+  [data-theme='dark'] .arena-board-summary dt,
+  [data-theme='dark'] .arena-workspace .leaderboard-caption,
+  [data-theme='dark'] .arena-ranking-table .leaderboard th,
+  [data-theme='dark'] .arena-ranking-table .leaderboard td:first-child,
+  [data-theme='dark'] .arena-workspace .arena-disclosure { color:var(--orne-accent-41); }
+  [data-theme='dark'] .arena-board-summary dd,
+  [data-theme='dark'] .arena-ranking-table .leaderboard td:nth-child(4),
+  [data-theme='dark'] .arena-ranking-table .leaderboard tr:is([data-podium], [data-mine]) td:first-child { color:var(--orne-border-05); }
+  [data-theme='dark'] .arena-ranking-table .leaderboard tr[data-mine] > td { background:var(--orne-accent-94); }
+  [data-theme='dark'] .feature-page .arena-ranking-table .leaderboard .arena-mine-tag { background:var(--orne-border-05); color:var(--orne-surface-dark); }
+  @media (max-width: 640px) {
+    .arena-board-summary { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; padding:14px 16px; }
+    .arena-board-summary dd { font-size:16px; }
+    .arena-workspace .arena-banner-facts { flex-direction:column; gap:2px; }
+    .arena-workspace .arena-banner-facts span+span { border-left:0; padding-left:0; }
+    .arena-ranking-table .leaderboard th:first-child { width:36px; }
+    .arena-ranking-table .leaderboard td { font-size:13px; }
+    .arena-ranking-table .leaderboard .arena-return { font-size:14px; }
+    .arena-ranking-table .leaderboard .feature-tag { margin-left:4px; }
   }
 }
