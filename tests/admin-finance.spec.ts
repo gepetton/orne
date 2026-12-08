@@ -76,7 +76,7 @@ test('funding page cursor preserves same-time events and partial settlement is n
   const { writes, reads } = await finance(page, () => ({ json: { competitionId, marginId, participantId: 'participant-server', currency: 'USDT', items: [receipt], settledThrough: '2026-11-01T00:00:00Z', requestedThroughComplete: false, liquidationRequired: true } }))
   await page.getByRole('button', { name: '펀딩 정산', exact: true }).click(); await page.getByLabel('격리 증거금 ID', { exact: true }).fill(marginId); await page.getByRole('button', { name: '대상 확인' }).click()
   await expect(page.getByRole('cell', { name: '-0.000000000000000001', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: '다음 정산' }).click(); await expect(page.getByRole('cell', { name: /Special/ })).toBeVisible()
+  await page.getByRole('button', { name: '다음 정산' }).click(); await expect(page.getByRole('cell', { name: /특별 펀딩/ })).toBeVisible()
   expect(reads.some(u => u.searchParams.get('afterEventId') === eventId && !u.searchParams.has('after'))).toBe(true)
   await page.getByLabel('정산 요청 종료 시각').fill('2026-11-01T01:00:00Z'); await page.getByRole('button', { name: '펀딩 정산 내용 확인' }).click(); await confirm(page)
   await expect(page.getByRole('dialog')).toContainText('요청 범위 일부만 정산됐습니다'); await expect(page.getByRole('dialog')).toContainText('청산이 필요합니다')
