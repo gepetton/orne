@@ -41,7 +41,11 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
     // First request remains compatible with the deployed API; expand only after capability acknowledgement.
     let retentionSupported = false
     let reloadExpanded = false
-    const windowAt = (to: number) => {
+    const converted = currency !== nativeCurrency
+    const windowAt = (now: number) => {
+      // Converted bars end the window on the next minute: viewers in one minute send one URL and share
+      // the data CDN and the API read cache. A bound after now still includes the open bucket.
+      const to = converted ? Math.ceil(now / 60_000) * 60_000 : now
       const days = calendarPeriod ? 3650 : source === 'reference' ? (retentionSupported ? 90 : 31) : minutes === null ? 3650 : retentionSupported
         ? (minutes < 5 ? 90 : minutes < 60 ? 365 : 730) : (minutes < 60 ? 31 : 366)
       return { from: new Date(to - days * 86400000).toISOString(), to: new Date(to).toISOString() }
@@ -64,7 +68,6 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
       running = true
       if (older) publish({ loadingMore: true, historyError: undefined })
       try {
-        const converted = currency !== nativeCurrency
         const { response, after, window } = await readHistoryPage(async () => {
           const fullWindow = windowAt(Date.now())
           const existing = snapshot.data?.items ?? []

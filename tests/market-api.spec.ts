@@ -614,7 +614,9 @@ test('candle history keeps its cursor and viewport through a capacity wait and r
 })
 
 test('a limited candle poll keeps the visible bars and reopens its rolling window at recovery', async ({ page }) => {
-  await page.clock.install()
+  // Converted windows end on the next minute. Start 20 s into a minute so the refusal (about 15 s
+  // later) and the recovery (40 s after it) fall in different minutes.
+  await page.clock.install({ time: Math.floor(Date.now() / 60_000) * 60_000 + 20_000 })
   const rows = candleRows(20, Date.now() - 120_000)
   await candlePages(page, rows)
   let waiting = false
