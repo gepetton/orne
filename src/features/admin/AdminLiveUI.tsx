@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { adminError, type AdminPage, useAdminRead } from '../../lib/admin/api'
 import { useAdminCommands } from '../../lib/admin/command-context'
-const tones: Record<string, string> = { active: 'ok', normal: 'ok', allowed: 'ok', succeeded: 'ok', connected: 'ok', delayed: 'warn', degraded: 'warn', conditional: 'warn', pending: 'warn', review: 'warn', failed: 'bad', suspended: 'bad', disallowed: 'bad', cancelled: 'bad', stopped: 'bad', running: 'live', registration: 'live' }
+const tones: Record<string, string> = { active: 'ok', normal: 'ok', allowed: 'ok', succeeded: 'ok', connected: 'ok', delayed: 'warn', degraded: 'warn', conditional: 'warn', pending: 'warn', review: 'warn', failed: 'bad', suspended: 'bad', disallowed: 'bad', cancelled: 'bad', stopped: 'bad', policy_blocked: 'bad', receiving: 'ok', gap: 'warn', connecting: 'warn', awaiting_first_tick: 'warn', running: 'live', registration: 'live' }
 // Colors the existing state text by meaning; the visible label stays exactly what the caller passes.
 export function StateBadge({ value, label }: { value: string; label?: string }) {
   return <span className={`admin-status tone-${tones[value] ?? 'neutral'}`}><i aria-hidden="true" />{label ?? value}</span>

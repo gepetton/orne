@@ -30,7 +30,7 @@
   .admin-button:hover { background:var(--ad-tint); }
   .admin-button.primary { background:var(--ad-text); border-color:var(--ad-text); color:var(--ad-surface); }
   .admin-button.primary:hover { background:var(--ad-accent); border-color:var(--ad-accent); }
-  .admin-text-button { @apply text-xs font-semibold; color:var(--ad-accent); }
+  .admin-text-button { @apply inline-flex items-center justify-center min-h-6 min-w-6 text-xs font-semibold; color:var(--ad-accent); }
   .admin-text-button.danger { color:var(--ad-danger); }
   .admin-text-button:hover { text-decoration:underline; text-underline-offset:4px; }
   .admin-toolbar { @apply flex items-center gap-2.5 mb-4; }
@@ -193,5 +193,20 @@
     .admin-tabs button { @apply shrink-0 whitespace-nowrap; }
     .admin-table-footer { @apply flex-wrap; }
     .admin-review-fields > div { @apply grid-cols-1 gap-1; }
+  }
+}
+
+@layer components {
+  .admin-stored-fields { @apply mt-2 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5 p-3 rounded-md text-xs; background:var(--ad-canvas); }
+  .admin-stored-fields > div { display:contents; }
+  .admin-stored-fields dt { color:var(--ad-muted); }
+  .admin-stored-fields dd { @apply m-0 break-all; }
+  .admin-live-metrics.admin-pending-work { @apply grid-cols-4; }
+  .admin-audit-changes { @apply mt-2 text-xs; }
+  .admin-audit-changes > div { grid-template-columns:140px 1fr; }
+  .admin-empty.admin-empty-panel { @apply mt-2 rounded-xl text-center; border:1px dashed var(--ad-line); }
+  .admin-empty.admin-empty-panel b { @apply font-semibold; color:var(--ad-text); }
+  @media (width < 1024px) {
+    .admin-live-metrics.admin-pending-work { @apply grid-cols-2; }
   }
 }

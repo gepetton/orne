@@ -20,3 +20,35 @@ export const registryFields = {
 } satisfies Record<string, Field[]>
 export function fieldLabel(key: string) { return ({ maintenance: '사이트 점검', sourceRuleId: '원본 일반매매 규칙 ID', expectedActiveProductId: '확인한 현재 개인매매 상품 ID' } as Record<string, string>)[key] ?? Object.values(registryFields).flat().find(field => field.key === key)?.label ?? key }
 export const stateLabels: Record<string, string> = { active: '활성', disabled: '비활성', suspended: '정지', withdrawn: '탈퇴', allowed: '허용', conditional: '조건부', unknown: '미확인', disallowed: '금지', pending: '대기', running: '실행 중', succeeded: '성공', failed: '실패', draft: '초안', registration: '참가 접수', finished: '종료', cancelled: '취소', completed: '종료' }
+// Display-only Korean names for server codes. Unknown codes fall back to the raw code so nothing is hidden.
+Object.assign(stateLabels, { idle: '대기 중', awaiting_first_tick: '첫 실행 대기', policy_blocked: '정책 차단', stopped: '중지', connecting: '연결 중', receiving: '수신 중', gap: '수신 공백', degraded: '부분 실패', scheduled: '예정', expired: '만료' })
+export const optionLabels: Record<string, string> = {
+  equity: '주식', crypto: '가상자산', commodity: '원자재', currency: '통화',
+  perpetual: '무기한 선물', spot_token: '현물 토큰', unverified: '미검증', verified: '검증 완료',
+  instrument_price: '상품 가격', stablecoin_cross: '스테이블코인 교차', krw_conversion: '원화 환산',
+  daily: '일간', monthly: '월간', quarterly: '분기', annual: '연간', NA: '해당 없음', SA: '계절 조정', NSA: '계절 미조정',
+  level: '수준값', percent_change: '변화율', difference: '차이', provider: '제공처 원자료', derived: '자체 계산', synthetic_replay: '합성 검증 데이터',
+  month: '월', day: '일', hour: '시간', minute: '분', requests: '요청 수', request: '요청 수', weight: '가중치',
+  Regular: '일반 펀딩', Special: '특별 펀딩', funding: '펀딩 발동', price: '가격 발동', threshold: '주의 기준 도달', exhausted: '한도 도달',
+}
+export function optionLabel(value: string) { return optionLabels[value] ?? stateLabels[value] ?? value }
+export const workerLabels: Record<string, string> = {
+  'spot-limit': '지정가 주문 체결', 'spot-exit': '조건 주문 감시', 'monthly-preparation': '월간 대회 준비', 'competition-start': '대회 자동 시작', 'competition-complete': '대회 자동 종료',
+  'leverage-maintenance': '선물 유지 증거금 점검', 'ingestion-jobs': '수집 요청 처리', 'fx-collection': '환율 수집', 'usd-fx-collection': '달러 환율 수집', 'funding-history': '펀딩 이력 수집',
+  'hyperliquid-funding': 'Hyperliquid 펀딩 수집', 'funding-schedule': '펀딩 일정 수집', 'history-retention': '오래된 이력 정리', 'book-verification': '호가 검증', 'candle-collection': '캔들 수집',
+  'session-close-recovery': '장 마감 기록 복구', 'kospi-closes': '코스피 종가 수집', 'kospi-mark': '코스피 기준가 수집',
+}
+export const pendingWorkLabels: Record<string, string> = {
+  openLimitOrders: '일반매매 미체결 지정가', openFuturesLimitOrders: '선물 미체결 지정가', armedExitConditions: '일반매매 감시 중 조건 주문', triggeredExitConditions: '일반매매 발동된 조건 주문',
+  armedFuturesExitConditions: '선물 감시 중 조건 주문', triggeredFuturesExitConditions: '선물 발동된 조건 주문', pendingIngestionJobs: '대기 중 수집 요청', runningIngestionJobs: '실행 중 수집 요청',
+}
+export const auditActionLabels: Record<string, string> = {
+  create: '등록', update: '수정', enable: '활성화', disable: '비활성화', rename: '이름 변경', publish: '공개', start: '시작', cancel: '취소', complete: '종료 처리',
+  'create-monthly': '월간 대회 초안 생성', 'configure-spot': '일반매매 상품 등록', 'configure-perpetual': '선물 상품 등록', install: '개인매매 상품 등록', settle: '펀딩 정산', seal: '펀딩 증거 구성 확정',
+  'import-regular': '일반 펀딩 원자료 등록', 'import-special': '특별 펀딩 원자료 등록', announce: '배당 일정 등록', revise: '배당 일정 정정', 'close-funding': '펀딩 발동 청산', 'close-price': '가격 발동 청산', acknowledge: '알림 확인',
+}
+const optionKeys = new Set([...Object.values(registryFields).flat().filter(field => field.options).map(field => field.key), 'origin', 'fundingOrigin', 'rateType', 'kind', 'period', 'unit'])
+// Translates a value only where the field holds a fixed code, so free text such as names is never rewritten.
+export function fieldValue(key: string, value: unknown) { return optionKeys.has(key) && typeof value === 'string' ? optionLabel(value) : value }
+export function contestStatusLabel(status: string) { return status === 'running' ? '진행 중' : stateLabels[status] ?? status }
+export const streamErrorLabels: Record<string, string> = { CONNECT_FAILED: '연결 실패', CONNECTION_CLOSED: '연결 끊김', INVALID_MESSAGE: '해석할 수 없는 메시지', QUEUE_FULL: '처리 대기열 초과', STORAGE_FAILED: '저장 실패', LEASE_LOST: '점유 상실', ROTATION: '정기 재연결', IDLE_TIMEOUT: '수신 없음 시간 초과', CATALOG_CHANGED: '종목 목록 변경', STOPPED: '중지' }

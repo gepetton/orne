@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { adminValue, useAdminRead, type RegistryRecord } from '../../lib/admin/api'
 import { useAdminCommands } from '../../lib/admin/command-context'
-import { fieldsFor, productInput, validateBatch, type Competition, type ProductInput, type ProductKind } from '../../lib/admin/products'
-import { stateLabels } from '../../lib/admin/fields'
+import { fieldsFor, productInput, productLabels, validateBatch, type Competition, type ProductInput, type ProductKind } from '../../lib/admin/products'
+import { contestStatusLabel, fieldValue } from '../../lib/admin/fields'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
 import { PagedTable, ReadState } from './AdminLiveUI'
 import { PersonalProductReview, type PersonalSourceRule } from './AdminPersonalProducts'
@@ -65,6 +65,7 @@ function ProductEditor({ contest, kind }: { contest: Competition; kind: ProductK
     {picker && <MarketPicker onClose={() => setPicker(false)} onChoose={setMarketId} />}
   </div>
 }
+const ruleLabels: Record<string, string> = { id: '규칙 ID', unit: '수량 단위 이름', instrumentId: '계약 ID', executionInstrumentId: '체결 계약 ID', competitionId: '대회 ID' }
 type Product = PersonalSourceRule & { maxLeverage?: number; tradingEnabled?: boolean; configurationComplete?: boolean; missingConfiguration?: string[] }
 export function AdminCompetitionProducts({ id }: { id: string }) {
   const { revision, locked } = useAdminCommands()
@@ -73,11 +74,11 @@ export function AdminCompetitionProducts({ id }: { id: string }) {
   const [kind, setKind] = useState<ProductKind>('spot')
   const contest = read.data
   return <section className="admin-live-section" aria-label="대회 거래 상품 설정"><ReadState read={read} />{contest && <>
-    <h2>{contest.name} 거래 상품</h2><p className="admin-helper">{stateLabels[contest.status] ?? contest.status} (버전 {contest.version})</p><p className="admin-helper">초안 대회에서도 등록된 금융 규칙은 변경할 수 없습니다.</p>
+    <h2>{contest.name} 거래 상품</h2><p className="admin-helper">{contestStatusLabel(contest.status)} (버전 {contest.version})</p><p className="admin-helper">초안 대회에서도 등록된 금융 규칙은 변경할 수 없습니다.</p>
     <div className="admin-tabs" role="group" aria-label="상품 종류">{(['spot', 'perpetual'] as const).map(k => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{k === 'spot' ? '일반매매' : '선물'}</button>)}</div>
-    <PagedTable<Product> key={`${id}:${kind}`} path={`/competitions/${encodeURIComponent(id)}/${kind}-products`} rowKey={r => r.id} label={`${kind} 상품 규칙`} columns={[
-      { label: '상품', render: r => <span>{r.code}<small>{r.id}</small></span> }, { label: '통화', render: r => r.currency }, { label: '수량 단위', numeric: true, render: r => r.quantityStep }, { label: '최대 수량', numeric: true, render: r => r.maxQuantity }, { label: '거래 수수료율', numeric: true, render: r => r.executionFeeRate }, { label: '최대 배수', render: r => kind === 'spot' ? '일반매매' : adminValue(r.maxLeverage) },
-      { label: '등록 내용', render: r => <details><summary>규칙 확인</summary>{kind === 'perpetual' && <dl className="admin-facts grid grid-cols-2 gap-x-6 gap-y-4"><div><dt>설정</dt><dd>{r.configurationComplete ? '완료' : '미완료'}</dd></div><div><dt>거래</dt><dd>{r.tradingEnabled ? '활성' : '비활성'}</dd></div>{!!r.missingConfiguration?.length && <div className="wide"><dt>미설정 항목</dt><dd>{r.missingConfiguration.join(', ')}</dd></div>}</dl>}<pre className="admin-json max-h-80 max-w-xl overflow-auto break-all whitespace-pre-wrap [background:var(--ad-canvas)]">{JSON.stringify(r, null, 2)}</pre></details> },
+    <PagedTable<Product> key={`${id}:${kind}`} path={`/competitions/${encodeURIComponent(id)}/${kind}-products`} rowKey={r => r.id} label={`${kind === 'spot' ? '일반매매' : '선물'} 상품 규칙`} columns={[
+      { label: '상품', render: r => <span>{r.code}<small>{r.id}</small></span> }, { label: '통화', render: r => r.currency }, { label: '수량 단위', numeric: true, render: r => r.quantityStep }, { label: '최대 수량', numeric: true, render: r => r.maxQuantity }, { label: '거래 수수료율', numeric: true, render: r => r.executionFeeRate }, { label: '최대 배수', render: r => kind === 'spot' ? '해당 없음' : `${adminValue(r.maxLeverage)}배` },
+      { label: '등록 내용', render: r => <details><summary>규칙 확인</summary>{kind === 'perpetual' && <dl className="admin-facts grid grid-cols-2 gap-x-6 gap-y-4"><div><dt>설정</dt><dd>{r.configurationComplete ? '완료' : '미완료'}</dd></div><div><dt>거래</dt><dd>{r.tradingEnabled ? '활성' : '비활성'}</dd></div>{!!r.missingConfiguration?.length && <div className="wide"><dt>미설정 항목</dt><dd>{r.missingConfiguration.map(k => productLabels[k] ?? k).join(', ')}</dd></div>}</dl>}<dl className="admin-stored-fields">{Object.entries(r).filter(([k, v]) => !['configurationComplete', 'tradingEnabled', 'missingConfiguration'].includes(k) && (v === null || typeof v !== 'object')).map(([k, v]) => <div key={k}><dt title={k}>{productLabels[k] ?? ruleLabels[k] ?? k}</dt><dd>{adminValue(fieldValue(k === 'fundingOrigin' ? 'origin' : k, v))}</dd></div>)}</dl></details> },
       ...(kind === 'spot' ? [{ label: '개인매매', render: (r: Product) => <button className="admin-text-button whitespace-nowrap" disabled={locked} onClick={() => setPersonal(r)}>개인매매에 등록</button> }] : []),
     ]} />
     {contest.status === 'draft' ? <ProductEditor key={`${id}:${kind}:${contest.version}`} contest={contest} kind={kind} /> : <p className="admin-note">상품 추가는 초안 대회에서만 가능합니다. 공개된 대회의 상품 규칙은 조회만 할 수 있습니다.</p>}

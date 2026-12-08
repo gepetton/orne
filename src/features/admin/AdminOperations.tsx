@@ -1,9 +1,10 @@
 import { AdminMaintenance } from './AdminMaintenance'
 import { AdminSystemUsage, type SystemUsage } from './AdminSystemUsage'
 import { useState } from 'react'
-import { adminTime, adminValue, useAdminRead } from '../../lib/admin/api'
+import { adminAmount, adminTime, adminValue, useAdminRead } from '../../lib/admin/api'
 import { useAdminCommands } from '../../lib/admin/command-context'
-import { stateLabels } from '../../lib/admin/fields'
+import { auditActionLabels, entityNames, fieldLabel, fieldValue, pendingWorkLabels, stateLabels, streamErrorLabels, workerLabels } from '../../lib/admin/fields'
+import { financeLabels } from '../../lib/admin/finance'
 import { PageHeading } from './AdminUI'
 import { DataTable, PagedTable, ReadState, StateBadge } from './AdminLiveUI'
 type Worker = { id: string; state: string; enabled: boolean; lastSuccessAt: string | null; lastOutcome: string | null; attentionRequired: boolean; failedTicks: number; degradedTicks: number; completedTicks: number }
@@ -27,12 +28,12 @@ export function AdminLiveOverview() {
       <p className="admin-helper">다른 수집 프로세스의 생존 여부를 나타내지 않습니다.</p>
       <ReadState read={workers} />
       {status && <DataTable<Worker> items={status.localSchedulers.items} rowKey={r => r.id} label="현재 프로세스 작업 상태" columns={[
-        { label: '작업', render: r => r.id },
+        { label: '작업', render: r => <span>{workerLabels[r.id] ?? r.id}<small>{r.id}</small></span> },
         { label: '상태', render: r => !r.enabled ? <StateBadge value="disabled" label="비활성" /> : <StateBadge value={r.state} label={stateLabels[r.state] ?? r.state} /> },
         { label: '마지막 성공 (KST)', render: r => adminTime(r.lastSuccessAt) },
-        { label: '실행', numeric: true, render: r => adminValue(r.completedTicks) },
-        { label: '실패', numeric: true, render: r => adminValue(r.failedTicks) },
-        { label: '부분 실패', numeric: true, render: r => adminValue(r.degradedTicks) },
+        { label: '실행', numeric: true, render: r => adminAmount(r.completedTicks) },
+        { label: '실패', numeric: true, render: r => adminAmount(r.failedTicks) },
+        { label: '부분 실패', numeric: true, render: r => adminAmount(r.degradedTicks) },
         { label: '점검', render: r => r.attentionRequired ? <strong className="admin-attention-text">확인 필요</strong> : '—' },
       ]} />}
     </section>
@@ -43,35 +44,48 @@ export function AdminLiveOverview() {
           { label: '원천', render: r => <span>{r.provider}<small>{r.operation}</small></span> },
           { label: '상태', render: r => <StateBadge value={r.status} label={stateLabels[r.status] ?? r.status} /> },
           { label: '최근 성공 (KST)', render: r => adminTime(r.lastSucceededAt) },
-          { label: '저장 건수', numeric: true, render: r => adminValue(r.recordsWritten) },
+          { label: '저장 건수', numeric: true, render: r => adminAmount(r.recordsWritten) },
           { label: '오류 코드', render: r => adminValue(r.errorCode) },
-          { label: '장시간 실행', numeric: true, render: r => adminValue(r.staleRunningCount) },
+          { label: '장시간 실행', numeric: true, render: r => adminAmount(r.staleRunningCount) },
         ]} />
       </section>
       <section className="admin-live-section">
-        <h2>공유 DB의 스트림 기록</h2>
+        <h2>호가 스트림 기록</h2>
         <dl className="admin-metadata flex flex-wrap items-baseline gap-x-6 gap-y-1.5 text-[13px]">
           <div><dt>기록 상태</dt><dd>{stateLabels[status.stream.current.state] ?? status.stream.current.state}</dd></div>
-          <div><dt>임대</dt><dd>{status.stream.current.expired ? '만료' : '유효'}</dd></div>
+          <div><dt>점유 기한</dt><dd>{status.stream.current.expired ? '만료' : '유효'}</dd></div>
           <div><dt>갱신 (KST)</dt><dd>{adminTime(status.stream.current.updatedAt)}</dd></div>
-          {status.stream.current.lastError && <div><dt>최근 오류</dt><dd>{status.stream.current.lastError}</dd></div>}
+          {status.stream.current.lastError && <div><dt>최근 오류</dt><dd title={status.stream.current.lastError}>{streamErrorLabels[status.stream.current.lastError] ?? status.stream.current.lastError}</dd></div>}
         </dl>
-        <p className="admin-helper">공유 DB에 저장된 임대 기록입니다. 실제 스트림 연결 여부는 원격 프로세스에서 확인하세요.</p>
-        <details><summary>대기 작업 수</summary><pre className="admin-json max-h-80 max-w-xl overflow-auto break-all whitespace-pre-wrap [background:var(--ad-canvas)]">{JSON.stringify(status.pendingWork, null, 2)}</pre></details>
+        <p className="admin-helper">공유 DB에 저장된 점유 기록입니다. 실제 연결 여부는 수집 프로세스에서 확인하세요.</p>
+      </section>
+      <section className="admin-live-section">
+        <h2>처리 대기</h2>
+        <dl className="admin-live-metrics admin-pending-work grid gap-3">{Object.entries(status.pendingWork).map(([key, count]) => <div key={key}><dt title={key}>{pendingWorkLabels[key] ?? key}</dt><dd><strong>{adminAmount(count)}</strong><small>건</small></dd></div>)}</dl>
       </section>
     </>}
     <section className="admin-live-section admin-inventory">
       <h2>등록 현황</h2>
       <ReadState read={overview} />
       {overview.data && <dl className="admin-live-metrics grid gap-3">{Object.entries(entities).map(([key, label]) => <div key={key}>
-        <dt>{label}</dt><dd><strong>{adminValue(overview.data?.[key]?.total)}</strong><small>활성 {adminValue(overview.data?.[key]?.active)}</small></dd>
+        <dt>{label}</dt><dd><strong>{adminAmount(overview.data?.[key]?.total)}</strong><small>활성 {adminAmount(overview.data?.[key]?.active)}</small></dd>
       </div>)}</dl>}
     </section>
   </>
 }
 type Audit = { commandId: string; source: string; actor: string; entity: string; entityId: string; action: string; reason: string; createdAt: string; before: unknown; after: unknown }
 export function AdminLiveActivity() {
-  return <><PageHeading title="변경 이력" /><PagedTable<Audit> path="/audit" cursorParam="cursor" rowKey={r => `${r.source}:${r.commandId}`} label="변경 이력" columns={[{ label: '시각 (KST)', render: r => adminTime(r.createdAt) }, { label: '처리자', render: r => r.actor }, { label: '작업', render: r => r.action }, { label: '대상', render: r => <span>{r.entity}<small>{r.entityId}</small></span> }, { label: '사유', render: r => r.reason }, { label: '변경 내용', render: r => <details><summary>전후 보기</summary><pre className="admin-json max-h-80 max-w-xl overflow-auto break-all whitespace-pre-wrap [background:var(--ad-canvas)]">{JSON.stringify({ before: r.before, after: r.after }, null, 2)}</pre></details> }]} /></>
+  return <><PageHeading title="변경 이력" /><PagedTable<Audit> path="/audit" cursorParam="cursor" rowKey={r => `${r.source}:${r.commandId}`} label="변경 이력" columns={[{ label: '시각 (KST)', render: r => adminTime(r.createdAt) }, { label: '처리자', render: r => r.actor }, { label: '작업', render: r => <span>{auditActionLabels[r.action] ?? r.action}<small>{r.action}</small></span> }, { label: '대상', render: r => <span>{entityNames[r.entity] ?? r.entity}<small>{r.entityId}</small></span> }, { label: '사유', render: r => r.reason }, { label: '변경 내용', render: r => <details><summary>전후 보기</summary><AuditChanges before={r.before} after={r.after} /></details> }]} /></>
+}
+const record = (v: unknown) => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null
+const shown = (key: string, v: unknown) => v !== null && typeof v === 'object' ? JSON.stringify(v) : adminValue(fieldValue(key, v))
+// Lists only the fields that changed, with Korean names; the original key stays visible on hover for audit lookups.
+function AuditChanges({ before, after }: { before: unknown; after: unknown }) {
+  const b = record(before), a = record(after)
+  if ((before != null && !b) || (after != null && !a)) return <pre className="admin-json max-h-80 max-w-xl overflow-auto break-all whitespace-pre-wrap [background:var(--ad-canvas)]">{JSON.stringify({ before, after }, null, 2)}</pre>
+  const keys = [...new Set([...Object.keys(b ?? {}), ...Object.keys(a ?? {})])].filter(k => JSON.stringify(b?.[k]) !== JSON.stringify(a?.[k]))
+  if (!keys.length) return <p className="admin-helper">바뀐 항목이 없습니다.</p>
+  return <dl className="admin-review-fields admin-audit-changes flex flex-col gap-2">{keys.map(k => <div key={k}><dt title={k}>{financeLabels[k] ?? fieldLabel(k)}</dt><dd>{b && k in b && <del>{shown(k, b[k])}</del>}<span>{a && k in a ? shown(k, a[k]) : '삭제'}</span></dd></div>)}</dl>
 }
 type Job = { id: string; provider: string; status: string; attempts: number; requestedAt: string; finishedAt: string | null; errorCode: string | null }
 export function AdminIngestionJobs() {

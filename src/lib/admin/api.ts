@@ -76,3 +76,9 @@ export function adminValue(value: unknown): string {
 export function adminTime(value: string | null | undefined) {
   return value ? new Date(value).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false }) : '—'
 }
+// Groups the integer digits of an exact number or decimal string for display. The digits themselves are never rounded or converted.
+export function adminAmount(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—'
+  const text = String(value), match = text.match(/^([-+]?)(\d+)(\.\d+)?$/)
+  return match?.[2] ? `${match[1] ?? ''}${match[2].replace(/\B(?=(\d{3})+(?!\d))/g, ',')}${match[3] ?? ''}` : text
+}

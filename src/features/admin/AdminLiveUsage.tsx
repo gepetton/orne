@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { adminTime, adminValue, useAdminRead } from '../../lib/admin/api'
+import { adminAmount, adminTime, useAdminRead } from '../../lib/admin/api'
+import { optionLabel } from '../../lib/admin/fields'
 import { useAdminCommands } from '../../lib/admin/command-context'
 import { PageHeading } from './AdminUI'
 import { DataTable, PagedTable, ReadState } from './AdminLiveUI'
@@ -39,16 +40,16 @@ export function AdminLiveUsage() {
         { label: '호출 제한', numeric: true, render: r => r.rateLimited.toLocaleString('ko-KR') },
         { label: '시간 초과', numeric: true, render: r => r.timeouts.toLocaleString('ko-KR') },
         { label: '미확정', numeric: true, render: r => r.unresolved.toLocaleString('ko-KR') },
-        { label: '가중치', numeric: true, render: r => <span>{adminValue(r.knownRequestWeight)}<small>미확인 {r.unknownWeightAttempts}회</small></span> },
-        { label: 'IP 가중치 (1분)', numeric: true, render: r => <span>{adminValue(r.latestReportedIpWeight1m)}{r.reportedAt && <small>{adminTime(r.reportedAt)}</small>}</span> },
+        { label: '가중치', numeric: true, render: r => <span>{adminAmount(r.knownRequestWeight)}<small>미확인 {adminAmount(r.unknownWeightAttempts)}회</small></span> },
+        { label: 'IP 가중치 (1분)', numeric: true, render: r => <span>{adminAmount(r.latestReportedIpWeight1m)}{r.reportedAt && <small>{adminTime(r.reportedAt)}</small>}</span> },
       ]} />}
     </section>
     <section className="admin-live-section">
       <h2>활성 운영 예산</h2>
       <PagedTable<Budget> path="/request-budgets/status" rowKey={r => r.budget.id} label="운영 예산 사용 현황" columns={[
         { label: '예산', render: r => <span>{r.budget.id}<small>{r.budget.provider} ({r.budget.scope})</small></span> },
-        { label: '기간 및 단위', render: r => <span>{r.budget.period}<small>{r.budget.unit}</small></span> },
-        { label: '집계', numeric: true, render: r => adminValue(r.used) },
+        { label: '기간 및 단위', render: r => <span>{optionLabel(r.budget.period)}<small>{optionLabel(r.budget.unit)}</small></span> },
+        { label: '집계', numeric: true, render: r => adminAmount(r.used) },
         { label: '설정 한도', numeric: true, render: r => r.budget.limit.toLocaleString('ko-KR') },
         { label: '예산 잔여', numeric: true, render: r => r.remaining === null ? '계산 불가' : r.remaining.toLocaleString('ko-KR') },
         { label: '상태', render: r => r.used === null ? '가중치 미확인' : r.exhausted ? <strong className="admin-attention-text">한도 도달</strong> : r.thresholdReached ? '주의 기준 도달' : '기준 미만' },
@@ -59,8 +60,8 @@ export function AdminLiveUsage() {
       <h2>호출량 알림</h2>
       <PagedTable<Alert> path="/usage-alerts" cursorParam="before" rowKey={r => r.id} label="호출량 알림" columns={[
         { label: '시각 (KST)', render: r => adminTime(r.createdAt) },
-        { label: '예산', render: r => <span>{r.budgetId}<small>{r.kind}</small></span> },
-        { label: '집계', numeric: true, render: r => adminValue(r.used) },
+        { label: '예산', render: r => <span>{r.budgetId}<small>{optionLabel(r.kind)}</small></span> },
+        { label: '집계', numeric: true, render: r => adminAmount(r.used) },
         { label: '한도', numeric: true, render: r => r.limit.toLocaleString('ko-KR') },
         { label: '확인', render: r => r.acknowledgedAt ? adminTime(r.acknowledgedAt) : <button className="admin-button justify-center whitespace-nowrap" disabled={locked} onClick={() => propose({ title: '호출량 알림 확인', path: '/admin/usage-alerts/acknowledge', body: { alertId: r.id } })}>확인 기록</button> },
       ]} />
