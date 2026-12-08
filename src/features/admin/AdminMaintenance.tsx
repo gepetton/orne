@@ -6,7 +6,7 @@ export function AdminMaintenance() {
   const { revision, locked, propose } = useAdminCommands()
   const query = useAdminRead<SiteState>('/maintenance', revision)
   const state = query.data
-  return <section className="admin-live-section admin-maintenance" aria-label="사이트 점검 설정">
+  return <section className="admin-live-section admin-maintenance" data-on={state?.maintenance ? '' : undefined} aria-label="사이트 점검 설정">
     <div className="admin-section-heading justify-between">
       <div>
         <h2>사이트 점검</h2>

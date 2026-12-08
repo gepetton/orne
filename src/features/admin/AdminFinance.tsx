@@ -6,7 +6,7 @@ import type { EvidencePage } from '../../lib/admin/finance'
 import { stateLabels } from '../../lib/admin/fields'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
 import { PageHeading } from './AdminUI'
-import { PagedTable, ReadState } from './AdminLiveUI'
+import { PagedTable, ReadState, StateBadge } from './AdminLiveUI'
 import { AdminFundingEvidence } from './AdminFundingEvidence'
 import { AdminDividendWindows } from './AdminDividendWindows'
 import { AdminPositionOperations } from './AdminPositionOperations'
@@ -26,7 +26,7 @@ export function AdminFinance() {
   return <><PageHeading title="금융 운영"><button className="admin-button justify-center whitespace-nowrap" disabled={locked} onClick={() => setPicker(true)}>대회 선택</button></PageHeading>
     {contest ? <><h2>{contest.name}</h2><p className="admin-helper">{contest.id}</p><div className="admin-tabs" role="group" aria-label="금융 운영 종류">{tabs.map(t => <button disabled={locked} key={t.id} aria-pressed={mode === t.id} onClick={() => setMode(t.id)}>{t.label}</button>)}</div>{mode === 'evidence' || mode === 'dividends' ? <ProductFinance key={`${contest.id}:${mode}`} competitionId={contest.id} mode={mode} /> : <AdminPositionOperations key={`${contest.id}:${mode}`} competitionId={contest.id} mode={mode} />}</> : <p className="admin-read-state min-h-10">금융 운영 내역을 보려면 대회를 선택하세요.</p>}
     {picker && <FeatureDialog title="금융 운영 대회 선택" onClose={() => setPicker(false)}><div className="admin-dialog-body"><PagedTable<Competition> path="/competitions" label="금융 운영 대회 목록" rowKey={r => r.id} columns={[
-      { label: '대회', render: r => <span>{r.name}<small>{adminTime(r.startsAt)}</small></span> }, { label: '상태', render: r => stateLabels[r.status] ?? r.status }, { label: '선택', render: r => <button className="admin-text-button whitespace-nowrap" onClick={() => { setContest(r); setPicker(false) }}>선택</button> },
+      { label: '대회', render: r => <span>{r.name}<small>{adminTime(r.startsAt)}</small></span> }, { label: '상태', render: r => <StateBadge value={r.status} label={stateLabels[r.status] ?? r.status} /> }, { label: '선택', render: r => <button className="admin-text-button whitespace-nowrap" onClick={() => { setContest(r); setPicker(false) }}>선택</button> },
     ]} /></div></FeatureDialog>}
   </>
 }

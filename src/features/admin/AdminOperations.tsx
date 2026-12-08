@@ -5,7 +5,7 @@ import { adminTime, adminValue, useAdminRead } from '../../lib/admin/api'
 import { useAdminCommands } from '../../lib/admin/command-context'
 import { stateLabels } from '../../lib/admin/fields'
 import { PageHeading } from './AdminUI'
-import { DataTable, PagedTable, ReadState } from './AdminLiveUI'
+import { DataTable, PagedTable, ReadState, StateBadge } from './AdminLiveUI'
 type Worker = { id: string; state: string; enabled: boolean; lastSuccessAt: string | null; lastOutcome: string | null; attentionRequired: boolean; failedTicks: number; degradedTicks: number; completedTicks: number }
 type Run = { provider: string; operation: string; runId: string; status: string; recordsWritten: number; lastSucceededAt: string | null; errorCode: string | null; staleRunningCount: number }
 type Workers = { localSchedulers: { scope: string; observedAt: string; items: Worker[] }; pendingWork: Record<string, number>; ingestion: { items: Run[] }; stream: { current: { state: string; updatedAt: string; expired: boolean; lastError: string | null } } }
@@ -28,7 +28,7 @@ export function AdminLiveOverview() {
       <ReadState read={workers} />
       {status && <DataTable<Worker> items={status.localSchedulers.items} rowKey={r => r.id} label="현재 프로세스 작업 상태" columns={[
         { label: '작업', render: r => r.id },
-        { label: '상태', render: r => !r.enabled ? '비활성' : stateLabels[r.state] ?? r.state },
+        { label: '상태', render: r => !r.enabled ? <StateBadge value="disabled" label="비활성" /> : <StateBadge value={r.state} label={stateLabels[r.state] ?? r.state} /> },
         { label: '마지막 성공 (KST)', render: r => adminTime(r.lastSuccessAt) },
         { label: '실행', numeric: true, render: r => adminValue(r.completedTicks) },
         { label: '실패', numeric: true, render: r => adminValue(r.failedTicks) },
@@ -41,7 +41,7 @@ export function AdminLiveOverview() {
         <h2>수집 기록</h2>
         <DataTable<Run> items={status.ingestion.items} rowKey={r => `${r.provider}:${r.operation}`} label="수집 기록" columns={[
           { label: '원천', render: r => <span>{r.provider}<small>{r.operation}</small></span> },
-          { label: '상태', render: r => stateLabels[r.status] ?? r.status },
+          { label: '상태', render: r => <StateBadge value={r.status} label={stateLabels[r.status] ?? r.status} /> },
           { label: '최근 성공 (KST)', render: r => adminTime(r.lastSucceededAt) },
           { label: '저장 건수', numeric: true, render: r => adminValue(r.recordsWritten) },
           { label: '오류 코드', render: r => adminValue(r.errorCode) },
@@ -76,5 +76,5 @@ export function AdminLiveActivity() {
 type Job = { id: string; provider: string; status: string; attempts: number; requestedAt: string; finishedAt: string | null; errorCode: string | null }
 export function AdminIngestionJobs() {
   const { propose, locked } = useAdminCommands(), [provider, setProvider] = useState('binance')
-  return <section className="admin-live-section"><h2>수집 요청</h2><p className="admin-helper">요청을 대기열에 등록합니다. 수집 완료 여부는 아래 실행 결과에서 확인하세요.</p><div className="admin-toolbar admin-form"><label>수집 원천<select value={provider} onChange={e => setProvider(e.target.value)}>{['binance', 'upbit', 'ecb', 'treasury', 'bls', 'bls-calendar', 'bea', 'bea-calendar', 'fed-calendar', 'nyfed', 'ecos', 'hyperliquid'].map(p => <option key={p}>{p}</option>)}</select></label><button className="admin-button justify-center whitespace-nowrap" disabled={locked} onClick={() => propose({ title: '수집 대기열 등록', path: '/admin/ingestion-jobs', body: { provider } })}>수집 요청</button></div><PagedTable<Job> path="/ingestion-jobs" rowKey={r => r.id} label="수집 요청 목록" columns={[{ label: '원천', render: r => r.provider }, { label: '상태', render: r => stateLabels[r.status] ?? r.status }, { label: '요청 (KST)', render: r => adminTime(r.requestedAt) }, { label: '시도 횟수', render: r => r.attempts }, { label: '결과', render: r => <span>{adminValue(r.errorCode)}<small>{adminTime(r.finishedAt)}</small></span> }]} /></section>
+  return <section className="admin-live-section"><h2>수집 요청</h2><p className="admin-helper">요청을 대기열에 등록합니다. 수집 완료 여부는 아래 실행 결과에서 확인하세요.</p><div className="admin-toolbar admin-form"><label>수집 원천<select value={provider} onChange={e => setProvider(e.target.value)}>{['binance', 'upbit', 'ecb', 'treasury', 'bls', 'bls-calendar', 'bea', 'bea-calendar', 'fed-calendar', 'nyfed', 'ecos', 'hyperliquid'].map(p => <option key={p}>{p}</option>)}</select></label><button className="admin-button justify-center whitespace-nowrap" disabled={locked} onClick={() => propose({ title: '수집 대기열 등록', path: '/admin/ingestion-jobs', body: { provider } })}>수집 요청</button></div><PagedTable<Job> path="/ingestion-jobs" rowKey={r => r.id} label="수집 요청 목록" columns={[{ label: '원천', render: r => r.provider }, { label: '상태', render: r => <StateBadge value={r.status} label={stateLabels[r.status] ?? r.status} /> }, { label: '요청 (KST)', render: r => adminTime(r.requestedAt) }, { label: '시도 횟수', render: r => r.attempts }, { label: '결과', render: r => <span>{adminValue(r.errorCode)}<small>{adminTime(r.finishedAt)}</small></span> }]} /></section>
 }

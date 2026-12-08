@@ -13,20 +13,20 @@ import { ReadState } from './AdminLiveUI'
 import '../../shared/ui/feature-layout.css'
 import './admin.css'
 const navigation = [
-  { to: '/admin', label: '운영 현황', icon: 'chart-no-axes-column-increasing' },
+  { to: '/admin', label: '운영 현황', icon: 'gauge' },
   { to: '/admin/members', label: '회원', icon: 'users' },
   { to: '/admin/catalog', label: '종목 및 지표', icon: 'chart-no-axes-combined' },
   { to: '/admin/sources', label: '데이터 원천', icon: 'globe' },
   { to: '/admin/usage', label: '호출량과 한도', icon: 'chart-no-axes-column-increasing' },
   { to: '/admin/competitions', label: '월간 대회', icon: 'calendar-days' },
   { to: '/admin/finance', label: '금융 운영', icon: 'coins' },
-  { to: '/admin/bots', label: '봇', icon: 'coins' },
+  { to: '/admin/bots', label: '봇', icon: 'settings' },
   { to: '/admin/activity', label: '변경 이력', icon: 'clock-3' },
 ]
 function AdminShell({ memberId }: { memberId: string }) {
-  return <div className="admin-shell min-h-screen min-w-[1024px] text-(--ad-text) [background:var(--ad-canvas)]"><AdminCommandProvider memberId={memberId}>
+  return <div className="admin-shell min-h-screen text-(--ad-text) [background:var(--ad-canvas)]"><AdminCommandProvider memberId={memberId}>
     <a href="#admin-main" className="admin-skip fixed z-[80]">본문으로 이동</a>
-    <aside className="admin-sidebar fixed inset-y-0 left-0 z-20 flex w-52 flex-col overflow-y-auto [background:var(--ad-canvas)]">
+    <aside className="admin-sidebar [background:var(--ad-canvas)]">
       <Link to="/admin" className="admin-brand shrink-0" aria-label="오르네 운영 현황">
         <img src="/assets/brand/on-family/orne_symbol_color_1024.png" width="26" height="26" alt="" />
         <strong>오르네 관리</strong>
@@ -60,7 +60,7 @@ function AdminShell({ memberId }: { memberId: string }) {
 function AuthorizedAdmin({ memberId }: { memberId: string }) {
   const session = useAdminRead<{ memberId: string; role: string }>('/session')
   if (session.data?.memberId === memberId && session.data.role === 'operator') return <AdminShell key={memberId} memberId={memberId} />
-  return <div className="admin-shell min-h-screen min-w-[1024px] text-(--ad-text) [background:var(--ad-canvas)]"><main className="max-w-xl p-12"><h1 className="mb-6 text-2xl">운영 관리</h1><ReadState read={session} />{session.data && <p role="alert">관리자 계정을 확인하지 못했습니다.</p>}<Link to="/" className="admin-button mt-6 justify-center whitespace-nowrap">사이트로 돌아가기</Link></main></div>
+  return <div className="admin-shell min-h-screen text-(--ad-text) [background:var(--ad-canvas)]"><main className="max-w-xl p-12"><h1 className="mb-6 text-2xl">운영 관리</h1><ReadState read={session} />{session.data && <p role="alert">관리자 계정을 확인하지 못했습니다.</p>}<Link to="/" className="admin-button mt-6 justify-center whitespace-nowrap">사이트로 돌아가기</Link></main></div>
 }
 export default function AdminApp() {
   const auth = useAuth(), location = useLocation()

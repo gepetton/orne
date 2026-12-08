@@ -59,7 +59,7 @@ export function AdminSystemUsage({ read }: { read: { data?: SystemUsage; loading
     <h2 id="admin-system-usage-title">서버 자원</h2>
     <ReadState read={read} />
     {read.data && <>
-      <dl className="admin-live-metrics grid grid-cols-4 gap-3">
+      <dl className="admin-live-metrics admin-system-metrics grid gap-3">
         <div>
           <dt>CPU</dt>
           <dd><strong>{host?.cpuUsagePercent == null ? missing : `${number.format(host.cpuUsagePercent)}%`}</strong></dd>
