@@ -66,6 +66,16 @@ test('the administrator still reaches the sign-in buttons from /admin while logi
   await expect(page.getByRole('heading', { name: '로그인과 회원 기능은 준비 중이에요' })).toHaveCount(0)
 })
 
+test('maintenance still closes the whole site even when the market switch is open', async ({ page }) => {
+  await siteStatus(page, { maintenance: true, unavailable: false, features: marketOnly })
+  await publicApi(page)
+  for (const path of ['/', '/markets/demo-sk-hynix', '/about']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: '서비스 점검 중입니다' })).toBeVisible()
+    await expect(page.locator('header')).toHaveCount(0)
+  }
+})
+
 test('the introduction drops closed areas and their questions', async ({ page }) => {
   await siteStatus(page, { maintenance: false, unavailable: false, features: marketOnly })
   await publicApi(page)
