@@ -11,6 +11,7 @@ import { useArenaRead } from '../../lib/arena/use-arena'
 import { practiceShareSnapshot } from '../../lib/asset-share'
 import { HomeAssetIcon } from '../market/HomeAssetIcon'
 import { ArenaPromo } from '../../shared/promotions/ArenaPromo'
+import { useSiteFeatures } from '../../lib/site/use-site-features'
 import { ShareActions } from '../market/AssetShareActions'
 import { PersonalOrderTrades, PersonalTradeDetail } from './PersonalTradeDetail'
 import '../../shared/trading/trading-activity.css'
@@ -118,6 +119,7 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
   revision: number; refresh: () => void; products: Product[]; valuations: ReturnType<typeof usePersonalPage<Valuation>>
   desktop: boolean; onOpenChart: (marketId: string) => void; summary?: ValuationSummary
 }) {
+  const arenaOpen = useSiteFeatures().arena
   const mobileOrders = usePersonalPage<Order>(desktop ? null : 'orders', revision, 15000)
   const [tab, setTab] = useState(0)
   const lastTab = desktop ? 1 : tabs.length - 1
@@ -231,7 +233,7 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
       <ErrorBoundary message="체결 내역을 표시할 수 없습니다."><TradeList revision={revision} products={products} onOpen={id => setReceipt({ kind: 'trade', id })} /></ErrorBoundary>
     </section>}
     </div>
-    {desktop && <aside className="activity-promo min-w-0"><ArenaPromo compact /></aside>}
+    {desktop && arenaOpen && <aside className="activity-promo min-w-0"><ArenaPromo compact /></aside>}
     {receipt?.kind === 'order' && <PersonalOrderTrades key={receipt.id} products={products} id={receipt.id} onClose={() => setReceipt(null)} />}
     {receipt?.kind === 'trade' && <PersonalTradeDetail key={receipt.id} products={products} id={receipt.id} onClose={() => setReceipt(null)} />}
   </section>

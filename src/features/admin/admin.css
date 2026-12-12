@@ -127,6 +127,10 @@
   .admin-switch-track > span { @apply w-4 h-4 rounded-full transition-transform motion-reduce:transition-none; background:var(--ad-surface); }
   .admin-maintenance-switch[aria-checked='true'] .admin-switch-track { background:var(--ad-accent); }
   .admin-maintenance-switch[aria-checked='true'] .admin-switch-track > span { @apply translate-x-5; }
+  .admin-site-areas { border-top:1px solid var(--ad-line); }
+  .admin-site-area + .admin-site-area { border-top:1px solid var(--ad-tint); }
+  .admin-warning { @apply rounded-md px-3 py-2 text-xs leading-relaxed; border:1px solid color-mix(in srgb,var(--ad-danger) 45%,transparent); background:color-mix(in srgb,var(--ad-danger) 8%,transparent); color:var(--ad-text); }
+  .admin-warning strong { @apply mr-1; color:var(--ad-danger); }
   .admin-read-state { @apply flex items-center gap-3 py-2 text-xs; color:var(--ad-muted); }
   .admin-read-state.admin-error,.admin-attention-text { color:var(--ad-danger); }
   .admin-metadata div { @apply flex items-baseline gap-2; }

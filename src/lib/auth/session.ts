@@ -28,6 +28,7 @@ class AuthFailure extends Error {
 }
 function message(error: unknown): string {
   if (error instanceof AuthFailure) {
+    if (error.message === 'FEATURE_CLOSED') return '로그인과 회원 기능은 준비 중이에요.'
     if (error.message === 'SIGNUP_NOT_AVAILABLE') return '현재 신규 가입을 받고 있지 않아요.'
     if (error.message === 'SIGNUP_CONSENT_REQUIRED') return '필수 약관에 모두 동의해 주세요.'
     if (error.message === 'SIGNUP_AGE_CONFIRMATION_REQUIRED') return '가입하려면 만 14세 이상임을 확인해 주세요.'
@@ -86,7 +87,8 @@ async function validate(session: Session | null, register = false) {
       return
     }
     update({ user: null, needsSignup: false, needsRejoin: false, error: message(error), loading: false })
-    if (error instanceof AuthFailure && [401, 403].includes(error.status)) await forgetLocalSession()
+    // A closed account area admits operators only; anyone else drops the provider session too.
+    if (error instanceof AuthFailure && ([401, 403].includes(error.status) || error.message === 'FEATURE_CLOSED')) await forgetLocalSession()
   }
 }
 export function initializeAuth() {

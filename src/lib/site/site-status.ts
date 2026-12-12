@@ -1,7 +1,8 @@
 import { retryAfterMs } from '../retry-after.js'
+import { parseSiteFeatures, type SiteFeatures } from './site-features.js'
 
 const statusLifetimeMs = 2000
-type SiteStatus = { maintenance: boolean; failure?: number | 'network' | 'invalid'; retryMs?: number }
+type SiteStatus = { maintenance: boolean; features?: SiteFeatures; failure?: number | 'network' | 'invalid'; retryMs?: number }
 type CachedCheck = { origin: string; result: Promise<SiteStatus>; expiresAt: number }
 let cached: CachedCheck | undefined
 
@@ -26,7 +27,7 @@ async function checkStatus(origin: string): Promise<SiteStatus> {
   }
   try {
     const state = await response.json()
-    if (typeof state?.maintenance === 'boolean') return { maintenance: state.maintenance }
+    if (typeof state?.maintenance === 'boolean') return { maintenance: state.maintenance, features: parseSiteFeatures(state.features) }
   } catch { /* A malformed or incomplete response keeps the service closed. */ }
   return { maintenance: true, failure: 'invalid' }
 }

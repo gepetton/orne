@@ -42,6 +42,9 @@ import { FriendsProvider } from './features/friends/FriendsProvider'
 import { marketPageAssets } from './lib/detail-assets'
 import { isSummaryOnlyMarket } from './lib/market/api'
 import { usePreferences } from './lib/preferences-context'
+import { featureForPath, type SiteFeature, type SiteFeatures } from './lib/site/site-features'
+import { useSiteAreas } from './lib/site/use-site-features'
+import { FeatureClosed } from './shared/site/FeatureClosed'
 
 const PersonalTradingPage = lazy(() => loadChunk('personal-trading', () => import('./features/personal/PersonalTradingPage')).then(module => ({ default: module.PersonalTradingPage })))
 const PublicTradingBackground = lazy(() => loadChunk('public-trading', () => import('./shared/trading/PublicTradingBackground')).then(module => ({ default: module.PublicTradingBackground })))
@@ -99,7 +102,7 @@ function ScrollMemory() {
   }, [positionKey, action, preserveScroll])
   return null
 }
-function Header({ signedIn, onSignOut, authPending = false, loginGate = false }: { signedIn: boolean; onSignOut: () => void; authPending?: boolean; loginGate?: boolean }) {
+function Header({ signedIn, onSignOut, features, authPending = false, loginGate = false }: { signedIn: boolean; onSignOut: () => void; features: SiteFeatures; authPending?: boolean; loginGate?: boolean }) {
   const location = useLocation()
   const accountTabActive = /^\/(?:me(?:\/(?:overview|account))?|friends)\/?$/.test(location.pathname)
   const [scrolled, setScrolled] = useState(() => window.scrollY > 8)
@@ -121,20 +124,20 @@ function Header({ signedIn, onSignOut, authPending = false, loginGate = false }:
         <span className="app-brand-lockup"><img src="/assets/brand/on-family/orne_symbol_color_1024.png" alt="" width="28" height="28" /><span>오르네</span></span>
       </Link>
       <nav className="app-primary-nav items-stretch" aria-label="서비스 메뉴">
-        <Link to="/" className={location.pathname === '/' || location.pathname.startsWith('/markets') ? 'active' : undefined} aria-current={location.pathname === '/' || location.pathname.startsWith('/markets') ? 'page' : undefined}><Icon name="chart-no-axes-combined" className="mobile-tab-icon" />마켓</Link>
-        <NavLink to="/practice"><Icon name="coins" className="mobile-tab-icon" />모의매매</NavLink>
-        <NavLink to="/competitions" className="arena-nav" aria-label="오르네 Arena"><span className="relative"><img className="arena-nav-crown pointer-events-none absolute [transform:rotate(-12deg)]" src="/assets/icons/crown.svg" alt="" width="13" height="13" /><span className="arena-nav-word">Arena</span></span></NavLink>
-        <Link to="/me/overview" className="mobile-account-tab" aria-current={accountTabActive ? 'page' : undefined}>
+        {features.market && <Link to="/" className={location.pathname === '/' || location.pathname.startsWith('/markets') ? 'active' : undefined} aria-current={location.pathname === '/' || location.pathname.startsWith('/markets') ? 'page' : undefined}><Icon name="chart-no-axes-combined" className="mobile-tab-icon" />마켓</Link>}
+        {features.practice && <NavLink to="/practice"><Icon name="coins" className="mobile-tab-icon" />모의매매</NavLink>}
+        {features.arena && <NavLink to="/competitions" className="arena-nav" aria-label="오르네 Arena"><span className="relative"><img className="arena-nav-crown pointer-events-none absolute [transform:rotate(-12deg)]" src="/assets/icons/crown.svg" alt="" width="13" height="13" /><span className="arena-nav-word">Arena</span></span></NavLink>}
+        {features.account && <Link to="/me/overview" className="mobile-account-tab" aria-current={accountTabActive ? 'page' : undefined}>
           <span className="relative">
             <Icon name="user-round" className="mobile-tab-icon" />
             {signedIn && <FriendRequestBadge className="absolute -top-1 left-[calc(100%-4px)]" />}
           </span>
           내 정보
-        </Link>
+        </Link>}
       </nav>
       <div className="header-controls items-center">
         <Link className="header-about" to="/about">서비스 소개</Link>
-        {authPending ? <span aria-hidden="true" className="h-[34px] w-[34px] rounded-full bg-line/60" /> : signedIn ? <HeaderProfileMenu key={location.key} onSignOut={onSignOut} /> : <Link className="header-login min-h-11" to="/login" state={{ returnTo: location.pathname + location.search + location.hash }}>로그인</Link>}
+        {!features.account ? null : authPending ? <span aria-hidden="true" className="h-[34px] w-[34px] rounded-full bg-line/60" /> : signedIn ? <HeaderProfileMenu key={location.key} onSignOut={onSignOut} /> : <Link className="header-login min-h-11" to="/login" state={{ returnTo: location.pathname + location.search + location.hash }}>로그인</Link>}
       </div>
     </header>
   </>
@@ -230,13 +233,20 @@ export default function App() {
     document.title = path === '/about' ? '오르네 소개' : title ? `${title} | 오르네` : '오르네'
   }, [pathname])
   const auth = useAuth()
+  const { features, ready: areasReady } = useSiteAreas()
   const signedIn = auth.user !== null
   const loginReturn = safeLoginReturn(navigationState?.returnTo)
   const signOut = async () => { await logout(); navigate('/', { replace: true }) }
-  if (auth.loading && ['/login', '/signup', '/auth/callback', '/me', '/me/overview', '/me/account', '/friends'].includes(pathname)) {
+  // While login is closed, the sign-in pages stay reachable only on the administrator's way in
+  // (/admin sends visitors to /login with an /admin return); the API admits allowlisted operators only.
+  const signInPage = pathname === '/login' || pathname === '/auth/callback'
+  const loginDestination = pathname === '/auth/callback' ? savedLoginReturn() : loginReturn
+  const area: SiteFeature | null = featureForPath(pathname) ?? (signInPage && !loginDestination.startsWith('/admin') ? 'account' : null)
+  const closedArea = area && !features[area] ? area : null
+  if (!closedArea && auth.loading && ['/login', '/signup', '/auth/callback', '/me', '/me/overview', '/me/account', '/friends'].includes(pathname)) {
     if (['/login', '/signup', '/auth/callback'].includes(pathname)) return <ErrorBoundary key={pathname} homeLink><LoginPage busy onSignIn={() => {}} /></ErrorBoundary>
     return <>
-      <Header signedIn={false} authPending onSignOut={() => {}} />
+      <Header signedIn={false} authPending features={features} onSignOut={() => {}} />
       <main className="mx-auto min-h-[70vh] max-w-[1200px] px-7 pt-[calc(var(--ob-header)_+_40px)] pb-16" aria-busy="true" aria-label="페이지 불러오는 중">
         <div aria-hidden="true" className="space-y-8">
           <div className="h-8 w-32 rounded bg-line/60" />
@@ -252,16 +262,17 @@ export default function App() {
   const marketDetailId = /^\/markets\/([^/]+)\/?$/.exec(pathname)?.[1]
   const showDomesticFxCredit = /^\/(?:practice|competitions\/trade)\/?$/.test(pathname) || Boolean(marketDetailId && domesticMarketInstrument(marketDetailId)) || /^\/markets\/category\/(?:domestic|stocks)\/?$/.test(pathname)
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return <><ScrollMemory /><ErrorBoundary key={pathname} homeLink><Suspense fallback={null}><AdminApp /></Suspense></ErrorBoundary></>
-  if (pathname === '/signup') {
+  if (pathname === '/signup' && !closedArea) {
     const preview = import.meta.env.DEV && new URLSearchParams(search).get('preview') === '1'
     if (!preview && signedIn) return <Navigate to={savedLoginReturn()} replace />
     if (!preview && !auth.needsSignup) return <Navigate to="/login" replace />
     return <><ScrollMemory /><ErrorBoundary key={pathname} homeLink><SignupPage preview={preview} busy={auth.busy} error={auth.error} onCancel={signOut} /></ErrorBoundary></>
   }
-  if (pathname === '/login' || pathname === '/auth/callback') {
+  if (signInPage && !closedArea) {
+    if (!areasReady) return <ErrorBoundary key={pathname} homeLink><LoginPage busy onSignIn={() => {}} /></ErrorBoundary>
     if (auth.needsRejoin) return <ErrorBoundary key={pathname} homeLink><RejoinPage busy={auth.busy} error={auth.error} onCancel={signOut} /></ErrorBoundary>
     if (auth.needsSignup) return <Navigate to="/signup" replace />
-    const destination = pathname === '/auth/callback' ? savedLoginReturn() : loginReturn
+    const destination = loginDestination
     return signedIn ? <Navigate to={destination} replace /> : <><ScrollMemory /><ErrorBoundary key={pathname} homeLink><LoginPage onSignIn={provider => { void startLogin(provider, destination) }} busy={auth.busy} error={auth.error} notice={navigationState?.notice === '탈퇴가 완료됐어요.' ? navigationState.notice : undefined} /></ErrorBoundary></>
   }
   if (['/landing', '/landing/', '/landing2', '/landing2/'].includes(pathname)) {
@@ -275,7 +286,7 @@ export default function App() {
   if (standalonePolicy) {
     return <><ScrollMemory /><main id="main-content" className="main-content min-h-screen px-7 py-6"><ErrorBoundary key={pathname} homeLink><PolicyPage page={standalonePolicy} /></ErrorBoundary></main></>
   }
-  const loginGateVisible = (!signedIn || auth.loading) && /^\/(practice|competitions(?:\/trade)?|calendar(?:\/[^/]+)?)\/?$/.test(pathname)
+  const loginGateVisible = !closedArea && (!signedIn || auth.loading) && /^\/(practice|competitions(?:\/trade)?|calendar(?:\/[^/]+)?)\/?$/.test(pathname)
   return (
     <MemberProfileProvider key={auth.user?.member.id || 'signed-out'} memberId={auth.user?.member.id || null}>
     <FriendsProvider key={auth.user?.member.id || 'signed-out'} memberId={auth.user?.member.id || null}>
@@ -283,15 +294,15 @@ export default function App() {
       <a className="skip-link fixed z-100 bg-accent" href="#main-content" inert={loginGateVisible} aria-hidden={loginGateVisible || undefined}>
         {t('skipContent')}
       </a>
-      <Header signedIn={signedIn} authPending={auth.loading} loginGate={loginGateVisible} onSignOut={() => { void signOut() }} />
+      <Header signedIn={signedIn} authPending={auth.loading} features={features} loginGate={loginGateVisible} onSignOut={() => { void signOut() }} />
       <main
         className={`main-content ${isHome ? 'pt-[var(--ob-header)]' : 'pt-[calc(var(--ob-header)_+_24px)] max-lg:pt-[calc(var(--ob-header)_+_6px)]'} px-7 max-lg:px-5 [@media(max-width:767px)]:px-(--mobile-page-gutter)`}
         id="main-content"
       >
-        {auth.error && <p role="alert" className="mb-4 text-sm">{auth.error}</p>}
+        {auth.error && features.account && <p role="alert" className="mb-4 text-sm">{auth.error}</p>}
         <ErrorBoundary key={pathname}>
         <Suspense fallback={null}>
-          <Routes>
+          {closedArea ? <FeatureClosed feature={closedArea} /> : <Routes>
             <Route path="/" element={<MarketsPage />} />
             <Route
               path="/markets"
@@ -316,11 +327,11 @@ export default function App() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/contact" element={<Navigate to="/" replace />} />
             <Route path="*" element={<NotFound />} />
-          </Routes>
+          </Routes>}
         </Suspense>
         </ErrorBoundary>
       </main>
-      <SiteFooter inert={loginGateVisible} homeFx={pathname === '/'} domesticFx={showDomesticFxCredit}>
+      <SiteFooter inert={loginGateVisible} homeFx={pathname === '/' && !closedArea} domesticFx={showDomesticFxCredit && !closedArea}>
         <Link className="mobile-about-link" to="/about">서비스 소개</Link>
       </SiteFooter>
     </FriendsProvider>

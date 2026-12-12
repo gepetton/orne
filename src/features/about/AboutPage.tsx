@@ -6,6 +6,7 @@ import { AboutScrollbar } from './AboutScrollbar'
 import { Link } from 'react-router-dom'
 import { SiteFooter } from '../../shared/site/SiteFooter'
 import { Icon } from '../../shared/ui/ui'
+import { useSiteFeatures } from '../../lib/site/use-site-features'
 import './about.css'
 import './about-mobile.css'
 
@@ -18,6 +19,8 @@ function EntryButtons() {
 }
 
 export default function AboutPage() {
+  // Closed areas drop out of the introduction until they open; the market story stays.
+  const { practice, arena } = useSiteFeatures()
   const root = useRef<HTMLDivElement>(null)
   const [headerHidden, setHeaderHidden] = useState(false)
   const [motion, setMotion] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -62,25 +65,26 @@ export default function AboutPage() {
           <HeroVideo motion={motion} />
           <div className="l2-film-card relative w-[min(820px,100%)]">
             <h1 id="l2-title">지금 들어갈까?</h1>
-            <p>궁금한 종목을 살펴보고, 모의매매로 사고팔고<br/>친구·<strong className="font-semibold text-white">AI 봇</strong>과 수익률도 겨뤄보세요</p>
+            {practice && arena ? <p>궁금한 종목을 살펴보고, 모의매매로 사고팔고<br/>친구·<strong className="font-semibold text-white">AI 봇</strong>과 수익률도 겨뤄보세요</p>
+              : <p>궁금한 종목과 시장을 움직이는 숫자를<br/>한곳에서 살펴보세요{!practice && !arena ? <><br/>모의매매와 Arena는 준비 중이에요</> : !practice ? <><br/>모의매매는 준비 중이에요</> : <><br/>Arena는 준비 중이에요</>}</p>}
           </div>
-          <a className="l2-film-next absolute grid h-12 w-12 place-items-center [backdrop-filter:blur(12px)]" href="#l2-practice" aria-label="모의매매 사용 과정 살펴보기"><Icon name="chevron-down" /></a>
+          <a className="l2-film-next absolute grid h-12 w-12 place-items-center [backdrop-filter:blur(12px)]" href={practice ? '#l2-practice' : arena ? '#l2-arena' : '#l2-market'} aria-label={practice ? '모의매매 사용 과정 살펴보기' : '오르네 기능 살펴보기'}><Icon name="chevron-down" /></a>
         </div>
       </section>
 
-      <section id="l2-practice" className="l2-section l2-feature l2-practice" aria-labelledby="l2-practice-title" data-scene>
+      {practice && <section id="l2-practice" className="l2-section l2-feature l2-practice" aria-labelledby="l2-practice-title" data-scene>
         <div className="l2-wrap l2-split grid items-center">
           <div className="l2-copy"><p className="l2-label">모의매매</p><h2 id="l2-practice-title"><span className="l2-desktop-copy">장이 끝나도<br/>내 타이밍은<br/>끝나지 않으니까</span><span className="l2-mobile-copy">장이 끝나도<br/>내 타이밍대로</span></h2><p className="l2-body"><span className="l2-desktop-copy">선물자산 기반 추정가격으로<br/>장 마감 후에도 모의매매를 이어가세요.</span><span className="l2-mobile-copy">장 마감 후에도 추정가격으로<br/>사고팔며 내 판단을 확인하세요.</span></p><p className="l2-detail">대회에 참가하지 않아도 괜찮아요.<br/>사고 싶었던 종목, 팔고 싶었던 순간.<br/>모의매매로 먼저 시도해 보세요.</p><p className="l2-disclosure">지원 종목에 한해 제공되며, 추정가격은 실제 주가와 다를 수 있어요.</p></div>
           <div className="l2-product-scene min-w-0" data-media-slot="practice"><FeaturePhone feature="practice" motion={motion} /></div>
         </div>
-      </section>
+      </section>}
 
-      <section id="l2-arena" className="l2-section l2-feature l2-feature-reverse l2-arena" aria-labelledby="l2-arena-title" data-scene>
+      {arena && <section id="l2-arena" className="l2-section l2-feature l2-feature-reverse l2-arena" aria-labelledby="l2-arena-title" data-scene>
         <div className="l2-wrap l2-split grid items-center">
           <div className="l2-copy"><p className="l2-label">오르네 Arena</p><h2 id="l2-arena-title"><span className="l2-desktop-copy">친구도, AI 봇도<br/>이번 달엔<br/>나의 경쟁자</span><span className="l2-mobile-copy">친구도, AI 봇도<br/>이번 달의 경쟁자</span></h2><p className="l2-body"><span className="l2-desktop-copy">누구의 생각이 맞았을까?<br/>같은 시장, 서로 다른 판단.<br/>이번 달 리더보드에서 확인해 보세요.</span><span className="l2-mobile-copy">매월 가상자금 1억원으로 시작해<br/>친구와 AI 봇의 수익률에 도전하세요.</span></p><div className="l2-arena-rule"><b>매월, 가상자금 1억원으로</b><span>새로운 대회가 시작되면 다시 같은 출발선으로.</span></div><Link to="/competitions" className="l2-inline-link gap-1.75">Arena 둘러보기 <Icon name="chevron-right"/></Link></div>
           <div className="l2-product-scene min-w-0" data-media-slot="arena"><FeaturePhone feature="arena" motion={motion} /></div>
         </div>
-      </section>
+      </section>}
 
       <section id="l2-market" className="l2-section l2-feature l2-market" aria-labelledby="l2-market-title" data-scene>
         <div className="l2-wrap l2-split grid items-center">
@@ -89,7 +93,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <AboutFaq />
+      <AboutFaq practice={practice} arena={arena} />
 
       <section className="l2-finish relative isolate overflow-hidden text-center text-[white] [background:var(--orne-surface-64)]" aria-labelledby="l2-finish-title" data-scene>
         <div className="l2-finish-copy relative z-10">

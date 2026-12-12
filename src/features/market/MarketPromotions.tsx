@@ -3,12 +3,18 @@ import useEmblaCarousel from 'embla-carousel-react'
 import { MarketShareBanner } from '../../shared/promotions/MarketShareBanner'
 import { ArenaPromo } from '../../shared/promotions/ArenaPromo'
 import { OrneIcon } from '../../shared/icons/OrneIcon'
+import { useSiteFeatures } from '../../lib/site/use-site-features'
 import '../../shared/promotions/market-promotions.css'
 
 const reducedMotion = '(prefers-reduced-motion: reduce)'
 const desktopWidth = '(min-width: 768px)'
 
 export function MarketPromotions() {
+  // A closed Arena leaves the share banner alone, without carousel controls for a single slide.
+  return useSiteFeatures().arena ? <PromotionCarousel /> : <div className="market-promotions"><div className="market-promo-viewport relative overflow-hidden"><div className="market-promo-track"><MarketShareBanner /></div></div></div>
+}
+
+function PromotionCarousel() {
   const [viewportRef, carousel] = useEmblaCarousel({
     loop: true, align: 'start', breakpoints: { [reducedMotion]: { duration: 0 } },
   })

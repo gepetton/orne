@@ -24,9 +24,11 @@ export default async function middleware(request: Request) {
         return maintenance ? null : readPrivateMarketView(pathname)
       }, request.body !== null)
   }
-  const { maintenance, failure } = await readSiteStatus(origin)
+  const { maintenance, features, failure } = await readSiteStatus(origin)
   const unavailable = failure !== undefined
-  if (pathname === '/site-status.json') return Response.json({ maintenance, unavailable }, { status: unavailable ? 503 : 200, headers: { ...headers, ...noIndex } })
+  // Area visibility rides along for the browser; closed-area pages are explained in the app and
+  // refused by the API, so routing here stays maintenance-only.
+  if (pathname === '/site-status.json') return Response.json(features ? { maintenance, unavailable, features } : { maintenance, unavailable }, { status: unavailable ? 503 : 200, headers: { ...headers, ...noIndex } })
   if (!maintenance) return next({ headers: pageHeaders })
   return new Response(request.method === 'HEAD' ? null : maintenanceHtml, {
     status: 503, headers: { ...headers, ...pageHeaders, 'Content-Type': 'text/html; charset=utf-8' },
