@@ -104,6 +104,8 @@ function ScrollMemory() {
 }
 function Header({ signedIn, onSignOut, features, authPending = false, loginGate = false }: { signedIn: boolean; onSignOut: () => void; features: SiteFeatures; authPending?: boolean; loginGate?: boolean }) {
   const location = useLocation()
+  // The bottom tab bar is navigation between areas; with fewer than two open it only takes space.
+  const mobileTabs = [features.market, features.practice, features.arena, features.account].filter(Boolean).length
   const accountTabActive = /^\/(?:me(?:\/(?:overview|account))?|friends)\/?$/.test(location.pathname)
   const [scrolled, setScrolled] = useState(() => window.scrollY > 8)
   useLayoutEffect(() => {
@@ -116,6 +118,7 @@ function Header({ signedIn, onSignOut, features, authPending = false, loginGate 
     <div className="mobile-status-surface" aria-hidden="true" />
     <header
       data-login-gate={loginGate}
+      data-mobile-tabs={mobileTabs < 2 ? 'hidden' : undefined}
       data-hide-mobile-header={/^\/(?:markets\/[^/]+|practice|competitions(?:\/trade)?)\/?$/.test(location.pathname)}
       data-scrolled={scrolled}
       className="app-header inset-x-0 top-0 z-30 flex items-center py-0"

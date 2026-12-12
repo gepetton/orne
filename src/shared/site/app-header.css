@@ -222,8 +222,13 @@ body:has(.app-header) { --ob-header: 64px; }
   .arena-nav-crown { display: none; }
   .app-primary-nav .arena-nav .arena-nav-word { font: inherit; letter-spacing: 0; animation: none; }
 
+  /* Fewer than two open areas: no tab bar, so every offset tied to it collapses with the variable. */
+  body:has(.app-header[data-mobile-tabs='hidden']) { --mobile-tabs-height: 0px; }
+  .app-header[data-mobile-tabs='hidden'] .app-primary-nav { display: none; }
+
   #root:has(.app-header) { padding-bottom: var(--mobile-tabs-height); }
   html:has(.app-header) { scroll-padding: 8px 0 calc(64px + env(safe-area-inset-bottom, 0px)); }
+  html:has(.app-header[data-mobile-tabs='hidden']) { scroll-padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
   body:has(.terminal-quantity input:focus) .app-primary-nav { display: none; }
   .site-footer .mobile-about-link { display: inline-flex; }
 }

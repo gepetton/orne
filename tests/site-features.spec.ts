@@ -129,3 +129,38 @@ test('admin area switch confirms a risky change with before and after values', a
   expect(writes).toHaveLength(1)
   expect(writes[0]).toMatchObject({ expectedVersion: 3, data: { practice: true }, reason: '모의매매 공개 준비' })
 })
+
+test('a single open area drops the mobile tab bar and the space kept for it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await publicApi(page)
+  const measure = () => page.evaluate(() => {
+    const footer = document.querySelector('.site-footer')?.getBoundingClientRect()
+    const root = document.getElementById('root')
+    return {
+      rootPadding: root ? getComputedStyle(root).paddingBottom : null,
+      tabsHeight: getComputedStyle(document.body).getPropertyValue('--mobile-tabs-height').trim(),
+      // Subpixel layout can leave a fraction of a pixel either way; anything larger is real space.
+      gapBelowFooter: footer ? Math.abs(Math.round(document.documentElement.scrollHeight - (footer.bottom + window.scrollY))) : null,
+    }
+  })
+  await siteStatus(page, { maintenance: false, unavailable: false, features: marketOnly })
+  for (const path of ['/', '/practice', '/about']) {
+    await page.goto(path)
+    await expect(page.locator('.site-footer').first()).toBeVisible()
+    await expect(page.locator('.app-primary-nav')).toBeHidden()
+  }
+  await page.goto('/')
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  expect(await measure()).toEqual({ rootPadding: '0px', tabsHeight: '0px', gapBelowFooter: 0 })
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await publicApi(page)
+  await siteStatus(page, { maintenance: false, unavailable: false, features: { ...marketOnly, arena: true } })
+  await page.goto('/')
+  const nav = page.locator('.app-primary-nav')
+  await expect(nav).toBeVisible()
+  await expect(nav.getByRole('link')).toHaveText(['마켓', 'Arena'])
+  const box = await nav.boundingBox()
+  expect(box && Math.round(box.y + box.height)).toBe(844)
+  expect((await measure()).rootPadding).toBe('56px')
+})
