@@ -1,5 +1,4 @@
 import { shareClock, type ShareSnapshot } from './asset-share'
-import { loadCanvasText } from './canvas-font'
 import { candlePriceLineColor, downColor, upColor, type Candle } from './candle-data'
 import { etfMarks, marketIconPath } from './market/asset-artwork'
 
@@ -163,23 +162,14 @@ export async function renderKakaoCard(snapshot: Asset, signal: AbortSignal): Pro
   const iconPath = marketIconPath(snapshot.icon)
   const [logo, orne, bars] = await Promise.all([
     loadImage(iconPath), loadImage('/assets/brand/on-family/orne_symbol_color_1024.png'),
-    snapshot.loadBars ? snapshot.loadBars(signal) : snapshot.bars,
+    snapshot.loadBars ? snapshot.loadBars(signal) : snapshot.bars, document.fonts.ready,
   ])
-  const paint = (ctx: CanvasRenderingContext2D) => paintCard(ctx, snapshot, logo, orne, bars)
-  await loadCanvasText(paint)
   const canvas = document.createElement('canvas')
   canvas.width = kakaoCardWidth
   canvas.height = kakaoCardHeight
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('공유 이미지를 만들 수 없습니다.')
   ctx.scale(scale, scale)
-  paint(ctx)
-  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
-    result => result ? resolve(result) : reject(new Error('공유 이미지를 만들 수 없습니다.')), 'image/png'))
-  return new File([blob], `orne-${snapshot.id}.png`, { type: 'image/png' })
-}
-
-function paintCard(ctx: CanvasRenderingContext2D, snapshot: Asset, logo: HTMLImageElement | null, orne: HTMLImageElement | null, bars: Candle[]) {
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, width, height)
   drawHeader(ctx, snapshot, logo, orne)
@@ -205,4 +195,7 @@ function paintCard(ctx: CanvasRenderingContext2D, snapshot: Asset, logo: HTMLIma
   const stamp = Date.parse(snapshot.delayed ? snapshot.asOf : snapshot.capturedAt)
   const time = Number.isFinite(stamp) ? `${shareClock.format(stamp)} 한국시간` : '관측 시각 미제공'
   ctx.fillText(snapshot.delayed ? `${time} 마지막 수신값` : time, margin, 277)
+  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
+    result => result ? resolve(result) : reject(new Error('공유 이미지를 만들 수 없습니다.')), 'image/png'))
+  return new File([blob], `orne-${snapshot.id}.png`, { type: 'image/png' })
 }

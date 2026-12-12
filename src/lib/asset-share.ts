@@ -1,7 +1,6 @@
 import Decimal from 'decimal.js'
 import { liveChange, liveNumber, marketPriceDecimals, type LiveQuote } from './market/api'
 import type { Candle, CandleInterval } from './candle-data'
-import { loadCanvasText } from './canvas-font'
 
 type ShareTarget = { id: string; url: string; capturedAt: string }
 type AssetLinkSnapshot = ShareTarget & { kind: 'asset-link'; name: string; symbol: string }
@@ -59,15 +58,10 @@ export function shareTime(value: string) {
 
 /** Draw the captured values without reading the page or requesting remote images. */
 export async function storyImage(snapshot: ShareSnapshot): Promise<Blob> {
-  await loadCanvasText(ctx => paintStory(ctx, snapshot))
+  await document.fonts.ready
   const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('이미지를 만들 수 없습니다. 다시 시도해 주세요.')
-  paintStory(ctx, snapshot)
-  return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('이미지 저장을 준비하지 못했습니다.')), 'image/png'))
-}
-
-function paintStory(ctx: CanvasRenderingContext2D, snapshot: ShareSnapshot) {
   const ink = '#1B252D', muted = '#667681', accent = '#527D97'
   ctx.fillStyle = '#F7F9FA'; ctx.fillRect(0, 0, 1080, 1920)
   const text = (value: string, x: number, y: number, size: number, color = ink, weight = 500, maxWidth = 920) => {
@@ -75,6 +69,7 @@ function paintStory(ctx: CanvasRenderingContext2D, snapshot: ShareSnapshot) {
     do { ctx.font = `${weight} ${size}px Pretendard, sans-serif`; size-- } while (ctx.measureText(value).width > maxWidth && size > 18)
     ctx.fillText(value, x, y)
   }
+  const toPng = () => new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('이미지 저장을 준비하지 못했습니다.')), 'image/png'))
   const displayUrl = decodeURI(snapshot.url).replace('xn--950bq1nn2k.kr', '오르네.kr')
   text('오르네', 80, 160, 48, ink, 750)
   if (snapshot.kind === 'performance') {
@@ -84,14 +79,14 @@ function paintStory(ctx: CanvasRenderingContext2D, snapshot: ShareSnapshot) {
     text(`평가 시각 · ${shareTime(snapshot.evaluatedAt)}`, 80, 945, 30, muted)
     text(snapshot.id === 'arena' ? '오르네에서 대회 순위 보기' : '오르네에서 모의매매하기', 80, 1670, 36, ink, 650)
     text(displayUrl, 80, 1725, 26, accent)
-    return
+    return toPng()
   }
   if (snapshot.kind === 'asset-link') {
     text(snapshot.name, 80, 790, 92, ink, 700)
     text(snapshot.symbol.replace(/\/.*$/, ''), 80, 875, 38, muted)
     text('오르네에서 종목 보기', 80, 1670, 36, ink, 650)
     text(displayUrl, 80, 1725, 26, accent)
-    return
+    return toPng()
   }
   text('종목 한눈에', 80, 310, 28, accent)
   text(snapshot.name, 80, 398, 66, ink, 700)
@@ -124,4 +119,5 @@ function paintStory(ctx: CanvasRenderingContext2D, snapshot: ShareSnapshot) {
   text(`공유 시각 · ${shareTime(snapshot.capturedAt)}`, 80, 1660, 23, muted)
   text('오르네에서 더 살펴보세요', 80, 1775, 32, ink, 650)
   text(displayUrl, 80, 1830, 24, accent)
+  return toPng()
 }

@@ -1,5 +1,4 @@
 import './lib/migrate-brand-storage'
-import './styles/pretendard-subset.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
