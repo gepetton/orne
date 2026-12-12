@@ -4,12 +4,11 @@ import type { Candle, CandleInterval } from '../../lib/candle-data'
 import type { LiveQuote } from '../../lib/market/api'
 import { shareAssetLink, shareClipboardText, shareSnapshot, storyImage, type ShareSnapshot } from '../../lib/asset-share'
 import { kakaoConfigured, loadKakao, sendKakao } from '../../lib/kakao-share'
+import { shareChannels, type ShareChannel } from '../../lib/share-channels'
 import { KakaoCardDialog } from './KakaoCardDialog'
 import { OrneIcon } from '../../shared/icons/OrneIcon'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
 import './asset-share.css'
-
-type ShareChannel = 'kakao' | 'instagram' | 'copy'
 
 export function AssetShareActions({ id, name, symbol, icon, quote, getBars, interval, shareStoryMarketData }: {
   id: string; name: string; symbol: string; icon: string; quote: LiveQuote; getBars: (target: CandleInterval, kakao: boolean) => Candle[] | ((signal: AbortSignal) => Promise<Candle[]>); interval: CandleInterval; shareStoryMarketData: boolean
@@ -36,7 +35,7 @@ export function ShareActions({ capture, copyLabel = '링크 복사' }: { capture
   }, [copyNotice])
   const enabled = capture !== null
   useEffect(() => {
-    if (!enabled || !kakaoConfigured) return
+    if (!enabled || !shareChannels.kakao || !kakaoConfigured) return
     let active = true
     void loadKakao().then(() => { if (active) setReady(true) }).catch(() => {})
     return () => { active = false }
@@ -72,12 +71,12 @@ export function ShareActions({ capture, copyLabel = '링크 복사' }: { capture
   }
   return <>
     <div className="detail-share-actions inline-flex shrink-0 items-center">
-      <button type="button" className="ob-button icon-button ghost detail-share detail-social-share is-instagram" aria-label="인스타그램 스토리 공유" ref={instagramButton} title="인스타그램 스토리 이미지 만들기" disabled={!enabled} onClick={() => { if (capture) { setError(''); setStatus(''); setSnapshot(capture('instagram')) } }}>
+      {shareChannels.instagram && <button type="button" className="ob-button icon-button ghost detail-share detail-social-share is-instagram" aria-label="인스타그램 스토리 공유" ref={instagramButton} title="인스타그램 스토리 이미지 만들기" disabled={!enabled} onClick={() => { if (capture) { setError(''); setStatus(''); setSnapshot(capture('instagram')) } }}>
         <img src="/assets/social/instagram-official.png" width="32" height="32" alt="" />
-      </button>
-      <button type="button" className="ob-button icon-button ghost detail-share detail-social-share is-kakao" aria-label="카카오톡 공유" ref={kakaoButton} title="카카오톡 공유" disabled={!enabled} onClick={kakao}>
+      </button>}
+      {shareChannels.kakao && <button type="button" className="ob-button icon-button ghost detail-share detail-social-share is-kakao" aria-label="카카오톡 공유" ref={kakaoButton} title="카카오톡 공유" disabled={!enabled} onClick={kakao}>
         <img src="/assets/social/kakaotalk-official.png" width="32" height="32" alt="" />
-      </button>
+      </button>}
       <button type="button" className="ob-button icon-button ghost detail-share detail-copy-link" aria-label={copyLabel} title={copyLabel} disabled={!enabled} onClick={() => void copy()}>
         <OrneIcon name="share" size={18} />
         <svg className="detail-link-glyph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -74,3 +74,19 @@ test('detail share preserves the canonical URL when clipboard access is missing'
   await expect(page.getByRole('alert')).toContainText('/markets/demo-naver')
   await expect(page.getByRole('alert')).not.toContainText('tracking')
 })
+
+test('production share default shows only the link copy without loading social SDKs', async ({ page }) => {
+  const social: string[] = []
+  page.on('request', request => { if (/kakaocdn|\/assets\/social\//.test(request.url())) social.push(request.url()) })
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/markets/demo-naver')
+    await expect(page.getByTestId('quote-price')).toHaveText('198,500원')
+    const copy = page.getByRole('button', { name: '링크 복사', exact: true })
+    await expect(copy).toBeVisible()
+    await expect(page.getByRole('button', { name: '카카오톡 공유' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '인스타그램 스토리 공유' })).toHaveCount(0)
+    await expect(page.locator('.detail-share-actions > *')).toHaveCount(1)
+  }
+  expect(social).toEqual([])
+})

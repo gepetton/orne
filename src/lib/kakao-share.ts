@@ -1,5 +1,6 @@
 import { publicSite, shareClock, shareTime, type ShareSnapshot } from './asset-share'
 import { kakaoCardWidth, kakaoCardHeight } from './kakao-card'
+import { shareChannels } from './share-channels'
 
 type KakaoSDK = {
   init: (key: string) => void
@@ -16,7 +17,7 @@ const marketCovers = new Set(Object.keys(import.meta.glob('/public/assets/social
   .map(path => path.slice('/public'.length)))
 let loading: Promise<KakaoSDK> | undefined
 export function loadKakao(): Promise<KakaoSDK> {
-  if (!kakaoConfigured) return Promise.reject(new Error('카카오 공유 설정을 준비 중입니다. 링크 복사를 이용해 주세요.'))
+  if (!kakaoConfigured || !shareChannels.kakao) return Promise.reject(new Error('카카오 공유 설정을 준비 중입니다. 링크 복사를 이용해 주세요.'))
   if (loading) return loading
   loading = new Promise<KakaoSDK>((resolve, reject) => {
     const ready = () => {
