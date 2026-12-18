@@ -1,5 +1,5 @@
 import { requiredFixture } from './required-fixture'
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page, type WebSocketRoute } from '@playwright/test'
 import { arenaFixture, contestId } from './arena-fixture'
 import { controlDomesticKrwStream, mockDomesticStocks, mockDomesticStockStream } from './domestic-stock-fixture'
 const api = 'https://api.orne.test/api/v1'
@@ -7,7 +7,6 @@ const member = { id: 'a0000000-0000-0000-0000-000000000001', createdAt: '2026-10
 const product = { id: 'b0000000-0000-0000-0000-000000000001', code: 'SAMSUNG-UNIT', marketId: 'binance-samsung', assetId: 'SAMSUNG', currency: 'USDT', unit: 'contract', quantityStep: '0.01', maxQuantity: '100', feeRate: '0.00015' }
 const unavailableSummary = { evaluatedAt: '2026-11-19T00:00:00Z', currency: 'KRW', positionCount: 1, status: 'unavailable', netProceedsKrw: null, remainingBasisKrw: null, unrealizedNetKrw: null, netReturnPercent: null }
 async function fixture(page: Page, options: { missing?: boolean; empty?: boolean; lost?: boolean; openLost?: boolean; filters?: boolean; quantities?: boolean } = {}) {
-  await page.route('**/market-view/domestic-krw-stream*', route => route.fulfill({ status: 503 }))
   await mockDomesticStocks(page)
   await mockDomesticStockStream(page, undefined, now => {
     const time = Math.floor(now / 60000) * 60
@@ -35,7 +34,7 @@ async function fixture(page: Page, options: { missing?: boolean; empty?: boolean
     if(path.endsWith('/trades'))return route.fulfill({json:{items:[],nextCursor:null}})
     if(path.endsWith('/cancel')){cancels++;expect(req.postDataJSON()).toEqual({});orders[0]={...orders[0],status:'cancelled',cancelledQuantity:orders[0].remainingQuantity,remainingQuantity:'0'};return route.fulfill({json:{order:orders[0],tradeIds:[]}})}
     if(path.endsWith('/orders')) {
-      if(req.method()==='GET')return route.fulfill({json:{items:orders,nextCursor:null}})
+      if(req.method()==='GET')return route.fulfill({json:{items:[...orders].reverse(),nextCursor:null}})
       const body=req.postDataJSON();submitted.push(body)
       let order=orders.find(o=>o.clientKey===body.clientKey)
       if(!order){order={...body,quantity:body.quantity??'2',inputAmount:body.amount??null,id:'c0000000-0000-0000-0000-000000000001',side:body.side.toUpperCase(),status:body.type==='market'?'partially_filled':'open',filledQuantity:body.type==='market'?'0.5':'0',remainingQuantity:body.type==='market'?'0':body.quantity??'2',cancelledQuantity:body.type==='market'?'0.5':'0',createdAt:new Date().toISOString(),reason:null};orders.push(order)}
@@ -607,10 +606,12 @@ test('polling updates the selected order page without resetting drafts and pause
   await page.route(`${api}/me/personal-account/orders?**`,route=>{
     requests++
     const params = new URL(route.request().url()).searchParams
+    expect(params.get('sort')).toBe('desc')
     const limit = Number(params.get('limit'))
-    const start = Number(params.get('after'))
-    const items = Array.from({ length: 6 }, (_, index) => order(index + 1, index === 0 && filled ? 'filled' : 'open')).slice(start, start + limit)
-    return route.fulfill({ json: { items, nextCursor: start + limit < 6 ? items.at(-1)?.sequence : null } })
+    const after = Number(params.get('after') ?? Infinity)
+    const candidates = Array.from({ length: 6 }, (_, index) => order(6 - index, index === 5 && filled ? 'filled' : 'open')).filter(item => item.sequence < after)
+    const items = candidates.slice(0, limit)
+    return route.fulfill({ json: { items, nextCursor: candidates.length > limit ? items.at(-1)?.sequence : null } })
   })
   await page.goto('/practice')
   await page.getByRole('tab',{name:'주문 내역',exact:true}).click()
@@ -646,10 +647,11 @@ test('failed order page retries only that page without duplicate rows',async({pa
   await page.route(`${api}/me/personal-account/orders?**`,route=>{
     const params = new URL(route.request().url()).searchParams
     const limit = Number(params.get('limit'))
-    const start = Number(params.get('after'))
-    if(limit === 1 && fail)return route.fulfill({status:503,json:{code:'TEMPORARY'}})
-    const items = Array.from({ length: 6 }, (_, index) => order(index + 1)).slice(start, start + limit)
-    return route.fulfill({ json: { items, nextCursor: start + limit < 6 ? items.at(-1)?.sequence : null } })
+    const after = Number(params.get('after') ?? Infinity)
+    if(params.has('after') && fail)return route.fulfill({status:503,json:{code:'TEMPORARY'}})
+    const candidates = Array.from({ length: 6 }, (_, index) => order(6 - index)).filter(item => item.sequence < after)
+    const items = candidates.slice(0, limit)
+    return route.fulfill({ json: { items, nextCursor: candidates.length > limit ? items.at(-1)?.sequence : null } })
   })
   await page.goto('/practice');await page.getByRole('tab',{name:'주문 내역',exact:true}).click();await expect(page.getByRole('tabpanel').getByTitle('1.11',{exact:true})).toHaveCount(1)
   const pagination = page.getByRole('navigation', { name: '주문 내역 페이지' })
@@ -663,7 +665,7 @@ test('failed order page retries only that page without duplicate rows',async({pa
   await expect(page.getByRole('tabpanel').getByTitle('1.11',{exact:true})).toHaveCount(1)
 })
 
-test('order history shows five newest orders across pages and refreshes with the server product filter', async ({ page }) => {
+test('order history reads five newest orders per page with a descending cursor and the server product filter', async ({ page }) => {
   await page.clock.install()
   await fixture(page)
   const nvda = { ...product, id: 'b0000000-0000-0000-0000-000000000002', marketId: 'binance-nvda' }
@@ -678,10 +680,10 @@ test('order history shows five newest orders across pages and refreshes with the
   await page.route(`${api}/me/personal-account/orders?**`, route => {
     const params = new URL(route.request().url()).searchParams
     requests.push(Object.fromEntries(params))
-    const after = Number(params.get('after'))
+    const after = Number(params.get('after') ?? Infinity)
     const limit = Number(params.get('limit'))
     const productId = params.get('productId')
-    const candidates = orders.filter(order => order.sequence > after && (!productId || order.productId === productId))
+    const candidates = orders.filter(order => order.sequence < after && (!productId || order.productId === productId)).sort((a, b) => b.sequence - a.sequence)
     const items = candidates.slice(0, limit)
     return route.fulfill({ json: { items, nextCursor: candidates.length > limit ? items.at(-1)?.sequence : null } })
   })
@@ -722,17 +724,16 @@ test('order history shows five newest orders across pages and refreshes with the
   await expect(panel.getByText('이 종목의 주문 내역이 없습니다.')).toBeVisible()
   await filter.selectOption('')
   await expect(entries.first().getByTitle('120', { exact: true })).toBeVisible()
+  const first = { limit: '5', sort: 'desc' }
   expect(requests).toEqual([
-    { limit: '100' },
-    { limit: '100', after: '100' },
-    { limit: '100', after: '114' },
-    { limit: '5', after: '110' },
-    { limit: '100', productId: nvda.id },
-    { limit: '5', productId: nvda.id, after: '101' },
-    { limit: '1', productId: nvda.id },
-    { limit: '100', productId: soxl.id },
-    { limit: '100' },
-    { limit: '100', after: '100' },
+    first,
+    first,
+    { ...first, after: '116' },
+    { ...first, productId: nvda.id },
+    { ...first, productId: nvda.id, after: '113' },
+    { ...first, productId: nvda.id, after: '103' },
+    { ...first, productId: soxl.id },
+    first,
   ])
 })
 
@@ -969,7 +970,6 @@ test('default limit order snapshots the selected product price only when clicked
       return { key, currency, value, status: 'single_market', reasons: [], asOf: new Date().toISOString() }
     }) } })
   })
-  await page.route(`${api}/instruments/reference-prices/stream?**`, route => route.fulfill({ status: 204 }))
   await page.goto('/practice')
   const ticket = page.getByRole('form', { name: '개인 모의매매 주문' })
   const limit = ticket.getByRole('button', { name: '지정가', exact: true })
@@ -1190,26 +1190,22 @@ test('reference chart follows live price, preserves OHLC and canvas, and rejects
   } }))
   const now = Date.now(), minute = Math.floor(now / 60000) * 60000
   await page.clock.install({ time: now })
-  await page.addInitScript(() => {
-    const listeners = new Set<ReadableStreamDefaultController<Uint8Array>>()
-    const fetch = window.fetch.bind(window)
-    window.fetch = (input, init) => {
-      if (!String(input).includes('/reference-prices/stream?')) return fetch(input, init)
-      const stream = new ReadableStream<Uint8Array>({
-        start(controller) {
-          listeners.add(controller)
-          init?.signal?.addEventListener('abort', () => {
-            listeners.delete(controller)
-            controller.close()
-          }, { once: true })
-        },
-      })
-      return Promise.resolve(new Response(stream, { headers: { 'Content-Type': 'text/event-stream' } }))
-    }
-    Object.assign(window, { pushReference: (value: string | null, at: string, reasons: string[] = [], sentAt?: string) => {
-      const data = JSON.stringify({ full: true, sentAt, items: [{ key: 'binance:KODEX200USDT|KRW', value, currency: 'KRW', asOf: at, status: value === null ? 'unavailable' : 'single_market', reasons, change24h: null }] })
-      for (const listener of listeners) listener.enqueue(new TextEncoder().encode(`event: quotes\ndata: ${data}\n\n`))
-    } })
+  // Live rows arrive on the tab websocket (the per-key SSE stream was removed on 2026-12-18).
+  await page.route(url => url.pathname === '/api/v1/site-status', route => route.fulfill({ json: {
+    value: null, status: 'unavailable', reasons: [], items: [], nextBefore: null, capabilities: { unifiedStream: 1, streamSocket: 1 },
+  } }))
+  const referenceKey = 'binance:KODEX200USDT|KRW'
+  const sockets: { ws: WebSocketRoute; seq: number }[] = []
+  await page.routeWebSocket(/\/api\/v1\/ws(?:\?|$)/, ws => {
+    const socket = { ws, seq: 0 }
+    ws.onClose((code, reason) => { sockets.splice(sockets.indexOf(socket), 1); void ws.close({ code, reason }) })
+    ws.onMessage(message => {
+      const request = JSON.parse(String(message)) as { type: string; id: string; items?: string[] }
+      if (request.type !== 'subscribe' && request.type !== 'unsubscribe') return
+      if (request.items?.includes(referenceKey) && !sockets.includes(socket)) sockets.push(socket)
+      ws.send(JSON.stringify({ v: 1, type: 'ack', re: request.id }))
+    })
+    ws.send(JSON.stringify({ v: 1, type: 'hello', seq: ++socket.seq, data: { v: 1, id: 'reference-chart-socket-0000'.slice(0, 22), limits: { items: 64, views: 8 } } }))
   })
   let storedClose = '123', storedAt = minute + 1
   const requests: string[] = []
@@ -1229,7 +1225,10 @@ test('reference chart follows live price, preserves OHLC and canvas, and rejects
   await expect(close).toHaveText('123')
   const canvas = await chart.locator('canvas').first().elementHandle()
   const push = async (value: string | null, at: number, reasons: string[] = [], sentAt?: number) => {
-    await page.evaluate(({value,at,reasons,sentAt}) => (window as unknown as {pushReference:(value:string|null,at:string,reasons:string[],sentAt?:string)=>void}).pushReference(value, new Date(at).toISOString(), reasons, sentAt === undefined ? undefined : new Date(sentAt).toISOString()), {value,at,reasons,sentAt})
+    await expect.poll(() => sockets.length).toBeGreaterThan(0)
+    const row = { key: referenceKey, value, currency: 'KRW', asOf: new Date(at).toISOString(), status: value === null ? 'unavailable' : 'single_market', reasons, change24h: null }
+    for (const socket of sockets) socket.ws.send(JSON.stringify({ v: 1, type: 'quotes', seq: ++socket.seq, data: { v: 1,
+      items: [{ key: referenceKey, row }], ...(sentAt !== undefined && { sentAt: new Date(sentAt).toISOString() }) } }))
   }
   await push('130', now - 100)
   await expect(close).toHaveText('130')

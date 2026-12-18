@@ -1,38 +1,38 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { memberApi, memberError } from '../account/api'
 import { personalPath, type Order, type Page } from './api'
 
 const pageSize = 5
 type Cursor = Page<Order>['nextCursor']
 
-async function readPage(productId: string, after: Cursor, limit: number, signal: AbortSignal) {
-  const query = new URLSearchParams({ limit: String(limit) })
+// Newest first: each page asks for orders strictly older than the last row of the
+// previous page, so new orders never shift or repeat rows on later pages.
+async function readOrderPage(productId: string, after: Cursor, signal?: AbortSignal) {
+  const query = new URLSearchParams({ limit: String(pageSize), sort: 'desc' })
   if (productId) query.set('productId', productId)
   if (after !== null) query.set('after', String(after))
   const page = await memberApi<Page<Order>>(`${personalPath}/orders?${query}`, { signal })
-  if (page.nextCursor !== null && Number(page.nextCursor) <= Number(after)) throw new Error('INVALID_ORDER_CURSOR')
-  return page
+  return checkOrderPage(page, after)
 }
 
-async function readThroughLatest(productId: string, after: Cursor, signal: AbortSignal) {
-  const items: Order[] = []
-  let cursor = after
-  do {
-    const data = await readPage(productId, cursor, 100, signal)
-    items.push(...data.items)
-    cursor = data.nextCursor
-  } while (cursor !== null)
-  return items
+function checkOrderPage(page: Page<Order>, after: Cursor) {
+  if (after === null) return page
+  const limit = Number(after)
+  if (page.items.some(order => typeof order.sequence === 'number' && !(order.sequence < limit))) throw new Error('INVALID_ORDER_CURSOR')
+  if (page.nextCursor !== null && !(Number(page.nextCursor) < limit)) throw new Error('INVALID_ORDER_CURSOR')
+  return page
 }
 
 export function useOrderHistory(enabled: boolean, revision: number, pollMs = 15000) {
   const [productId, setProductId] = useState('')
-  const [page, setPage] = useState(1)
+  // cursors[i] is the `after` value of page i + 1; the first page has none.
+  const [cursors, setCursors] = useState<Cursor[]>([null])
   const [retry, setRetry] = useState(0)
   const [knownProductIds, setKnownProductIds] = useState<string[]>([])
-  const [result, setResult] = useState<{ key: string; items?: Order[]; hasNext?: boolean; error?: string }>()
-  const snapshot = useRef<{ productId: string; items: Order[] } | null>(null)
-  const key = `${productId}:${page}:${retry}`
+  const [result, setResult] = useState<{ key: string; items?: Order[]; nextCursor?: Cursor; error?: string }>()
+  const page = cursors.length
+  const after = cursors[page - 1] ?? null
+  const key = `${productId}:${page}:${after}:${retry}`
 
   useEffect(() => {
     if (!enabled) return
@@ -44,22 +44,10 @@ export function useOrderHistory(enabled: boolean, revision: number, pollMs = 150
       clearTimeout(timer)
       running = true
       try {
-        // The current API has an ascending cursor. Load the history once per filter,
-        // then refresh just the selected slice and include new orders on the first page.
-        const cached = snapshot.current?.productId === productId ? snapshot.current.items : []
-        const end = cached.length - (page - 1) * pageSize
-        const start = Math.max(0, end - pageSize)
-        const after = cached[start - 1]?.sequence ?? null
-        const orders = page === 1
-          ? await readThroughLatest(productId, after, controller.signal)
-          : (await readPage(productId, after, end - start, controller.signal)).items
+        const data = await readOrderPage(productId, after, controller.signal)
         if (controller.signal.aborted) return
-        const items = [...cached.slice(0, start), ...orders, ...cached.slice(end)]
-        snapshot.current = { productId, items }
-        const displayEnd = items.length - (page - 1) * pageSize
-        const displayStart = Math.max(0, displayEnd - pageSize)
-        setKnownProductIds(ids => [...new Set([...ids, ...orders.map(order => order.productId)])])
-        setResult({ key, items: items.slice(displayStart, displayEnd).reverse(), hasNext: displayStart > 0 })
+        setKnownProductIds(ids => [...new Set([...ids, ...data.items.map(order => order.productId)])])
+        setResult({ key, items: data.items, nextCursor: data.nextCursor })
       } catch (error) {
         if (!controller.signal.aborted) {
           setResult(previous => ({ ...(previous?.key === key ? previous : undefined), key, error: memberError(error) }))
@@ -80,16 +68,17 @@ export function useOrderHistory(enabled: boolean, revision: number, pollMs = 150
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [enabled, productId, page, key, revision, pollMs])
+  }, [enabled, productId, after, key, revision, pollMs])
 
   const current = result?.key === key ? result : undefined
-  const hasNext = current?.hasNext ?? false
+  const nextCursor = current?.nextCursor ?? null
+  const hasNext = nextCursor !== null && !!current?.items?.length
   return {
     items: current?.items ?? [], loading: !current, error: current?.error,
     productId, knownProductIds, page, hasNext,
-    selectProduct: (id: string) => { setProductId(id); setPage(1) },
-    back: () => setPage(previous => Math.max(1, previous - 1)),
-    more: () => { if (hasNext) setPage(current => current === page ? current + 1 : current) },
+    selectProduct: (id: string) => { setProductId(id); setCursors([null]) },
+    back: () => setCursors(previous => previous.length > 1 ? previous.slice(0, -1) : previous),
+    more: () => { if (hasNext) setCursors(previous => previous.length === page ? [...previous, nextCursor] : previous) },
     retry: () => setRetry(previous => previous + 1),
   }
 }
