@@ -4,7 +4,8 @@ import type { Page } from '@playwright/test'
  * Replaces every quote transport with an in-page model and meters what the page receives.
  * The model follows the production row shapes: a reference row is about 870 bytes and an update
  * changes its price, time and change fields. Legacy streams resend whole changed rows; the
- * unified stream sends a field patch after the first row. Bytes are uncompressed SSE payloads.
+ * unified stream (a websocket) sends a field patch after the first row. Bytes are uncompressed SSE
+ * payloads and websocket JSON text frames.
  */
 export type StreamMeterOptions = { unified: boolean; tickMs?: number }
 export type StreamMeterReport = {
@@ -18,9 +19,9 @@ export async function installStreamMeter(page: Page, options: StreamMeterOptions
   await page.addInitScript(({ unified, tickMs }) => {
     type Row = Record<string, unknown>
     type Conn = {
-      kind: 'quotes' | 'domestic' | 'unified'; controller: ReadableStreamDefaultController<Uint8Array>
+      kind: 'quotes' | 'domestic' | 'unified'; controller?: ReadableStreamDefaultController<Uint8Array>
       items: Set<string>; views: Set<string>; delivered: Map<string, string>; viewVersions: Map<string, number>
-      bytes: number; events: number; closed: boolean; id?: string
+      bytes: number; events: number; closed: boolean; socket?: FakeSocket; seq: number
     }
     const encoder = new TextEncoder()
     const connections: Conn[] = []
@@ -90,12 +91,20 @@ export async function installStreamMeter(page: Page, options: StreamMeterOptions
     }
     function write(conn: Conn, event: string, data: unknown) {
       if (conn.closed) return
-      const frame = encoder.encode(`event: ${event}\ndata: ${typeof data === 'string' ? data : JSON.stringify(data)}\n\n`)
+      const socket = conn.socket
+      const text = socket
+        ? JSON.stringify({ v: 1, type: event, seq: ++conn.seq, data })
+        : `event: ${event}\ndata: ${typeof data === 'string' ? data : JSON.stringify(data)}\n\n`
+      const frame = encoder.encode(text)
       conn.bytes += frame.length
       conn.events++
       meter.bytes += frame.length
       meter.events++
-      try { conn.controller.enqueue(frame) } catch { conn.closed = true }
+      if (socket) {
+        queueMicrotask(() => { if (socket.readyState === 1) socket.onmessage?.(new MessageEvent('message', { data: text })) })
+        return
+      }
+      try { conn.controller?.enqueue(frame) } catch { conn.closed = true }
     }
     function patch(before: Row, after: Row) {
       const result: Row = {}
@@ -139,7 +148,7 @@ export async function installStreamMeter(page: Page, options: StreamMeterOptions
       let conn!: Conn
       const body = new ReadableStream<Uint8Array>({
         start(controller) {
-          conn = { kind, controller, items: new Set(items), views: new Set(views), delivered: new Map(), viewVersions: new Map(), bytes: 0, events: 0, closed: false }
+          conn = { kind, controller, items: new Set(items), views: new Set(views), delivered: new Map(), viewVersions: new Map(), bytes: 0, events: 0, closed: false, seq: 0 }
           connections.push(conn)
           meter.opened++
         },
@@ -147,16 +156,61 @@ export async function installStreamMeter(page: Page, options: StreamMeterOptions
       })
       signal?.addEventListener('abort', () => { if (!conn.closed) { conn.closed = true; try { conn.controller.error(new DOMException('Aborted', 'AbortError')) } catch { /* closed */ } } })
       queueMicrotask(() => {
-        if (kind === 'unified') {
-          conn.id = crypto.randomUUID().replace(/-/g, '').slice(0, 22)
-          write(conn, 'hello', { v: 1, id: conn.id })
-          write(conn, 'status', { v: 1, maintenance: false, version: 0 })
-        }
         if (kind !== 'domestic') sendQuotes(conn, conn.items, true)
         sendViews(conn, conn.views)
       })
       return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })
     }
+    // The tab-wide stream: a websocket that starts empty and changes keys by message.
+    const Native = window.WebSocket
+    class FakeSocket {
+      readyState = 0
+      binaryType = 'blob'
+      onopen: ((event: Event) => void) | null = null
+      onmessage: ((event: MessageEvent) => void) | null = null
+      onclose: ((event: CloseEvent) => void) | null = null
+      onerror: ((event: Event) => void) | null = null
+      private conn!: Conn
+      constructor(url: string) {
+        if (!unified || !new URL(url).pathname.endsWith('/api/v1/ws')) return new Native(url) as unknown as FakeSocket
+        this.conn = { kind: 'unified', items: new Set(), views: new Set(), delivered: new Map(), viewVersions: new Map(), bytes: 0, events: 0, closed: false, socket: this, seq: 0 }
+        connections.push(this.conn)
+        meter.opened++
+        queueMicrotask(() => {
+          this.readyState = 1
+          this.onopen?.(new Event('open'))
+          write(this.conn, 'hello', { v: 1, id: crypto.randomUUID().replace(/-/g, '').slice(0, 22) })
+          write(this.conn, 'status', { v: 1, maintenance: false, version: 0 })
+        })
+      }
+      send(text: string) {
+        const conn = this.conn
+        if (conn.closed) return
+        meter.posts++
+        meter.postBytes += encoder.encode(text).length
+        const message = JSON.parse(text) as { type: string; id: string; items?: string[]; views?: string[] }
+        const add = message.type === 'subscribe'
+        if (add) {
+          message.items?.forEach(key => conn.items.add(key))
+          message.views?.forEach(view => conn.views.add(view))
+        } else {
+          message.items?.forEach(key => conn.items.delete(key))
+          message.views?.forEach(view => { conn.views.delete(view); conn.viewVersions.delete(view) })
+        }
+        const reply = JSON.stringify({ v: 1, type: 'ack', re: message.id, items: conn.items.size, views: conn.views.size })
+        queueMicrotask(() => {
+          if (this.readyState === 1) this.onmessage?.(new MessageEvent('message', { data: reply }))
+          if (add) { sendQuotes(conn, message.items ?? [], false); sendViews(conn, message.views ?? []) }
+        })
+      }
+      close() {
+        if (this.readyState >= 2) return
+        this.conn.closed = true
+        this.readyState = 3
+        queueMicrotask(() => this.onclose?.(new CloseEvent('close', { code: 1000 })))
+      }
+    }
+    if (unified) Object.assign(window, { WebSocket: FakeSocket })
     setInterval(() => {
       tick++
       for (const conn of connections) {
@@ -170,7 +224,6 @@ export async function installStreamMeter(page: Page, options: StreamMeterOptions
     window.fetch = async (input, init) => {
       const request = input instanceof Request ? input : null
       const url = new URL(request ? request.url : String(input), location.href)
-      const method = (init?.method ?? request?.method ?? 'GET').toUpperCase()
       const signal = init?.signal ?? request?.signal
       const path = url.pathname
       if (path.endsWith('/instruments/reference-prices/stream')) return open('quotes', url.searchParams.getAll('item'), [], signal)
@@ -185,23 +238,7 @@ export async function installStreamMeter(page: Page, options: StreamMeterOptions
         return open('domestic', [], [instrument ? `domestic-krw:${instrument}` : 'domestic-krw'], signal)
       }
       if (path === '/api/v1/site-status') {
-        return json({ maintenance: false, version: 0, updatedAt: null, capabilities: { arenaEntryExits: 1, ...(unified && { unifiedStream: 1 }) } })
-      }
-      if (unified && path === '/api/v1/stream' && method === 'GET') return open('unified', url.searchParams.getAll('item'), url.searchParams.getAll('view'), signal)
-      const subscription = /^\/api\/v1\/stream\/([^/]+)\/subscriptions$/.exec(path)
-      if (unified && subscription && method === 'POST') {
-        const text = typeof init?.body === 'string' ? init.body : request ? await request.text() : '{}'
-        meter.posts++
-        meter.postBytes += encoder.encode(text).length
-        const conn = connections.find(item => item.id === subscription[1] && !item.closed)
-        if (!conn) return json({ code: 'STREAM_NOT_FOUND' }, 404)
-        const change = JSON.parse(text) as { addItems?: string[]; removeItems?: string[]; addViews?: string[]; removeViews?: string[] }
-        change.removeItems?.forEach(key => conn.items.delete(key))
-        change.removeViews?.forEach(view => { conn.views.delete(view); conn.viewVersions.delete(view) })
-        change.addItems?.forEach(key => conn.items.add(key))
-        change.addViews?.forEach(view => conn.views.add(view))
-        queueMicrotask(() => { sendQuotes(conn, change.addItems ?? [], false); sendViews(conn, change.addViews ?? []) })
-        return json({ items: conn.items.size, views: conn.views.size })
+        return json({ maintenance: false, version: 0, updatedAt: null, capabilities: { arenaEntryExits: 1, ...(unified && { unifiedStream: 1, streamSocket: 1 }) } })
       }
       return original(input, init)
     }

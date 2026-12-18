@@ -2,70 +2,97 @@ import { expect, test } from './market-browser-fixture'
 import type { Page } from '@playwright/test'
 
 /**
- * Viewport demand on the tab-wide stream. An in-page model replaces the network: the stream sends
- * hello and a row for each added key; subscription changes and closes are recorded.
+ * Viewport demand on the tab-wide stream. An in-page model replaces the network: the socket sends
+ * hello and a row for each added key; subscribe and unsubscribe messages and closes are recorded.
  */
-type Log = { opens: { at: number; items: string[] }[]; posts: { at: number; body: { addItems: string[]; removeItems: string[] } }[]; closes: string[]; rest: number; current: string[] }
+type Change = { at: number; body: { addItems: string[]; removeItems: string[] } }
+type Log = { opens: { at: number; items: string[] }[]; posts: Change[]; closes: string[]; rest: number; current: string[] }
 
-async function install(page: Page, streamStatus = 200, retryAfter = '15') {
-  await page.addInitScript(({ streamStatus, retryAfter }) => {
-    const encoder = new TextEncoder()
+async function install(page: Page, refusal?: { code: number; retryAfter: number }) {
+  await page.addInitScript(({ refusal }) => {
     const log = { opens: [] as { at: number; items: string[] }[], posts: [] as unknown[], closes: [] as string[], rest: 0 }
-    let live: { id: string; items: Set<string>; controller: ReadableStreamDefaultController<Uint8Array>; closed: boolean } | undefined
+    type Live = { id: string; items: Set<string>; socket: FakeSocket; seq: number; closed: boolean }
+    let live: Live | undefined
     const row = (key: string) => {
       const [instrument, currency] = key.split('|')
       return { key, instrumentId: instrument, value: '101.5', currency, status: 'single_market', reasons: [], asOf: new Date(Date.now() - 500).toISOString(), change: { absolute: '1.0', percent: '1.0' }, changeBasis: { kind: 'utc_day_estimate' } }
     }
+    const deliver = (socket: FakeSocket, frame: unknown) => queueMicrotask(() => {
+      if (socket.readyState === 1) socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify(frame) }))
+    })
     const send = (event: string, data: unknown) => {
-      if (live && !live.closed) live.controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`))
+      if (live && !live.closed) deliver(live.socket, { v: 1, type: event, seq: ++live.seq, data })
     }
-    const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
-      new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...headers } })
+    const json = (data: unknown, status = 200) =>
+      new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
     // The client restarts a stream that stays silent for 25 seconds.
     setInterval(() => send('heartbeat', {}), 5000)
+    const Native = window.WebSocket
+    class FakeSocket {
+      readyState = 0
+      binaryType = 'blob'
+      onopen: ((event: Event) => void) | null = null
+      onmessage: ((event: MessageEvent) => void) | null = null
+      onclose: ((event: CloseEvent) => void) | null = null
+      onerror: ((event: Event) => void) | null = null
+      private id = crypto.randomUUID().replace(/-/g, '').slice(0, 22)
+      constructor(url: string) {
+        if (!new URL(url).pathname.endsWith('/api/v1/ws')) return new Native(url) as unknown as FakeSocket
+        log.opens.push({ at: Date.now(), items: [] })
+        queueMicrotask(() => {
+          this.readyState = 1
+          this.onopen?.(new Event('open'))
+          if (refusal) {
+            deliver(this, { v: 1, type: 'error', code: 'STREAM_PEER_CONNECTION_LIMIT', retryAfter: refusal.retryAfter })
+            queueMicrotask(() => this.finish(refusal.code))
+            return
+          }
+          live = { id: this.id, items: new Set(), socket: this, seq: 0, closed: false }
+          send('hello', { v: 1, id: this.id, limits: { items: 64, views: 8 } })
+        })
+      }
+      send(text: string) {
+        const message = JSON.parse(text) as { type: string; id: string; items?: string[] }
+        const current = live
+        if (!current || current.socket !== this || current.closed) return
+        const items = message.items ?? []
+        if (message.type === 'subscribe' || message.type === 'unsubscribe') {
+          const add = message.type === 'subscribe'
+          log.posts.push({ at: Date.now(), body: { addItems: add ? items : [], removeItems: add ? [] : items } })
+          const opened = log.opens.at(-1)
+          if (opened && !opened.items.length && add) opened.items = items
+          const added = add ? items.filter(key => !current.items.has(key)) : []
+          items.forEach(key => add ? current.items.add(key) : current.items.delete(key))
+          deliver(this, { v: 1, type: 'ack', re: message.id, items: current.items.size, views: 0 })
+          if (added.length) send('quotes', { v: 1, sentAt: new Date().toISOString(), items: added.map(key => ({ key, row: row(key) })) })
+        }
+      }
+      close() {
+        if (this.readyState >= 2) return
+        if (live?.socket === this) { live.closed = true; log.closes.push(this.id) }
+        queueMicrotask(() => this.finish(1000))
+      }
+      private finish(code: number) {
+        if (this.readyState === 3) return
+        this.readyState = 3
+        this.onclose?.(new CloseEvent('close', { code }))
+      }
+    }
+    Object.assign(window, { WebSocket: FakeSocket })
     const original = window.fetch.bind(window)
     window.fetch = async (input, init) => {
       const request = input instanceof Request ? input : null
       const url = new URL(request ? request.url : String(input), location.href)
-      const method = (init?.method ?? request?.method ?? 'GET').toUpperCase()
       const path = url.pathname
-      if (path === '/api/v1/site-status') return json({ maintenance: false, version: 0, updatedAt: null, capabilities: { unifiedStream: 1 } })
+      if (path === '/api/v1/site-status') return json({ maintenance: false, version: 0, updatedAt: null, capabilities: { unifiedStream: 1, streamSocket: 1 } })
       if (path.endsWith('/instruments/reference-prices')) {
         log.rest++
         return json({ items: url.searchParams.getAll('item').map(row) })
       }
-      if (path === '/api/v1/stream' && method === 'GET') {
-        const items = url.searchParams.getAll('item')
-        log.opens.push({ at: Date.now(), items })
-        if (streamStatus !== 200) return json({ code: 'STREAM_PEER_CONNECTION_LIMIT' }, streamStatus, { 'Retry-After': retryAfter })
-        const id = crypto.randomUUID().replace(/-/g, '').slice(0, 22)
-        const signal = init?.signal ?? request?.signal
-        const body = new ReadableStream<Uint8Array>({
-          start(controller) { live = { id, items: new Set(items), controller, closed: false } },
-          cancel() { if (live?.id === id) live.closed = true },
-        })
-        signal?.addEventListener('abort', () => { if (live?.id === id) live.closed = true })
-        queueMicrotask(() => {
-          send('hello', { v: 1, id, limits: { items: 64, views: 8 } })
-          if (items.length) send('quotes', { v: 1, sentAt: new Date().toISOString(), items: items.map(key => ({ key, row: row(key) })) })
-        })
-        return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })
-      }
-      const change = /^\/api\/v1\/stream\/([^/]+)\/(subscriptions|close)$/.exec(path)
-      if (change && method === 'POST') {
-        if (change[2] === 'close') { log.closes.push(change[1] ?? ''); return new Response(null, { status: 204 }) }
-        const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as { addItems: string[]; removeItems: string[] }
-        log.posts.push({ at: Date.now(), body })
-        if (!live || live.id !== change[1] || live.closed) return json({ code: 'STREAM_NOT_FOUND' }, 404)
-        body.removeItems.forEach(key => live?.items.delete(key))
-        body.addItems.forEach(key => live?.items.add(key))
-        queueMicrotask(() => { if (body.addItems.length) send('quotes', { v: 1, sentAt: new Date().toISOString(), items: body.addItems.map(key => ({ key, row: row(key) })) }) })
-        return json({ items: live.items.size, views: 0 })
-      }
       return original(input, init)
     }
     Object.assign(window, { streamLog: () => ({ ...log, current: live && !live.closed ? [...live.items].sort() : [] }) })
-  }, { streamStatus, retryAfter })
+  }, { refusal })
   await page.route(/\/src\/main\.tsx(?:\?|$)/, route => route.fulfill({
     contentType: 'application/javascript',
     body: "import '/tests/visible-quotes.fixture.tsx'",
@@ -107,10 +134,10 @@ test('list quotes follow the viewport while order and detail keys stay', async (
   expect(log.opens).toHaveLength(1)
   await expect(page.locator('[data-pinned="order"]')).toHaveText('101.5')
   await expect(page.locator('[data-pinned="detail"]')).toHaveText('101.5')
-  // Changes stay within the server's burst: a handful of POSTs, not one per card.
-  expect(log.posts.length).toBeLessThanOrEqual(8)
+  // Changes stay within the server's burst: a handful of messages, not one per card.
+  expect(log.posts.length).toBeLessThanOrEqual(10)
 
-  // Hiding the tab ends the connection and tells the server to free the slot.
+  // Hiding the tab closes the socket, which frees the server slot.
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
     document.dispatchEvent(new Event('visibilitychange'))
@@ -118,8 +145,8 @@ test('list quotes follow the viewport while order and detail keys stay', async (
   await expect.poll(async () => (await streamLog(page)).closes).toHaveLength(1)
 })
 
-test('a refused stream falls back to REST and waits for Retry-After', async ({ page }) => {
-  await install(page, 429, '3')
+test('a refused stream falls back to REST and waits for the refusal\'s retryAfter', async ({ page }) => {
+  await install(page, { code: 4429, retryAfter: 3 })
   await page.goto('/')
   await expect.poll(async () => (await streamLog(page)).opens.length).toBe(1)
   // The display keeps working from the REST batch while the stream is refused.

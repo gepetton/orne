@@ -1,14 +1,16 @@
-import { retryAfterMs } from '../retry-after'
 import { marketOrigin } from './http'
+import { createBinaryDecoder } from './stream-binary'
 
 /**
- * One public display stream per tab, used only where the API advertises the `unifiedStream`
- * capability. Overseas reference rows arrive as full rows and then field patches; domestic views
- * carry the same frames as their dedicated stream. Display only.
+ * One public display stream per tab over a websocket (`/api/v1/ws`), used only where the API
+ * advertises the `unifiedStream` and `streamSocket` capabilities. Overseas reference rows arrive as
+ * full rows and then field patches; domestic views carry the same frames as their dedicated stream.
+ * Keys change by message on the connection. Display only.
  *
- * Transport: a websocket (`/api/v1/ws`) where the API also advertises `streamSocket`; keys change
- * by message on the connection. A socket that cannot open falls back to the SSE stream
- * (`/api/v1/stream` with subscription POSTs) for a while. Consumers see the same rows either way.
+ * A socket that fails or closes reconnects with exponential backoff (3 s to 30 s, jitter, refusal
+ * waits); meanwhile consumers keep their last rows and read REST snapshots. Events arrive as
+ * MessagePack binary frames (`?encoding=msgpack`) unless `VITE_MARKET_STREAM_ENCODING=json`; a
+ * server without binary support answers JSON text, which is always accepted.
  */
 export type TabRow = Record<string, unknown> & { key: string }
 export type QuoteSink = { rows: (rows: TabRow[], sentAt?: number) => void; down: () => void; disabled: () => void }
@@ -25,14 +27,10 @@ const rowCacheLimit = 256
 const changeDelayMs = 50
 const maxFrame = 256 * 1024
 const socketFormat = 1
-// After a socket fails to open (proxy without upgrade, blocked network), stay on SSE this long.
-const socketRetryMs = 10 * 60_000
-const socketSetting: string = import.meta.env.VITE_MARKET_STREAM_SOCKET?.trim() || 'on'
+const encodingSetting: string = import.meta.env.VITE_MARKET_STREAM_ENCODING?.trim() || 'msgpack'
 
 let capabilities: Promise<Record<string, unknown>> | undefined
 let capabilityCheckedAt = 0
-// A server that advertised the stream but refused its contract stays on the dedicated streams.
-let disabled = false
 
 function siteCapabilities(): Promise<Record<string, unknown>> {
   if (!marketOrigin) return Promise.resolve({})
@@ -49,21 +47,16 @@ function siteCapabilities(): Promise<Record<string, unknown>> {
   return capabilities
 }
 
+/** Without the socket (old browser, server switch off) screens use their dedicated streams. */
 export function tabStreamSupported(): Promise<boolean> {
-  if (disabled) return Promise.resolve(false)
-  return siteCapabilities().then(listed => listed.unifiedStream === format)
-}
-
-let socketBlockedUntil = 0
-
-async function socketWanted(): Promise<boolean> {
-  if (socketSetting === 'off' || typeof WebSocket === 'undefined' || Date.now() < socketBlockedUntil) return false
-  return siteCapabilities().then(listed => listed.streamSocket === socketFormat)
+  if (typeof WebSocket === 'undefined') return Promise.resolve(false)
+  return siteCapabilities().then(listed => listed.unifiedStream === format && listed.streamSocket === socketFormat)
 }
 
 function socketUrl() {
   const url = new URL('/api/v1/ws', marketOrigin ?? undefined)
   url.protocol = url.protocol === 'http:' ? 'ws:' : 'wss:'
+  if (encodingSetting === 'msgpack') url.searchParams.set('encoding', 'msgpack')
   return url.toString()
 }
 
@@ -90,13 +83,6 @@ let watchdog: ReturnType<typeof setInterval> | undefined
 let listening = false
 
 function wanted() { return quoteKeys.size > 0 || views.size > 0 }
-
-function disable() {
-  disabled = true
-  close()
-  quoteSink?.disabled()
-  for (const sink of [...views.values()]) sink.disabled()
-}
 
 function remember(key: string, row: TabRow) {
   rows.delete(key)
@@ -136,7 +122,8 @@ function receiveQuotes(packet: Record<string, unknown>) {
     remember(key, next)
     if (quoteKeys.has(key)) changed.push(next)
   }
-  const sentAt = typeof packet.sentAt === 'string' ? Date.parse(packet.sentAt) : NaN
+  // JSON frames carry ISO text, binary frames epoch milliseconds.
+  const sentAt = typeof packet.sentAt === 'string' ? Date.parse(packet.sentAt) : typeof packet.sentAt === 'number' ? packet.sentAt : NaN
   if (changed.length) quoteSink?.rows(changed, Number.isFinite(sentAt) ? sentAt : undefined)
 }
 
@@ -163,38 +150,10 @@ function receive(type: string, packet: unknown) {
   // status is advisory here: the site gate keeps its own check.
 }
 
-async function read(response: Response, controller: AbortController) {
-  if (!response.body) throw new Error('INVALID_TAB_STREAM')
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder('utf-8', { fatal: true })
-  let pending = ''
-  try {
-    while (connection === controller) {
-      const { value, done } = await reader.read()
-      if (done || connection !== controller) return
-      pending += decoder.decode(value, { stream: true })
-      let boundary: RegExpExecArray | null
-      while ((boundary = /\r?\n\r?\n/.exec(pending))) {
-        if (boundary.index > maxFrame) throw new Error('OVERSIZED_TAB_EVENT')
-        const fields = pending.slice(0, boundary.index).split(/\r?\n/)
-        pending = pending.slice(boundary.index + boundary[0].length)
-        const type = fields.find(line => line.startsWith('event:'))?.slice(6).trim()
-        if (!type || connection !== controller) continue
-        const data = fields.filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n')
-        receive(type, type === 'heartbeat' ? undefined : JSON.parse(data))
-      }
-      if (pending.length > maxFrame) throw new Error('OVERSIZED_TAB_EVENT')
-    }
-  } finally {
-    void reader.cancel().catch(() => {})
-    reader.releaseLock()
-  }
-}
-
 async function connect() {
   clearTimeout(retry)
   retry = undefined
-  if (connection || disabled || !wanted() || document.hidden || !marketOrigin) return
+  if (connection || !wanted() || document.hidden || !marketOrigin) return
   const wait = pausedUntil - Date.now()
   if (wait > 0) { retry = setTimeout(() => { void connect() }, Math.min(wait, 2_147_483_647)); return }
   const controller = new AbortController()
@@ -202,16 +161,8 @@ async function connect() {
   connectionId = undefined
   rows = new Map()
   lastEvent = Date.now()
-  let fallBack = false
   try {
-    if (await socketWanted()) {
-      if (connection !== controller) return
-      const outcome = await openSocket(controller)
-      // A socket this tab closed itself (hidden, restart) is not a failure.
-      fallBack = outcome === 'unreachable' && connection === controller
-      // Use SSE right away; the socket is tried again after socketRetryMs.
-      if (fallBack) socketBlockedUntil = Date.now() + socketRetryMs
-    } else if (connection === controller) await openSse(controller)
+    await openSocket(controller)
   } catch {
     // Every consumer keeps its last valid display while the stream recovers.
   } finally {
@@ -219,62 +170,47 @@ async function connect() {
       connection = undefined
       connectionId = undefined
       controller.abort()
+      // Consumers read REST snapshots until the next connection delivers rows.
       quoteSink?.down()
       for (const sink of [...views.values()]) sink.down()
-      if (wanted() && !document.hidden && !disabled) {
-        const backoff = fallBack ? 0 : Math.min(30_000, 3000 * 2 ** Math.min(failures++, 3)) + Math.random() * 500
+      if (wanted() && !document.hidden) {
+        // hello resets the count, so only consecutive failures back off further.
+        const backoff = Math.min(30_000, 3000 * 2 ** Math.min(failures++, 3)) + Math.random() * 500
         retry = setTimeout(() => { void connect() }, Math.max(backoff, pausedUntil - Date.now()))
       }
     }
   }
 }
 
-async function openSse(controller: AbortController) {
-  serverItems = new Set(quoteKeys)
-  serverViews = new Set(views.keys())
-  const query = new URLSearchParams()
-  serverItems.forEach(key => query.append('item', key))
-  serverViews.forEach(view => query.append('view', view))
-  const response = await fetch(`${marketOrigin}/api/v1/stream?${query}`, {
-    headers: { Accept: 'text/event-stream' }, cache: 'no-store', credentials: 'omit', signal: controller.signal,
-  })
-  if (response.status === 429 || response.status === 503) {
-    pausedUntil = Date.now() + (retryAfterMs(response.headers.get('Retry-After')) ?? 15_000)
-    void response.body?.cancel().catch(() => {})
-    return
-  }
-  if (response.status === 400 || response.status === 404 || response.status === 405) {
-    void response.body?.cancel().catch(() => {})
-    if (connection === controller) { connection = undefined; disable() }
-    return
-  }
-  if (!response.ok || !/^text\/event-stream(?:\s*;|$)/i.test(response.headers.get('content-type') ?? '')) {
-    void response.body?.cancel().catch(() => {})
-    throw new Error('INVALID_TAB_STREAM')
-  }
-  await read(response, controller)
-}
-
 /**
  * Runs one websocket connection until it closes. The server starts with no keys; after `hello` the
- * usual change path subscribes the current set. 'unreachable' means it closed before `hello`
- * without a refusal code, so the caller falls back to SSE.
+ * usual change path subscribes the current set.
  */
-function openSocket(controller: AbortController): Promise<'closed' | 'unreachable'> {
+function openSocket(controller: AbortController): Promise<void> {
   serverItems = new Set()
   serverViews = new Set()
   return new Promise(resolve => {
     let ws: WebSocket
-    try { ws = new WebSocket(socketUrl()) } catch { resolve('unreachable'); return }
+    try { ws = new WebSocket(socketUrl()) } catch { resolve(); return }
+    ws.binaryType = 'arraybuffer'
     socket = ws
-    let greeted = false
     let seq = 0
     let refusalWait: number | undefined
+    const decode = createBinaryDecoder()
     const onAbort = () => { try { ws.close(1000) } catch { /* already closed */ } }
     controller.signal.addEventListener('abort', onAbort)
     ws.onmessage = message => {
       if (connection !== controller) return
       try {
+        if (message.data instanceof ArrayBuffer) {
+          if (message.data.byteLength > maxFrame) throw new Error('OVERSIZED_TAB_EVENT')
+          const event = decode(new Uint8Array(message.data))
+          if (event.seq !== seq + 1) throw new Error('TAB_SEQUENCE_GAP')
+          seq = event.seq
+          lastEvent = Date.now()
+          receive(event.type, event.data)
+          return
+        }
         if (typeof message.data !== 'string' || message.data.length > maxFrame) throw new Error('OVERSIZED_TAB_EVENT')
         const frame: unknown = JSON.parse(message.data)
         if (!frame || typeof frame !== 'object' || Array.isArray(frame)) throw new Error('INVALID_TAB_EVENT')
@@ -295,7 +231,6 @@ function openSocket(controller: AbortController): Promise<'closed' | 'unreachabl
         const next = (frame as { seq?: unknown }).seq
         if (next !== seq + 1) throw new Error('TAB_SEQUENCE_GAP')
         seq = next
-        if (type === 'hello') greeted = true
         receive(type, (frame as { data?: unknown }).data)
       } catch {
         try { ws.close(4000) } catch { /* already closed */ }
@@ -309,10 +244,9 @@ function openSocket(controller: AbortController): Promise<'closed' | 'unreachabl
         replies.delete(id)
         pending.settle({ ok: false, code: 'CLOSED' })
       }
-      const refused = event.code === 4429 || event.code === 4503
-      // Same waits as the SSE stream's 429 and 503 Retry-After.
-      if (refused) pausedUntil = Date.now() + (refusalWait ?? (event.code === 4429 ? 15 : 3)) * 1000
-      resolve(greeted || refused ? 'closed' : 'unreachable')
+      // Refusals: 4429 (address limits, 15 s) and 4503 (capacity, 3 s) unless the error said otherwise.
+      if (event.code === 4429 || event.code === 4503) pausedUntil = Date.now() + (refusalWait ?? (event.code === 4429 ? 15 : 3)) * 1000
+      resolve()
     }
   })
 }
@@ -331,30 +265,14 @@ function request(ws: WebSocket, type: 'subscribe' | 'unsubscribe', items: string
   })
 }
 
+/** Closing the socket frees its server slot at once. */
 function close() {
   clearTimeout(retry); retry = undefined
   clearTimeout(changeTimer); changeTimer = undefined
   const current = connection
-  const id = connectionId
-  // A closed websocket frees its slot by itself; the SSE stream needs the close request.
-  const sse = !socket
   connection = undefined
   connectionId = undefined
   current?.abort()
-  if (current && id && sse) release(id)
-}
-
-/**
- * Tells the server the connection is over, so its slot is free for this address at once instead of
- * after a failed write. A body-less POST needs no preflight; keepalive lets it leave on page hide.
- */
-function release(id: string) {
-  try {
-    void fetch(`${marketOrigin}/api/v1/stream/${id}/close`, { method: 'POST', keepalive: true, cache: 'no-store', credentials: 'omit' })
-      .then(response => { void response.body?.cancel().catch(() => {}) }, () => {})
-  } catch {
-    // The server still finds the closed socket on its next write.
-  }
 }
 
 /** Drops the connection's delivered state; the next connection starts from full rows. */
@@ -379,64 +297,32 @@ async function sendChange() {
   const addViews = [...views.keys()].filter(view => !serverViews.has(view))
   const removeViews = [...serverViews].filter(view => !views.has(view))
   if (!addItems.length && !removeItems.length && !addViews.length && !removeViews.length) return
+  const ws = socket
+  if (!ws) return
   changing = true
   let again = 0
-  if (socket) {
-    const ws = socket
-    try {
-      // Removals first, so the per-address key limit counts the smaller set.
-      const removed = removeItems.length || removeViews.length ? await request(ws, 'unsubscribe', removeItems, removeViews) : { ok: true }
-      const added = addItems.length || addViews.length ? await request(ws, 'subscribe', addItems, addViews) : { ok: true }
-      if (connection !== controller) return
-      if (removed.ok) {
-        removeItems.forEach(key => serverItems.delete(key))
-        removeViews.forEach(view => serverViews.delete(view))
-      }
-      if (added.ok) {
-        addItems.forEach(key => serverItems.add(key))
-        addViews.forEach(view => serverViews.add(view))
-        const known = addItems.flatMap(key => quoteKeys.has(key) && rows.has(key) ? [rows.get(key) as TabRow] : [])
-        if (known.length) quoteSink?.rows(known)
-      }
-      const failed = [removed, added].filter(reply => !reply.ok)
-      if (!failed.length) again = changeDelayMs
-      else if (failed.every(reply => reply.code === 'STREAM_SUBSCRIPTION_RATE_LIMIT' || reply.code === 'RATE_LIMIT_EXCEEDED'))
-        again = Math.max(changeDelayMs, ...failed.map(reply => (reply.retryAfter ?? 1) * 1000))
-      // A closed socket reconnects through connect()'s own backoff with the complete key set.
-      else if (!failed.some(reply => reply.code === 'CLOSED')) restart()
-    } finally {
-      changing = false
-      if (again && connection === controller) {
-        changeTimer = setTimeout(() => { changeTimer = undefined; void sendChange() }, again)
-      }
-    }
-    return
-  }
   try {
-    const response = await fetch(`${marketOrigin}/api/v1/stream/${id}/subscriptions`, {
-      method: 'POST', cache: 'no-store', credentials: 'omit', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ addItems, removeItems, addViews, removeViews }),
-    })
-    void response.body?.cancel().catch(() => {})
+    // Removals first, so the per-address key limit counts the smaller set.
+    const removed = removeItems.length || removeViews.length ? await request(ws, 'unsubscribe', removeItems, removeViews) : { ok: true }
+    const added = addItems.length || addViews.length ? await request(ws, 'subscribe', addItems, addViews) : { ok: true }
     if (connection !== controller) return
-    if (response.ok) {
+    if (removed.ok) {
       removeItems.forEach(key => serverItems.delete(key))
-      addItems.forEach(key => serverItems.add(key))
       removeViews.forEach(view => serverViews.delete(view))
+    }
+    if (added.ok) {
+      addItems.forEach(key => serverItems.add(key))
       addViews.forEach(view => serverViews.add(view))
       // A key added back within the server's retention continues from this row; nothing is resent.
       const known = addItems.flatMap(key => quoteKeys.has(key) && rows.has(key) ? [rows.get(key) as TabRow] : [])
       if (known.length) quoteSink?.rows(known)
-      again = changeDelayMs
-    } else if (response.status === 429) {
-      again = Math.max(changeDelayMs, retryAfterMs(response.headers.get('Retry-After')) ?? 1000)
-    } else {
-      // Unknown or expired connection, or a limit: reconnect with the complete key set.
-      restart()
     }
-  } catch {
-    if (connection === controller) restart()
+    const failed = [removed, added].filter(reply => !reply.ok)
+    if (!failed.length) again = changeDelayMs
+    else if (failed.every(reply => reply.code === 'STREAM_SUBSCRIPTION_RATE_LIMIT' || reply.code === 'RATE_LIMIT_EXCEEDED'))
+      again = Math.max(changeDelayMs, ...failed.map(reply => (reply.retryAfter ?? 1) * 1000))
+    // A closed socket reconnects through connect()'s own backoff with the complete key set.
+    else if (!failed.some(reply => reply.code === 'CLOSED')) restart()
   } finally {
     changing = false
     if (again && connection === controller) {
