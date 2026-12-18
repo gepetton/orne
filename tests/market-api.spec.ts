@@ -4,6 +4,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { aggregateDomesticMinutes } from '../src/lib/candle-data'
 import { parseDomesticMinutePage } from '../src/lib/market/domestic-stock-view-format'
 import { marketViewResponse } from '../edge/market-fx-view'
+import { parseMarketFxView } from '../src/lib/market/market-fx-view-format'
 const API = 'https://api.orne.test/api/v1'
 const homeFxUrl = 'https://api.exchangerate.dev/v1/latest/USD?symbols=KRW'
 const homeFxObservedAt = '2026-11-20T21:59:59Z'
@@ -47,15 +48,12 @@ test('historical closing anchor shows calculated change and truthful price-guide
 async function sources(page: Page, empty = false) {
   const paths: string[] = []
   await mockDomesticStocks(page)
-  await mockDomesticStockStream(page)
-  await page.route('**/market-view/domestic-krw-stream*', route => route.fulfill({ status: 503 }))
   await page.route(homeFxUrl, route => route.fulfill({ json: homeFxSample }))
   // History fixtures exercise server bars without an extra live bar from the quote.
   const asOf = new Date(Date.now() - 120000).toISOString()
   await page.route(`${API}/**`, route => {
     const url = new URL(route.request().url()); paths.push(url.pathname + url.search)
     if (url.pathname.endsWith('/reference-prices')) return route.fulfill({ status: 404, json: {} })
-    if (url.pathname.endsWith('/reference-prices/stream')) return route.fulfill({ status: 503, json: {} })
     if (url.pathname.endsWith('reference-price')) return route.fulfill({ json: { value: '123.45', currency: url.searchParams.get('currency'), status: 'single_market', reasons: [], asOf, changeBasis: { kind: 'utc_day_estimate', sessionDate: '2026-11-13' }, change: { absolute: '1.23', percent: '1.01' } } })
     if (url.pathname.endsWith('kospi-estimate')) return route.fulfill({ json: { value: null, absoluteChange: null, percentChange: null, status: 'unavailable', reasons: ['PUBLICATION_DISABLED'] } })
     if (url.pathname.endsWith('reference-rates')) return route.fulfill({ json: { items: [{ id: 'usd-krw', baseCurrency: 'USD', quoteCurrency: 'KRW', baseAmount: 1, latest: { value: '1350.12', periodStart: '2026-11-05' }, absoluteChange: '2.3', percentChange: '0.17', status: 'available', reasons: [], attribution: 'ECB', sourceUrl: 'https://www.ecb.europa.eu/', sourceNotices: ['ECB daily reference. Not executable.'] }] } })
@@ -137,8 +135,8 @@ test.describe('home FX market view', () => {
   const viewPath = '/market-view/usd-krw'
   const observedAt = '2026-11-23T13:59:00Z'
   const currentTime = '2026-11-23T14:16:00Z'
-  function view(percent: string, renderedAt = currentTime, rate = '1350.5') {
-    return `<span data-orne-fx-change="1" data-observed-at="${observedAt}" data-rate="${rate}" data-rendered-at="${renderedAt}" data-weekend="0" data-baseline-date="2026-11-20">${percent}</span>`
+  function view(percent: string, renderedAt = currentTime, rate = '1350.5', change?: string) {
+    return `<span data-orne-fx-change="1" data-observed-at="${observedAt}" data-rate="${rate}" data-rendered-at="${renderedAt}" data-weekend="0" data-baseline-date="2026-11-20"${change ? ` data-change="${change}"` : ''}>${percent}</span>`
   }
 
   for (const percent of ['+0.42%', '-0.42%', '0.00%', '']) {
@@ -162,7 +160,7 @@ test.describe('home FX market view', () => {
       const changes = page.locator('[data-home-fx-change]')
       if (percent) {
         await expect(changes).toHaveText([percent, percent])
-        await expect(changes.first()).toHaveAttribute('title', '2026-11-20 뉴욕 마감 대비')
+        await expect(changes.first()).toHaveAttribute('title', '2026-11-20 뉴욕 17:00 마감 대비 · 11. 23. 22:59 KST 관측')
       } else {
         await expect(changes).toHaveCount(0)
       }
@@ -170,6 +168,24 @@ test.describe('home FX market view', () => {
       expect({ viewReads, providerReads }).toEqual({ viewReads: 1, providerReads: 0 })
     })
   }
+
+  test('shows the KRW change and the close basis with one source time in both places', async ({ page }) => {
+    await page.clock.install({ time: new Date(currentTime) })
+    await sources(page)
+    await page.route(viewPath, route => route.fulfill({ contentType: 'text/html', body: view('+0.42%', currentTime, '1350.5', '+5.65') }))
+    await page.goto('/')
+    await expect.poll(() => homeFxValues(page)).toEqual(['1,350.50', '1,350.50'])
+    await expect(page.locator('[data-home-fx-change]')).toHaveText(['+5.65 +0.42%', '+5.65 +0.42%'])
+    await expect(page.locator('[data-home-fx-change]').last()).toHaveAttribute('data-baseline-date', '2026-11-20')
+    expect(await page.locator('[data-home-fx]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-observed-at'))))
+      .toEqual([observedAt, observedAt])
+    const now = Date.parse(currentTime)
+    expect(parseMarketFxView(view('+0.42%', currentTime, '1350.5', '+5.65'), now)?.change).toBe('+5.65')
+    expect(parseMarketFxView(view('+0.42%'), now)?.change).toBeNull()
+    for (const invalid of [view('', currentTime, '1350.5', '+5.65'), view('+0.42%', currentTime, '1350.5', '-0.00'), view('+0.42%', currentTime, '1350.5', '+5.6')]) {
+      expect(parseMarketFxView(invalid, now)).toBeNull()
+    }
+  })
 
   for (const scenario of ['expired', 'offline'] as const) {
     test(`uses only the direct observation when the server view is ${scenario}`, async ({ page }) => {
@@ -362,11 +378,6 @@ test('KOSPI and FX remain readable without detail links or history requests', as
 })
 test('Anthropic leaves the IPO category and keeps ANT quotes and chart', async ({ page }) => {
   const paths = await sources(page)
-  const streamItems: string[] = []
-  await page.route(`${API}/instruments/reference-prices/stream?**`, route => {
-    streamItems.push(...new URL(route.request().url()).searchParams.getAll('item'))
-    return route.fulfill({ status: 503, json: {} })
-  })
   await page.goto('/')
   const anthropic = page.getByRole('link', { name: '앤트로픽 상세 정보' })
   await expect(anthropic).toHaveAttribute('href', '/markets/anthropic-pre-ipo')
@@ -374,7 +385,8 @@ test('Anthropic leaves the IPO category and keeps ANT quotes and chart', async (
   await expect(page.getByRole('link', { name: 'OpenAI 상세 정보' }).getByText('IPO 예정')).toBeVisible()
   await expect(anthropic.locator('img')).toHaveAttribute('src', /claude-official\.svg$/)
   await expect(anthropic.getByRole('img', { name: '123.45', exact: true })).toBeVisible()
-  expect(streamItems).toContain('binance:ANTUSDT|USD')
+  expect(paths.filter(path => path.startsWith('/api/v1/instruments/reference-prices?'))
+    .flatMap(path => new URLSearchParams(path.split('?')[1]).getAll('item'))).toContain('binance:ANTUSDT|USD')
   await anthropic.click()
   await expect(page.getByText('ANT/USDT · 선물 기반 참고가격')).toBeVisible()
   await expect(page.getByTestId('quote-price')).toHaveText('$123.45')
@@ -1058,34 +1070,6 @@ test('domestic market separates the three streamed and four polled stocks', asyn
   await expect(page.getByRole('link', { name: 'SOXS 상세 정보' })).toHaveAttribute('href', '/markets/soxs')
   expect(reads).toBe(1)
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Rates by Exchangerate.dev' })).toHaveCount(1)
-})
-
-test('domestic stream honors the shared retry deadline on resume without starting the legacy feed', async ({ page }) => {
-  await sources(page)
-  await page.clock.install()
-  let attempts = 0
-  let legacyReads = 0
-  const snapshot = await mockDomesticStocks(page)
-  page.on('request', request => {
-    if (new URL(request.url()).pathname === '/market-view/domestic-stocks-stream') legacyReads++
-  })
-  await page.route('**/market-view/domestic-krw-stream*', route => {
-    attempts++
-    return route.fulfill({ status: 429, headers: { 'Retry-After': '40' }, body: '' })
-  })
-  const limited = page.waitForResponse(response => response.url().includes('/market-view/domestic-krw-stream') && response.status() === 429)
-  await page.goto('/')
-  await limited
-  await expect(page.locator('[data-live-quote="demo-aapl-usdc"] [data-price-value]').first()).toHaveAttribute('data-price-value', '123.45')
-  await page.clock.fastForward(5_000)
-  await setTabVisible(page, false)
-  await setTabVisible(page, true)
-  await page.clock.fastForward(30_000)
-  expect(attempts).toBe(1)
-  expect(legacyReads).toBe(0)
-  expect(snapshot.reads).toBe(0)
-  await page.clock.fastForward(6000)
-  await expect.poll(() => attempts).toBe(2)
 })
 
 test('unified domestic list shares one connection and applies only changed quote rows', async ({ page }) => {

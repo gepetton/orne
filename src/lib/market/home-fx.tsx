@@ -7,7 +7,7 @@ type HomeFx = {
   value: number | null
   observedAt: string | null
   weekend: boolean
-  change: { percent: string; baselineDate: string } | null
+  change: { percent: string; amount: string | null; baselineDate: string } | null
 }
 type LatestUsd = {
   result?: unknown
@@ -94,7 +94,7 @@ async function refresh() {
     if (view) {
       quote = {
         value: view.value, observedAt: view.observedAt, weekend: view.weekend,
-        change: view.percent ? { percent: view.percent, baselineDate: view.baselineDate } : null,
+        change: view.percent ? { percent: view.percent, amount: view.change, baselineDate: view.baselineDate } : null,
       }
       marketViewExpiresAt = view.renderedAt + marketFxViewMaxAgeMs
       const earlyRefreshAt = marketViewExpiresAt - marketViewRefreshLead
