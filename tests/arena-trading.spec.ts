@@ -508,7 +508,7 @@ test('offscreen dollar holding reprices with valuation FX until that FX expires'
       void change.then(() => ws.send(JSON.stringify({ v: 1, type: 'quotes', seq: ++seq, data: { v: 1,
         items: packet('https://api.orne.test/?' + keys.map(key => 'item=' + encodeURIComponent(key)).join('&')).items.map(row => ({ key: row.key, row })) } })))
     })
-    ws.send(JSON.stringify({ v: 1, type: 'hello', seq: ++seq, data: { v: 1, id: 'arena-offscreen-socket0', limits: { items: 64, views: 8 } } }))
+    ws.send(JSON.stringify({ v: 1, type: 'hello', seq: ++seq, data: { v: 1, id: 'arena-offscreen-socket', limits: { items: 64, views: 8 } } }))
   })
   await page.goto('/competitions/trade?contest=' + contestId)
   const metrics = page.locator('.arena-equity')
