@@ -32,6 +32,7 @@ async function fixture(page: Page, options: { missing?: boolean; empty?: boolean
     if(path.endsWith('/valuation-summary'))return route.fulfill({json:unavailableSummary})
     if(path.endsWith('/valuation'))return route.fulfill({json:{items:[{position:{marketId:'binance-samsung',instrumentId:'binance:SAMSUNGUSDT',currency:'USDT',unit:'contract',quantity:'2',availableQuantity:'1.5',reservedQuantity:'0.5',averageEntryPrice:'100'},value:null,reporting:{status:'unavailable',unrealizedNetKrw:null,assetPnlKrw:null,fxPnlKrw:null}}],nextCursor:null}})
     if(path.endsWith('/trades'))return route.fulfill({json:{items:[],nextCursor:null}})
+    if(path.startsWith('/me/personal-account/exit-orders'))return route.fulfill({json:{items:[],nextCursor:null}})
     if(path.endsWith('/cancel')){cancels++;expect(req.postDataJSON()).toEqual({});orders[0]={...orders[0],status:'cancelled',cancelledQuantity:orders[0].remainingQuantity,remainingQuantity:'0'};return route.fulfill({json:{order:orders[0],tradeIds:[]}})}
     if(path.endsWith('/orders')) {
       if(req.method()==='GET')return route.fulfill({json:{items:[...orders].reverse(),nextCursor:null}})
