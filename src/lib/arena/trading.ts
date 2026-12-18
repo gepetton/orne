@@ -2,8 +2,9 @@ import { requireEntryExitSupport, type AttachedExit, type ExitEstimate } from '.
 import type { AttachedExitHistory } from './exit-orders'
 import { orderPriceErrors } from "../account/order-price-filters"
 import type { AutoFxEstimate } from './fx'
-import { memberApi, MemberApiError } from '../account/api'
+import { MemberApiError } from '../account/api'
 import { competitionPath, arenaError } from './api'
+import { placeArenaOrder } from './arena-notices'
 export const tradingPath = (id: string) => `/me${competitionPath(id)}`
 export type Position = { productRuleId: string; code: string; instrumentId: string; currency: string; unit: string; quantity: string; reservedQuantity: string; availableQuantity: string }
 export type OrderBase = { attachedExit?: AttachedExit; clientKey: string; productRuleId: string; side: 'buy' | 'sell'; quantity: string; mode: 'simulation'; autoFx?: { quoteId: string; maxDebitAmount: string } }
@@ -30,8 +31,8 @@ export const clearPending = (member: string, competition: string) => sessionStor
 export async function submitOrder(id: string, pending: PendingOrder): Promise<Receipt> {
   if (pending.body.attachedExit) await requireEntryExitSupport()
   return pending.kind === 'market'
-    ? { kind: 'market', order: await memberApi<IocReceipt>(`${tradingPath(id)}/spot-orders`, { method: 'POST', body: pending.body }) }
-    : { kind: 'limit', order: await memberApi<LimitReceipt>(`${tradingPath(id)}/spot-limit-orders`, { method: 'POST', body: pending.body }) }
+    ? { kind: 'market', order: await placeArenaOrder<IocReceipt>(id, 'spot', `${tradingPath(id)}/spot-orders`, pending.body) }
+    : { kind: 'limit', order: await placeArenaOrder<LimitReceipt>(id, 'spot-limit', `${tradingPath(id)}/spot-limit-orders`, pending.body) }
 }
 export function terminalFailure(e: unknown) {
   return e instanceof MemberApiError && e.status >= 400 && e.status < 500 && ![401, 408, 429].includes(e.status) && !e.code.endsWith('_KEY_CONFLICT')

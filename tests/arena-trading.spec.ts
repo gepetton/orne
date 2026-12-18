@@ -2,7 +2,7 @@ import { requiredFixture } from './required-fixture'
 import { test, expect, type Page } from '@playwright/test'
 import { arenaFixture, arenaSession, arenaProduct, arenaAccount, contestId } from './arena-fixture'
 
-async function trading(page: Page, options: { lost?: boolean; shortfall?: boolean; closed?: boolean; unavailable?: boolean } = {}) {
+async function trading(page: Page, options: { lost?: boolean; shortfall?: boolean; closed?: boolean; unavailable?: boolean; before?: (page: Page) => Promise<void> } = {}) {
   await arenaSession(page); await arenaFixture(page, { joined: true })
   const posted: Record<string, unknown>[] = [], markets: Record<string, unknown>[] = [], limits: Record<string, unknown>[] = []
   let lost = !!options.lost, reserved = '1.2', cancelled = 0
@@ -32,9 +32,10 @@ async function trading(page: Page, options: { lost?: boolean; shortfall?: boolea
     if (p.endsWith('/spot-limit-orders/limit1/cancel')) { cancelled++; expect(r.postData()).toBeNull(); reserved = '0'; limits[0] = { ...limits[0], remainingQuantity: '0', cancelledQuantity: limits[0].quantity, status: 'cancelled' }; return route.fulfill({ json: limits[0] }) }
     return route.fallback()
   })
+  await options.before?.(page)
   await page.goto(`/competitions/trade?contest=${contestId}`)
   await expect(page.getByRole('form', { name: '대회 일반매매 주문' })).toBeVisible()
-  return { posted, cancelled: () => cancelled }
+  return { posted, limits, cancelled: () => cancelled }
 }
 
 test('IOC partial fill recovers a lost response with identical body after reload', async ({ page }) => {
@@ -61,6 +62,64 @@ test('IOC partial fill recovers a lost response with identical body after reload
   expect(f.posted[0]).not.toHaveProperty('expiresAt')
   expect(await page.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('orne:arena:pending:')))).toEqual([])
   expect(errors).toEqual([])
+})
+
+test('live member socket places and cancels Arena orders over the websocket and rereads on financial notices', async ({ page }) => {
+  type Frame = { type: string; id?: string; token?: string; topics?: string[]; scope?: string; kind?: string; competitionId?: string; orderId?: string; order?: Record<string, string> }
+  const frames: Frame[] = []
+  let send: (frame: unknown) => void = () => {}, accountReads = 0
+  let limits: Record<string, unknown>[] = []
+  const f = await trading(page, { before: async p => {
+    await p.route('https://api.orne.test/api/v1/site-status', route => route.fulfill({ json: { maintenance: false, capabilities: { arenaEntryExits: 1, privateSocket: 1, socketOrders: 1, arenaSocketOrders: 1 } } }))
+    await p.route(url => url.pathname.endsWith(`/me/competitions/${contestId}/account`), route => { accountReads++; return route.fallback() })
+    await p.routeWebSocket(/\/api\/v1\/ws$/, ws => {
+      send = frame => ws.send(JSON.stringify(frame))
+      send({ v: 1, type: 'hello', seq: 1, data: {} })
+      ws.onMessage(raw => {
+        const frame = JSON.parse(String(raw)) as Frame
+        frames.push(frame)
+        if (frame.type === 'order.place' && frame.order) {
+          const order = { ...frame.order, id: 'limit1', sequence: 1, side: 'SELL', remainingQuantity: frame.order.quantity, filledQuantity: '0', cancelledQuantity: '0', currency: 'USDT', status: 'open', createdAt: new Date().toISOString() }
+          limits.push(order)
+          return send({ v: 1, type: 'order.ack', re: frame.id, data: order })
+        }
+        if (frame.type === 'order.cancel') {
+          limits[0] = { ...limits[0], remainingQuantity: '0', cancelledQuantity: limits[0].quantity, status: 'cancelled' }
+          return send({ v: 1, type: 'order.ack', re: frame.id, data: limits[0] })
+        }
+        if (frame.type !== 'logout') send({ v: 1, type: 'ok', re: frame.id, op: frame.type })
+      })
+    })
+  } })
+  limits = f.limits
+  await expect.poll(() => frames.map(frame => frame.type)).toEqual(['auth', 'private.subscribe'])
+  expect(frames[0].token?.length).toBeGreaterThan(10)
+  expect(frames[1].topics).toEqual([`arena:${contestId}`])
+  const form = page.getByRole('form', { name: '대회 일반매매 주문' })
+  await form.getByRole('button', { name: '매도', exact: true }).click(); await form.getByRole('button', { name: '지정가', exact: true }).click()
+  await page.getByLabel('주문가격 (USDT)').fill('110000')
+  await page.getByLabel('수량', { exact: true }).fill('0.5')
+  await form.getByRole('button', { name: '매도 주문' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(frames.find(frame => frame.type === 'order.place')).toMatchObject({ scope: 'arena', kind: 'spot-limit', competitionId: contestId, order: { timeInForce: 'GTC', side: 'sell', quantity: '0.5', limitPrice: '110000', mode: 'simulation' } })
+  expect(frames.find(frame => frame.type === 'order.place')?.order?.clientKey).toMatch(/^[0-9a-f-]{36}$/)
+  // The REST order routes stay unused while the socket is signed in.
+  expect(f.posted).toHaveLength(0)
+  await page.getByRole('tab', { name: '주문 내역' }).click()
+  await page.getByRole('button', { name: '주문 취소', exact: true }).click()
+  await expect(page.getByRole('button', { name: '주문 취소', exact: true })).toHaveCount(0)
+  expect(frames.find(frame => frame.type === 'order.cancel')).toMatchObject({ scope: 'arena', kind: 'spot-limit', competitionId: contestId, orderId: 'limit1' })
+  expect(f.cancelled()).toBe(0)
+  const before = accountReads
+  send({ v: 1, type: 'private', topic: `arena:${contestId}`, event: 'financial', kind: 'spot' })
+  await expect.poll(() => accountReads).toBeGreaterThan(before)
+  // Another competition's topic never refreshes this screen (reads settle first).
+  await page.waitForTimeout(1000)
+  const after = accountReads
+  send({ v: 1, type: 'private', topic: 'arena:d0000000-0000-0000-0000-000000000009', event: 'financial', kind: 'spot' })
+  await page.waitForTimeout(1000)
+  expect(accountReads).toBe(after)
 })
 
 test('IOC sell uses quantity without a user price floor', async ({ page }) => {

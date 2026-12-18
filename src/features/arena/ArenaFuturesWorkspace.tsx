@@ -1,4 +1,5 @@
 import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
+import { cancelArenaOrder, useArenaListPoll } from '../../lib/arena/arena-notices'
 import { conditionalStatus } from '../../lib/arena/exit-orders'
 import { ArenaOrderPages, type ArenaHistoryOrder } from './ArenaOrderPages'
 import Decimal from 'decimal.js'
@@ -15,7 +16,6 @@ import { TradingInstrumentList } from '../../shared/trading/TradingInstrumentLis
 import { MarketDataProvider } from '../../lib/market/context'
 import { ArenaExitOrders, HistoryAttachment } from './ArenaExitOrders'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { memberApi } from '../../lib/account/api'
 import { arenaDate, type Account } from '../../lib/arena/api'
 import { useArenaRead } from '../../lib/arena/use-arena'
 import { useTradingPage } from '../../lib/arena/use-trading-page'
@@ -30,6 +30,7 @@ import { TradingPageControl } from '../../shared/trading/TradingPageControl'
 import { TradingMarketAnalysis } from '../../shared/trading/TradingMarketAnalysis'
 
 export function ArenaFuturesWorkspace({ member, competitionId: id, account, buyingPowerLabel, performance, performanceIds, visibilityControl, revision, refresh, valuationExits }: { valuationExits?: ValuationExit[]; member: string; competitionId: string; account: Account; buyingPowerLabel: string; performance: ReactNode; performanceIds: string[]; visibilityControl: ReactNode; revision: number; refresh: () => void }) {
+  const listPoll = useArenaListPoll()
   const products = useTradingPage<FuturesProduct>(id, 'leverage-products', revision)
   const { reload: reloadProducts, loading: loadingProducts } = products
   const waitingForQuotes = products.items.some(item => !item.tradingEnabled && item.configurationComplete &&
@@ -45,7 +46,7 @@ export function ArenaFuturesWorkspace({ member, competitionId: id, account, buyi
     document.addEventListener('visibilitychange', onVisibility)
     return () => { clearTimeout(retry); document.removeEventListener('visibilitychange', onVisibility) }
   }, [account.tradingEnabled, loadingProducts, waitingForQuotes, reloadProducts])
-  const positions = useTradingPage<FuturesPosition>(id, 'leverage-positions', revision, false, 15000)
+  const positions = useTradingPage<FuturesPosition>(id, 'leverage-positions', revision, false, listPoll)
   const [selection, setSelection] = useState(''), [detail, setDetail] = useState<{ marginId: string; label: string } | null>(null)
   const commands = useFuturesCommand(member, id, account.tradingEnabled, products.items, refresh)
   const catalog = products.items.filter(isArenaFuturesOpeningProduct)
@@ -119,15 +120,16 @@ function FuturesHoldingRow({ competition, position: p, listed, catalogLoading, c
   </tr>
 }
 function FuturesActivity({ history, member, id, revision, refresh, name, products }: { products: FuturesProduct[]; history?: ArenaHistoryOrder[]; member: string; id: string; revision: number; refresh: () => void; name: (id: string) => string }) {
-  const markets = useTradingPage<FuturesOrder>(id, 'leverage-orders', revision, false, 15000, !history)
-  const limits = useTradingPage<FuturesLimit>(id, 'leverage-limit-orders', revision, true, 15000, !history)
-  const entries = useTradingPage<FuturesEntry>(id, 'leverage-entries', revision, false, 15000, !history)
+  const listPoll = useArenaListPoll()
+  const markets = useTradingPage<FuturesOrder>(id, 'leverage-orders', revision, false, listPoll, !history)
+  const limits = useTradingPage<FuturesLimit>(id, 'leverage-limit-orders', revision, true, listPoll, !history)
+  const entries = useTradingPage<FuturesEntry>(id, 'leverage-entries', revision, false, listPoll, !history)
   const [busy, setBusy] = useState<string | null>(null), [error, setError] = useState('')
   const lock = useRef(false)
   async function cancel(order: string) {
     if (lock.current) return
     lock.current = true; setBusy(order); setError('')
-    try { await memberApi(`${tradingPath(id)}/leverage-limit-orders/${encodeURIComponent(order)}/cancel`, { method: 'POST' }); refresh() }
+    try { await cancelArenaOrder(id, 'leverage-limit', `${tradingPath(id)}/leverage-limit-orders/${encodeURIComponent(order)}/cancel`, order); refresh() }
     catch (e) { setError(tradingError(e)); limits.reload() }
     finally { lock.current = false; setBusy(null) }
   }

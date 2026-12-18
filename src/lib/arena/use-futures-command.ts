@@ -1,6 +1,6 @@
 import { requireEntryExitSupport } from './attached-exit'
 import { useEffect, useRef, useState } from 'react'
-import { memberApi } from '../account/api'
+import { placeArenaOrder } from './arena-notices'
 import { authStore } from '../auth/session'
 import { futuresEntrySourceIssue, type FuturesProduct, futuresKey, readFuturesCommand, type FuturesCommand, type FuturesReceipt, type FuturesOrder, type FuturesLimit, type FuturesExit } from './futures'
 import { futuresFundingError } from './futures-funding'
@@ -30,10 +30,10 @@ export function useFuturesCommand(member: string, id: string, enabled: boolean, 
       if (c.kind !== 'exit' && c.body.attachedExit) await requireEntryExitSupport()
       const root = tradingPath(id)
       const result: FuturesReceipt = c.kind === 'market'
-        ? { kind: 'market', value: await memberApi<FuturesOrder>(`${root}/leverage-orders`, { method: 'POST', body: c.body }) }
+        ? { kind: 'market', value: await placeArenaOrder<FuturesOrder>(id, 'leverage', `${root}/leverage-orders`, c.body) }
         : c.kind === 'limit'
-          ? { kind: 'limit', value: await memberApi<FuturesLimit>(`${root}/leverage-limit-orders`, { method: 'POST', body: c.body }) }
-          : { kind: 'exit', value: await memberApi<FuturesExit>(`${root}/leverage-positions/${encodeURIComponent(c.marginId)}/exits`, { method: 'POST', body: c.body }) }
+          ? { kind: 'limit', value: await placeArenaOrder<FuturesLimit>(id, 'leverage-limit', `${root}/leverage-limit-orders`, c.body) }
+          : { kind: 'exit', value: await placeArenaOrder<FuturesExit>(id, 'position-exit', `${root}/leverage-positions/${encodeURIComponent(c.marginId)}/exits`, c.body, c.marginId) }
       sessionStorage.removeItem(futuresKey(member, id))
       if (current()) { setPending(null); setReceipt(result); refresh() }
       return true

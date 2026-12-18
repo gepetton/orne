@@ -7,6 +7,7 @@ import { amountLabel, useBuyingPower } from '../../lib/arena/use-buying-power'
 import { ArenaFuturesWorkspace } from './ArenaFuturesWorkspace'
 import { PendingArenaFx } from './PendingArenaFx'
 import { useMemo, useState } from 'react'
+import { ArenaListPollContext, arenaListPollMs, useArenaNotices } from '../../lib/arena/arena-notices'
 import { ArenaSpotWorkspace } from './ArenaSpotWorkspace'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { accountPath, competitionHref, competitionPath, tradeHref, arenaPercent, arenaNumber, type Board, type Account, type Competition } from '../../lib/arena/api'
@@ -52,6 +53,10 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
   const [mode, setMode] = useState<'spot' | 'futures'>('spot')
   const refresh = () => setRevision(v => v + 1)
   const query = useArenaRead<Account | null>(accountPath(c.id), true, revision, true, 15000)
+  // Participants hear their fills, conversions, funding and closes; each notice (and reconnection)
+  // rereads the REST pages, and the order and holding lists poll less often meanwhile.
+  const notices = useArenaNotices(query.data ? c.id : null, setRevision)
+  const listPoll = arenaListPollMs(notices.live)
   const visibility = usePortfolioVisibility(query.data ? c.id : null)
   const funds = useBuyingPower(query.data ? c.id : null, revision)
   const standings = useArenaRead<Board>(query.data ? `/me${competitionPath(c.id)}/leaderboard?limit=1` : null, true, revision, false, c.status === 'running' ? 60000 : 0)
@@ -88,7 +93,7 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
     {standings.error && <p role="alert">{standings.error} <button type="button" onClick={standings.reload}>다시 확인</button></p>}
   </>
   const workspace = { performanceIds: exposures.map(leg => leg.id), visibilityControl: <PortfolioVisibility visibility={visibility} />, buyingPowerLabel: funds.buyingPowerLabel, performance, member: query.memberId, competitionId: c.id, account: tradingAccount, revision, refresh }
-  return <>
+  return <ArenaListPollContext.Provider value={listPoll}>
     <header className="arena-terminal-toolbar">
       <ArenaHomeLink id={c.id} />
       <nav className="arena-trade-modes flex" aria-label="매매 방식">
@@ -99,7 +104,7 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
     {query.error && <p role="alert">{query.error} <button onClick={refresh}>계좌 다시 확인</button></p>}
     {mode === 'spot' ? <ArenaSpotWorkspace {...workspace} /> : <ArenaFuturesWorkspace {...workspace} valuationExits={snapshot?.valuation.status === 'available' ? snapshot.valuation.exits : undefined} />}
     <PendingArenaFx member={workspace.member} id={c.id} refresh={refresh} />
-  </>
+  </ArenaListPollContext.Provider>
 }
 
 function EquityMetrics({ snapshot, exposures, account, serverEquity, serverLabel, finalPercent }: {

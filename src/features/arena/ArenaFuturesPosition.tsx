@@ -1,4 +1,5 @@
 import { currencyLabel, moneyLabel, unitPriceLabel } from '../../lib/currency'
+import { useArenaListPoll } from '../../lib/arena/arena-notices'
 import { formatTradeMoney, formatTradeQuantity, formatTradeRate } from '../../lib/trading-format'
 import { useEffect, useRef, useState } from 'react'
 import Decimal from 'decimal.js'
@@ -24,16 +25,17 @@ type CloseReview =
 const positive = (value: string) => /^\d{1,30}(\.\d{1,18})?$/.test(value) && new Decimal(value).gt(0)
 
 export function ArenaFuturesPosition({ member, id, marginId, label, position, positionsLoading, enabled, revision, commands, onClose }: { member: string; id: string; marginId: string; label: string; position: FuturesPosition | null; positionsLoading: boolean; enabled: boolean; revision: number; commands: FuturesCommands; onClose: () => void }) {
+  const listPoll = useArenaListPoll()
   const root = `${tradingPath(id)}/leverage-positions/${encodeURIComponent(marginId)}`
   const held = useArenaRead<FuturesProduct>(position ? `${root}/product` : null, true, revision)
   const product = position && held.data?.id === position.productRuleId && held.data.currency === position.currency ? held.data : null
   const instrument = product ? instrumentName(product.instrumentId) : label
   const positionName = product ? (instrument === product.instrumentId ? product.code : instrument) : label
   const risk = useArenaRead<RiskPreview>(position ? `${root}/risk-preview` : null, true, revision, false, 15000)
-  const exits = useTradingPage<FuturesExit>(id, `leverage-positions/${encodeURIComponent(marginId)}/exits`, revision, false, 15000)
+  const exits = useTradingPage<FuturesExit>(id, `leverage-positions/${encodeURIComponent(marginId)}/exits`, revision, false, listPoll)
   const [cursor, setCursor] = useState<(string | null)[]>([null])
   const afterId = cursor.at(-1)
-  const funding = useArenaRead<FundingPage>(`${root}/funding?limit=20${afterId ? `&afterId=${encodeURIComponent(afterId)}` : ''}`, true, revision, true, 15000)
+  const funding = useArenaRead<FundingPage>(`${root}/funding?limit=20${afterId ? `&afterId=${encodeURIComponent(afterId)}` : ''}`, true, revision, true, listPoll)
   const [type, setType] = useState<'market' | 'limit'>('market')
   const [quantity, setQuantity] = useState(''), [price, setPrice] = useState('')
   const [review, setReview] = useState<CloseReview | null>(null)

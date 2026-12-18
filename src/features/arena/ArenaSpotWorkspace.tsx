@@ -1,4 +1,5 @@
 import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
+import { cancelArenaOrder, useArenaListPoll } from '../../lib/arena/arena-notices'
 import { CompactAmount } from '../../shared/trading/HoldingAmount'
 import { ArenaOrderPages, type ArenaHistoryOrder } from './ArenaOrderPages'
 import { ArenaActivityTabs } from './ArenaActivityTabs'
@@ -14,7 +15,6 @@ import { ArenaSpotExecutionDetail } from './ArenaSpotExecutionDetail'
 import { ArenaExitOrders, HistoryAttachment } from './ArenaExitOrders'
 import { TradingPageControl } from '../../shared/trading/TradingPageControl'
 import { useRef, useState, type ReactNode } from 'react'
-import { memberApi } from '../../lib/account/api'
 import { type Account, type Product } from '../../lib/arena/api'
 import { useArenaRead } from '../../lib/arena/use-arena'
 import { useTradingPage } from '../../lib/arena/use-trading-page'
@@ -27,8 +27,9 @@ import { TradingMarketAnalysis } from '../../shared/trading/TradingMarketAnalysi
 import '../../shared/trading/trading-terminal.css'
 
 export function ArenaSpotWorkspace({ member, competitionId: id, account, buyingPowerLabel, performance, performanceIds, visibilityControl, revision, refresh }: { member: string; competitionId: string; account: Account; buyingPowerLabel: string; performance: ReactNode; performanceIds: string[]; visibilityControl: ReactNode; revision: number; refresh: () => void }) {
+  const listPoll = useArenaListPoll()
   const products = useTradingPage<Product>(id, 'spot-products', revision)
-  const positions = useTradingPage<Position>(id, 'spot-positions', revision, false, 15000)
+  const positions = useTradingPage<Position>(id, 'spot-positions', revision, false, listPoll)
   const costs = useSpotCosts(member, id, positions.items, revision)
   const [selection, setSelection] = useState('')
   const heldRuleIds = new Set(positions.items.filter(p => Number(p.quantity) > 0).map(p => p.productRuleId))
@@ -41,7 +42,7 @@ export function ArenaSpotWorkspace({ member, competitionId: id, account, buyingP
   const lookup = useHeldSpotProduct(id, listed ? undefined : selectedHolding)
   const product = selectedHolding ? listed ?? lookup.product ?? null : visibleProducts.find(p => p.id === selection) ?? visibleProducts[0] ?? null
   const orderAsset = product && personalAsset(product)
-  const position = useArenaRead<Position>(product ? `${tradingPath(id)}/spot-positions/${encodeURIComponent(product.id)}` : null, true, revision, false, 15000)
+  const position = useArenaRead<Position>(product ? `${tradingPath(id)}/spot-positions/${encodeURIComponent(product.id)}` : null, true, revision, false, listPoll)
   const available = position.data?.availableQuantity ?? null
   return <MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} marketDisplay="detail" includeKrw><section className="arena-terminal" aria-label="대회 일반매매 거래 화면">
     <div className="terminal-workspace">
@@ -91,16 +92,17 @@ export function ArenaSpotWorkspace({ member, competitionId: id, account, buyingP
   </section></MarketDataProvider>
 }
 function SpotActivity({ history, firstPage, member, id, revision, refresh, products }: { history?: ArenaHistoryOrder[]; firstPage?: boolean; member: string; id: string; revision: number; refresh: () => void; products: Product[] }) {
-  const markets = useTradingPage<IocReceipt>(id, 'spot-orders', revision, false, 15000, !history)
-  const limits = useTradingPage<LimitReceipt>(id, 'spot-limit-orders', revision, true, 15000, !history)
-  const executions = useTradingPage<Execution>(id, 'spot-executions', revision, false, 15000, !history)
+  const listPoll = useArenaListPoll()
+  const markets = useTradingPage<IocReceipt>(id, 'spot-orders', revision, false, listPoll, !history)
+  const limits = useTradingPage<LimitReceipt>(id, 'spot-limit-orders', revision, true, listPoll, !history)
+  const executions = useTradingPage<Execution>(id, 'spot-executions', revision, false, listPoll, !history)
   const [busy, setBusy] = useState<string | null>(null), [error, setError] = useState('')
   const [selection, setSelection] = useState<{ id: string; kind: string } | null>(null)
   const lock = useRef(false)
   async function cancel(orderId: string) {
     if (lock.current) return
     lock.current = true; setBusy(orderId); setError('')
-    try { await memberApi(`${tradingPath(id)}/spot-limit-orders/${encodeURIComponent(orderId)}/cancel`, { method: 'POST' }); refresh() }
+    try { await cancelArenaOrder(id, 'spot-limit', `${tradingPath(id)}/spot-limit-orders/${encodeURIComponent(orderId)}/cancel`, orderId); refresh() }
     catch (e) { setError(tradingError(e)); limits.reload() }
     finally { lock.current = false; setBusy(null) }
   }

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useArenaListPoll } from '../../lib/arena/arena-notices'
 import { tradingPath } from '../../lib/arena/trading'
 import { useArenaRead } from '../../lib/arena/use-arena'
 
@@ -15,11 +16,12 @@ type Page = { items: ArenaHistoryOrder[]; nextCursor: string | null }
 export function ArenaOrderPages({ id, mode, revision, children }: {
   id: string; mode: 'spot' | 'futures'; revision: number; children: (items?: ArenaHistoryOrder[], firstPage?: boolean) => ReactNode
 }) {
+  const listPoll = useArenaListPoll()
   const [cursors, setCursors] = useState<(string | null)[]>([null])
   const after = cursors.at(-1)
   const params = new URLSearchParams({ limit: '5' })
   if (after) params.set('after', after)
-  const query = useArenaRead<Page>(`${tradingPath(id)}/${mode}-order-history?${params}`, true, revision, true, 15000)
+  const query = useArenaRead<Page>(`${tradingPath(id)}/${mode}-order-history?${params}`, true, revision, true, listPoll)
   // Older deployments still serve the separate order and execution lists.
   if (!after && query.errorStatus === 404 && !query.data) return children()
   const next = query.data?.nextCursor

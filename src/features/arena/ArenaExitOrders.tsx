@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { memberApi } from '../../lib/account/api'
 import { authStore } from '../../lib/auth/session'
 import { arenaDate } from '../../lib/arena/api'
 import { conditionKey, conditionalStatus, restoreCondition, type ConditionalOrder, type ExitKind, type AttachedExitHistory } from '../../lib/arena/exit-orders'
 import { useArenaRead } from '../../lib/arena/use-arena'
+import { cancelArenaOrder, placeArenaOrder, useArenaListPoll } from '../../lib/arena/arena-notices'
 import { useTradingPage } from '../../lib/arena/use-trading-page'
 import { statusLabel, terminalFailure, tradingError, tradingPath } from '../../lib/arena/trading'
 import { TradingPageControl } from '../../shared/trading/TradingPageControl'
@@ -30,7 +30,7 @@ type ExitOrderProps = {
 
 export function ArenaExitOrders({ products, member, id, kind, name, parents, marketIds, revision, refresh, children, showStandalone = true }: ExitOrderProps) {
   const key = conditionKey(member, id, kind), suffix = `${kind}-exit-orders`
-  const orders = useTradingPage<ConditionalOrder>(id, suffix, revision, true, 15000)
+  const orders = useTradingPage<ConditionalOrder>(id, suffix, revision, true, useArenaListPoll())
   const [restored] = useState(() => { try { return { pending: restoreCondition(key, kind), invalid: false } } catch { return { pending: null, invalid: true } } })
   const [pending, setPending] = useState(restored.pending)
   const [busy, setBusy] = useState<string | null>(null), [error, setError] = useState(''), [receipt, setReceipt] = useState<ConditionalOrder | null>(null)
@@ -43,7 +43,7 @@ export function ArenaExitOrders({ products, member, id, kind, name, parents, mar
     lock.current = true; setBusy('submit'); setError('')
     try {
       sessionStorage.setItem(key, JSON.stringify(p)); setPending(p)
-      const result = await memberApi<ConditionalOrder>(`${tradingPath(id)}/${suffix}`, { method: 'POST', body: p.body })
+      const result = await placeArenaOrder<ConditionalOrder>(id, `${kind}-exit`, `${tradingPath(id)}/${suffix}`, p.body)
       sessionStorage.removeItem(key)
       if (current()) { setPending(null); setReceipt(result); refresh() }
     } catch (e) {
@@ -54,7 +54,7 @@ export function ArenaExitOrders({ products, member, id, kind, name, parents, mar
   async function cancel(order: string) {
     if (lock.current || !current()) return
     lock.current = true; setBusy(order); setError('')
-    try { await memberApi(`${tradingPath(id)}/${suffix}/${encodeURIComponent(order)}/cancel`, { method: 'POST' }); if (current()) refresh() }
+    try { await cancelArenaOrder(id, `${kind}-exit`, `${tradingPath(id)}/${suffix}/${encodeURIComponent(order)}/cancel`, order); if (current()) refresh() }
     catch (e) { if (current()) { setError(tradingError(e)); orders.reload() } }
     finally { lock.current = false; if (current()) setBusy(null) }
   }
