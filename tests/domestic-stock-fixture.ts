@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Page, WebSocketRoute } from '@playwright/test'
 
 const names = {
   SAMSUNG: '삼성전자', SKHYNIX: 'SK하이닉스', HYUNDAI: '현대차', NAVER: '네이버',
@@ -153,32 +153,41 @@ export async function controlDomesticStockStream(page: Page) {
   }
 }
 
+/**
+ * Drives the domestic views of the display websocket (the SSE stream was removed on 2026-12-18).
+ * requests() lists the views of the page's open socket the way the old stream URLs read: '' for the
+ * list, '?instrument=…' for a detail view.
+ */
 export async function controlDomesticKrwStream(page: Page) {
-  await page.addInitScript(() => {
-    const state = { requests: [] as string[], controllers: [] as ReadableStreamDefaultController<Uint8Array>[] }
-    Object.assign(window, { unifiedTestStream: state })
-    const fetchOriginal = window.fetch
-    window.fetch = (input, init) => {
-      const url = new URL(input instanceof Request ? input.url : input, location.href)
-      if (url.pathname !== '/market-view/domestic-krw-stream') return fetchOriginal(input, init)
-      state.requests.push(url.search)
-      const body = new ReadableStream<Uint8Array>({ start: controller => { state.controllers.push(controller) } })
-      return Promise.resolve(new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }))
-    }
+  const sockets: { ws: WebSocketRoute; views: Set<string>; seq: number }[] = []
+  await page.route(url => url.pathname === '/api/v1/site-status', route => route.fulfill({ json: {
+    value: null, status: 'unavailable', reasons: [], items: [], nextBefore: null, capabilities: { unifiedStream: 1, streamSocket: 1 },
+  } }))
+  await page.routeWebSocket(/\/api\/v1\/ws(?:\?|$)/, ws => {
+    const socket = { ws, views: new Set<string>(), seq: 0 }
+    sockets.push(socket)
+    // A close handler takes over forwarding: finish the page's close too.
+    ws.onClose((code, reason) => { sockets.splice(sockets.indexOf(socket), 1); void ws.close({ code, reason }) })
+    const send = (type: string, data: Record<string, unknown>) => ws.send(JSON.stringify({ v: 1, type, seq: ++socket.seq, data: { v: 1, ...data } }))
+    ws.onMessage(message => {
+      const request = JSON.parse(String(message)) as { type: string; id: string; views?: string[] }
+      if (request.type !== 'subscribe' && request.type !== 'unsubscribe') return
+      for (const view of request.views ?? []) {
+        if (request.type === 'unsubscribe') { socket.views.delete(view); continue }
+        socket.views.add(view)
+      }
+      ws.send(JSON.stringify({ v: 1, type: 'ack', re: request.id }))
+    })
+    send('hello', { id: Math.random().toString(36).slice(2).padEnd(22, 'x').slice(0, 22), limits: { items: 64, views: 8 } })
   })
-  type TestWindow = Window & { unifiedTestStream: { requests: string[]; controllers: ReadableStreamDefaultController<Uint8Array>[] } }
   return {
-    requests: () => page.evaluate(() => (window as TestWindow).unifiedTestStream.requests),
-    close: () => page.evaluate(() => {
-      const controller = (window as TestWindow).unifiedTestStream.controllers.at(-1)
-      if (!controller) throw new Error('Missing stream controller')
-      controller.close()
-    }),
-    send: (event: 'snapshot' | 'quotes', packet: Record<string, unknown>, instrument?: string) =>
-      page.evaluate(({ frame, search }) => {
-        const { controllers, requests } = (window as TestWindow).unifiedTestStream
-        const index = search === null ? controllers.length - 1 : requests.lastIndexOf(search)
-        controllers[index].enqueue(new TextEncoder().encode(frame))
-      }, { frame: `event: ${event}\ndata: ${JSON.stringify(packet)}\n\n`, search: instrument ? '?' + new URLSearchParams({ instrument }) : null }),
+    requests: () => [...sockets.at(-1)?.views ?? []].map(view => view.startsWith('domestic-krw:')
+      ? '?' + new URLSearchParams({ instrument: view.slice('domestic-krw:'.length) }) : ''),
+    send: async (event: 'snapshot' | 'quotes', packet: Record<string, unknown>, instrument?: string) => {
+      const view = instrument ? 'domestic-krw:' + instrument : 'domestic-krw'
+      const socket = sockets.at(-1)
+      if (!socket?.views.has(view)) throw new Error('Missing view ' + view)
+      socket.ws.send(JSON.stringify({ v: 1, type: 'domestic', seq: ++socket.seq, data: { v: 1, view, snapshot: event === 'snapshot', data: packet } }))
+    },
   }
 }
