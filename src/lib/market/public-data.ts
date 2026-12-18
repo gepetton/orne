@@ -63,8 +63,38 @@ function edgeFailure(response: Response) {
   return response.status === 403 || (response.status >= 500 && !response.headers.has('Retry-After'))
 }
 
+function queryKey(part: string) {
+  const name = part.split('=', 1)[0] ?? ''
+  try { return decodeURIComponent(name.replace(/\+/g, ' ')) } catch { return name }
+}
+
+/**
+ * Orders query parameters by name so every caller sends one URL per request. The CDN keys on
+ * the query exactly as received. The sort is stable (repeated names keep their order) and the
+ * original encoding is kept.
+ */
+export function canonicalQuery(path: string): string {
+  const mark = path.indexOf('?')
+  if (mark < 0) return path
+  const parts = path.slice(mark + 1).split('&').filter(Boolean)
+  const sorted = parts.map((part, index) => ({ part, key: queryKey(part), index }))
+    .sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : a.index - b.index)
+    .map(entry => entry.part)
+  return sorted.length ? `${path.slice(0, mark)}?${sorted.join('&')}` : path.slice(0, mark)
+}
+
+// Public reads never carry member credentials: shared caches would otherwise split or refuse them.
+function publicInit(init: RequestInit): RequestInit {
+  const headers = new Headers(init.headers)
+  headers.delete('Authorization')
+  headers.delete('Cookie')
+  return { ...init, headers, credentials: 'omit' }
+}
+
 /** Fetches `/api/v1${path}` from the data CDN when allowed, otherwise or on failure from `base`. */
-export async function publicFetch(base: string | null, path: string, init: RequestInit = {}): Promise<Response> {
+export async function publicFetch(base: string | null, requestPath: string, requestInit: RequestInit = {}): Promise<Response> {
+  const path = canonicalQuery(requestPath)
+  const init = publicInit(requestInit)
   if (cdnActive(base, path)) {
     const timeout = AbortSignal.timeout(cdnTimeoutMs)
     try {

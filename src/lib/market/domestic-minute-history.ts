@@ -21,7 +21,7 @@ export async function readDomesticMinutePage(instrument: string, before: number,
   const response = import.meta.env.DEV
     ? await fetchMarketView(`${unified ? domesticKrwHistoryPath : domesticMinuteHistoryPath}?${query}`, signal, 'application/json')
     : await fetch(new URL(`${unified ? publicDomesticKrwHistoryPath : publicDomesticMinuteHistoryPath}?${query}`, apiOrigin ?? undefined), {
-      headers: { Accept: 'application/json' }, credentials: 'omit', cache: 'no-store', redirect: 'error',
+      headers: { Accept: 'application/json' }, credentials: 'omit', redirect: 'error',
       referrerPolicy: 'no-referrer', signal,
     })
   if (response.status === 429) {
