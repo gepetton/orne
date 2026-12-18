@@ -155,6 +155,7 @@ export function PersonalOrderTicket({ member, product, sellOnlyHolding = false, 
           </p>}
           {quantityIssue && <p role="alert">{quantityIssue}</p>}{filtersError && <p role="alert">{filtersError}</p>}
         </fieldset>
+        {sellOnly && product && <p className="terminal-ticket-note break-keep">신규 매수는 상장 주식·ETF·OpenAI 추종 상품만 가능해요. 보유 수량은 매도할 수 있어요.</p>}
         {restored.failed && <p role="alert">이전 주문 복구 정보를 읽을 수 없습니다. 주문 내역을 확인하기 전까지 새 주문을 보낼 수 없습니다.</p>}
         {error && !review && <p role="alert">{error}</p>}
         {pending && !review && <p className="terminal-ticket-note">확인 대기 주문: {pending.side === 'buy' ? '매수' : '매도'} {pending.amount !== undefined ? `금액 상한 ${pending.productId === product?.id ? moneyLabel(pending.amount, product.currency) : pending.amount}` : `수량 ${formatTradeQuantity(pending.quantity)}`}</p>}

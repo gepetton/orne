@@ -83,7 +83,7 @@ export function personalError(error: unknown) {
     if (['EXECUTION_FX_STALE', 'EXECUTION_FX_MISSING', 'EXECUTION_FX_INPUT_TIME_SKEW', 'PERSONAL_FX_STALE', 'PERSONAL_FX_MISSING', 'PERSONAL_FX_INPUT_TIME_SKEW'].includes(error.code)) {
       return '환율 갱신을 기다리고 있어요. 잠시 후 다시 주문해 주세요.'
     }
-    const messages: Record<string, string> = { ...orderPriceErrors, PERSONAL_PRODUCT_DISABLED: '거래가 중지된 상품입니다.', INSUFFICIENT_PERSONAL_AVAILABLE_QUANTITY: '매도 가능한 수량이 부족합니다. 미체결 주문의 예약 수량을 확인해 주세요.', INVALID_PERSONAL_QUANTITY: '상품의 최소 단위와 최대 수량을 확인해 주세요.', PERSONAL_ORDER_KEY_CONFLICT: '기존 주문과 요청 내용이 다릅니다. 주문 내역을 확인해 주세요.' }
+    const messages: Record<string, string> = { ...orderPriceErrors, PERSONAL_PRODUCT_DISABLED: '거래가 중지된 상품입니다.', PERSONAL_BUY_SCOPE_EXCLUDED: '신규 매수는 상장 주식·ETF·OpenAI 추종 상품만 가능합니다. 보유 수량은 매도할 수 있습니다.', INSUFFICIENT_PERSONAL_AVAILABLE_QUANTITY: '매도 가능한 수량이 부족합니다. 미체결 주문의 예약 수량을 확인해 주세요.', INVALID_PERSONAL_QUANTITY: '상품의 최소 단위와 최대 수량을 확인해 주세요.', PERSONAL_ORDER_KEY_CONFLICT: '기존 주문과 요청 내용이 다릅니다. 주문 내역을 확인해 주세요.' }
     return messages[error.code] ?? `${memberError(error)} (${error.code})`
   }
   return '응답을 확인하지 못했습니다. 같은 주문으로 다시 확인해 주세요.'

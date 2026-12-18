@@ -98,7 +98,7 @@ function CompactHoldings({ valuations, products, complete, summary, onOpenChart 
         const { position: p, value, reporting } = valuation
         const product = holdingProduct(valuation, products)
         return <tr key={p.marketId}>
-          <td><Asset marketId={p.marketId} instrumentId={p.instrumentId} onOpenChart={onOpenChart}><CompactAmount value={p.quantity} unit={personalQuantityUnit(p)} quantityStep={product?.quantityStep ?? null} /></Asset></td>
+          <td><Asset marketId={p.marketId} instrumentId={p.instrumentId} onOpenChart={onOpenChart}><CompactAmount value={p.quantity} unit={personalQuantityUnit(p)} quantityStep={product?.quantityStep ?? null} />{valuation.sellOnlyProduct && ' (매도 전용)'}</Asset></td>
           <td><CompactAmount value={p.averageEntryPrice} unit={p.currency} priceTick={product?.priceTick ?? null} /></td>
           <td><HoldingQuote instrumentId={p.instrumentId} currency={p.currency} priceTick={product?.priceTick} /></td>
           <td><HoldingValue currency={p.currency} proceeds={value?.netProceeds} krw={reporting?.netProceedsKrw} /></td>
@@ -152,7 +152,7 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
         const { position: p, value, reporting } = valuation
         const product = holdingProduct(valuation, products)
         return <tr key={p.marketId}>
-          <td><Asset marketId={p.marketId} instrumentId={p.instrumentId} onOpenChart={onOpenChart} /></td>
+          <td><Asset marketId={p.marketId} instrumentId={p.instrumentId} onOpenChart={onOpenChart} />{valuation.sellOnlyProduct && <small>매도 전용</small>}</td>
           <td><CompactAmount value={p.quantity} unit={personalQuantityUnit(p)} quantityStep={product?.quantityStep ?? null} /><small>매도 가능 <CompactAmount value={p.availableQuantity} unit={personalQuantityUnit(p)} quantityStep={product?.quantityStep ?? null} /></small><small>예약 <CompactAmount value={p.reservedQuantity} unit={personalQuantityUnit(p)} quantityStep={product?.quantityStep ?? null} /></small></td>
           <td><CompactAmount value={p.averageEntryPrice} unit={p.currency} priceTick={product?.priceTick ?? null} /></td>
           <td><HoldingValue currency={p.currency} proceeds={value?.netProceeds} krw={reporting?.netProceedsKrw} /></td>
