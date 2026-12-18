@@ -1,5 +1,5 @@
 import { test as base, type Page } from '@playwright/test'
-import { mockDomesticStocks, mockDomesticStockStream, publicStreamPath } from './domestic-stock-fixture'
+import { mockDomesticStocks } from './domestic-stock-fixture'
 
 export const test = base.extend({
   context: async ({ context }, run) => {
@@ -15,8 +15,6 @@ export { expect } from '@playwright/test'
 
 export async function marketFixtures(page: Page) {
   await mockDomesticStocks(page, () => ({ NAVER: { value: '198500' } }))
-  await mockDomesticStockStream(page)
-  await page.route('**/market-view/domestic-krw-stream*', route => route.fulfill({ status: 503 }))
   await page.route('https://api.exchangerate.dev/v1/latest/USD?symbols=KRW', route => route.fulfill({
     json: { result: 'success', base: 'USD', rates: { KRW: 1345.76 }, sources: { KRW: 'live' }, stale: { KRW: false },
       effective_at: { KRW: '2026-11-20T21:59:59Z' }, timestamp: '2026-11-21T14:00:45Z' },
@@ -25,11 +23,7 @@ export async function marketFixtures(page: Page) {
     const url = new URL(route.request().url())
     const { pathname, searchParams } = url
     const headers = { 'Access-Control-Allow-Origin': '*' }
-    if (pathname === publicStreamPath) return route.fallback()
     if (pathname.endsWith('/reference-prices')) return route.fulfill({ headers, status: 404 })
-    if (pathname.endsWith('/reference-prices/stream')) {
-      return route.fulfill({ headers, status: 503 })
-    }
     if (pathname.endsWith('/reference-price')) {
       const currency = searchParams.get('currency')
       const value = currency === 'KRW' ? '183456' : '123.45'

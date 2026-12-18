@@ -3,9 +3,9 @@ import type { Page } from '@playwright/test'
 /**
  * Replaces every quote transport with an in-page model and meters what the page receives.
  * The model follows the production row shapes: a reference row is about 870 bytes and an update
- * changes its price, time and change fields. Legacy streams resend whole changed rows; the
- * unified stream (a websocket) sends a field patch after the first row. Bytes are uncompressed SSE
- * payloads and websocket JSON text frames.
+ * changes its price, time and change fields. Without the socket capability the page polls the REST
+ * batch (the SSE streams were removed on 2026-12-18); the unified stream (a websocket) sends a
+ * field patch after the first row. Bytes are REST bodies and websocket JSON text frames.
  */
 export type StreamMeterOptions = { unified: boolean; tickMs?: number }
 export type StreamMeterReport = {
@@ -144,23 +144,6 @@ export async function installStreamMeter(page: Page, options: StreamMeterOptions
         else write(conn, snapshot ? 'snapshot' : 'quotes', payload)
       }
     }
-    function open(kind: Conn['kind'], items: string[], views: string[], signal?: AbortSignal | null) {
-      let conn!: Conn
-      const body = new ReadableStream<Uint8Array>({
-        start(controller) {
-          conn = { kind, controller, items: new Set(items), views: new Set(views), delivered: new Map(), viewVersions: new Map(), bytes: 0, events: 0, closed: false, seq: 0 }
-          connections.push(conn)
-          meter.opened++
-        },
-        cancel() { conn.closed = true },
-      })
-      signal?.addEventListener('abort', () => { if (!conn.closed) { conn.closed = true; try { conn.controller.error(new DOMException('Aborted', 'AbortError')) } catch { /* closed */ } } })
-      queueMicrotask(() => {
-        if (kind !== 'domestic') sendQuotes(conn, conn.items, true)
-        sendViews(conn, conn.views)
-      })
-      return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })
-    }
     // The tab-wide stream: a websocket that starts empty and changes keys by message.
     const Native = window.WebSocket
     class FakeSocket {
@@ -224,18 +207,12 @@ export async function installStreamMeter(page: Page, options: StreamMeterOptions
     window.fetch = async (input, init) => {
       const request = input instanceof Request ? input : null
       const url = new URL(request ? request.url : String(input), location.href)
-      const signal = init?.signal ?? request?.signal
       const path = url.pathname
-      if (path.endsWith('/instruments/reference-prices/stream')) return open('quotes', url.searchParams.getAll('item'), [], signal)
       if (path.endsWith('/instruments/reference-prices')) {
         const body = JSON.stringify({ items: url.searchParams.getAll('item').map(referenceRow) })
         meter.rest++
         meter.restBytes += encoder.encode(body).length
         return new Response(body, { headers: { 'Content-Type': 'application/json' } })
-      }
-      if (path === '/market-view/domestic-krw-stream') {
-        const instrument = url.searchParams.get('instrument')
-        return open('domestic', [], [instrument ? `domestic-krw:${instrument}` : 'domestic-krw'], signal)
       }
       if (path === '/api/v1/site-status') {
         return json({ maintenance: false, version: 0, updatedAt: null, capabilities: { arenaEntryExits: 1, ...(unified && { unifiedStream: 1, streamSocket: 1 }) } })

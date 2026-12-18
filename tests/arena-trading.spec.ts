@@ -399,7 +399,6 @@ test('holding valuations use the chart quote, remaining spot basis and short mar
     return route.fulfill({ json: { items: keys.map(key => ({ key, currency: key.split('|')[1],
       value: '110', status: 'single_market', reasons: [], asOf: new Date().toISOString() })) } })
   })
-  await page.route('**/instruments/reference-prices/stream?**', route => route.fulfill({ status: 204 }))
   await page.goto('/competitions/trade?contest=' + contestId)
   const chart = page.locator('.terminal-current-quote [data-price-value]').first()
   const table = page.locator('.activity-holding-table')
@@ -434,11 +433,23 @@ test('offscreen dollar holding reprices with valuation FX until that FX expires'
   let ready = false, release!: () => void
   const change = new Promise<void>(resolve => { release = resolve })
   await page.route('**/instruments/reference-prices?**', route => route.fulfill({ json: packet(route.request().url()) }))
-  await page.route('**/instruments/reference-prices/stream?**', async route => {
-    if (!route.request().url().includes('TSLA')) return route.fulfill({ status: 204 })
-    ready = true
-    await change
-    await route.fulfill({ contentType: 'text/event-stream', body: 'event: quotes\ndata: ' + JSON.stringify(packet(route.request().url())) + '\n\n' })
+  // Live rows arrive on the tab websocket once it subscribes the holding's key.
+  await page.route(url => url.pathname === '/api/v1/site-status', route => route.fulfill({ json: {
+    value: null, status: 'unavailable', reasons: [], items: [], nextBefore: null, capabilities: { unifiedStream: 1, streamSocket: 1 },
+  } }))
+  await page.routeWebSocket(/\/api\/v1\/ws(?:\?|$)/, ws => {
+    let seq = 0
+    ws.onMessage(message => {
+      const request = JSON.parse(String(message)) as { type: string; id: string; items?: string[] }
+      if (request.type !== 'subscribe' && request.type !== 'unsubscribe') return
+      ws.send(JSON.stringify({ v: 1, type: 'ack', re: request.id }))
+      const keys = (request.items ?? []).filter(key => key.includes('TSLA'))
+      if (request.type !== 'subscribe' || !keys.length) return
+      ready = true
+      void change.then(() => ws.send(JSON.stringify({ v: 1, type: 'quotes', seq: ++seq, data: { v: 1,
+        items: packet('https://api.orne.test/?' + keys.map(key => 'item=' + encodeURIComponent(key)).join('&')).items.map(row => ({ key: row.key, row })) } })))
+    })
+    ws.send(JSON.stringify({ v: 1, type: 'hello', seq: ++seq, data: { v: 1, id: 'arena-offscreen-socket0', limits: { items: 64, views: 8 } } }))
   })
   await page.goto('/competitions/trade?contest=' + contestId)
   const metrics = page.locator('.arena-equity')

@@ -73,20 +73,31 @@ export async function mockDomesticStocks(page: Page, sample: SnapshotSample = ()
   return state
 }
 
-const streamPath = '/market-view/domestic-stocks-stream'
-const sources = { SAMSUNG: 'SMSN', SKHYNIX: 'SKHX', HYUNDAI: 'HYUNDAI' }
 type StockSample = Partial<Record<StockKey, StockFixture>>
 type MinuteBars = Record<string, number[][]>
+const hyperliquidKeys = Object.keys(snapshotSources) as StockKey[]
 
-function streamEvent(event: 'snapshot' | 'quotes', now: number, overrides: StockSample, bars: MinuteBars, approximate?: Record<string, number[]>, daily?: MinuteBars) {
+/**
+ * One frame of a domestic socket view, in the shape the removed SSE stream used to send:
+ * prices expire 29 s after `now` and the FX observation is one second old. The list view carries
+ * the three Hyperliquid stocks plus every sampled stock (a snapshot carries all seven); a detail
+ * view carries its own row, bars and flags.
+ */
+export function domesticViewPacket(view: string, event: 'snapshot' | 'quotes', now: number, overrides: StockSample = {},
+  bars: MinuteBars = {}, approximate?: Record<string, number[]>, daily?: MinuteBars) {
   const iso = (ms: number) => new Date(ms).toISOString()
-  const items = (Object.keys(sources) as (keyof typeof sources)[]).map(key => {
+  const instrument = view.startsWith('domestic-krw:') ? view.slice('domestic-krw:'.length) : null
+  const keys = (Object.keys(names) as StockKey[]).filter(key => instrument
+    ? `binance:${key}USDT` === instrument
+    : event === 'snapshot' || hyperliquidKeys.includes(key) || key in overrides)
+  const items = keys.map(key => {
     const stock = overrides[key] ?? defaultStock
-    const identity = { instrumentId: `binance:${key}USDT`, sourceInstrument: `hyperliquid:xyz:${sources[key]}` }
+    const coin = snapshotSources[key]
+    const identity = { instrumentId: `binance:${key}USDT`, sourceInstrument: coin ? `hyperliquid:xyz:${coin}` : `binance:${key}USDT` }
     if (stock.value === null) return { ...identity, state: 'unavailable' }
     const comparison = stock.comparison
     return {
-      ...identity, state: 'available', value: stock.value, asOf: iso(stock.observedAt ?? now - 200),
+      ...identity, state: stock.state ?? 'available', value: stock.value, asOf: iso(stock.observedAt ?? now - 200),
       expiresAt: iso(stock.expiresAt ?? now + 29_000), fxObservedAt: iso(now - 1000),
       ...(comparison && {
         closesAt: comparison.closesAt ?? iso(now - 86_400_000), baselineKrw: comparison.baseline,
@@ -94,61 +105,38 @@ function streamEvent(event: 'snapshot' | 'quotes', now: number, overrides: Stock
       }),
     }
   })
-  const series = Object.fromEntries(Object.values(sources).map(coin => {
-    const key = `hyperliquid:xyz:${coin}`
-    return [key, bars[key] ?? []]
-  }))
-  const flags = approximate && Object.fromEntries(Object.keys(series).map(key => [key, approximate[key] ?? []]))
-  const dailyBars = daily && Object.fromEntries(Object.keys(series).map(key => [key, daily[key] ?? []]))
-  return `event: ${event}\ndata: ${JSON.stringify({ items, bars: series, approximate: flags, dailyBars })}\n\n`
-}
-
-// A build reads the same stream from the public API instead of the development proxy.
-export const publicStreamPath = '/api/v1/market-display/hyperliquid-krw/stream'
-
-export function mockDomesticStockStream(page: Page, sample: (now: number) => StockSample = () => ({}), bars: (now: number) => MinuteBars = () => ({})) {
-  return page.route(url => url.pathname.endsWith(streamPath) || url.pathname === publicStreamPath, async route => {
-    try {
-      const now = await route.request().frame().evaluate(() => Date.now())
-      await route.fulfill({
-        contentType: 'text/event-stream', headers: { 'Access-Control-Allow-Origin': '*' },
-        body: streamEvent('snapshot', now, sample(now), bars(now)),
-      })
-    } catch (error) {
-      if (!/Execution context was destroyed|Target page, context or browser has been closed/.test(String(error))) throw error
-      await route.abort().catch(() => {})
-    }
-  })
-}
-
-export async function controlDomesticStockStream(page: Page) {
-  await page.addInitScript(path => {
-    const state = { controllers: [] as ReadableStreamDefaultController<Uint8Array>[] }
-    Object.assign(window, { domesticTestStream: state })
-    const fetchOriginal = window.fetch
-    window.fetch = (input, init) => {
-      if (new URL(input instanceof Request ? input.url : input, location.href).pathname !== path) return fetchOriginal(input, init)
-      const body = new ReadableStream<Uint8Array>({ start: controller => { state.controllers.push(controller) } })
-      return Promise.resolve(new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }))
-    }
-  }, streamPath)
-  type TestWindow = Window & { domesticTestStream: { controllers: ReadableStreamDefaultController<Uint8Array>[] } }
+  const source = items[0]?.sourceInstrument
+  if (!instrument || !source) return { items }
+  const only = (series: Record<string, unknown> | undefined) => series && { [source]: series[source] ?? [] }
   return {
-    connections: () => page.evaluate(() => (window as TestWindow).domesticTestStream.controllers.length),
-    close: () => page.evaluate(() => {
-      const controller = (window as TestWindow).domesticTestStream.controllers.at(-1)
-      if (!controller) throw new Error('Missing stream controller')
-      controller.close()
-    }),
+    items,
+    ...(event === 'snapshot' || source in bars ? { bars: only(bars) } : {}),
+    ...(approximate && { approximate: only(approximate) }),
+    ...(daily && { dailyBars: only(daily) }),
+  }
+}
+
+/** Answers every domestic view of the display websocket with a fresh snapshot of the sample. */
+export async function mockDomesticStockStream(page: Page, sample: (now: number) => StockSample = () => ({}), bars: (now: number) => MinuteBars = () => ({})) {
+  const stream = await controlDomesticKrwStream(page, async view => {
+    const now = await page.evaluate(() => Date.now()).catch(() => null)
+    if (now === null) return
+    await stream.sendView(view, 'snapshot', domesticViewPacket(view, 'snapshot', now, sample(now), bars(now)))
+  })
+  return stream
+}
+
+/** Sends sampled frames to every open domestic view of the display websocket. */
+export async function controlDomesticStockStream(page: Page) {
+  const stream = await controlDomesticKrwStream(page)
+  return {
+    connections: () => stream.connections(),
+    close: () => stream.close(),
     send: async (event: 'snapshot' | 'quotes', sample: StockSample = {}, bars: MinuteBars = {}, approximate?: Record<string, number[]>, daily?: MinuteBars) => {
       const now = await page.evaluate(() => Date.now())
-      await page.evaluate(frame => {
-        const controller = (window as TestWindow).domesticTestStream.controllers.at(-1)
-        if (!controller) throw new Error('Missing stream controller')
-        const encoder = new TextEncoder()
-        controller.enqueue(encoder.encode(frame.slice(0, 8)))
-        controller.enqueue(encoder.encode(frame.slice(8)))
-      }, streamEvent(event, now, sample, bars, approximate, daily))
+      const views = stream.views()
+      if (!views.length) throw new Error('Missing domestic view')
+      for (const view of views) await stream.sendView(view, event, domesticViewPacket(view, event, now, sample, bars, approximate, daily))
     },
   }
 }
@@ -158,7 +146,7 @@ export async function controlDomesticStockStream(page: Page) {
  * requests() lists the views of the page's open socket the way the old stream URLs read: '' for the
  * list, '?instrument=…' for a detail view.
  */
-export async function controlDomesticKrwStream(page: Page) {
+export async function controlDomesticKrwStream(page: Page, onView?: (view: string) => Promise<void> | void) {
   const sockets: { ws: WebSocketRoute; views: Set<string>; seq: number }[] = []
   await page.route(url => url.pathname === '/api/v1/site-status', route => route.fulfill({ json: {
     value: null, status: 'unavailable', reasons: [], items: [], nextBefore: null, capabilities: { unifiedStream: 1, streamSocket: 1 },
@@ -177,17 +165,28 @@ export async function controlDomesticKrwStream(page: Page) {
         socket.views.add(view)
       }
       ws.send(JSON.stringify({ v: 1, type: 'ack', re: request.id }))
+      if (request.type === 'subscribe' && onView) for (const view of request.views ?? []) void onView(view)
     })
     send('hello', { id: Math.random().toString(36).slice(2).padEnd(22, 'x').slice(0, 22), limits: { items: 64, views: 8 } })
   })
+  const sendView = (view: string, event: 'snapshot' | 'quotes', packet: Record<string, unknown>) => {
+    const socket = sockets.at(-1)
+    if (!socket?.views.has(view)) throw new Error('Missing view ' + view)
+    socket.ws.send(JSON.stringify({ v: 1, type: 'domestic', seq: ++socket.seq, data: { v: 1, view, snapshot: event === 'snapshot', data: packet } }))
+  }
   return {
+    sendView,
+    views: () => [...sockets.at(-1)?.views ?? []],
+    connections: () => sockets.length,
+    close: async () => {
+      const socket = sockets.at(-1)
+      if (!socket) throw new Error('Missing socket')
+      sockets.splice(sockets.indexOf(socket), 1)
+      await socket.ws.close({ code: 1012, reason: 'test' })
+    },
     requests: () => [...sockets.at(-1)?.views ?? []].map(view => view.startsWith('domestic-krw:')
       ? '?' + new URLSearchParams({ instrument: view.slice('domestic-krw:'.length) }) : ''),
-    send: async (event: 'snapshot' | 'quotes', packet: Record<string, unknown>, instrument?: string) => {
-      const view = instrument ? 'domestic-krw:' + instrument : 'domestic-krw'
-      const socket = sockets.at(-1)
-      if (!socket?.views.has(view)) throw new Error('Missing view ' + view)
-      socket.ws.send(JSON.stringify({ v: 1, type: 'domestic', seq: ++socket.seq, data: { v: 1, view, snapshot: event === 'snapshot', data: packet } }))
-    },
+    send: async (event: 'snapshot' | 'quotes', packet: Record<string, unknown>, instrument?: string) =>
+      sendView(instrument ? 'domestic-krw:' + instrument : 'domestic-krw', event, packet),
   }
 }

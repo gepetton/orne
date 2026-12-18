@@ -60,7 +60,6 @@ async function market(page: Page, available = true) {
   await page.route('https://api.orne.test/**', route => {
     const url = new URL(route.request().url())
     if (url.pathname.endsWith('/reference-prices')) return route.fulfill({ status: 404, json: {} })
-    if (url.pathname.endsWith('/reference-prices/stream')) return route.fulfill({ status: 503, json: {} })
     if (url.pathname.endsWith('/reference-price')) return route.fulfill({ json: { value: available ? '165000' : null, currency: url.searchParams.get('currency') ?? 'USD', status: available ? 'single_market' : 'unavailable', reasons: available ? [] : ['SOURCE_POLICY_UNRESOLVED'], asOf: new Date().toISOString(), change: available ? { absolute: '5000', percent: '3.125' } : null, changeBasis: { kind: 'regular_session_close_estimate', sessionDate: '2026-11-13' } } })
     if (/candles|reference-bars/.test(url.pathname)) return route.fulfill({ json: { status: available ? 'available' : 'unavailable', reasons: [], nextBefore: null, barType: 'sampled_converted_reference', items: available ? Array.from({ length: 50 }, (_, i) => ({ openTime: new Date(Date.UTC(2026, 10, 16, 0, i)).toISOString(), open: String(164000 + i * 20), high: String(164200 + i * 20), low: String(163950 + i * 20), close: String(164100 + i * 20), volume: '10' })) : [] } })
     return route.fulfill({ json: {} })

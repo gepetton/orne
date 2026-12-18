@@ -184,7 +184,6 @@ test('copper limit keeps the third decimal through the draft, preview and order'
       key, currency: key.split('|')[1], value: '5.123', status: 'single_market', reasons: [], asOf: new Date().toISOString(),
     })) } })
   })
-  await page.route('**/instruments/reference-prices/stream?**', route => route.fulfill({ status: 204 }))
   await page.reload()
   await page.getByRole('navigation', { name: '매매 방식' }).getByRole('button', { name: '선물 매매' }).click()
   const form = page.getByRole('form', { name: '대회 선물 주문' })
