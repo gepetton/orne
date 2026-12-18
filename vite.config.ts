@@ -9,8 +9,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import { maxMarketFxViewBytes } from './src/lib/market/market-fx-view-format.js'
 import {
-  domesticKrwHistoryPath, domesticKrwSources, domesticKrwStreamPath,
-  domesticMinuteHistoryPath, domesticMinuteQuery, domesticStockStreamPath,
+  domesticKrwHistoryPath, domesticMinuteHistoryPath, domesticMinuteQuery,
 } from './src/lib/market/domestic-stock-view-format.js'
 import { isMarketViewPath, marketFxViewPath, marketViewRequestError, marketViewResponse, readPrivateMarketView } from './edge/market-fx-view.js'
 
@@ -25,14 +24,13 @@ async function readLocalFxView(path: string) {
   } finally { await file.close() }
 }
 
+// Minute-bar history over the relay lane. The SSE streams were removed on 2026-12-18.
 const domesticFeedTargets = new Map([
-  [domesticStockStreamPath, '/_market-view/domestic-stocks-stream'],
   [domesticMinuteHistoryPath, '/_market-view/domestic-stock-minute-bars'],
-  [domesticKrwStreamPath, '/_market-view/domestic-krw-stream'],
   [domesticKrwHistoryPath, '/_market-view/domestic-krw-minute-bars'],
 ])
 
-function proxyDomesticStockFeed(env: Record<string, string>, res: ServerResponse, target: string, query: URLSearchParams, history: boolean) {
+function proxyDomesticStockFeed(env: Record<string, string>, res: ServerResponse, target: string, query: URLSearchParams) {
   function unavailable() {
     if (res.destroyed || res.writableEnded) return
     if (!res.headersSent) res.writeHead(503, { 'Cache-Control': 'no-store' })
@@ -45,7 +43,7 @@ function proxyDomesticStockFeed(env: Record<string, string>, res: ServerResponse
   if (!token || !origin || origin.protocol !== 'https:' || origin.href !== origin.origin + '/') return unavailable()
   const upstreamUrl = new URL(target, origin)
   upstreamUrl.search = query.toString()
-  const contentType = history ? 'application/json' : 'text/event-stream'
+  const contentType = 'application/json'
   const upstream = requestHttps(upstreamUrl, {
     headers: { Accept: contentType, Authorization: `Bearer ${token}` },
   }, response => {
@@ -56,7 +54,7 @@ function proxyDomesticStockFeed(env: Record<string, string>, res: ServerResponse
       return
     }
     if (response.statusCode !== 200 || response.headers['content-type']?.split(';')[0]?.trim().toLowerCase() !== contentType
-      || (history && Number(response.headers['content-length']) > 65_536)) {
+      || Number(response.headers['content-length']) > 65_536) {
       response.destroy()
       unavailable()
       return
@@ -71,7 +69,7 @@ function proxyDomesticStockFeed(env: Record<string, string>, res: ServerResponse
     response.pipe(res)
   })
   upstream.on('error', unavailable)
-  upstream.setTimeout(history ? 5_000 : 28_000, () => { upstream.destroy(); unavailable() })
+  upstream.setTimeout(5_000, () => { upstream.destroy(); unavailable() })
   res.once('close', () => upstream.destroy())
   upstream.end()
 }
@@ -106,20 +104,12 @@ function privateMarketViews(env: Record<string, string>, development: boolean, m
       }
       return readPrivateMarketView(path, env)
     }
-    const history = path === domesticMinuteHistoryPath || path === domesticKrwHistoryPath
-    const cursor = history ? domesticMinuteQuery(url.searchParams, path === domesticKrwHistoryPath) : null
-    const picker = url.searchParams.get('instrument')
-    const selectionAllowed = url.searchParams.size === 0 ||
-      (url.searchParams.size === 1 && picker !== null && domesticKrwSources.has(picker))
+    const cursor = feedTarget ? domesticMinuteQuery(url.searchParams, path === domesticKrwHistoryPath) : null
     const response = feedTarget
-      ? marketViewRequestError(url, req.method ?? '', requestHeaders, false, mobileView,
-        url.pathname === path && (history ? cursor !== null : path !== domesticKrwStreamPath || selectionAllowed),
-        history || path === domesticKrwStreamPath)
+      ? marketViewRequestError(url, req.method ?? '', requestHeaders, false, mobileView, url.pathname === path && cursor !== null, true)
       : await marketViewResponse(url, req.method ?? '', requestHeaders, read, false, mobileView)
-    if (!response && feedTarget) {
-      const query = cursor ? new URLSearchParams({ instrument: cursor.instrument, before: String(cursor.before) })
-        : picker && path === domesticKrwStreamPath ? new URLSearchParams({ instrument: picker }) : new URLSearchParams()
-      return proxyDomesticStockFeed(env, res, feedTarget, query, history)
+    if (!response && feedTarget && cursor) {
+      return proxyDomesticStockFeed(env, res, feedTarget, new URLSearchParams({ instrument: cursor.instrument, before: String(cursor.before) }))
     }
     if (!response) return next()
     res.statusCode = response.status
@@ -143,7 +133,7 @@ export default defineConfig(({ command, mode }) => {
   if (previewHost && !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.ts\.net$/.test(previewHost)) {
     throw new Error('ORNE_MOBILE_PREVIEW_HTTPS_HOST must be an exact Tailscale DNS hostname')
   }
-  const publicMarketPaths = '^/api/v1/(indices/kospi-estimate|fx/reference-rates|macro/snapshot|macro/series/[a-z0-9-]+/observations|instruments/reference-prices(/stream)?|instruments/binance(%3A|:)[A-Z0-9]+/(reference-price|reference-bars|bars|candles))(\\?|$)'
+  const publicMarketPaths = '^/api/v1/(indices/kospi-estimate|fx/reference-rates|macro/snapshot|macro/series/[a-z0-9-]+/observations|instruments/reference-prices|instruments/binance(%3A|:)[A-Z0-9]+/(reference-price|reference-bars|bars|candles))(\\?|$)'
   return {
     envDir: browserTest ? false : undefined,
     define: { 'import.meta.env.ORNE_MOBILE_PREVIEW': JSON.stringify(mobilePreview) },

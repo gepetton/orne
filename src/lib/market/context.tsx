@@ -4,8 +4,7 @@ import { MarketContext, MarketQuoteStore } from './state'
 import { MarketRateLimitError } from './http'
 import { subscribeMarketQuotes } from './stream'
 import { domesticMarketInstrument } from './domestic-stock-quotes'
-import { subscribeDomesticKrwSnapshot, subscribeDomesticKrwStream, subscribeDomesticStockStream } from './domestic-stock-stream'
-import { hyperliquidDomesticSource } from './domestic-stock-view-format'
+import { subscribeDomesticKrwSnapshot, subscribeDomesticKrwStream } from './domestic-stock-stream'
 import { QuoteVisibility, QuoteVisibilityContext } from './visible-quotes'
 /**
  * `lazy` is for lists: an overseas key rides the tab stream only while its quote is near the
@@ -54,16 +53,12 @@ export function MarketDataProvider({ ids, children, includeKrw = false, marketDi
       const update = Object.fromEntries(assets.flatMap(({ id, instrument }) => quotes[instrument] ? [[id, quotes[instrument]]] : []))
       if (Object.keys(update).length) publish(update)
     }
-    const streamed = domestic.filter(({ instrument }) => hyperliquidDomesticSource(instrument))
-    const polled = domestic.filter(item => !streamed.includes(item))
     let stopFallback: (() => void) | undefined
     const fallback = (active: boolean) => {
       if (!active) { stopFallback?.(); stopFallback = undefined; return }
       if (stopFallback) return
-      // The in-memory JSON list, polled until the display stream serves the view again.
-      const stopPoll = polled.length ? subscribeDomesticKrwSnapshot(quotes => forAssets(quotes, polled)) : undefined
-      const stopStream = streamed.length ? subscribeDomesticStockStream(quotes => forAssets(quotes, streamed)) : undefined
-      stopFallback = () => { stopPoll?.(); stopStream?.() }
+      // The in-memory JSON list, polled until the display socket serves the view again.
+      stopFallback = subscribeDomesticKrwSnapshot(quotes => forAssets(quotes))
     }
     const stopUnified = domestic.length
       ? subscribeDomesticKrwStream(quotes => forAssets(quotes), fallback, marketDisplay === 'detail' ? domestic[0]?.instrument : undefined)

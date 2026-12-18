@@ -1,11 +1,8 @@
 import { contractUnitEquities } from './listed-equities.js'
-export const domesticStockStreamPath = '/market-view/domestic-stocks-stream'
 export const domesticMinuteHistoryPath = '/market-view/domestic-stock-minute-bars'
 export const publicDomesticMinuteHistoryPath = '/api/v1/market-display/hyperliquid-krw/minute-bars'
-export const domesticKrwStreamPath = '/market-view/domestic-krw-stream'
 export const domesticKrwHistoryPath = '/market-view/domestic-krw-minute-bars'
 const publicDomesticKrwRoot = '/api/v1/market-display/domestic-krw'
-export const publicDomesticKrwStreamPath = publicDomesticKrwRoot + '/stream'
 export const publicDomesticKrwHistoryPath = publicDomesticKrwRoot + '/minute-bars'
 export const domesticMinutePageSize = 120
 
@@ -18,7 +15,6 @@ const hyperliquid = new Map([
   ['binance:SKHYNIXUSDT', 'hyperliquid:xyz:SKHX'],
   ['binance:HYUNDAIUSDT', 'hyperliquid:xyz:HYUNDAI'],
 ])
-export const hyperliquidDomesticInstruments = [...hyperliquid.keys()]
 export function hyperliquidDomesticSource(instrument: string | null) {
   return instrument === null ? undefined : hyperliquid.get(instrument)
 }
@@ -84,22 +80,6 @@ export function parseMinuteBars(bars: unknown, latestOpen: number, maxBars: numb
     previous = time
   }
   return estimated.size ? null : parsed
-}
-
-export function parseDomesticStockBars(raw: unknown, latestOpen: number, maxBars: number, approximate?: unknown) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
-  if (approximate !== undefined && (!approximate || typeof approximate !== 'object' || Array.isArray(approximate)
-    || Object.keys(approximate).length !== domesticSources.size)) return null
-  const result: Record<string, SampledCandle[]> = {}
-  for (const [instrument, bars] of Object.entries(raw)) {
-    if (!domesticSources.has(instrument)) return null
-    const flags = (approximate as Record<string, unknown> | undefined)?.[instrument]
-    if (approximate !== undefined && !Array.isArray(flags)) return null
-    const parsed = parseMinuteBars(bars, latestOpen, maxBars, flags)
-    if (!parsed) return null
-    result[instrument] = parsed
-  }
-  return Object.keys(result).length === hyperliquid.size ? result : null
 }
 
 export function parseDomesticMinutePage(raw: unknown, instrument: string, before: number) {

@@ -1,39 +1,9 @@
-import { marketOrigin, marketResponse, marketRetryDelay, MarketRateLimitError } from './http'
+import { marketOrigin, marketRetryDelay, MarketRateLimitError } from './http'
 import { marketGet, marketBinding, referenceQuote, unavailableQuote, type LiveQuote, type ReferenceResponse } from './api'
 import { resetTabStream, setTabQuotes, tabStreamSupported, type QuoteSink } from './tab-stream'
 
 type Packet = { full?: boolean; sentAt?: string; items: (ReferenceResponse & { key: string })[] }
 
-async function readQuoteEvents(response: Response, receive: (type: string, data: string) => void) {
-  if (!response.ok || !response.body || !/^text\/event-stream(?:\s*;|$)/i.test(response.headers.get('content-type') ?? '')) {
-    throw new Error('INVALID_QUOTE_STREAM')
-  }
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder('utf-8', { fatal: true })
-  let pending = ''
-  const maxFrame = 256 * 1024
-  try {
-    while (true) {
-      const { value, done } = await reader.read()
-      if (done) return
-      pending += decoder.decode(value, { stream: true })
-      let boundary: RegExpExecArray | null
-      while ((boundary = /\r?\n\r?\n/.exec(pending))) {
-        if (boundary.index > maxFrame) throw new Error('OVERSIZED_QUOTE_EVENT')
-        const fields = pending.slice(0, boundary.index).split(/\r?\n/)
-        pending = pending.slice(boundary.index + boundary[0].length)
-        const type = fields.find(line => line.startsWith('event:'))?.slice(6).trim()
-        if (type === 'quotes' || type === 'heartbeat') {
-          receive(type, fields.filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n'))
-        }
-      }
-      if (pending.length > maxFrame) throw new Error('OVERSIZED_QUOTE_EVENT')
-    }
-  } finally {
-    void reader.cancel().catch(() => {})
-    reader.releaseLock()
-  }
-}
 type Binding = NonNullable<ReturnType<typeof marketBinding>>
 /** A list provider's viewport demand. `wanted` takes a binding id (`x` or `x|KRW`). */
 export type QuoteDemand = { wanted: (id: string) => boolean; onChange: () => void }
@@ -42,35 +12,31 @@ type Subscriber = { bindings: Map<string, { id: string; binding: Binding }>; upd
 const regroupDelayMs = 200
 
 /**
- * One public display stream per tab. Every provider's keys share a single connection; each provider
- * receives only its own keys. Reconnect starts with a full snapshot, never replays financial events.
+ * One public display stream per tab: every provider's keys share the tab's websocket
+ * (`tab-stream.ts`); each provider receives only its own keys. Without the socket, or while it is
+ * down, the keys are read from the REST batch every 15 s. The per-key SSE stream was removed on
+ * 2026-12-18. Never replays financial events.
  */
 const subscribers = new Set<Subscriber>()
 // Last decoded quote per key, handed to a provider that joins keys the tab already receives.
 const latest = new Map<string, LiveQuote>()
 let connected = new Map<string, Binding>()
-let source: AbortController | undefined
 let readingGeneration: number | undefined
 let controller = new AbortController()
-let retry: ReturnType<typeof setTimeout> | undefined
 let poll: ReturnType<typeof setTimeout> | undefined
 let regroup: ReturnType<typeof setTimeout> | undefined
 let teardown = false
-let watchdog: ReturnType<typeof setInterval> | undefined
 let active = false
-// The keys ride the tab-wide stream instead of a dedicated connection.
+// The keys ride the tab-wide stream.
 let tab = false
-// Viewport demand narrows the keys only on the tab stream, where a change is a small POST. The
-// dedicated stream would reconnect for every change, so it keeps every key. Unknown counts as yes.
+// Viewport demand narrows the keys only on the tab stream, where a change is a small message. The
+// REST poll reads every key the screens hold. Unknown counts as yes.
 let tabCapable: boolean | undefined
 let epoch = 0
 let revision = 0
-let failures = 0
 let live = false
 let legacy = false
-let lastEvent = Date.now()
 let path = ''
-let streamPath = ''
 
 function dispatch(quotes: Map<string, LiveQuote>) {
   for (const [key, quote] of quotes) latest.set(key, quote)
@@ -118,7 +84,7 @@ async function snapshot(generation: number) {
     catch (error) {
       // Rolling deploy: old API has no batch endpoint. Do not mask other batch failures.
       if (!(error instanceof Error) || error.message !== 'API_404') throw error
-      legacy = true; disconnect(); clearTimeout(retry)
+      legacy = true; leaveTab()
       // The per-key fallback does not follow the viewport: read every key the screens hold.
       const all = wanted()
       if (all.size && !sameKeys(all, connected)) applyKeys(all)
@@ -140,14 +106,14 @@ async function snapshot(generation: number) {
     }
   }
 }
-function disconnect() { source?.abort(); source = undefined; live = false }
+function leaveTab() { live = false; if (tab) { tab = false; setTabQuotes(undefined) } }
 const tabSink: QuoteSink = {
   rows(rows, sentAt) {
     if (!active || !tab) return
     const items = rows.filter(row => connected.has(row.key)) as unknown as Packet['items']
     if (!items.length) return
     try {
-      dispatch(decode({ items }, false, sentAt)); live = true; failures = 0; revision++
+      dispatch(decode({ items }, false, sentAt)); live = true; revision++
       clearTimeout(poll); poll = undefined
     } catch {
       revision++
@@ -171,8 +137,8 @@ async function connect(generation: number) {
   const supported = await tabStreamSupported()
   const narrowed = tabCapable !== false
   tabCapable = supported
+  if (!active || document.hidden || generation !== epoch || legacy) return
   if (supported) {
-    if (!active || document.hidden || generation !== epoch || legacy) return
     tab = true
     const keys = wanted()
     if (!keys.size) { stop(); return }
@@ -180,55 +146,18 @@ async function connect(generation: number) {
     setTabQuotes(tabSink, connected.keys())
     return
   }
-  if (!active || document.hidden || generation !== epoch) return
-  // Keys hidden by viewport demand return for the dedicated stream.
-  if (narrowed) applyKeys(wanted())
-  const delay = marketRetryDelay(streamPath)
-  if (delay > 0) {
-    retry = setTimeout(() => { void connect(generation) }, delay)
-    return
+  // No socket: the REST poll reads every key, including those hidden by viewport demand.
+  if (narrowed) {
+    const keys = wanted()
+    if (!sameKeys(keys, connected)) applyKeys(keys)
   }
-  disconnect()
-  const connection = new AbortController()
-  source = connection
-  let initialized = false
-  lastEvent = Date.now()
-  try {
-    const response = await marketResponse(streamPath, {
-      headers: { Accept: 'text/event-stream' }, cache: 'no-store', signal: connection.signal,
-    })
-    await readQuoteEvents(response, (type, data) => {
-      if (source !== connection || !active || generation !== epoch) return
-      lastEvent = Date.now()
-      if (type === 'heartbeat') return
-      try {
-        const packet = JSON.parse(data) as Packet
-        if (!initialized && packet.full !== true) throw new Error('INITIAL_SNAPSHOT_REQUIRED')
-        const published = typeof packet.sentAt === 'string' ? Date.parse(packet.sentAt) : NaN
-        const quotes = decode(packet, packet.full === true, Number.isFinite(published) ? published : undefined)
-        dispatch(quotes); initialized = true; live = true; failures = 0; revision++
-        clearTimeout(poll); poll = undefined
-      } catch (error) {
-        revision++
-        clear('error')
-        throw error
-      }
-    })
-  } catch {
-    // Keep the last valid quote while REST or the stream recovers.
-  } finally {
-    if (source === connection && generation === epoch && active) {
-      disconnect()
-      if (poll === undefined) void snapshot(generation)
-      const backoff = Math.min(30_000, 3000 * 2 ** Math.min(failures++, 3)) + Math.random() * 500
-      retry = setTimeout(() => { void connect(generation) }, Math.max(backoff, marketRetryDelay(streamPath)))
-    }
-  }
+  if (poll === undefined) void snapshot(generation)
 }
 function resume(streamOnly = false) {
   // A live stream replaced for new keys sends a full snapshot. REST runs only if that stream fails.
   const reconnectLive = streamOnly === true && live
-  epoch++; controller.abort(); controller = new AbortController(); clearTimeout(retry); clearTimeout(poll); poll = undefined; disconnect()
+  epoch++; controller.abort(); controller = new AbortController(); clearTimeout(poll); poll = undefined
+  live = false
   if (document.hidden || !active) return
   if (!reconnectLive) void snapshot(epoch)
   void connect(epoch)
@@ -252,7 +181,6 @@ function applyKeys(keys: Map<string, Binding>) {
   const query = new URLSearchParams()
   connected.forEach((_, key) => query.append('item', key))
   path = `/instruments/reference-prices?${query}`
-  streamPath = `/instruments/reference-prices/stream?${query}`
 }
 function sameKeys(a: Map<string, Binding>, b: Map<string, Binding>) {
   return a.size === b.size && [...a.keys()].every(key => b.has(key))
@@ -270,20 +198,16 @@ function start() {
   if (regrouping && tab) { setTabQuotes(tabSink, connected.keys()); return }
   if (!active) {
     active = true
-    watchdog = setInterval(() => {
-      if (source && !document.hidden && Date.now() - lastEvent > 25000) resume()
-    }, 5000)
     document.addEventListener('visibilitychange', onVisibility)
   }
   resume(regrouping)
 }
 function stop() {
   if (!active) return
-  active = false; epoch++; disconnect(); controller.abort(); controller = new AbortController()
-  if (tab) { tab = false; setTabQuotes(undefined) }
-  clearTimeout(retry); clearTimeout(poll); poll = undefined; clearInterval(watchdog)
+  active = false; epoch++; leaveTab(); controller.abort(); controller = new AbortController()
+  clearTimeout(poll); poll = undefined
   document.removeEventListener('visibilitychange', onVisibility)
-  connected = new Map(); latest.clear(); failures = 0; legacy = false
+  connected = new Map(); latest.clear(); legacy = false
 }
 let scheduled = 0
 function schedule(immediate: boolean) {
