@@ -3,8 +3,7 @@ import { CompactAmount, HoldingQuote } from '../../shared/trading/HoldingAmount'
 import Decimal from 'decimal.js'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
-import { memberApi } from '../../lib/account/api'
-import { personalAsset, personalError, personalPath, personalQuantityUnit, instrumentName, orderStatus, sortTradingProducts, type Product, type Trade, type Order, type Receipt, type Valuation, type ValuationSummary } from '../../lib/personal/api'
+import { cancelPersonal, personalAsset, personalError, personalPath, personalQuantityUnit, instrumentName, orderStatus, sortTradingProducts, type Product, type Trade, type Order, type Receipt, type Valuation, type ValuationSummary } from '../../lib/personal/api'
 import { usePersonalPage } from '../../lib/personal/use-personal'
 import { useOrderHistory } from '../../lib/personal/use-order-history'
 import { useArenaRead } from '../../lib/arena/use-arena'
@@ -115,16 +114,16 @@ function CompactHoldings({ valuations, products, complete, summary, onOpenChart 
   </div>
 }
 
-export function PersonalTradingActivity({ revision, refresh, products, valuations, desktop, summary, onOpenChart }: {
+export function PersonalTradingActivity({ revision, refresh, products, valuations, desktop, summary, onOpenChart, pollMs = 15000 }: {
   revision: number; refresh: () => void; products: Product[]; valuations: ReturnType<typeof usePersonalPage<Valuation>>
-  desktop: boolean; onOpenChart: (marketId: string) => void; summary?: ValuationSummary
+  desktop: boolean; onOpenChart: (marketId: string) => void; summary?: ValuationSummary; pollMs?: number
 }) {
   const arenaOpen = useSiteFeatures().arena
-  const mobileOrders = usePersonalPage<Order>(desktop ? null : 'orders', revision, 15000)
+  const mobileOrders = usePersonalPage<Order>(desktop ? null : 'orders', revision, pollMs)
   const [tab, setTab] = useState(0)
   const lastTab = desktop ? 1 : tabs.length - 1
   const activeTab = Math.min(tab, lastTab)
-  const orderHistory = useOrderHistory(desktop && activeTab === 1, revision)
+  const orderHistory = useOrderHistory(desktop && activeTab === 1, revision, pollMs)
   const orders = desktop ? orderHistory : mobileOrders
   const historicalProductIds = orderHistory.knownProductIds.filter(productId => !products.some(product => product.id === productId))
   const [busy, setBusy] = useState<string | null>(null)
@@ -140,7 +139,7 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
   async function cancel(orderId: string) {
     if (busy) return
     setBusy(orderId); setError('')
-    try { await memberApi(`${personalPath}/orders/${orderId}/cancel`, { method: 'POST', body: {} }); refresh() }
+    try { await cancelPersonal(orderId); refresh() }
     catch (e) { setError(personalError(e)) }
     finally { setBusy(null) }
   }
@@ -230,7 +229,7 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
       </nav>}
     </section>
     {!desktop && <section id={`${id}-panel-2`} role="tabpanel" aria-labelledby={`${id}-tab-2`} hidden={activeTab !== 2} tabIndex={0}>
-      <ErrorBoundary message="체결 내역을 표시할 수 없습니다."><TradeList revision={revision} products={products} onOpen={id => setReceipt({ kind: 'trade', id })} /></ErrorBoundary>
+      <ErrorBoundary message="체결 내역을 표시할 수 없습니다."><TradeList revision={revision} pollMs={pollMs} products={products} onOpen={id => setReceipt({ kind: 'trade', id })} /></ErrorBoundary>
     </section>}
     </div>
     {desktop && arenaOpen && <aside className="activity-promo min-w-0"><ArenaPromo compact /></aside>}
@@ -239,8 +238,8 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
   </section>
 }
 
-function TradeList({ revision, products, onOpen }: { revision: number; products: Product[]; onOpen: (id: string) => void }) {
-  const trades = usePersonalPage<Trade>('trades', revision, 15000)
+function TradeList({ revision, pollMs, products, onOpen }: { revision: number; pollMs: number; products: Product[]; onOpen: (id: string) => void }) {
+  const trades = usePersonalPage<Trade>('trades', revision, pollMs)
   return <>
       {trades.items.length > 0 && <div className="activity-table-scroll overflow-x-auto"><table className="activity-table w-full"><caption className="sr-only">체결 내역 · 한국 시간</caption><thead><tr><th>종목 / 체결 시각</th><th>방향</th><th>체결 수량</th><th>체결금액</th><th>수수료</th><th><span className="sr-only">체결 상세</span></th></tr></thead><tbody>{trades.items.map(trade => <tr key={trade.id}>
         <td><Asset marketId={trade.marketId} instrumentId={trade.instrumentId} /><div className="activity-order-time text-(--terminal-muted)"><Timestamp value={trade.executedAt} /></div></td>

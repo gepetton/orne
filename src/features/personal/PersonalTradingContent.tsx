@@ -2,7 +2,7 @@ import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { marketBinding } from '../../lib/market/api'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { personalAsset, personalPath, isPersonalTradingProduct, sortTradingProducts, type Product, type Valuation, type ValuationSummary } from '../../lib/personal/api'
-import { usePersonalAccount, usePersonalPage } from '../../lib/personal/use-personal'
+import { usePersonalAccount, usePersonalNotices, usePersonalPage } from '../../lib/personal/use-personal'
 import { useArenaRead } from '../../lib/arena/use-arena'
 import { MarketDataProvider } from '../../lib/market/context'
 import { ChartSkeleton } from '../../shared/chart/ChartSkeleton'
@@ -33,8 +33,11 @@ export function PersonalTradingContent({ member }: { member: string }) {
   if (account.status === 'error') return <div className="feature-empty text-center [background:var(--ob-feature-panel)]"><p role="alert">{account.error}</p><button className="feature-button whitespace-nowrap" onClick={() => setRevision(n => n + 1)}>다시 불러오기</button></div>
   return <Workspace member={member} revision={revision} refresh={() => setRevision(n => n + 1)} />
 }
-function Workspace({ member, revision, refresh }: { member: string; revision: number; refresh: () => void }) {
-  const products = usePersonalPage<Product>('products', revision)
+function Workspace({ member, revision: base, refresh }: { member: string; revision: number; refresh: () => void }) {
+  const products = usePersonalPage<Product>('products', base)
+  // Pushed order, fill and position notices reread the account pages; polling slows while live.
+  const notices = usePersonalNotices()
+  const revision = base + notices.version
   const valuations = usePersonalPage<Valuation>('valuation', revision, 15000)
   const desktop = useSyncExternalStore(subscribeLayout, () => desktopLayout().matches, () => false)
   const { data } = useArenaRead<ValuationSummary>(desktop ? `${personalPath}/valuation-summary` : null, true, revision, false, 15000)
@@ -82,7 +85,7 @@ function Workspace({ member, revision, refresh }: { member: string; revision: nu
       </MarketDataProvider></ErrorBoundary>
     </div>
     <MarketDataProvider ids={quotedHoldings.map(p => p.instrumentId)} includeKrw={includeHoldingKrw}>
-      <ErrorBoundary message="거래 내역을 표시할 수 없습니다."><PersonalTradingActivity revision={revision} refresh={refresh} products={products.items} valuations={valuations} onOpenChart={openHoldingChart} desktop={desktop} summary={summary} /></ErrorBoundary>
+      <ErrorBoundary message="거래 내역을 표시할 수 없습니다."><PersonalTradingActivity revision={revision} pollMs={notices.live ? 60000 : 15000} refresh={refresh} products={products.items} valuations={valuations} onOpenChart={openHoldingChart} desktop={desktop} summary={summary} /></ErrorBoundary>
     </MarketDataProvider>
   </section>
 }

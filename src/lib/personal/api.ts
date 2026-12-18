@@ -3,6 +3,7 @@ import type { OrderPriceFilters } from "../account/order-price-filters"
 import { memberApi, MemberApiError, memberError } from '../account/api'
 import { marketPageAssets } from '../detail-assets'
 import { marketBinding } from '../market/api'
+import { socketOrderCommand } from './private-socket'
 export const personalPath = '/me/personal-account'
 export type Page<T> = { items: T[]; nextCursor: string | number | null }
 export type Product = OrderPriceFilters & { id: string; code: string; marketId: string; assetId: string; currency: string; unit: string; quantityStep: string; maxQuantity: string; feeRate: string }
@@ -97,4 +98,12 @@ export function readPending(member: string): OrderRequest | null {
 }
 export function savePending(member: string, order: OrderRequest) { sessionStorage.setItem(pendingKey(member), JSON.stringify(order)) }
 export function clearPending(member: string) { sessionStorage.removeItem(pendingKey(member)) }
-export function submitPersonal(order: OrderRequest) { return memberApi<Receipt>(`${personalPath}/orders`, { method: 'POST', body: order }) }
+/** Websocket when the member channel is live (same server path), REST otherwise. */
+export async function submitPersonal(order: OrderRequest) {
+  const sent = await socketOrderCommand<Receipt>('order.place', { order })
+  return sent ? sent.data : memberApi<Receipt>(`${personalPath}/orders`, { method: 'POST', body: order })
+}
+export async function cancelPersonal(orderId: string) {
+  const sent = await socketOrderCommand<Receipt>('order.cancel', { orderId })
+  return sent ? sent.data : memberApi<Receipt>(`${personalPath}/orders/${orderId}/cancel`, { method: 'POST', body: {} })
+}

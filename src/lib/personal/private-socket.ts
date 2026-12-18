@@ -1,0 +1,225 @@
+/**
+ * Member channel on the API websocket (`/api/v1/ws`), used while the practice workspace is open.
+ *
+ * - `auth{token}` sends the same access token REST sends in `Authorization`; it is sent again when
+ *   Supabase refreshes it. Logout, another member or a hidden tab closes the connection.
+ * - `private.subscribe{topics:['personal']}`: the server pushes committed order, fill and position
+ *   notices. A notice only tells the screen to reread its REST pages; `live` and `resync` mean the
+ *   same, so a reconnect always ends on a fresh REST snapshot. Without the socket the screen polls.
+ * - `order.place` / `order.cancel` run the REST order path on the server. The reply is bound to the
+ *   request id. A lost reply is an unknown outcome: the ticket keeps the same clientKey for retry.
+ *
+ * `VITE_PRIVATE_SOCKET=off` turns the channel off; `VITE_SOCKET_ORDERS=off` keeps orders on REST.
+ * The server advertises `privateSocket` and `socketOrders` in the site status.
+ */
+import { apiOrigin, authClient } from '../auth/client'
+import { authStore } from '../auth/session'
+import { MemberApiError } from '../account/api'
+
+export type PrivateNotice = 'live' | 'down' | 'resync' | 'order' | 'fill' | 'position'
+type Listener = (notice: PrivateNotice) => void
+type Reply = { resolve: (value: Record<string, unknown>) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
+
+const format = 1
+const channelSetting: string = import.meta.env.VITE_PRIVATE_SOCKET?.trim() || 'on'
+const orderSetting: string = import.meta.env.VITE_SOCKET_ORDERS?.trim() || 'on'
+const replyTimeoutMs = 10_000
+// Refusals before the order ran (feature off, socket not signed in): REST is safe to use instead.
+const restFallbackCodes = new Set(['PRIVATE_CHANNEL_DISABLED', 'SOCKET_ORDERS_DISABLED', 'UNSUPPORTED_ORDER_SCOPE', 'AUTH_REQUIRED', 'INVALID_MESSAGE'])
+
+const listeners = new Set<Listener>()
+const replies = new Map<string, Reply>()
+let capabilities: Promise<Record<string, unknown>> | undefined
+let capabilityCheckedAt = 0
+let socket: WebSocket | undefined
+let live = false
+let liveMember: string | undefined
+let requestCount = 0
+let retryMs = 3000
+let retryTimer: ReturnType<typeof setTimeout> | undefined
+let detach: (() => void) | undefined
+
+function siteCapabilities(): Promise<Record<string, unknown>> {
+  if (!apiOrigin) return Promise.resolve({})
+  if (capabilities && Date.now() - capabilityCheckedAt < 300_000) return capabilities
+  capabilityCheckedAt = Date.now()
+  capabilities = fetch(`${apiOrigin}/api/v1/site-status`, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000) })
+    .then(async response => {
+      if (!response.ok) { void response.body?.cancel().catch(() => {}); return {} }
+      const status: unknown = await response.json()
+      const listed = status && typeof status === 'object' ? (status as { capabilities?: unknown }).capabilities : undefined
+      return listed && typeof listed === 'object' && !Array.isArray(listed) ? listed as Record<string, unknown> : {}
+    }).catch(() => ({}))
+  return capabilities
+}
+
+function emit(notice: PrivateNotice) { listeners.forEach(listener => listener(notice)) }
+
+function setLive(value: boolean) {
+  if (live === value) return
+  live = value
+  if (!value) liveMember = undefined
+  emit(value ? 'live' : 'down')
+}
+
+function socketUrl() {
+  const url = new URL('/api/v1/ws', apiOrigin ?? undefined)
+  url.protocol = url.protocol === 'http:' ? 'ws:' : 'wss:'
+  return url.toString()
+}
+
+function request(ws: WebSocket, type: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const id = `m${++requestCount}`
+    const timer = setTimeout(() => { replies.delete(id); reject(new Error('SOCKET_REPLY_TIMEOUT')) }, replyTimeoutMs)
+    replies.set(id, { resolve, reject, timer })
+    try { ws.send(JSON.stringify({ v: format, type, id, ...body })) }
+    catch { clearTimeout(timer); replies.delete(id); reject(new Error('SOCKET_CLOSED')) }
+  })
+}
+
+function failReplies(error: Error) {
+  replies.forEach(reply => { clearTimeout(reply.timer); reply.reject(error) })
+  replies.clear()
+}
+
+async function token(): Promise<{ member: string; token: string } | null> {
+  const member = authStore.getSnapshot().user?.member.id
+  if (!authClient || !member) return null
+  const { data, error } = await authClient.auth.getSession()
+  if (error || !data.session || member !== authStore.getSnapshot().user?.member.id) return null
+  return { member, token: data.session.access_token }
+}
+
+async function signIn(ws: WebSocket) {
+  const credential = await token()
+  if (!credential || socket !== ws) { stop(); return }
+  try {
+    await request(ws, 'auth', { token: credential.token })
+    await request(ws, 'private.subscribe', { topics: ['personal'] })
+    if (socket !== ws) return
+    liveMember = credential.member
+    retryMs = 3000
+    setLive(true)
+  } catch {
+    // Closed area, connection limit or refused token: stay on polling until the next reconnect.
+    if (socket === ws) ws.close(1000)
+  }
+}
+
+function connect() {
+  clearTimeout(retryTimer)
+  if (socket || listeners.size === 0 || document.hidden) return
+  const ws = new WebSocket(socketUrl())
+  socket = ws
+  ws.onmessage = message => {
+    if (typeof message.data !== 'string') return
+    let frame: Record<string, unknown>
+    try { frame = JSON.parse(message.data) as Record<string, unknown> } catch { return }
+    if (!frame || frame.v !== format) return
+    const re = typeof frame.re === 'string' ? frame.re : ''
+    const reply = replies.get(re)
+    if (reply) {
+      replies.delete(re); clearTimeout(reply.timer)
+      if (frame.type === 'error') reply.reject(new MemberApiError(typeof frame.status === 'number' ? frame.status : 400, typeof frame.code === 'string' ? frame.code : 'API_ERROR'))
+      else reply.resolve(frame)
+      return
+    }
+    // The first display event shows the server accepted the connection.
+    if (frame.type === 'hello') { void signIn(ws); return }
+    if (frame.type !== 'private' || !live) return
+    const event = frame.event
+    if (event === 'revoked' || event === 'closed') { setLive(false); void signIn(ws); return }
+    if (event === 'order' || event === 'fill' || event === 'position' || event === 'resync') emit(event)
+  }
+  ws.onclose = () => {
+    if (socket !== ws) return
+    socket = undefined
+    failReplies(new Error('SOCKET_CLOSED'))
+    setLive(false)
+    if (listeners.size === 0 || document.hidden) return
+    const wait = retryMs * (0.8 + Math.random() * 0.4)
+    retryMs = Math.min(30_000, retryMs * 2)
+    retryTimer = setTimeout(connect, wait)
+  }
+}
+
+function stop() {
+  clearTimeout(retryTimer)
+  const ws = socket
+  socket = undefined
+  failReplies(new Error('SOCKET_CLOSED'))
+  setLive(false)
+  if (ws) {
+    try { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ v: format, type: 'logout' })) } catch { /* closing */ }
+    ws.close(1000)
+  }
+}
+
+function attach() {
+  const visibility = () => { if (document.hidden) stop(); else connect() }
+  let member = authStore.getSnapshot().user?.member.id
+  const unsubscribeAuth = authStore.subscribe(() => {
+    const next = authStore.getSnapshot().user?.member.id
+    if (next === member) return
+    member = next
+    stop()
+    if (next) connect()
+  })
+  const refreshed = authClient?.auth.onAuthStateChange(event => {
+    // A refreshed token replaces the one the server rechecks; the topics stay.
+    if (event === 'TOKEN_REFRESHED' && socket && live) void token().then(credential => {
+      if (credential && socket && credential.member === liveMember) request(socket, 'auth', { token: credential.token }).catch(() => {})
+    })
+    if (event === 'SIGNED_OUT') stop()
+  })
+  document.addEventListener('visibilitychange', visibility)
+  return () => {
+    unsubscribeAuth()
+    refreshed?.data.subscription.unsubscribe()
+    document.removeEventListener('visibilitychange', visibility)
+  }
+}
+
+/** Listens for the member's practice notices while subscribed. Returns the unsubscribe function. */
+export function subscribePersonalNotices(listener: Listener): () => void {
+  listeners.add(listener)
+  if (listeners.size === 1 && channelSetting !== 'off' && typeof WebSocket !== 'undefined' && apiOrigin && authClient) {
+    void siteCapabilities().then(listed => {
+      if (listeners.size === 0 || listed.privateSocket !== format) return
+      detach ??= attach()
+      connect()
+    })
+  }
+  if (live) listener('live')
+  return () => {
+    listeners.delete(listener)
+    if (listeners.size > 0) return
+    detach?.(); detach = undefined
+    stop()
+  }
+}
+
+async function socketOrders(): Promise<WebSocket | null> {
+  if (orderSetting === 'off' || !live || !socket || socket.readyState !== WebSocket.OPEN) return null
+  if (liveMember !== authStore.getSnapshot().user?.member.id) return null
+  const listed = await siteCapabilities()
+  return listed.socketOrders === 1 ? socket : null
+}
+
+/**
+ * Sends an order command over the socket when it is live, otherwise returns null and the caller
+ * uses REST. A refusal that happened before the order ran also returns null.
+ */
+export async function socketOrderCommand<T>(type: 'order.place' | 'order.cancel', body: Record<string, unknown>): Promise<{ data: T } | null> {
+  const ws = await socketOrders()
+  if (!ws) return null
+  try {
+    const reply = await request(ws, type, { scope: 'personal', ...body })
+    return { data: reply.data as T }
+  } catch (error) {
+    // Each of these codes is answered before the order service runs; REST reads a fresh token.
+    if (error instanceof MemberApiError && restFallbackCodes.has(error.code)) return null
+    throw error
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { memberApi, MemberApiError, memberError } from '../account/api'
 import { personalPath, personalError, type Page } from './api'
+import { subscribePersonalNotices } from './private-socket'
 export function usePersonalAccount(revision: number) {
   const [state, setState] = useState<{ revision: number; status: 'loading' | 'ready' | 'error'; error?: string }>({ revision, status: 'loading' })
   useEffect(() => {
@@ -67,4 +68,26 @@ export function usePersonalPage<T>(suffix: string | null, revision: number, poll
   }, [suffix, revision, pages, retry, pollMs])
   const current = state.key === suffix ? state : { items: [] as T[], next: null, loading: true, refreshing: false, error: undefined }
   return { ...current, more: () => { if (current.next !== null && !current.loading && !current.refreshing) { setState(s => ({ ...s, loading: true })); setPages(n => n + 1) } }, retry: () => { setState(s => ({ ...s, error: undefined, loading: true })); setRetry(n => n + 1) } }
+}
+
+/**
+ * Member channel state for the practice workspace. `version` grows after each pushed notice and on
+ * every (re)connection, so pages reread their REST snapshot; `live` lets them poll less often.
+ */
+export function usePersonalNotices() {
+  const [state, setState] = useState({ live: false, version: 0 })
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // A fill sends order and position notices together; reread once.
+    const reread = () => { clearTimeout(timer); timer = setTimeout(() => setState(current => ({ ...current, version: current.version + 1 })), 250) }
+    const stop = subscribePersonalNotices(notice => {
+      if (notice === 'down') setState(current => current.live ? { ...current, live: false } : current)
+      else {
+        if (notice === 'live') setState(current => current.live ? current : { ...current, live: true })
+        reread()
+      }
+    })
+    return () => { clearTimeout(timer); stop() }
+  }, [])
+  return state
 }

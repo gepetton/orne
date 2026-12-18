@@ -3,7 +3,6 @@ import { memberApi, memberError } from '../account/api'
 import { personalPath, type Order, type Page } from './api'
 
 const pageSize = 5
-const pollMs = 15000
 type Cursor = Page<Order>['nextCursor']
 
 async function readPage(productId: string, after: Cursor, limit: number, signal: AbortSignal) {
@@ -26,7 +25,7 @@ async function readThroughLatest(productId: string, after: Cursor, signal: Abort
   return items
 }
 
-export function useOrderHistory(enabled: boolean, revision: number) {
+export function useOrderHistory(enabled: boolean, revision: number, pollMs = 15000) {
   const [productId, setProductId] = useState('')
   const [page, setPage] = useState(1)
   const [retry, setRetry] = useState(0)
@@ -81,7 +80,7 @@ export function useOrderHistory(enabled: boolean, revision: number) {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [enabled, productId, page, key, revision])
+  }, [enabled, productId, page, key, revision, pollMs])
 
   const current = result?.key === key ? result : undefined
   const hasNext = current?.hasNext ?? false

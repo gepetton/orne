@@ -415,6 +415,45 @@ test('lost market response survives reload and retries the exact idempotent requ
   expect(f.submitted).toHaveLength(2);expect(f.submitted[0]).toEqual(f.submitted[1]);expect(f.submitted[0]).toMatchObject({quantity:'1',mode:'simulation',type:'market',timeInForce:'IOC'});expect(f.orders).toHaveLength(1)
   await expect.poll(()=>page.evaluate(id=>sessionStorage.getItem(`orne:personal:pending:${id}`),member.id)).toBeNull()
 })
+test('live member socket sends the order over the websocket and rereads on pushed notices', async ({ page }) => {
+  const f = await fixture(page)
+  await page.route(`${api}/site-status`, route => route.fulfill({ json: { items: [], nextBefore: null, status: 'unavailable', reasons: [], capabilities: { privateSocket: 1, socketOrders: 1 } } }))
+  let valuationReads = 0
+  await page.route(url => url.pathname.endsWith('/me/personal-account/valuation'), route => { valuationReads++; return route.fallback() })
+  const frames: { type: string; id?: string; token?: string; topics?: string[]; scope?: string; order?: Record<string, string> }[] = []
+  let send: (frame: unknown) => void = () => {}
+  await page.routeWebSocket(/\/api\/v1\/ws$/, ws => {
+    send = frame => ws.send(JSON.stringify(frame))
+    send({ v: 1, type: 'hello', seq: 1, data: {} })
+    ws.onMessage(raw => {
+      const frame = JSON.parse(String(raw)) as (typeof frames)[number]
+      frames.push(frame)
+      if (frame.type === 'order.place' && frame.order) {
+        const order = { ...frame.order, id: 'c0000000-0000-0000-0000-000000000002', side: frame.order.side.toUpperCase(), status: 'filled', filledQuantity: frame.order.quantity, remainingQuantity: '0', cancelledQuantity: '0', inputAmount: null, createdAt: new Date().toISOString(), reason: null }
+        f.orders.push(order)
+        return send({ v: 1, type: 'order.ack', re: frame.id, data: { order, tradeIds: [] } })
+      }
+      if (frame.type !== 'logout') send({ v: 1, type: 'ok', re: frame.id, op: frame.type })
+    })
+  })
+  await page.goto('/practice')
+  await expect.poll(() => frames.map(frame => frame.type)).toEqual(['auth', 'private.subscribe'])
+  expect(frames[0].token?.length).toBeGreaterThan(10)
+  expect(frames[1].topics).toEqual(['personal'])
+  await page.getByRole('button', { name: '시장가', exact: true }).click()
+  await page.getByRole('button', { name: '매수 주문', exact: true }).click()
+  const review = page.getByRole('dialog', { name: '삼성전자 1주를 시장가로 매수할까요?' })
+  await review.getByRole('button', { name: '주문', exact: true }).click()
+  await expect(review).toHaveCount(0)
+  const placed = frames.find(frame => frame.type === 'order.place')
+  expect(placed).toMatchObject({ scope: 'personal', order: { quantity: '1', mode: 'simulation', type: 'market', timeInForce: 'IOC' } })
+  // The REST order endpoint stays unused while the socket is live.
+  expect(f.submitted).toHaveLength(0)
+  await expect.poll(() => page.evaluate(id => sessionStorage.getItem(`orne:personal:pending:${id}`), member.id)).toBeNull()
+  const before = valuationReads
+  send({ v: 1, type: 'private', topic: 'personal', event: 'fill', data: { order: f.orders[0], tradeIds: [] } })
+  await expect.poll(() => valuationReads).toBeGreaterThan(before)
+})
 test('stale execution FX asks the user to retry and leaves no pending order', async ({ page }) => {
   await fixture(page)
   await page.route(`${api}/me/personal-account/orders`, route => route.fulfill({ status: 409, json: { code: 'EXECUTION_FX_STALE' } }))
