@@ -38,12 +38,14 @@ export type ExitOrder = {
   triggerKind: 'stop_loss' | 'take_profit' | null; triggerBid: string | null; triggeredAt: string | null
   sellOrderId: string | null; submittedQuantity: string | null; filledQuantity: string | null
   reason: string | null; lastError: string | null; createdAt: string; updatedAt: string
+  /** Totals across the sales of a latched condition; older servers leave them out. */
+  soldQuantity?: string | null; pendingQuantity?: string | null; attempts?: number | null; lastAttemptAt?: string | null
 }
 export type Receipt = { order: Order; tradeIds: string[]; exitOrder?: ExitOrder | null }
 export const exitActive = (exit: ExitOrder) => exit.status === 'armed' || exit.status === 'triggered'
 export function exitStatus(exit: ExitOrder) {
   if (exit.status === 'armed') return Number(exit.coveredQuantity) > 0 ? '감시 중' : '체결 대기'
-  if (exit.status === 'triggered') return exit.triggerKind === 'stop_loss' ? '손절 발동 · 매도 중' : '익절 발동 · 매도 중'
+  if (exit.status === 'triggered') return exit.triggerKind === 'stop_loss' ? '손절 발동 · 매도 대기' : '익절 발동 · 매도 대기'
   if (exit.status === 'completed') return exit.triggerKind === 'stop_loss' ? '손절 매도 완료' : '익절 매도 완료'
   if (exit.status === 'rejected') return '매도 실패'
   return ({ USER_CANCELLED: '해제', SOURCE_NOT_FILLED: '매수 미체결로 종료', HOLDING_CLOSED: '보유 종료로 해제', NO_AVAILABLE_HOLDING: '매도 가능 수량 없음' } as Record<string, string>)[exit.reason ?? ''] ?? '종료'

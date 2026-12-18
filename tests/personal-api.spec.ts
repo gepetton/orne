@@ -1665,3 +1665,22 @@ test('USD trading header shows KRW equivalent beside price with one converted su
   expect(positions.krwLeft).toBeGreaterThanOrEqual(positions.primaryRight)
   expect(Math.abs(positions.primaryBottom - positions.krwBottom)).toBeLessThan(10)
 })
+
+test('a latched stop-loss shows what is still to sell, its last attempt and only a release', async ({ page }) => {
+  await fixture(page)
+  const exit = { id: 'e0000000-0000-0000-0000-000000000001', sequence: 1, clientKey: 'e0000000-0000-0000-0000-000000000002', orderId: 'c0000000-0000-0000-0000-000000000001', marketId: 'binance-samsung', currency: 'USDT', stopLoss: '95', takeProfit: null, coveredQuantity: '2', status: 'triggered', triggerKind: 'stop_loss', triggerBid: '94', triggeredAt: '2026-12-19T01:00:00Z', sellOrderId: null, submittedQuantity: null, filledQuantity: null, reason: null, lastError: null, createdAt: '2026-12-19T00:00:00Z', updatedAt: '2026-12-19T01:00:05Z', soldQuantity: '0.5', pendingQuantity: '1.5', attempts: 1, lastAttemptAt: '2026-12-19T01:00:05Z' }
+  let released = 0
+  await page.route(`${api}/me/personal-account/exit-orders**`, route => {
+    if (route.request().method() === 'POST') { released++; expect(route.request().postDataJSON()).toEqual({}); return route.fulfill({ json: { ...exit, status: 'cancelled', reason: 'USER_CANCELLED' } }) }
+    return route.fulfill({ json: { items: released ? [] : [exit], nextCursor: null } })
+  })
+  await page.goto('/practice')
+  const exits = page.getByRole('region', { name: '손절·익절' })
+  await expect(exits).toContainText('손절 발동 · 매도 대기')
+  await expect(exits).toContainText('1.5')
+  await expect(exits).toContainText('마지막 시도 10:00:05')
+  await expect(exits.getByRole('button', { name: '수정' })).toHaveCount(0)
+  await exits.getByRole('button', { name: '해제' }).click()
+  await expect(exits).toBeHidden()
+  expect(released).toBe(1)
+})
