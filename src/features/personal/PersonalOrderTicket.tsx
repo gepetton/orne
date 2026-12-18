@@ -8,6 +8,7 @@ import { OrderQuantityShortcuts } from '../../shared/trading/OrderQuantityShortc
 import { useLimitPriceDraft } from '../../lib/account/use-limit-price-draft'
 import { clearPending, isPersonalTradingProduct, personalAsset, personalError, personalQuantityUnit, readPending, savePending, submitPersonal, type OrderRequest, type Product } from '../../lib/personal/api'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
+import { exitPriceError, exitPrices } from '../../lib/personal/exits'
 
 const Money = Decimal.clone({ precision: 120 })
 const decimalInput = /^\d{1,30}(\.\d{1,18})?$/
@@ -37,6 +38,11 @@ function PersonalOrderReview({ review, busy, pending, error, onClose, onSubmit }
           <dd title={notional?.mul(feeRate).toFixed()}>{notional ? moneyLabel(notional.mul(feeRate).toFixed(), product.currency) : executionFeeLabel(product.feeRate)}</dd>
         </div>}
       </dl>}
+      {(order.stopLoss || order.takeProfit) && <p className="personal-order-review-summary wrap-anywhere">
+        {order.stopLoss && <>손절 <strong title={order.stopLoss}>{unitPriceLabel(order.stopLoss, product.currency, product.priceTick, personalAsset(product)?.id)}</strong> </>}
+        {order.takeProfit && <>익절 <strong title={order.takeProfit}>{unitPriceLabel(order.takeProfit, product.currency, product.priceTick, personalAsset(product)?.id)}</strong></>}
+        <span className="block">체결된 수량만큼 서버가 감시해요.</span>
+      </p>}
       {order.amount !== undefined && <p className="personal-order-review-note">{hasFee ? '수수료 포함 한도이며, 수량은' : '수량은'} 주문 조건에 따라 확정돼요.</p>}
       {error && <p className="personal-order-review-error" role="alert">{error}</p>}
     </div>
@@ -59,6 +65,7 @@ export function PersonalOrderTicket({ member, product, sellOnlyHolding = false, 
   const [quantity, setQuantity] = useState('1')
   const [input, setInput] = useState<'quantity' | 'amount'>('quantity'), [amount, setAmount] = useState('')
   const [review, setReview] = useState<Review | null>(null)
+  const [exitOn, setExitOn] = useState(false), [stopLoss, setStopLoss] = useState(''), [takeProfit, setTakeProfit] = useState('')
   const [restored] = useState(() => { try { return { pending: readPending(member), failed: false } } catch { return { pending: null, failed: true } } })
   const [pending, setPending] = useState<OrderRequest | null>(restored.pending)
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
@@ -95,15 +102,17 @@ export function PersonalOrderTicket({ member, product, sellOnlyHolding = false, 
   const filtersError = product && type === 'limit' && decimal(price) && (amountOrder ? !!limitQuantity?.gt(0) : decimal(quantity)) ? limitPriceError(product, price, limitQuantity?.toFixed() ?? quantity, side === 'sell', hasFee) : null
   const valid = !quantityIssue && !filtersError && product && (amountOrder ? decimal(amount) && (type === 'market' || !!limitQuantity?.gt(0) && limitQuantity.lte(product.maxQuantity)) : quantityValid)
     && (type === 'market' || decimal(price))
+  const withExit = side === 'buy' && exitOn
+  const exitIssue = withExit ? exitPriceError(stopLoss, takeProfit) : null
   const estimate = valid && type === 'limit' ? (limitQuantity ?? new Money(quantity)).mul(price) : null
 
   function preview(event: FormEvent) {
     event.preventDefault()
-    if (entryDisabled || !valid || !product) return
+    if (entryDisabled || !valid || !product || exitIssue) return
     setError('')
     setReview({
       product: { ...product }, notional: estimate, estimatedQuantity: limitQuantity?.toFixed(),
-      order: { clientKey: crypto.randomUUID(), productId: product.id, side, type, timeInForce: type === 'market' ? 'IOC' : 'GTC', mode: 'simulation', ...(amountOrder ? { amount } : { quantity }), ...(type === 'limit' ? { limitPrice: price } : {}) },
+      order: { clientKey: crypto.randomUUID(), productId: product.id, side, type, timeInForce: type === 'market' ? 'IOC' : 'GTC', mode: 'simulation', ...(amountOrder ? { amount } : { quantity }), ...(type === 'limit' ? { limitPrice: price } : {}), ...(withExit ? exitPrices(stopLoss, takeProfit) : {}) },
     })
   }
   async function send(order: OrderRequest) {
@@ -153,6 +162,16 @@ export function PersonalOrderTicket({ member, product, sellOnlyHolding = false, 
             {side === 'sell' && <span className="mt-3 block">매도 가능 {formatTradeQuantity(available, product.quantityStep)}{unit}</span>}
             {side === 'buy' && availableBuyAmountKrw !== undefined && <span className="mt-3 block" title={availableBuyAmountKrw ?? undefined}>추가 매수 가능액 {availableBuyAmount}</span>}
           </p>}
+          {side === 'buy' && <div className="personal-exit-option">
+            <label className="terminal-quantity-label flex items-center gap-2"><input type="checkbox" checked={exitOn} onChange={e => setExitOn(e.target.checked)} />손절·익절 함께 설정</label>
+            {exitOn && <>
+              <label className="terminal-quantity-label block" htmlFor="personal-stop-loss">손절가 ({currency})</label>
+              <div className="terminal-quantity"><input id="personal-stop-loss" inputMode="decimal" placeholder="비우면 손절 없음" value={stopLoss} onChange={e => setStopLoss(e.target.value)} /></div>
+              <label className="terminal-quantity-label block" htmlFor="personal-take-profit">익절가 ({currency})</label>
+              <div className="terminal-quantity"><input id="personal-take-profit" inputMode="decimal" placeholder="비우면 익절 없음" value={takeProfit} onChange={e => setTakeProfit(e.target.value)} /></div>
+              {exitIssue && (stopLoss || takeProfit) && <p role="alert">{exitIssue}</p>}
+            </>}
+          </div>}
           {quantityIssue && <p role="alert">{quantityIssue}</p>}{filtersError && <p role="alert">{filtersError}</p>}
         </fieldset>
         {sellOnly && product && <p className="terminal-ticket-note break-keep">신규 매수는 상장 주식·ETF·OpenAI 추종 상품만 가능해요. 보유 수량은 매도할 수 있어요.</p>}
@@ -170,7 +189,7 @@ export function PersonalOrderTicket({ member, product, sellOnlyHolding = false, 
         {estimate && limitQuantity && <div><dt>예상 수량</dt><dd title={limitQuantity.toFixed()}>{formatTradeQuantity(limitQuantity.toFixed(), product?.quantityStep)}{unit}</dd></div>}
         <div><dt>주문금액</dt><dd title={estimate?.toFixed()}>{estimate && product ? moneyLabel(estimate.toFixed(), product.currency) : '체결 시 확정'}</dd></div>
       </dl>
-      <button ref={orderButton} className="terminal-submit" data-side={side} disabled={entryDisabled || !valid} type="submit">{side === 'buy' ? '매수' : '매도'} 주문</button>
+      <button ref={orderButton} className="terminal-submit" data-side={side} disabled={entryDisabled || !valid || !!exitIssue} type="submit">{side === 'buy' ? '매수' : '매도'} 주문</button>
     </form>
     {review && <PersonalOrderReview review={review} busy={busy} pending={!!pending} error={error}
       onClose={() => { if (!busy) setReview(null) }} onSubmit={() => { void send(pending ?? review.order) }} />}

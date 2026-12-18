@@ -13,6 +13,8 @@ import { ArenaPromo } from '../../shared/promotions/ArenaPromo'
 import { useSiteFeatures } from '../../lib/site/use-site-features'
 import { ShareActions } from '../market/AssetShareActions'
 import { PersonalOrderTrades, PersonalTradeDetail } from './PersonalTradeDetail'
+import { PersonalExitEditor, PersonalExitList } from './PersonalExitPanel'
+import { useActiveExits } from '../../lib/personal/exits'
 import '../../shared/trading/trading-activity.css'
 
 const tabs = ['보유 종목', '주문 내역', '체결 내역'] as const
@@ -129,6 +131,8 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [receipt, setReceipt] = useState<{ kind: 'order' | 'trade'; id: string } | null>(null)
+  const exits = useActiveExits(revision)
+  const [exitFor, setExitFor] = useState<Order | null>(null)
   const holdingsComplete = !valuations.error && !valuations.loading && valuations.next === null
   const id = useId(), buttons = useRef<(HTMLButtonElement | null)[]>([])
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -147,6 +151,7 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
     <div className="activity-history">
     <div className="activity-tabbar" role="tablist" aria-label="거래 내역 종류">{tabs.slice(0, lastTab + 1).map((label, index) => <button key={label} ref={element => { buttons.current[index] = element }} id={`${id}-tab-${index}`} type="button" role="tab" aria-selected={activeTab === index} aria-controls={`${id}-panel-${index}`} tabIndex={activeTab === index ? 0 : -1} onClick={() => setTab(index)} onKeyDown={event => navigate(event, index)}>{label}</button>)}</div>
     <section id={`${id}-panel-0`} role="tabpanel" aria-labelledby={`${id}-tab-0`} hidden={activeTab !== 0} tabIndex={0}>
+      <PersonalExitList exits={exits} products={products} onChanged={refresh} />
       {desktop ? <CompactHoldings products={products} valuations={valuations} complete={holdingsComplete} summary={summary} onOpenChart={onOpenChart} /> : <>
       {valuations.items.length > 0 && <div className="activity-table-scroll overflow-x-auto"><table className="activity-table w-full"><caption className="sr-only">보유 종목별 수량과 평가 손익</caption><thead><tr><th>종목</th><th>보유 수량</th><th>평균 매수가</th><th>평가금액</th><th>미실현 순손익</th><th>원화 손익</th></tr></thead><tbody className="activity-holding-rows" onClick={openHoldingFromCell}>{valuations.items.map(valuation => {
         const { position: p, value, reporting } = valuation
@@ -186,6 +191,8 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
           ? new OrderMoney(order.limitPrice).mul(order.quantity).toFixed() : null)
         const sideLabel = <span className="activity-side" data-side={order.side}>{side}</span>
         const name = product ? personalAsset(product)?.name.ko ?? product.code : '주문'
+        const exit = exits.items.find(item => item.orderId === order.id)
+        const protectable = order.side === 'BUY' && (filled || waiting) && !exit
         return <li key={order.id}>
           <Asset marketId={product?.marketId} product={product} fallback={order.productId}>
             <span className="activity-order-direction">
@@ -202,6 +209,8 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
             {(status || waiting) && <small>{status && <span>{status}</span>}{waiting && <button className="activity-action" type="button" disabled={busy !== null} onClick={() => { void cancel(order.id) }}>{busy === order.id ? '취소 중' : '주문 취소'}</button>}</small>}
             {(partial || Number(order.cancelledQuantity) > 0) && <small>체결 <CompactAmount value={order.filledQuantity} quantityStep={product?.quantityStep ?? null} unit="" /> 대기 <CompactAmount value={order.remainingQuantity} quantityStep={product?.quantityStep ?? null} unit="" /> 취소 <CompactAmount value={order.cancelledQuantity} quantityStep={product?.quantityStep ?? null} unit="" /></small>}
             {order.inputAmount && <small>금액 상한 <CompactAmount value={order.inputAmount} unit={currency} /></small>}
+            {exit && <small>손절·익절 {exit.status === 'armed' ? '감시 중' : '발동'}</small>}
+            {protectable && <small><button className="activity-action" type="button" onClick={() => setExitFor(order)} aria-label={`${name} 매수에 손절·익절 설정`}>손절·익절</button></small>}
             {filled && <small><button className="activity-detail" type="button" onClick={() => setReceipt({ kind: 'order', id: order.id })} aria-label={`${name} ${side} 체결 상세`}>체결 상세 <span aria-hidden="true">›</span></button></small>}
           </div>
         </li>
@@ -234,6 +243,7 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
     </div>
     {desktop && arenaOpen && <aside className="activity-promo min-w-0"><ArenaPromo compact /></aside>}
     {receipt?.kind === 'order' && <PersonalOrderTrades key={receipt.id} products={products} id={receipt.id} onClose={() => setReceipt(null)} />}
+    {exitFor && <PersonalExitEditor product={products.find(p => p.id === exitFor.productId)} orderId={exitFor.id} onClose={() => setExitFor(null)} onDone={() => { setExitFor(null); refresh() }} />}
     {receipt?.kind === 'trade' && <PersonalTradeDetail key={receipt.id} products={products} id={receipt.id} onClose={() => setReceipt(null)} />}
   </section>
 }

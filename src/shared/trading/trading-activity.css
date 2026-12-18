@@ -79,4 +79,7 @@
   .activity-record-value .activity-action { border:0; padding:1px 0 1px 7px; font-size:inherit; }
   .activity-record-value .activity-detail { padding:1px 0 1px 7px; gap:4px; font-size:inherit; }
   .activity-record-value .activity-detail span { font-size:14px; }
+  .activity-exits { margin-bottom:12px; padding-bottom:4px; border-bottom:1px solid var(--terminal-line); }
+  .activity-exits-title { padding:12px 8px 0; font-size:13px; font-weight:650; }
+  .activity-exits-title small { margin-left:6px; color:var(--terminal-muted); font-weight:500; }
 }

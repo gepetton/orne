@@ -27,8 +27,35 @@ export type TradeReporting = {
   remainingBasisKrw: string | null; realizedNetKrw: string | null
   realizedAssetPnlKrw: string | null; realizedFxPnlKrw: string | null
 }
-export type OrderRequest = { clientKey: string; productId: string; side: 'buy' | 'sell'; type: 'market' | 'limit'; timeInForce: 'IOC' | 'GTC'; mode: 'simulation'; limitPrice?: string } & ({ quantity: string; amount?: never } | { amount: string; quantity?: never })
-export type Receipt = { order: Order; tradeIds: string[] }
+/** Stop-loss / take-profit prices in the product currency; only a BUY may carry them. */
+export type ExitPrices = { stopLoss?: string; takeProfit?: string }
+export type OrderRequest = { clientKey: string; productId: string; side: 'buy' | 'sell'; type: 'market' | 'limit'; timeInForce: 'IOC' | 'GTC'; mode: 'simulation'; limitPrice?: string } & ExitPrices & ({ quantity: string; amount?: never } | { amount: string; quantity?: never })
+/** Server-side stop-loss / take-profit on the filled part of one BUY order. */
+export type ExitOrder = {
+  id: string; sequence: number; clientKey: string; orderId: string; marketId: string; currency: string
+  stopLoss: string | null; takeProfit: string | null; coveredQuantity: string
+  status: 'armed' | 'triggered' | 'completed' | 'cancelled' | 'rejected'
+  triggerKind: 'stop_loss' | 'take_profit' | null; triggerBid: string | null; triggeredAt: string | null
+  sellOrderId: string | null; submittedQuantity: string | null; filledQuantity: string | null
+  reason: string | null; lastError: string | null; createdAt: string; updatedAt: string
+}
+export type Receipt = { order: Order; tradeIds: string[]; exitOrder?: ExitOrder | null }
+export const exitActive = (exit: ExitOrder) => exit.status === 'armed' || exit.status === 'triggered'
+export function exitStatus(exit: ExitOrder) {
+  if (exit.status === 'armed') return Number(exit.coveredQuantity) > 0 ? '감시 중' : '체결 대기'
+  if (exit.status === 'triggered') return exit.triggerKind === 'stop_loss' ? '손절 발동 · 매도 중' : '익절 발동 · 매도 중'
+  if (exit.status === 'completed') return exit.triggerKind === 'stop_loss' ? '손절 매도 완료' : '익절 매도 완료'
+  if (exit.status === 'rejected') return '매도 실패'
+  return ({ USER_CANCELLED: '해제', SOURCE_NOT_FILLED: '매수 미체결로 종료', HOLDING_CLOSED: '보유 종료로 해제', NO_AVAILABLE_HOLDING: '매도 가능 수량 없음' } as Record<string, string>)[exit.reason ?? ''] ?? '종료'
+}
+const exitPath = `${personalPath}/exit-orders`
+export const activeExits = () => memberApi<Page<ExitOrder>>(`${exitPath}?active=true&limit=100`)
+export const attachExit = (orderId: string, prices: ExitPrices, clientKey: string = crypto.randomUUID()) =>
+  memberApi<ExitOrder>(exitPath, { method: 'POST', body: { clientKey, orderId, mode: 'simulation', ...prices } })
+export const amendExit = (id: string, prices: ExitPrices) =>
+  memberApi<ExitOrder>(`${exitPath}/${encodeURIComponent(id)}/amend`, { method: 'POST', body: prices })
+export const cancelExit = (id: string) =>
+  memberApi<ExitOrder>(`${exitPath}/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: {} })
 function tradingAsset(instrumentId: string) {
   const binding = marketBinding(instrumentId)
   if (!binding) return undefined
@@ -83,7 +110,7 @@ export function personalError(error: unknown) {
     if (['EXECUTION_FX_STALE', 'EXECUTION_FX_MISSING', 'EXECUTION_FX_INPUT_TIME_SKEW', 'PERSONAL_FX_STALE', 'PERSONAL_FX_MISSING', 'PERSONAL_FX_INPUT_TIME_SKEW'].includes(error.code)) {
       return '환율 갱신을 기다리고 있어요. 잠시 후 다시 주문해 주세요.'
     }
-    const messages: Record<string, string> = { ...orderPriceErrors, PERSONAL_PRODUCT_DISABLED: '거래가 중지된 상품입니다.', PERSONAL_BUY_SCOPE_EXCLUDED: '신규 매수는 상장 주식·ETF·OpenAI 추종 상품만 가능합니다. 보유 수량은 매도할 수 있습니다.', INSUFFICIENT_PERSONAL_AVAILABLE_QUANTITY: '매도 가능한 수량이 부족합니다. 미체결 주문의 예약 수량을 확인해 주세요.', INVALID_PERSONAL_QUANTITY: '상품의 최소 단위와 최대 수량을 확인해 주세요.', PERSONAL_ORDER_KEY_CONFLICT: '기존 주문과 요청 내용이 다릅니다. 주문 내역을 확인해 주세요.' }
+    const messages: Record<string, string> = { ...orderPriceErrors, PERSONAL_PRODUCT_DISABLED: '거래가 중지된 상품입니다.', PERSONAL_BUY_SCOPE_EXCLUDED: '신규 매수는 상장 주식·ETF·OpenAI 추종 상품만 가능합니다. 보유 수량은 매도할 수 있습니다.', INSUFFICIENT_PERSONAL_AVAILABLE_QUANTITY: '매도 가능한 수량이 부족합니다. 미체결 주문의 예약 수량을 확인해 주세요.', INVALID_PERSONAL_QUANTITY: '상품의 최소 단위와 최대 수량을 확인해 주세요.', PERSONAL_ORDER_KEY_CONFLICT: '기존 주문과 요청 내용이 다릅니다. 주문 내역을 확인해 주세요.', EXIT_TRIGGER_ALREADY_REACHED: '현재 매도 호가가 이미 손절가 이하이거나 익절가 이상입니다. 가격을 다시 정해 주세요.', EXIT_ORDER_ALREADY_ACTIVE: '이 매수 주문에는 이미 손절·익절이 걸려 있습니다.', EXIT_ORDER_NOT_AMENDABLE: '이미 발동했거나 끝난 손절·익절은 바꿀 수 없습니다.', EXIT_ORDER_LIMIT_REACHED: '손절·익절은 동시에 100개까지 걸 수 있습니다.', EXIT_SOURCE_NOT_FILLED: '체결되지 않고 끝난 주문에는 손절·익절을 걸 수 없습니다.', EXIT_SOURCE_NOT_BUY: '매수 주문에만 손절·익절을 걸 수 있습니다.', EXIT_ORDER_KEY_CONFLICT: '기존 요청과 내용이 다릅니다. 손절·익절 목록을 확인해 주세요.', INVALID_PERSONAL_EXIT_REQUEST: '손절가는 익절가보다 낮은 양수로 입력해 주세요.' }
     return messages[error.code] ?? `${memberError(error)} (${error.code})`
   }
   return '응답을 확인하지 못했습니다. 같은 주문으로 다시 확인해 주세요.'
