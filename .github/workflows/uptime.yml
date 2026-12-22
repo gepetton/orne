@@ -1,0 +1,61 @@
+name: Uptime probe
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: 'normal, or broken to probe a missing path (manual runs keep a separate test state)'
+        type: choice
+        options: [normal, broken]
+        default: normal
+permissions:
+  contents: read
+  actions: write # prune this workflow's own state cache entries
+concurrency:
+  group: uptime-${{ github.event_name == 'schedule' && 'live' || 'test' }}
+  cancel-in-progress: false
+env:
+  STATE_PREFIX: uptime-state-${{ github.event_name == 'schedule' && 'live' || 'test' }}-
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/uptime_probe.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/cache/restore@v4
+        with:
+          path: .uptime-state.json
+          key: ${{ env.STATE_PREFIX }}${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ${{ env.STATE_PREFIX }}
+      - name: Probe public URLs
+        id: probe
+        continue-on-error: true
+        env:
+          ORNE_SITE_ORIGIN: https://xn--950bq1nn2k.kr
+          ORNE_API_ORIGIN: https://api.xn--950bq1nn2k.kr
+          ORNE_MONITOR_DISCORD_WEBHOOK: ${{ secrets.ORNE_MONITOR_DISCORD_WEBHOOK }}
+          UPTIME_STATE_FILE: .uptime-state.json
+          UPTIME_PROBE: ${{ inputs.probe || 'normal' }}
+          UPTIME_TEST: ${{ github.event_name != 'schedule' }}
+        run: python3 -I tools/uptime_probe.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .uptime-state.json
+          key: ${{ env.STATE_PREFIX }}${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Prune older state entries
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ env.STATE_PREFIX }}${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          gh cache list -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" --key "$STATE_PREFIX" --limit 100 --json key --jq '.[].key' \
+            | { grep -vxF "$KEEP" || true; } | while read -r key; do gh cache delete -R "$GITHUB_REPOSITORY" "$key" >/dev/null || true; done
+      - name: Fail when a notice could not be delivered
+        if: steps.probe.outcome == 'failure'
+        run: exit 1
