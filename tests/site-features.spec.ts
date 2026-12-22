@@ -164,3 +164,36 @@ test('a single open area drops the mobile tab bar and the space kept for it', as
   expect(box && Math.round(box.y + box.height)).toBe(844)
   expect((await measure()).rootPadding).toBe('56px')
 })
+
+test('admin kill switches pause orders or execution and are disabled against an older API', async ({ page }) => {
+  await adminSession(page)
+  await siteStatus(page, { maintenance: true, unavailable: false, features: marketOnly })
+  let areas: { features: Record<string, boolean>; version: number; updatedAt: string } = { features: { ...marketOnly, 'practice-orders': true, 'arena-orders': true, execution: true }, version: 5, updatedAt: '2026-12-22T01:00:00Z' }
+  const writes: Record<string, unknown>[] = []
+  await page.route(url => url.pathname === '/api/v1/admin/maintenance', route => route.fulfill({ json: { maintenance: true, version: 2, updatedAt: '2026-11-13T01:00:00Z' } }))
+  await page.route('https://api.orne.test/api/v1/admin/site-features**', async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: areas })
+    const body = route.request().postDataJSON(); writes.push(body)
+    areas = { ...areas, features: { ...areas.features, execution: false }, version: 6 }
+    return route.fulfill({ json: { id: 'site-features', after: areas } })
+  })
+  await page.goto('/admin')
+  const execution = page.getByRole('switch', { name: '서버 체결' })
+  await expect(execution).toHaveAttribute('aria-checked', 'true')
+  await expect(execution).toHaveText('진행')
+  await expect(page.getByRole('switch', { name: '모의매매 신규 주문' })).toHaveText('접수')
+  await execution.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('note')).toContainText('서버 체결을 멈춥니다')
+  expect(writes).toHaveLength(0)
+  await page.getByLabel('처리 사유').fill('호가 이상 확인 중')
+  await page.getByRole('button', { name: '확인하고 적용' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(execution).toHaveText('정지')
+  expect(writes[0]).toMatchObject({ expectedVersion: 5, data: { execution: false }, reason: '호가 이상 확인 중' })
+
+  areas = { features: marketOnly, version: 3, updatedAt: '2026-12-12T01:00:00Z' }
+  await page.reload()
+  await expect(page.getByRole('switch', { name: '서버 체결' })).toBeDisabled()
+  await expect(page.getByRole('switch', { name: '서버 체결' })).toHaveText('미지원')
+})

@@ -39,7 +39,7 @@ export function terminalFailure(e: unknown) {
 }
 export function tradingError(e: unknown) {
   if (e instanceof MemberApiError) {
-    const messages: Record<string, string> = { ...orderPriceErrors,
+    const messages: Record<string, string> = { ...orderPriceErrors, ORDERS_PAUSED: '지금은 신규 주문을 잠시 받지 않아요. 조회와 미체결 주문 취소는 그대로 할 수 있어요.', 
       INVALID_ATTACHED_EXIT: '손절과 익절 값을 확인해 주세요.', ATTACHED_EXIT_OPENING_ONLY: '신규 진입 주문에만 조건을 설정할 수 있어요.',
       ATTACHED_EXIT_KEY_CONFLICT: '같은 주문의 기존 조건과 일치하지 않아요.', ATTACHED_EXIT_TICK_UNAVAILABLE: '발동 가격 단위를 확인할 수 없어요.',
       ATTACHED_EXIT_UNREPRESENTABLE: '이 조건은 유효한 발동가로 계산할 수 없어요.', ATTACHED_EXIT_UNAVAILABLE: '조건부 주문을 접수할 수 없어요.',
