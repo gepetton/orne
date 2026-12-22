@@ -133,7 +133,7 @@ export default defineConfig(({ command, mode }) => {
   if (previewHost && !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.ts\.net$/.test(previewHost)) {
     throw new Error('ORNE_MOBILE_PREVIEW_HTTPS_HOST must be an exact Tailscale DNS hostname')
   }
-  const publicMarketPaths = '^/api/v1/(indices/kospi-estimate|fx/reference-rates|macro/snapshot|macro/series/[a-z0-9-]+/observations|instruments/reference-prices|instruments/binance(%3A|:)[A-Z0-9]+/(reference-price|reference-bars|bars|candles))(\\?|$)'
+  const publicMarketPaths = '^/api/v1/(site-status|indices/kospi-estimate|fx/reference-rates|macro/snapshot|macro/series/[a-z0-9-]+/observations|instruments/reference-prices|instruments/binance(%3A|:)[A-Z0-9]+/(reference-price|reference-bars|bars|candles))(\\?|$)'
   return {
     envDir: browserTest ? false : undefined,
     define: { 'import.meta.env.ORNE_MOBILE_PREVIEW': JSON.stringify(mobilePreview) },
@@ -172,6 +172,19 @@ export default defineConfig(({ command, mode }) => {
           bypass: req => req.method === 'GET' ? undefined : false,
           configure(proxy) {
             proxy.on('proxyReq', upstream => {
+              for (const header of ['origin', 'referer', 'authorization', 'cookie']) upstream.removeHeader(header)
+            })
+          },
+        },
+        // The public display socket. The API treats a handshake without Origin as same-origin, and
+        // its member messages check their own bearer, so the relay forwards no browser identity.
+        '^/api/v1/ws(\\?|$)': {
+          target: env.VITE_API_BASE_URL,
+          changeOrigin: true,
+          ws: true,
+          bypass: req => req.method === 'GET' ? undefined : false,
+          configure(proxy) {
+            proxy.on('proxyReqWs', upstream => {
               for (const header of ['origin', 'referer', 'authorization', 'cookie']) upstream.removeHeader(header)
             })
           },
