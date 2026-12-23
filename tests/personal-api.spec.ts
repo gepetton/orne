@@ -2,6 +2,7 @@ import { requiredFixture } from './required-fixture'
 import { test, expect, type Page, type WebSocketRoute } from '@playwright/test'
 import { arenaFixture, contestId } from './arena-fixture'
 import { controlDomesticKrwStream, mockDomesticStocks, mockDomesticStockStream } from './domestic-stock-fixture'
+import { quotePriceText } from './quote-price'
 const api = 'https://api.orne.test/api/v1'
 const member = { id: 'a0000000-0000-0000-0000-000000000001', createdAt: '2026-10-29T00:00:00Z', lastLoginAt: '2026-10-29T00:00:00Z' }
 const product = { id: 'b0000000-0000-0000-0000-000000000001', code: 'SAMSUNG-UNIT', marketId: 'binance-samsung', assetId: 'SAMSUNG', currency: 'USDT', unit: 'contract', quantityStep: '0.01', maxQuantity: '100', feeRate: '0.00015' }
@@ -54,16 +55,37 @@ async function fixture(page: Page, options: { missing?: boolean; empty?: boolean
 test('mobile service tabs leave room while entering a practice order', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await fixture(page)
-  await page.goto('/practice')
+  await page.goto('/practice?market=binance-samsung')
   const tabs = page.getByRole('navigation', { name: '서비스 메뉴' })
   const quantity = page.locator('#personal-quantity')
   await expect(tabs.getByRole('link', { name: '모의매매' })).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('group', { name: '주문하기' }).getByRole('button', { name: '매수' }).click()
   await expect(page.locator('.app-header')).toHaveCSS('height', '0px')
   await expect(page.getByRole('link', { name: 'ORNE' })).toBeHidden()
   await quantity.focus()
   await expect(tabs).toBeHidden()
   await quantity.blur()
   await expect(tabs).toBeVisible()
+})
+
+test('phone practice home shows the account, then holdings and orders, then the tradable list', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await fixture(page)
+  await page.goto('/practice')
+  const account = page.getByRole('region', { name: '내 계좌' })
+  const activity = page.getByRole('region', { name: '보유 및 거래 내역' })
+  const list = page.getByRole('complementary', { name: '거래 종목' })
+  await expect(account).toContainText('평가손익')
+  // The summary is unavailable in this fixture, so the amount stays a dash instead of a zero.
+  await expect(account.locator('.mobile-account-value')).toContainText('—')
+  await expect(activity.getByRole('button', { name: /차트 보기/ }).first()).toBeVisible()
+  const [a, b, c] = await Promise.all([account, activity, list].map(async item => requiredFixture(await item.boundingBox())))
+  expect(a.y + a.height).toBeLessThanOrEqual(b.y)
+  expect(b.y + b.height).toBeLessThanOrEqual(c.y)
+  await expect(page.getByRole('form', { name: '개인 모의매매 주문' })).toBeHidden()
+  await activity.getByRole('button', { name: /차트 보기/ }).first().click()
+  await expect(page).toHaveURL(/[?&]market=binance-samsung/)
+  await expect(page.getByRole('group', { name: '주문하기' })).toBeVisible()
 })
 
 test('OpenAI remains labelled pre-IPO and can be bought in practice share units', async ({ page }) => {
@@ -112,7 +134,7 @@ test('market, practice and both Arena modes show the same stock candle, quote an
     await stream.send('snapshot', { items: [row], bars: { [source]: [[time, 169000, 173000, 168500, 170000]] } }, instrument)
     const header = page.locator(mode === 'market' ? '.detail-price-values' : '.terminal-current-quote')
     await expect(header).toContainText('+6.25%')
-    if (mode === 'market') await expect(header.getByTestId('quote-price')).toHaveText('170,000원')
+    if (mode === 'market') await expect.poll(() => quotePriceText(header.getByTestId('quote-price'))).toBe('170,000원')
     else await expect(header.locator('[data-price-value]')).toHaveAttribute('data-price-value', '170000')
     const chart = page.getByRole('region', { name: '캔들 차트' })
     await expect(chart.locator('.candle-legend b')).toHaveText(['169,000', '173,000', '168,500', '170,000'])
@@ -315,7 +337,22 @@ test('pending product lookup shows the trading skeleton instead of a preparation
   expect(f.submitted).toHaveLength(0)
 })
 
-for (const width of [390, 1440]) {
+test('holding opens its own trading chart page at 390px and back returns to the home', async ({ page }) => {
+  const f = await fixture(page)
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/practice')
+  const holding = page.getByRole('region', { name: '보유 및 거래 내역' }).getByRole('button', { name: '삼성전자 차트 보기' })
+  await expect(holding).toContainText('—')
+  await holding.click()
+  await expect(page).toHaveURL(/[?&]market=binance-samsung/)
+  await expect(page.getByRole('region', { name: '선택한 종목 차트' }).getByRole('heading', { name: '삼성전자' })).toBeVisible()
+  await page.getByRole('button', { name: '뒤로가기' }).click()
+  await expect(page).not.toHaveURL(/market=/)
+  await expect(holding).toBeVisible()
+  expect(f.submitted).toHaveLength(0)
+})
+
+for (const width of [1440]) {
   test(`holding opens the matching trading chart at ${width}px`, async ({ page }) => {
     const f = await fixture(page)
     const nvidia = { ...product, id: 'nvda-product', code: 'NVDA', assetId: 'NVDA', marketId: 'binance-nvda' }
@@ -357,9 +394,16 @@ test('holdings show the server KRW valuation above USD when available on desktop
     })), nextCursor: null,
   } }))
   await page.goto('/practice')
+  // A phone lists holdings as rows: the KRW value first and the USD amount under it.
+  await page.setViewportSize({ width: 390, height: 800 })
+  const row = (name: string) => page.getByRole('button', { name: `${name} 차트 보기` }).locator('.mobile-holding-value')
+  await expect(row('엔비디아').locator('strong')).toHaveText('262,528원')
+  await expect(row('엔비디아').locator('small').first()).toHaveText('$187.52')
+  await expect(row('애플').locator('strong')).toHaveText('$90.00')
+  await expect(row('삼성전자').locator('strong')).toHaveText('103,000원')
   const table = page.getByRole('tabpanel', { name: '보유 종목' }).getByRole('table')
   const cell = (name: RegExp) => table.getByRole('row', { name }).getByRole('cell').nth(3)
-  for (const width of [390, 1440]) {
+  for (const width of [1440]) {
     await page.setViewportSize({ width, height: 800 })
     const dual = cell(/엔비디아/)
     await expect(dual.locator(':scope > span')).toHaveText('262,528원')
@@ -951,11 +995,14 @@ test('quantity shortcuts add exact amounts within the method and available sell 
   await expect(ticket.getByRole('button', { name: '매도 주문' })).toBeEnabled()
   expect(f.submitted).toHaveLength(0)
 
+  // A phone opens the instrument on its own page and the ticket in a bottom sheet.
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: /SAMSUNG/ }).first().click()
+  await expect(page).toHaveURL(/[?&]market=binance-samsung/)
+  await page.getByRole('group', { name: '주문하기' }).getByRole('button', { name: '매도' }).click()
+  await quantity.fill('1.5')
   await shortcuts.scrollIntoViewIfNeeded()
   const inputBox = requiredFixture((await quantity.boundingBox()))
-  const chartBox = requiredFixture((await page.locator('.terminal-workspace .terminal-analysis').boundingBox()))
-  expect(inputBox.y).toBeGreaterThan(chartBox.y + chartBox.height)
   const buttons = await Promise.all(increments.map(async increment => requiredFixture((await add(increment).boundingBox()))))
   expect(buttons[0].y).toBeGreaterThan(inputBox.y + inputBox.height)
   for (const button of buttons) {
@@ -1032,8 +1079,8 @@ test('KODEX 200 name fits beside a live quote and the chart caption is centered'
     await page.setViewportSize({ width, height: 900 })
     const name = row.locator('.terminal-instrument-heading strong')
     expect(await name.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
-    const heading = requiredFixture(await page.locator('.terminal-quote-heading h2').boundingBox())
-    const caption = requiredFixture(await page.locator('.terminal-quote-heading .feature-footnote').boundingBox())
+    const heading = requiredFixture(await page.locator('.terminal-quote .detail-identity h2').boundingBox())
+    const caption = requiredFixture(await page.locator('.terminal-quote .detail-pair').boundingBox())
     if (caption.x >= heading.x + heading.width) {
       expect(Math.abs(heading.y + heading.height / 2 - caption.y - caption.height / 2)).toBeLessThanOrEqual(1)
     }
@@ -1103,7 +1150,7 @@ test('ETFs and domestic contracts use asset display currencies and converted obs
     await row.click()
     await expect(page.locator('.terminal-quote h2')).toHaveText(name)
     const sourceSymbol = symbol === 'SAMSUNG' ? 'SMSN' : symbol === 'SKHYNIX' ? 'SKHX' : symbol
-    await expect(page.locator('.terminal-quote')).toContainText(`${sourceSymbol} · 무기한선물 기반 참고가격`)
+    await expect(page.locator('.terminal-quote .detail-pair')).toHaveText(sourceSymbol)
     await expect(page.locator('.terminal-quote [data-price-value]')).toHaveAttribute('data-price-value', currency === 'KRW' ? '123' : '123.45')
     await expect(page.locator('.terminal-quote .market-featured-value small')).toHaveText(label)
     const priceBounds = requiredFixture(await page.locator('.terminal-quote .market-featured-value').boundingBox())
@@ -1637,7 +1684,7 @@ for (const currency of ['KRW', 'USD']) {
     const ticket = page.getByRole('form', { name: '개인 모의매매 주문' })
     await expect(ticket).not.toContainText('USDT')
     await expect(page.locator('.terminal-instrument-heading small')).toHaveText(symbol)
-    await expect(page.locator('.terminal-quote-heading')).not.toContainText('USDT')
+    await expect(page.locator('.terminal-quote .detail-identity')).not.toContainText('USDT')
     await ticket.getByRole('button', { name: '지정가', exact: true }).click()
     await ticket.getByLabel(`주문가격 (${currency === 'KRW' ? '원' : '$'})`, { exact: true }).fill('123.45')
     await ticket.getByLabel('수량', { exact: true }).fill('1')

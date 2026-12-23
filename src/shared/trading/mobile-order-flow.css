@@ -1,0 +1,161 @@
+@layer feature-components {
+/* Phone trading: the instrument list is home, an instrument opens on its own with a fixed order dock. */
+.mobile-order-dock {
+  position:fixed;
+  inset-inline:0;
+  bottom:var(--mobile-tabs-height, 0px);
+  z-index:30;
+  padding:8px var(--mobile-page-gutter, 16px);
+  border-top:1px solid var(--ob-border);
+  background:var(--ob-background);
+}
+.mobile-order-dock button {
+  min-height:48px;
+  border-radius:12px;
+  color:white;
+  font-size:16px;
+  font-weight:650;
+  cursor:pointer;
+}
+.mobile-order-dock [data-side=buy] { background:var(--ob-market-up); }
+.mobile-order-dock [data-side=sell] { background:var(--ob-market-down); }
+.mobile-order-dock button:disabled { opacity:.4; cursor:not-allowed; }
+.mobile-order-dock button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:2px; }
+#root:has(.mobile-order-dock) { padding-bottom:calc(var(--mobile-tabs-height, 0px) + 65px); }
+
+.mobile-order-sheet {
+  width:100%;
+  max-width:none;
+  max-height:min(88dvh, calc(100dvh - 48px));
+  margin:auto 0 0;
+  padding:0 var(--mobile-page-gutter, 16px) calc(16px + env(safe-area-inset-bottom, 0px));
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  border:0;
+  border-radius:20px 20px 0 0;
+  background:var(--ob-surface);
+  color:var(--ob-text);
+}
+.mobile-order-sheet::backdrop { background:color-mix(in srgb, var(--orne-ink) 32%, transparent); }
+.mobile-order-sheet[open] { animation:mobile-sheet-in .22s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion:reduce) { .mobile-order-sheet[open] { animation:none; } }
+@keyframes mobile-sheet-in { from { transform:translateY(24px); opacity:0; } }
+.mobile-order-sheet > header {
+  position:sticky;
+  top:0;
+  z-index:1;
+  padding:12px 0 8px;
+  background:inherit;
+}
+.mobile-order-sheet > header::before {
+  content:'';
+  position:absolute;
+  top:6px;
+  left:50%;
+  width:36px;
+  height:4px;
+  border-radius:2px;
+  background:var(--ob-border);
+  transform:translateX(-50%);
+}
+.mobile-order-sheet > header h2 { margin:6px 0 0; font-size:18px; font-weight:650; line-height:1.4; }
+.mobile-order-sheet > header button {
+  flex:none;
+  width:44px;
+  height:44px;
+  margin:0 -10px 0 0;
+  color:var(--ob-text-muted);
+  font-size:24px;
+  cursor:pointer;
+}
+.mobile-order-sheet > header button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:-2px; }
+.trading-terminal-page .mobile-order-sheet .terminal-ticket { padding:0; border:0; }
+.mobile-order-sheet .terminal-ticket-heading { display:none; }
+
+/* Phone home: a pale page with white groups, separated by fill instead of shadow. */
+:root, [data-theme='light'] { --mobile-home-page:var(--ob-feature-panel); }
+[data-theme='dark'] { --mobile-home-page:var(--ob-background); }
+@media (max-width:767px) {
+  html:has(.arena-terminal[data-mobile-view=home]),
+  body:has(.arena-terminal[data-mobile-view=home]) { background:var(--mobile-home-page); }
+  body:has(.arena-terminal[data-mobile-view=home]) .mobile-status-surface { background-color:var(--mobile-home-page); }
+}
+.mobile-account-card,
+.trading-terminal-page .arena-terminal[data-mobile-view=home] .terminal-market {
+  border-radius:18px;
+  background:var(--ob-feature-card);
+}
+.mobile-account-card { margin:4px 0 12px; padding:18px 20px 0; }
+.mobile-account-card h2 { margin:0; font-size:13px; font-weight:500; line-height:1.4; color:var(--ob-text-muted); }
+.mobile-account-card .mobile-account-value {
+  margin:4px 0 0;
+  font-size:22px;
+  font-weight:700;
+  line-height:1.3;
+  letter-spacing:-.02em;
+  color:var(--ob-text);
+}
+.mobile-account-card .mobile-account-blank { color:color-mix(in srgb, var(--ob-text-muted) 55%, transparent); }
+.mobile-account-card:not(:has(.mobile-account-login)) { padding-bottom:16px; }
+.mobile-account-change { margin:2px 0 0; font-size:13px; color:var(--ob-text-muted); }
+.mobile-account-note { margin:6px 0 0; font-size:12px; color:var(--ob-text-muted); }
+.mobile-account-facts { margin:14px 0 0; padding-top:12px; border-top:1px solid var(--ob-border); font-size:13px; }
+.mobile-account-facts > div { display:flex; justify-content:space-between; gap:12px; }
+.mobile-account-facts dt { color:var(--ob-text-muted); }
+.mobile-account-facts dd { margin:0; font-weight:600; }
+/* Holdings and orders sit in their own white group between the account and the list. */
+.trading-terminal-page .arena-terminal[data-mobile-view=home] > .personal-activity {
+  margin-bottom:12px;
+  padding:0 16px 8px;
+  border-radius:18px;
+  background:var(--ob-feature-card);
+  & .activity-tabbar { gap:20px; }
+  & .activity-tabbar [role=tab] { padding:16px 0 12px; }
+  & [role=tabpanel] { min-height:0; }
+}
+.mobile-holdings { margin:0; padding:4px 0 0; list-style:none; }
+.mobile-holding {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-height:64px;
+  padding:10px 0;
+  text-align:left;
+}
+button.mobile-holding { cursor:pointer; }
+.mobile-holding .home-asset-icon { flex-shrink:0; }
+.mobile-holding-name, .mobile-holding-value { display:grid; gap:2px; }
+.mobile-holding-name { flex:1; }
+.mobile-holding-name strong { overflow:hidden; font-size:15px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.mobile-holding-value { flex-shrink:0; justify-items:end; text-align:right; }
+.mobile-holding-value strong { font-size:15px; font-weight:600; }
+.mobile-holding small { font-size:13px; color:var(--ob-text-muted); white-space:nowrap; }
+.mobile-account-login {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  min-height:52px;
+  margin-top:14px;
+  border-top:1px solid var(--ob-border);
+  color:var(--orne-text-36);
+  font-size:14px;
+  font-weight:600;
+}
+.mobile-account-login:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:-2px; border-radius:6px; }
+.trading-terminal-page .arena-terminal[data-mobile-view=home] .terminal-market { padding:14px 8px 8px; }
+.trading-terminal-page .arena-terminal[data-mobile-view=home] .terminal-workspace { border-bottom:0; }
+/* Phone list text matches the account card: name and price read first, the change one step below. */
+.trading-terminal-page .arena-terminal[data-mobile-view=home] {
+  & .terminal-market-label { font-size:13px; }
+  & .terminal-instrument-name strong { font-size:15px; font-weight:600; }
+  & .terminal-instrument-name .terminal-instrument-heading small { font-size:12px; }
+  & .terminal-instrument-quote .market-headline-value { font-size:15px; font-weight:600; }
+  & .terminal-instrument-quote .market-headline-value small { font-size:12px; }
+  & .terminal-instrument-quote .market-featured-change { font-size:13px; }
+}
+
+@media (max-width:767px) {
+  .trading-terminal-page .arena-terminal[data-mobile-view=home] .terminal-market .terminal-instruments { max-height:none; overflow-y:visible; }
+}
+}

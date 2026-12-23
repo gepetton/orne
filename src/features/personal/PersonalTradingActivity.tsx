@@ -116,6 +116,35 @@ function CompactHoldings({ valuations, products, complete, summary, onOpenChart 
   </div>
 }
 
+/** Phone holdings read as a list: what it is and how much on the left, its value and profit on the right. */
+function MobileHoldings({ valuations, products, onOpenChart }: { valuations: Valuation[]; products: Product[]; onOpenChart: (marketId: string) => void }) {
+  return <ul className="mobile-holdings" aria-label="보유 종목별 수량과 평가 손익">{valuations.map(valuation => {
+    const { position: p, value, reporting } = valuation
+    const product = holdingProduct(valuation, products)
+    const asset = personalAsset({ marketId: p.marketId })
+    const name = asset?.name.ko ?? instrumentName(p.instrumentId)
+    const unit = personalQuantityUnit(p)
+    const step = product?.quantityStep ?? null
+    const krwValue = p.currency === 'USD' && reporting?.netProceedsKrw != null
+    const content = <>
+      <HomeAssetIcon symbol={asset?.icon ?? 'market-index'} size={36} />
+      <span className="mobile-holding-name min-w-0"><strong>{name}</strong><small>
+        <CompactAmount value={p.quantity} unit={unit} quantityStep={step} />
+        {Number(p.reservedQuantity) > 0 && <> · 예약 <CompactAmount value={p.reservedQuantity} unit={unit} quantityStep={step} /></>}
+        {valuation.sellOnlyProduct && ' · 매도 전용'}
+      </small></span>
+      <span className="mobile-holding-value"><strong><CompactAmount value={krwValue ? reporting.netProceedsKrw : value?.netProceeds} unit={krwValue ? 'KRW' : p.currency} /></strong>
+        {krwValue && value?.netProceeds != null && <small><CompactAmount value={value.netProceeds} unit="USD" /></small>}<small>
+        <CompactAmount value={value?.unrealizedNet} unit={p.currency} profit />
+        {value?.netReturnPercent != null && <> (<CompactAmount value={value.netReturnPercent} unit="%" />)</>}
+      </small></span>
+    </>
+    return <li key={p.marketId}>{asset
+      ? <button type="button" className="mobile-holding" aria-label={`${name} 차트 보기`} onClick={() => onOpenChart(p.marketId)}>{content}</button>
+      : <div className="mobile-holding">{content}</div>}</li>
+  })}</ul>
+}
+
 export function PersonalTradingActivity({ revision, refresh, products, valuations, desktop, summary, onOpenChart, pollMs = 15000 }: {
   revision: number; refresh: () => void; products: Product[]; valuations: ReturnType<typeof usePersonalPage<Valuation>>
   desktop: boolean; onOpenChart: (marketId: string) => void; summary?: ValuationSummary; pollMs?: number
@@ -153,18 +182,7 @@ export function PersonalTradingActivity({ revision, refresh, products, valuation
     <section id={`${id}-panel-0`} role="tabpanel" aria-labelledby={`${id}-tab-0`} hidden={activeTab !== 0} tabIndex={0}>
       <PersonalExitList exits={exits} products={products} onChanged={refresh} />
       {desktop ? <CompactHoldings products={products} valuations={valuations} complete={holdingsComplete} summary={summary} onOpenChart={onOpenChart} /> : <>
-      {valuations.items.length > 0 && <div className="activity-table-scroll overflow-x-auto"><table className="activity-table w-full"><caption className="sr-only">보유 종목별 수량과 평가 손익</caption><thead><tr><th>종목</th><th>보유 수량</th><th>평균 매수가</th><th>평가금액</th><th>미실현 순손익</th><th>원화 손익</th></tr></thead><tbody className="activity-holding-rows" onClick={openHoldingFromCell}>{valuations.items.map(valuation => {
-        const { position: p, value, reporting } = valuation
-        const product = holdingProduct(valuation, products)
-        return <tr key={p.marketId}>
-          <td><Asset marketId={p.marketId} instrumentId={p.instrumentId} onOpenChart={onOpenChart} />{valuation.sellOnlyProduct && <small>매도 전용</small>}</td>
-          <td><CompactAmount value={p.quantity} unit={personalQuantityUnit(p)} quantityStep={product?.quantityStep ?? null} /><small>매도 가능 <CompactAmount value={p.availableQuantity} unit={personalQuantityUnit(p)} quantityStep={product?.quantityStep ?? null} /></small><small>예약 <CompactAmount value={p.reservedQuantity} unit={personalQuantityUnit(p)} quantityStep={product?.quantityStep ?? null} /></small></td>
-          <td><CompactAmount value={p.averageEntryPrice} unit={p.currency} priceTick={product?.priceTick ?? null} /></td>
-          <td><HoldingValue currency={p.currency} proceeds={value?.netProceeds} krw={reporting?.netProceedsKrw} /></td>
-          <td><CompactAmount value={value?.unrealizedNet} unit={p.currency} profit /></td>
-          <td><CompactAmount value={reporting?.unrealizedNetKrw} unit="KRW" profit /><small>자산 <CompactAmount value={reporting?.assetPnlKrw} unit="KRW" /></small><small>환율 <CompactAmount value={reporting?.fxPnlKrw} unit="KRW" /></small></td>
-        </tr>
-      })}</tbody></table></div>}
+      {valuations.items.length > 0 && <MobileHoldings valuations={valuations.items} products={products} onOpenChart={onOpenChart} />}
       {!valuations.loading && !valuations.error && !valuations.items.length && <Empty title="보유 종목이 없습니다.">매수가 체결되면 수량과 평가 손익을 확인할 수 있어요.</Empty>}
       <PersonalPageControl data={valuations} />
       </>}
