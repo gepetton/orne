@@ -118,7 +118,8 @@
   .market-featured-item:has(.market-featured-value > .text-muted) .market-featured-identity { padding-inline-end: 22px; }
   .market-featured-item .market-featured-value > .text-muted { position: absolute; top: 12px; right: 10px; margin: 0; }
   .market-featured-item .market-featured-change { font-size: clamp(11px, 7.5cqi, 12px); line-height: 15px; }
-  .market-featured-item :is(.quote-change-prefix, .quote-change-suffix) { display: none; }
+  /* Mobile market cards show the percent only; the change amount stays on PC. */
+  :is(.market-featured-item, .market-headline-estimate, .macro-tile, .home-asset-card, .macro-card) :is(.quote-change-prefix, .quote-change-suffix, [data-home-fx-amount]) { display: none; }
   .market-featured-quote [data-quote-skeleton] { max-width: 100%; }
 }
 .market-redesign .indicator-section .macro-tile-identity { min-height: 28px; }
