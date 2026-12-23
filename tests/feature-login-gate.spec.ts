@@ -3,19 +3,20 @@ import { test, expect } from '@playwright/test'
 import { arenaFixture, arenaSession } from './arena-fixture'
 import { controlDomesticKrwStream } from './domestic-stock-fixture'
 
-test('mobile guest tabs hide the top header and restore it when returning to the market', async ({ page }) => {
+test('mobile guest gate hides the top header and restores it when returning to the market', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.route('https://api.orne.test/api/v1/**', route => route.fulfill({ status: 503 }))
-  await page.goto('/')
   const header = page.locator('.app-header')
   const surface = page.locator('.mobile-status-surface')
   const tabs = page.getByRole('navigation', { name: '서비스 메뉴' })
   const overlay = page.locator('.feature-login-overlay')
   const brand = header.getByRole('link', { name: 'ORNE' })
+  // Practice and the Arena main open to guests; the Arena trading screen keeps the login gate.
+  const name = '오르네 Arena'
   for (const inset of [0, 59]) {
+    await page.goto('/competitions/trade?contest=test')
     await page.evaluate(px => document.documentElement.style.setProperty('--mobile-safe-top', px + 'px'), inset)
-    for (const name of ['모의매매', '오르네 Arena']) {
-      await tabs.getByRole('link', { name, exact: true }).click()
+    {
       await expect(overlay).toBeVisible()
       await expect(surface).toHaveCSS('background-color', 'rgb(255, 255, 255)')
       await expect(header).toHaveCSS('height', '0px')
@@ -36,12 +37,12 @@ test('mobile guest tabs hide the top header and restore it when returning to the
       await expect(header).toHaveCSS('background-color', 'rgb(255, 255, 255)')
       await page.evaluate(() => window.scrollTo(0, 240))
       await expect(surface).toHaveCSS('background-color', 'rgb(255, 255, 255)')
-      expect(await surface.boundingBox()).toMatchObject({ y: 0, height: Math.max(1, inset) })
+      await expect(surface).toHaveCSS('height', inset + 'px')
     }
   }
 })
 
-for (const path of ['/calendar?date=2026-11-06&country=us#schedule', '/calendar/bea-test', '/practice', '/competitions?filter=bot', '/competitions/trade?contest=test']) {
+for (const path of ['/calendar?date=2026-11-06&country=us#schedule', '/calendar/bea-test', '/competitions/trade?contest=test']) {
   test(`guest gate preserves destination and blocks background interaction: ${path}`, async ({ page }) => {
     const requests: string[] = []
     const writes: string[] = []
@@ -118,13 +119,24 @@ test('guest calendar renders actual response behind the gate', async ({ page }) 
   await expect(page.getByRole('link', { name: 'API에서 받은 일정' })).toHaveCount(0)
 })
 
-test('guest Arena uses public competition and rankings, including legacy view without redirect', async ({ page }) => {
+test('guest Arena main shows public competition and rankings, and joining asks for login', async ({ page }) => {
   const fixture = await arenaFixture(page)
-  await page.goto('/competitions?view=trade')
-  await expect(page.locator('.feature-login-preview .leaderboard')).toContainText('느린복리')
-  await expect(page).toHaveURL('/competitions?view=trade')
+  await page.goto('/competitions?filter=bot')
+  await expect(page.locator('.feature-login-gate')).toHaveCount(0)
+  await expect(page.locator('.leaderboard')).toContainText('느린복리')
+  await page.getByRole('button', { name: '친구', exact: true }).click()
+  await expect(page.getByRole('link', { name: '로그인하고 친구 순위 보기' })).toBeVisible()
   expect(fixture.requested.some(path => path.startsWith('/me/'))).toBe(false)
+  const join = page.getByRole('link', { name: '참가하기' })
+  if (await join.count()) {
+    await join.first().click()
+    await expect(page).toHaveURL('/login')
+  }
   expect(fixture.joins()).toBe(0)
+  // The legacy trade view leads to the trading screen, which still asks for login.
+  await page.goto('/competitions?view=trade')
+  await expect(page).toHaveURL(/\/competitions\/trade/)
+  await expect(page.getByRole('heading', { name: '로그인 후 이용하세요' })).toBeVisible()
 })
 
 test('guest practice fetches live prices and candles without personal account queries', async ({ page }) => {
@@ -145,8 +157,15 @@ test('guest practice fetches live prices and candles without personal account qu
       fxObservedAt: new Date(time - 1000).toISOString(), expiresAt: new Date(time + 29000).toISOString() }],
     bars: { [sourceInstrument]: [[minute - 60, 188900, 189200, 188900, 189000], [minute, 189000, 189600, 189000, 189500]] },
   }, instrumentId)
-  await expect(page.locator('.feature-login-preview [data-testid="quote-price"]')).toContainText('189,500')
-  await expect(page.locator('.feature-login-preview .candle-chart')).toHaveAttribute('data-bars', '2')
+  await expect(page.locator('.feature-login-gate')).toHaveCount(0)
+  await expect(page.locator('.terminal-current-quote [data-price-value]')).toHaveAttribute('data-price-value', '189500')
+  await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '2')
+  await expect(page.getByRole('region', { name: '보유 및 거래 내역' })).toContainText('로그인하면 내 계좌가 보입니다')
+  // Ordering asks for login and returns to the same instrument without submitting anything.
+  await page.getByRole('button', { name: '매도', exact: true }).click()
+  await page.getByRole('link', { name: '로그인하고 매도하기' }).click()
+  await expect(page).toHaveURL('/login')
+  expect(await page.evaluate(() => window.history.state.usr.returnTo)).toBe('/practice')
   expect(requests.some(path => path.includes('/me/'))).toBe(false)
 })
 

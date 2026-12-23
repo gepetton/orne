@@ -47,7 +47,6 @@ import { useSiteAreas } from './lib/site/use-site-features'
 import { FeatureClosed } from './shared/site/FeatureClosed'
 
 const PersonalTradingPage = lazy(() => loadChunk('personal-trading', () => import('./features/personal/PersonalTradingPage')).then(module => ({ default: module.PersonalTradingPage })))
-const PublicTradingBackground = lazy(() => loadChunk('public-trading', () => import('./shared/trading/PublicTradingBackground')).then(module => ({ default: module.PublicTradingBackground })))
 const CompetitionsPage = lazy(() => loadChunk('competitions', () => import('./features/arena/CompetitionsPage')).then(module => ({ default: module.CompetitionsPage })))
 const ArenaTradingPage = lazy(() => loadChunk('arena-trading', () => import('./features/arena/ArenaTradingPage')).then(module => ({ default: module.ArenaTradingPage })))
 const AdminApp = lazy(() => loadChunk('admin', () => import('./features/admin/AdminApp')))
@@ -289,7 +288,7 @@ export default function App() {
   if (standalonePolicy) {
     return <><ScrollMemory /><main id="main-content" className="main-content min-h-screen px-7 py-6"><ErrorBoundary key={pathname} homeLink><PolicyPage page={standalonePolicy} /></ErrorBoundary></main></>
   }
-  const loginGateVisible = !closedArea && (!signedIn || auth.loading) && /^\/(practice|competitions(?:\/trade)?|calendar(?:\/[^/]+)?)\/?$/.test(pathname)
+  const loginGateVisible = !closedArea && (!signedIn || auth.loading) && /^\/(competitions\/trade|calendar(?:\/[^/]+)?)\/?$/.test(pathname)
   return (
     <MemberProfileProvider key={auth.user?.member.id || 'signed-out'} memberId={auth.user?.member.id || null}>
     <FriendsProvider key={auth.user?.member.id || 'signed-out'} memberId={auth.user?.member.id || null}>
@@ -316,8 +315,8 @@ export default function App() {
               element={<MarketsPage />}
             />
             <Route path="/markets/category/:section" element={<MarketCategoryPage />} />
-            <Route path="/practice" element={<FeatureLoginGate feature="practice" signedIn={signedIn} pending={auth.loading} background={<PublicTradingBackground />}><PersonalTradingPage /></FeatureLoginGate>} />
-            <Route path="/competitions" element={<FeatureLoginGate feature="arena" signedIn={signedIn} pending={auth.loading} background={<CompetitionsPage signedIn={false} backgroundOnly />}><CompetitionsPage signedIn={signedIn} /></FeatureLoginGate>} />
+            <Route path="/practice" element={<PersonalTradingPage />} />
+            <Route path="/competitions" element={auth.loading ? null : <CompetitionsPage key={signedIn ? 'member' : 'guest'} signedIn={signedIn} />} />
             <Route path="/competitions/trade" element={<FeatureLoginGate feature="arena" signedIn={signedIn} pending={auth.loading} background={<CompetitionsPage signedIn={false} backgroundOnly />}><ArenaTradingPage signedIn={signedIn} /></FeatureLoginGate>} />
             <Route path="/me/account" element={<AccountPage login={auth.user ? { provider: auth.user.provider, signedInAt: auth.user.member.lastLoginAt } : null} signedIn={signedIn} onSignOut={() => { void signOut() }} />} />
             <Route path="/me/overview" element={<MemberOverview signedIn={signedIn} />} />

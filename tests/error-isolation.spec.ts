@@ -26,7 +26,7 @@ test('a blocked page module reloads once and the shell can navigate away', async
     }
     return route.continue()
   })
-  await page.route(/\/PublicTradingBackground(?:\.tsx|-[^/]+\.js)(?:\?.*)?$/, route => {
+  await page.route(/\/PersonalTradingPage(?:\.tsx|-[^/]+\.js)(?:\?.*)?$/, route => {
     failures++
     return route.abort()
   })
@@ -52,7 +52,7 @@ test('a recovered page module clears its reload record for the next deployment',
     }
     return route.continue()
   })
-  await page.route(/\/PublicTradingBackground(?:\.tsx|-[^/]+\.js)(?:\?.*)?$/, route => {
+  await page.route(/\/PersonalTradingPage(?:\.tsx|-[^/]+\.js)(?:\?.*)?$/, route => {
     if (!blocked) return route.continue()
     failures++
     blocked = false
@@ -65,8 +65,8 @@ test('a recovered page module clears its reload record for the next deployment',
   expect(failures).toBe(1)
 
   // A later deployment removes the chunk again: the tab reloads once more, then shows the fallback.
-  await page.unroute(/\/PublicTradingBackground(?:\.tsx|-[^/]+\.js)(?:\?.*)?$/)
-  await page.route(/\/PublicTradingBackground(?:\.tsx|-[^/]+\.js)(?:\?.*)?$/, route => {
+  await page.unroute(/\/PersonalTradingPage(?:\.tsx|-[^/]+\.js)(?:\?.*)?$/)
+  await page.route(/\/PersonalTradingPage(?:\.tsx|-[^/]+\.js)(?:\?.*)?$/, route => {
     failures++
     return route.abort()
   })

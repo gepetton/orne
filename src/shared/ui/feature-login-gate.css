@@ -13,11 +13,6 @@
   .feature-login-button:focus-visible { outline: 2px solid var(--orne-paper); outline-offset: 4px; }
   .feature-login-pending { @apply flex items-center; }
   .feature-login-spinner { @apply rounded-full border-2 border-current border-r-transparent; color: var(--orne-paper); }
-  .guest-trading-market { @apply px-4 pt-4; }
-  .guest-trading-order { @apply p-5; }
-  .guest-trading-order h2 { @apply mb-5 text-lg font-semibold; }
-  .guest-trading-order label { @apply mb-5 block text-xs text-muted; }
-  .guest-trading-order input { @apply mt-2 block h-11 w-full rounded-lg border border-line bg-transparent px-3; }
 
   @media (max-width: 767px) {
     .feature-login-preview { overflow-x: clip; }
@@ -25,11 +20,9 @@
       & .feature-login-veil {
         background: color-mix(in srgb, var(--orne-ink) 32%, transparent);
       }
-      /* The guest background follows the mobile trading order: list, chart, then order. */
+      /* The guest background follows the mobile trading order. */
       & .terminal-workspace { grid-template-columns: minmax(0, 1fr); }
       & .terminal-market { border-right: 0; padding-inline: 0; }
-      & .guest-trading-market { padding-inline: 0; }
-      & .guest-trading-order { padding-inline: 0; border-top: 1px solid var(--terminal-line, var(--ob-border)); }
       & .feature-login-content { padding: 16px; }
       & .feature-login-panel {
         display: flex;
