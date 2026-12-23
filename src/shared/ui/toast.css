@@ -1,0 +1,19 @@
+@layer feature-components {
+.orne-toast {
+  position:fixed;
+  inset-inline-start:50%;
+  bottom:calc(var(--mobile-tabs-height, 0px) + 16px);
+  transform:translateX(-50%);
+  width:max-content;
+  max-width:min(480px, calc(100vw - 32px));
+  padding:9px 16px;
+  border-radius:10px;
+  background:var(--orne-brand-graphite);
+  color:var(--orne-paper);
+  font-size:13px;
+  line-height:1.5;
+  text-align:center;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+}

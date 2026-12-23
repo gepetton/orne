@@ -78,10 +78,6 @@
   .admin-empty strong { @apply text-sm font-medium; color:var(--ad-text); }
   .admin-empty span { @apply text-xs; }
   .admin-empty .ob-icon { @apply mb-1; }
-  .admin-toast { @apply flex items-center gap-3 rounded-lg px-4 py-3 text-xs; }
-  .admin-toast > .ob-icon { @apply w-4 h-4; color:var(--orne-text-06); }
-  .admin-toast button { @apply ml-3; }
-  .admin-toast button .ob-icon { @apply w-3.5 h-3.5; }
   .admin-shell button:focus-visible,.admin-shell a:focus-visible,.admin-shell select:focus-visible,.admin-dialog-body :is(input,select,textarea,button):focus-visible { outline:2px solid var(--ad-accent); outline-offset:3px; }
   .admin-skip { @apply -top-20 left-56 px-4 py-3 rounded-md; background:var(--ad-surface); }
   .admin-skip:focus { @apply top-3; }

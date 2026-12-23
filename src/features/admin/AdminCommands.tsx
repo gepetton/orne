@@ -7,6 +7,7 @@ import { fieldLabel, fieldValue } from '../../lib/admin/fields'
 import { financeLabels, type FinanceResultKind } from '../../lib/admin/finance'
 import { AdminFinanceResult } from './AdminFinanceResult'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
+import { useToast } from '../../shared/ui/Toast'
 type Pending = CommandDraft & { body: Record<string, unknown> & { commandId: string; reason: string } }
 export function AdminCommandProvider({ memberId, children }: { memberId: string; children: ReactNode }) {
   const storageKey = `orne:admin:pending:${memberId}`
@@ -17,9 +18,10 @@ export function AdminCommandProvider({ memberId, children }: { memberId: string;
     } catch { return null }
   })
   const [draft, setDraft] = useState<CommandDraft | null>(null), [reason, setReason] = useState(''), [error, setError] = useState('')
-  const [busy, setBusy] = useState(false), [definite, setDefinite] = useState(false), [revision, setRevision] = useState(0), [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false), [definite, setDefinite] = useState(false), [revision, setRevision] = useState(0)
   const [receipt, setReceipt] = useState<{ title: string; kind: FinanceResultKind; data: unknown } | null>(null)
   const submitting = useRef(false)
+  const [showToast, hideToast] = useToast()
   const current = pending ?? draft
   async function execute() {
     if (!current || submitting.current || (!pending && !reason.trim())) return
@@ -32,7 +34,7 @@ export function AdminCommandProvider({ memberId, children }: { memberId: string;
       sessionStorage.removeItem(storageKey)
       setPending(null); setDraft(null); setReason(''); setRevision(v => v + 1)
       if (command.resultKind) setReceipt({ title: command.title, kind: command.resultKind, data: response })
-      else setNotice(`${command.title}: 서버 처리 결과를 확인했습니다.`)
+      else showToast(`${command.title}: 서버 처리 결과를 확인했습니다.`, 'info')
     } catch (e) {
       setError(adminError(e))
       setDefinite(e instanceof MemberApiError && [400, 403, 404, 409, 422].includes(e.status))
@@ -44,10 +46,9 @@ export function AdminCommandProvider({ memberId, children }: { memberId: string;
     setDraft(null); setError(''); setReason('')
   }
   const changes = current?.body.data && typeof current.body.data === 'object' ? Object.entries(current.body.data as Record<string, unknown>) : []
-  return <AdminCommands value={{ revision, locked: !!current || !!receipt, propose: next => { if (!current && !receipt) { setDraft(next); setReason(''); setError(''); setDefinite(false); setNotice('') } } }}>
+  return <AdminCommands value={{ revision, locked: !!current || !!receipt, propose: next => { if (!current && !receipt) { setDraft(next); setReason(''); setError(''); setDefinite(false); hideToast() } } }}>
     {children}
     {receipt && <FeatureDialog title={`${receipt.title} 결과`} onClose={() => setReceipt(null)}><AdminFinanceResult kind={receipt.kind} result={receipt.data} /></FeatureDialog>}
-    {notice && <div className="admin-toast fixed right-8 bottom-7 z-[60] max-w-[560px] text-(--orne-paper) [box-shadow:0_4px_20px_color-mix(in_srgb,var(--orne-accent-97)_12.5490196078%,transparent)] [background:var(--orne-text-85)]" role="status"><span>{notice}</span><button aria-label="알림 닫기" onClick={() => setNotice('')}>×</button></div>}
     {current && <FeatureDialog title={current.title} onClose={close} dismissible={!busy && (!pending || definite)}><form className="admin-dialog-body admin-form" onSubmit={e => { e.preventDefault(); void execute() }}>
       <p>서버에 적용할 내용을 확인하세요. 처리 사유와 변경 이력이 기록됩니다.</p>
       {current.warning && <p className="admin-warning" role="note"><strong>위험 작업</strong> {current.warning}</p>}

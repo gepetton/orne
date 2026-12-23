@@ -3,13 +3,15 @@ import { authStore } from '../../lib/auth/session'
 import { arenaDate } from '../../lib/arena/api'
 import { conditionKey, conditionalStatus, restoreCondition, type ConditionalOrder, type ExitKind, type AttachedExitHistory } from '../../lib/arena/exit-orders'
 import { useArenaRead } from '../../lib/arena/use-arena'
-import { cancelArenaOrder, placeArenaOrder, useArenaListPoll } from '../../lib/arena/arena-notices'
+import { cancelArenaOrder, placeArenaOrder, useArenaCommandConfirmed, useArenaListPoll } from '../../lib/arena/arena-notices'
 import { useTradingPage } from '../../lib/arena/use-trading-page'
-import { statusLabel, terminalFailure, tradingError, tradingPath } from '../../lib/arena/trading'
+import { statusLabel, tradingError, tradingPath } from '../../lib/arena/trading'
+import { orderFailure, sendUntilKnown } from '../../lib/account/order-outcome'
 import { TradingPageControl } from '../../shared/trading/TradingPageControl'
 import { CompactAmount } from '../../shared/trading/HoldingAmount'
 import type { Product } from '../../lib/arena/api'
-import { formatTradeRate } from '../../lib/trading-format'
+import { formatTradeQuantity, formatTradeRate } from '../../lib/trading-format'
+import { useToast, useToastWhen } from '../../shared/ui/Toast'
 import './arena-exit-orders.css'
 
 const AttachmentContext = createContext<(key: string, value?: AttachedExitHistory) => void>(() => {})
@@ -33,29 +35,51 @@ export function ArenaExitOrders({ products, member, id, kind, name, parents, mar
   const orders = useTradingPage<ConditionalOrder>(id, suffix, revision, true, useArenaListPoll())
   const [restored] = useState(() => { try { return { pending: restoreCondition(key, kind), invalid: false } } catch { return { pending: null, invalid: true } } })
   const [pending, setPending] = useState(restored.pending)
-  const [busy, setBusy] = useState<string | null>(null), [error, setError] = useState(''), [receipt, setReceipt] = useState<ConditionalOrder | null>(null)
-  const lock = useRef(false), alive = useRef(true)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [showToast] = useToast()
+  const lock = useRef(false), alive = useRef(true), dropped = useRef(false)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  useEffect(() => {
+    // A broken record cannot be resent: drop it and reread, so the history shows what the server holds.
+    if (!restored.invalid || dropped.current) return
+    dropped.current = true
+    try { sessionStorage.removeItem(key) } catch { /* nothing stored */ }
+    refresh()
+    showToast('이전 조건 주문 정보를 읽지 못해 내역을 새로 불러왔어요.', 'info')
+  }, [restored.invalid, key, refresh, showToast])
+  useEffect(() => {
+    const p = restored.pending
+    if (p) showToast(`이전 ${p.target.label} 조건 주문(수량 ${formatTradeQuantity(p.body.quantity)})의 결과를 아직 확인하지 못했어요. 조건 주문 다시 보내기를 눌러 주세요.`, 'info', 6000)
+  }, [restored.pending, showToast])
   const current = () => alive.current && authStore.getSnapshot().user?.member.id === member
+  useArenaCommandConfirmed(id, pending?.body.clientKey, () => {
+    if (lock.current || !current()) return
+    try { sessionStorage.removeItem(key) } catch { /* nothing stored */ }
+    setPending(null); refresh()
+    showToast('조건 주문이 등록됐어요.', 'info')
+  })
   async function submit() {
     const p = pending
-    if (!p || lock.current || !current() || restored.invalid) return
-    lock.current = true; setBusy('submit'); setError('')
+    if (!p || lock.current || !current()) return
+    lock.current = true; setBusy('submit')
+    const drop = () => { try { sessionStorage.removeItem(key) } catch { /* nothing stored */ } }
     try {
-      sessionStorage.setItem(key, JSON.stringify(p)); setPending(p)
-      const result = await placeArenaOrder<ConditionalOrder>(id, `${kind}-exit`, `${tradingPath(id)}/${suffix}`, p.body)
-      sessionStorage.removeItem(key)
-      if (current()) { setPending(null); setReceipt(result); refresh() }
-    } catch (e) {
-      if (terminalFailure(e)) { sessionStorage.removeItem(key); if (current()) setPending(null) }
-      if (current()) setError(tradingError(e))
+      try { sessionStorage.setItem(key, JSON.stringify(p)) } catch { /* kept in memory */ }
+      const result = await sendUntilKnown(() => placeArenaOrder<ConditionalOrder>(id, `${kind}-exit`, `${tradingPath(id)}/${suffix}`, p.body), true, current)
+      drop()
+      if (current()) { setPending(null); showToast(`조건 주문을 등록했어요. 주문 수량 ${formatTradeQuantity(result.monitoredQuantity)}`, 'info'); refresh() }
+    } catch (thrown) {
+      const { error: e, outcome } = orderFailure(thrown, true)
+      if (outcome !== 'unknown') { drop(); if (current()) { setPending(null); refresh() } }
+      if (current()) showToast(outcome === 'accepted' ? '이미 등록된 조건 주문이에요. 내역을 새로 불러왔어요.'
+        : outcome === 'rejected' ? tradingError(e) : `${tradingError(e)} 조건 주문 다시 보내기를 눌러 결과를 확인해 주세요.`)
     } finally { lock.current = false; if (current()) setBusy(null) }
   }
   async function cancel(order: string) {
     if (lock.current || !current()) return
-    lock.current = true; setBusy(order); setError('')
+    lock.current = true; setBusy(order)
     try { await cancelArenaOrder(id, `${kind}-exit`, `${tradingPath(id)}/${suffix}/${encodeURIComponent(order)}/cancel`, order); if (current()) refresh() }
-    catch (e) { if (current()) { setError(tradingError(e)); orders.reload() } }
+    catch (e) { if (current()) { showToast(tradingError(e)); orders.reload() } }
     finally { lock.current = false; if (current()) setBusy(null) }
   }
   const [pageAttachments, setPageAttachments] = useState<Record<string, AttachedExitHistory>>({})
@@ -69,6 +93,8 @@ export function ArenaExitOrders({ products, member, id, kind, name, parents, mar
     })
   }, [])
   const shown = pending
+  const waitingError = orders.items.find(o => o.lastError)?.lastError
+  useToastWhen(waitingError && `조건 주문 처리 대기: ${waitingError}`, 'info')
   const linked = new Set<string>()
   const triggers = new Map<string, string>()
   for (const attachment of [...parents.map(p => p.attachedExit), ...Object.values(pageAttachments)]) {
@@ -119,7 +145,7 @@ export function ArenaExitOrders({ products, member, id, kind, name, parents, mar
           {o.triggerKind && <div>{o.triggerKind === 'stop_loss' ? '손절 발동' : o.triggerKind === 'take_profit' ? '익절 발동' : o.triggerKind} 가격 {triggerPrice ? price(triggerPrice) : '—'}</div>}
           {o.executionStatus && <div>{statusLabel(o.executionStatus)} (체결 <CompactAmount value={o.filledQuantity} unit="" quantityStep={product?.quantityStep ?? null} /> / 취소 <CompactAmount value={o.cancelledQuantity} unit="" quantityStep={product?.quantityStep ?? null} />)</div>}
           {o.reason && <div>{o.reason}</div>}
-          {o.lastError && <div role="status">처리 대기: {o.lastError}</div>}
+          {o.lastError && <div title={o.lastError}>처리 대기</div>}
           <div>만료 {arenaDate(o.expiresAt)}</div>
           {['armed', 'triggered'].includes(o.status) && <button type="button" className="feature-text-link min-h-11" disabled={!!busy} onClick={() => void cancel(o.id)}>{busy === o.id ? '취소 중' : '조건 취소'}</button>}
           </div>
@@ -134,23 +160,9 @@ export function ArenaExitOrders({ products, member, id, kind, name, parents, mar
   return <AttachmentContext.Provider value={register}>
     {children(renderAttached, renderTrigger, (!showStandalone || !standalone.length) && !orders.loading && !orders.error && !pending, cancelCondition)}
     <div className="arena-exit-records">
-      {restored.invalid && <p role="alert">이전 조건 주문 정보를 읽지 못했습니다. 내역 확인이 필요합니다.</p>}
-      {shown ? <>
-        <h3>{shown.target.label} {kind === 'leverage' && (shown.target.direction === 'short' ? '숏' : '롱')}</h3>
-        <dl className="exit-review">
-          <div><dt>주문 수량</dt><dd><CompactAmount value={shown.body.quantity} unit="" quantityStep={null} /></dd></div>
-          {shown.body.stopLoss && <div><dt>손절가</dt><dd><span title={shown.body.stopLoss}>{shown.body.stopLoss} {shown.target.currency}</span> {shown.target.direction === 'short' ? '이상' : '이하'}</dd></div>}
-          {shown.body.takeProfit && <div><dt>익절가</dt><dd><span title={shown.body.takeProfit}>{shown.body.takeProfit} {shown.target.currency}</span> {shown.target.direction === 'short' ? '이하' : '이상'}</dd></div>}
-          <div><dt>발동 기준</dt><dd>{shown.target.direction === 'short' ? '매도 호가' : '매수 호가'}</dd></div>
-        </dl>
-        <p className="exit-note">조건에 닿으면 시장가로 주문합니다. 체결가는 달라질 수 있으며 미체결 수량은 취소됩니다.</p>
-        {shown.body.stopLoss && shown.body.takeProfit && <p className="exit-note">먼저 발동한 조건만 실행됩니다.</p>}
-        <div className="my-4 flex gap-3">
-          <button type="button" className="feature-button primary whitespace-nowrap" disabled={!!busy} onClick={() => void submit()}>{busy ? '설정 중' : '같은 조건 주문 다시 확인'}</button>
-        </div>
-      </> : null}
-      {error && <p role="alert">{error}</p>}
-      {receipt && <p role="status">조건 등록 완료. 주문 수량 <CompactAmount value={receipt.monitoredQuantity} unit="" quantityStep={null} /></p>}
+      {shown && <div className="my-4 flex gap-3">
+        <button type="button" className="feature-button primary whitespace-nowrap" disabled={!!busy} onClick={() => void submit()}>{busy ? '설정 중' : '조건 주문 다시 보내기'}</button>
+      </div>}
       {showStandalone && history}
     </div>
   </AttachmentContext.Provider>

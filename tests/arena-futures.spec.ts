@@ -7,7 +7,8 @@ async function futures(page: Page, options: { lost?: boolean; shortage?: boolean
   const currency = options.won ? 'KRW' : options.fx ? 'USD' : 'USDT'
   const previews: Record<string, unknown>[] = []
   const posted: { path: string; body: Record<string, unknown> }[] = [], markets: Record<string, unknown>[] = [], limits: Record<string, unknown>[] = [], exits: Record<string, unknown>[] = [], fundingQueries: string[] = []
-  let lost = !!options.lost, exitLost = !!options.exitLost, cancelled = 0, remaining = options.historical ? '0' : '2'
+  // A lost request fails the first try and both quiet resends, so the member's own retry is what lands.
+  let lost = options.lost ? 3 : 0, exitLost = options.exitLost ? 3 : 0, cancelled = 0, remaining = options.historical ? '0' : '2'
   await page.route('https://api.orne.test/api/v1/**', async route => {
     const r = route.request(), u = new URL(r.url()), p = u.pathname, method = r.method()
     if (!p.includes(`/me/competitions/${contestId}/`)) return route.fallback()
@@ -34,7 +35,7 @@ async function futures(page: Page, options: { lost?: boolean; shortage?: boolean
       if (method === 'GET') return route.fulfill({ json: { items: markets, nextCursor: null } })
       const body = r.postDataJSON(); posted.push({ path: p, body }); expect(r.headers().authorization).toMatch(/^Bearer /)
       if (!markets.length) markets.push({ ...body, id: 'order1', entryId: 'entry1', closedQuantity: '2', openedQuantity: '0.5', filledQuantity: '2.5', cancelledQuantity: '0.5', status: 'partially_filled', reason: 'LIQUIDITY_EXHAUSTED', createdAt: new Date().toISOString() })
-      if (lost) { lost = false; return route.abort('failed') }
+      if (lost > 0) { lost--; return route.abort('failed') }
       return route.fulfill({ json: markets[0] })
     }
     if (p.endsWith('/leverage-limit-orders')) {
@@ -51,7 +52,7 @@ async function futures(page: Page, options: { lost?: boolean; shortage?: boolean
       if (method === 'GET') return route.fulfill({ json: { items: exits, nextCursor: null } })
       const body = r.postDataJSON(); posted.push({ path: p, body })
       if (!exits.length) { remaining = '1.5'; exits.push({ id: 'exit1', marginId: 'margin1', currency: 'USDT', quantity: body.quantity, price: '110', releasedMargin: '50', realizedPnl: '5', fee: '0.011', cashReturn: '54.989', remainingQuantity: '1.5', remainingMargin: '150', exitedAt: new Date().toISOString() }) }
-      if (exitLost) { exitLost = false; return route.abort('failed') }
+      if (exitLost > 0) { exitLost--; return route.abort('failed') }
       return route.fulfill({ json: exits[0] })
     }
     if (p.endsWith('/funding')) {
@@ -215,10 +216,11 @@ test('short IOC displays reversal, actual margin, and recovers identical request
   await expect(dialog).not.toContainText(/신규 진입 수량|추가 필요 자금/)
 
   await dialog.getByRole('button', { name: '동의하고 선물 주문' }).click()
-  await expect(dialog.getByRole('button', { name: '같은 선물 주문 확인·재시도' })).toBeVisible()
+  await expect(form.getByRole('button', { name: '선물 주문 다시 보내기' })).toBeVisible({ timeout: 10_000 })
+  await expect(dialog).toHaveCount(0)
   await page.reload(); await page.getByRole('navigation', { name: '매매 방식' }).getByRole('button', { name: '선물 매매', exact: true }).click()
-  await page.getByRole('button', { name: '같은 선물 요청 확인·재시도' }).click()
-  await expect(page.getByRole('button', { name: '같은 선물 요청 확인·재시도' })).toHaveCount(0)
+  await page.getByRole('button', { name: '선물 주문 다시 보내기' }).click()
+  await expect(page.getByRole('button', { name: '선물 주문 다시 보내기' })).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: '부분 체결 · 체결 2.5 · 취소 0.5' })).toHaveCount(0)
   await page.getByRole('tab', { name: '주문 내역' }).click()
   await expect(page.getByRole('button', { name: '상세보기', exact: true })).toHaveCount(1)
@@ -231,7 +233,7 @@ test('short IOC displays reversal, actual margin, and recovers identical request
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await receipt.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   await page.keyboard.press('Escape')
-  expect(f.posted).toHaveLength(2); expect(f.posted[1]).toEqual(f.posted[0]); expect(f.posted[0].body).toEqual({ clientKey: expect.any(String), productRuleId: 'rule1', quantity: '3', leverage: 3, side: 'short', mode: 'simulation' })
+  expect(f.posted).toHaveLength(4); expect(new Set(f.posted.map(item => JSON.stringify(item))).size).toBe(1); expect(f.posted[0].body).toEqual({ clientKey: expect.any(String), productRuleId: 'rule1', quantity: '3', leverage: 3, side: 'short', mode: 'simulation' })
   expect(errors).toEqual([])
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.screenshot({ path: '/tmp/orne-arena-futures.png', fullPage: true, animations: 'disabled' })
@@ -314,9 +316,9 @@ test('partial exit separates released margin, pnl, fee and retries same reduce-o
   await expect(dialog).toContainText('청산 기준 평가액2.2 USDT')
   await page.getByLabel('종료 수량', { exact: true }).fill('0.5'); await dialog.getByRole('button', { name: '포지션 종료 확인', exact: true }).click()
   const review = dialog.getByRole('region', { name: '포지션 종료 확인' }); await expect(review).toContainText('반환 증거금50'); await expect(review).toContainText('실현손익5'); await expect(review).toContainText('종료 수수료0.011'); await expect(review).toContainText('예상 반환액54.989')
-  await review.getByRole('button', { name: '동의하고 포지션 종료' }).click(); await review.getByRole('button', { name: '같은 종료 요청 확인·재시도' }).click()
-  await expect(dialog).toContainText('종료 완료 · 반환액 54.989 USDT · 남은 수량 1.5')
-  expect(f.posted).toHaveLength(2); expect(f.posted[1]).toEqual(f.posted[0]); expect(f.posted[0].path).toContain('/leverage-positions/margin1/exits'); expect(f.posted[0].body).toEqual({ clientKey: expect.any(String), quantity: '0.5', mode: 'simulation' })
+  await review.getByRole('button', { name: '동의하고 포지션 종료' }).click(); await dialog.getByRole('button', { name: '포지션 종료 다시 보내기' }).click({ timeout: 10_000 })
+  await expect(dialog).toContainText('포지션을 종료했어요. 반환액 54.989 USDT, 남은 수량 1.5')
+  expect(f.posted).toHaveLength(4); expect(new Set(f.posted.map(item => JSON.stringify(item))).size).toBe(1); expect(f.posted[0].path).toContain('/leverage-positions/margin1/exits'); expect(f.posted[0].body).toEqual({ clientKey: expect.any(String), quantity: '0.5', mode: 'simulation' })
 })
 
 test('funding uses event cursor preserving sub-cent delta and missing close is not zero', async ({ page }) => {
@@ -341,7 +343,7 @@ test('insufficient collateral prevents order and does not auto exchange', async 
 test('unavailable quotes block entry and exit preview without fabricated risk values', async ({ page }) => {
   const f = await futures(page, { unavailable: true })
   await page.getByRole('button', { name: '시장가', exact: true }).click()
-  await page.getByRole('button', { name: /^(롱|숏) 주문$/ }).click(); await expect(page.getByRole('form', { name: '대회 선물 주문' }).getByRole('alert')).toContainText('모의매매가 아직 활성화되지 않았습니다')
+  await page.getByRole('button', { name: /^(롱|숏) 주문$/ }).click(); await expect(page.getByRole('alert').filter({ hasText: '모의매매가 아직 활성화되지 않았습니다' })).toBeVisible()
   await page.getByRole('button', { name: '청산', exact: true }).click(); const dialog = page.getByRole('dialog'); await expect(dialog.getByRole('button', { name: '평가 다시 확인' })).toBeVisible()
   await page.getByLabel('종료 수량', { exact: true }).fill('0.5'); await dialog.getByRole('button', { name: '포지션 종료 확인', exact: true }).click()
   await expect(dialog).toContainText('최신 호가를 확인하지 못했습니다'); await expect(dialog.getByRole('button', { name: '동의하고 포지션 종료' })).toHaveCount(0); expect(f.posted).toEqual([])
@@ -372,9 +374,9 @@ test('frozen price filters enforce price increments and minimum value on entry o
   await page.getByRole('button', { name: '지정가', exact: true }).click()
   await page.getByLabel('수량', { exact: true }).fill('0.1')
   await page.getByLabel('주문가격', { exact: true }).fill('100.01')
-  await expect(page.getByRole('form', { name: '대회 선물 주문' }).getByRole('alert')).toContainText('0.05 단위')
+  await expect(page.getByRole('alert')).toContainText('0.05 단위')
   await page.getByLabel('주문가격', { exact: true }).fill('100')
-  await expect(page.getByRole('form', { name: '대회 선물 주문' }).getByRole('alert')).toContainText('최소 주문금액은 50')
+  await expect(page.getByRole('alert')).toContainText('최소 주문금액은 50')
   await expect(page.getByRole('button', { name: /^(롱|숏) 주문$/ })).toBeDisabled()
   await page.getByLabel('수량', { exact: true }).fill('1')
   await expect(page.getByRole('button', { name: /^(롱|숏) 주문$/ })).toBeEnabled()
@@ -386,7 +388,7 @@ test('quantity limits distinguish market maximum from limit maximum', async ({ p
   await page.reload(); await page.getByRole('navigation', { name: '매매 방식' }).getByRole('button', { name: '선물 매매', exact: true }).click()
   await page.getByRole('button', { name: '시장가', exact: true }).click()
   await page.getByLabel('수량', { exact: true }).fill('3')
-  await expect(page.getByRole('form', { name: '대회 선물 주문' }).getByRole('alert')).toContainText('시장가 최대 주문 수량은 2')
+  await expect(page.getByRole('alert')).toContainText('시장가 최대 주문 수량은 2')
   await expect(page.getByRole('button', { name: /^(롱|숏) 주문$/ })).toBeDisabled()
   await page.getByRole('button', { name: '지정가', exact: true }).click()
   await page.getByLabel('주문가격', { exact: true }).fill('100')
@@ -466,11 +468,11 @@ test('market entry authorizes only the previewed KRW cap and replays the identic
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('원화 최대 출금액20,000원')
   await dialog.getByRole('button', { name: '동의하고 선물 주문' }).click()
-  await dialog.getByRole('button', { name: '같은 선물 주문 확인·재시도' }).click()
-  await expect.poll(() => f.posted.length).toBe(2)
+  await page.getByRole('form', { name: '대회 선물 주문' }).getByRole('button', { name: '선물 주문 다시 보내기' }).click({ timeout: 10_000 })
+  await expect.poll(() => f.posted.length).toBe(4)
   expect(f.previews).toHaveLength(1)
   expect(f.posted[0].body).toEqual({ ...f.previews[0], autoFx: { quoteId: 'q1', maxDebitAmount: '20000' } })
-  expect(f.posted[1].body).toEqual(f.posted[0].body)
+  expect(new Set(f.posted.map(item => JSON.stringify(item))).size).toBe(1)
 })
 
 test('limit funding needs a new confirmation after quote expiry and after cap rejection', async ({ page }) => {

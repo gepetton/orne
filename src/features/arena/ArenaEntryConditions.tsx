@@ -3,6 +3,7 @@ import Decimal from 'decimal.js'
 import { currencyLabel, unitPriceLabel } from '../../lib/currency'
 import { createPortal } from 'react-dom'
 import { ArenaExitPanel } from './ArenaExitPanel'
+import { useToastWhen } from '../../shared/ui/Toast'
 import './arena-exit-orders.css'
 
 export type EntryConditions = { mode: 'percent' | 'price'; stop: string; take: string }
@@ -23,6 +24,8 @@ export function ArenaEntryConditions({ value, onChange, short, currency, priceTi
   })
   const ordered = !validNumbers || percent || !draft.stop || !draft.take ||
     (short ? new Decimal(draft.stop).gt(draft.take) : new Decimal(draft.stop).lt(draft.take))
+  useToastWhen(!!anchor && !validNumbers && (percent ? '양수를 입력하세요. 하락률은 100% 미만입니다.' : '0보다 큰 가격을 입력하세요.'))
+  useToastWhen(!!anchor && !ordered && (short ? '손절가는 익절가보다 높아야 합니다.' : '익절가는 손절가보다 높아야 합니다.'))
   const display = (raw: string) => value.mode === 'percent' ? `${raw}%` : unitPriceLabel(raw, currency, priceTick, instrumentId)
   return <>
     <div className="entry-condition-control min-h-11">
@@ -52,8 +55,6 @@ export function ArenaEntryConditions({ value, onChange, short, currency, priceTi
           <input inputMode="decimal" placeholder="입력" value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} />
           <small>{percent ? ((key === 'stop') !== short ? '% 하락' : '% 상승') : currencyLabel(currency)}</small>
         </label>)}
-        {!validNumbers && <p role="alert">{percent ? '양수를 입력하세요. 하락률은 100% 미만입니다.' : '0보다 큰 가격을 입력하세요.'}</p>}
-        {!ordered && <p role="alert">{short ? '손절가는 익절가보다 높아야 합니다.' : '익절가는 손절가보다 높아야 합니다.'}</p>}
         <div className="entry-condition-actions">
           {(value.stop || value.take) && <button type="button" className="feature-text-link" onClick={() => { onChange(emptyConditions); setAnchor(null) }}>조건 해제</button>}
           <button type="button" className="feature-button whitespace-nowrap" onClick={() => setAnchor(null)}>취소</button>

@@ -3,6 +3,7 @@ import type { AttachedExitHistory } from './exit-orders'
 import { orderPriceErrors } from "../account/order-price-filters"
 import type { AutoFxEstimate } from './fx'
 import { MemberApiError } from '../account/api'
+import { orderOutcome } from '../account/order-outcome'
 import { competitionPath, arenaError } from './api'
 import { placeArenaOrder } from './arena-notices'
 export const tradingPath = (id: string) => `/me${competitionPath(id)}`
@@ -34,8 +35,9 @@ export async function submitOrder(id: string, pending: PendingOrder): Promise<Re
     ? { kind: 'market', order: await placeArenaOrder<IocReceipt>(id, 'spot', `${tradingPath(id)}/spot-orders`, pending.body) }
     : { kind: 'limit', order: await placeArenaOrder<LimitReceipt>(id, 'spot-limit', `${tradingPath(id)}/spot-limit-orders`, pending.body) }
 }
+/** The first try's failure leaves nothing to resend: refused, or already held under the same key. */
 export function terminalFailure(e: unknown) {
-  return e instanceof MemberApiError && e.status >= 400 && e.status < 500 && ![401, 408, 429].includes(e.status) && !e.code.endsWith('_KEY_CONFLICT')
+  return orderOutcome(e, false) !== 'unknown'
 }
 export function tradingError(e: unknown) {
   if (e instanceof MemberApiError) {

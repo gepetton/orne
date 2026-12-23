@@ -7,9 +7,10 @@ import { ErrorBoundary } from './shared/ui/ErrorBoundary'
 import App from './App'
 import { SiteMaintenanceGate } from './shared/site/SiteMaintenanceGate'
 import { PreferencesProvider } from './lib/preferences'
+import { ToastProvider } from './shared/ui/Toast'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing root element')
 createRoot(root).render(
-  <StrictMode><ErrorBoundary homeLink><BrowserRouter><SiteMaintenanceGate><PreferencesProvider><App /></PreferencesProvider></SiteMaintenanceGate></BrowserRouter></ErrorBoundary></StrictMode>,
+  <StrictMode><ErrorBoundary homeLink><BrowserRouter><SiteMaintenanceGate><PreferencesProvider><ToastProvider><App /></ToastProvider></PreferencesProvider></SiteMaintenanceGate></BrowserRouter></ErrorBoundary></StrictMode>,
 )

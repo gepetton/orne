@@ -14,15 +14,16 @@ import { authStore } from '../../lib/auth/session'
 import { executionFeeLabel } from '../../lib/arena/api'
 import { futuresEntrySourceIssue, futuresQuantityUnit, futuresSide, type FuturesProduct } from '../../lib/arena/futures'
 import { arenaMetalContractSize } from '../../lib/arena/product-universe'
-import type { FuturesCommands } from '../../lib/arena/use-futures-command'
+import { futuresRetryLabel, type FuturesCommands } from '../../lib/arena/use-futures-command'
 import { OrderQuantityShortcuts } from '../../shared/trading/OrderQuantityShortcuts'
 import { useLimitPriceDraft } from '../../lib/account/use-limit-price-draft'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
+import { useToastWhen } from '../../shared/ui/Toast'
 export function ArenaFuturesTicket({ member, id, product, enabled, buyingPowerLabel, commands }: { member: string; id: string; product: FuturesProduct | null; enabled: boolean; buyingPowerLabel: string; commands: FuturesCommands }) {
   const [side, setSide] = useState<'long' | 'short'>('long')
   const { type, selectOrderType, price, setPrice } = useLimitPriceDraft(product)
   const [quantity, setQuantity] = useState('1'), [leverage, setLeverage] = useState(1)
-  const [draftReview, setReview] = useState<FuturesFundingReview | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState('')
+  const [draftReview, setReview] = useState<FuturesFundingReview | null>(null), [busy, setBusy] = useState(false)
   const lock = useRef(false), alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   const selected = useRef(product?.id)
@@ -53,11 +54,13 @@ export function ArenaFuturesTicket({ member, id, product, enabled, buyingPowerLa
   const supportsExit = useEntryExitSupport(!!attachedExit)
   const awaitingAttachmentApi = !!attachedExit && !supportsExit
   const valid = !awaitingAttachmentApi && !quantityIssue && !filtersError && !!product && allowed && positive(quantity) && new Decimal(quantity).mod(product.quantityStep).isZero() && new Decimal(quantity).lte(product.maxQuantity) && (type === 'market' || positive(price))
+  useToastWhen(quantityIssue)
+  useToastWhen(filtersError)
+  useToastWhen(!allowed && !commands.pending && !commands.failed && (sourceIssue ?? '현재 신규 선물 주문을 할 수 없어요.'), 'info')
   async function quote(command: EntryCommand) {
     if (lock.current || commands.busy || commands.pending || !product || !allowed) return
     lock.current = true
     setBusy(true)
-    setError('')
     try {
       const next = await readFuturesFunding(id, command, product.currency)
       if (current(command.body.productRuleId)) {
@@ -68,7 +71,7 @@ export function ArenaFuturesTicket({ member, id, product, enabled, buyingPowerLa
       const issue = futuresFundingError(e)
       if (current(command.body.productRuleId)) {
         if (review) setReview({ command, issue })
-        else setError(issue)
+        else commands.notify(issue)
       }
     } finally {
       lock.current = false
@@ -77,6 +80,8 @@ export function ArenaFuturesTicket({ member, id, product, enabled, buyingPowerLa
   }
   function prepare(e: FormEvent) {
     e.preventDefault()
+    if (commands.failed) { commands.recheck(); return }
+    if (commands.pending) { void commands.send(commands.pending); return }
     if (!valid || !product) return
     const body = { ...(attachedExit && { attachedExit }), clientKey: crypto.randomUUID(), productRuleId: product.id, quantity, leverage: lev, side, mode: 'simulation' as const }
     const label = personalAsset(product)?.name.ko ?? tradingSymbol(product) ?? product.code
@@ -90,14 +95,17 @@ export function ArenaFuturesTicket({ member, id, product, enabled, buyingPowerLa
       setNow(Date.now())
       return
     }
+    let kept = false
     const ok = await commands.send(review.command, issue => {
       if (!current(review.command.body.productRuleId)) return
+      // Keep the review open: the FX issue is shown inside it and the order can go out without auto FX.
+      kept = true
       const command = structuredClone(review.command)
       command.body.clientKey = crypto.randomUUID()
       delete command.body.autoFx
       setReview({ command, issue })
     })
-    if (ok && alive.current) setReview(null)
+    if ((ok || !kept) && alive.current) setReview(null)
   }
   return <><form className="terminal-ticket futures-ticket min-w-0 self-stretch" aria-label="대회 선물 주문" onSubmit={prepare}>
     <div className="futures-ticket-fields">
@@ -121,9 +129,7 @@ export function ArenaFuturesTicket({ member, id, product, enabled, buyingPowerLa
           {contractSize && <div><dt>1계약</dt><dd>{contractSize}</dd></div>}
           <div><dt>주문 가능 금액</dt><dd>{buyingPowerLabel}</dd></div>
         </dl>
-        {quantityIssue && <p role="alert">{quantityIssue}</p>}{filtersError && <p role="alert">{filtersError}</p>}
       </fieldset>
-      {!allowed && !commands.pending && <p role="status">{sourceIssue ?? '현재 신규 선물 주문을 할 수 없어요.'}</p>}{error && <p role="alert">{error}</p>}
     </div>
     {product && <ArenaEntryConditions currency={product.currency} priceTick={product.priceTick} instrumentId={product.instrumentId} key={conditionKey} value={conditions} short={side === 'short'} onChange={value => setConditionDraft({ key: conditionKey, value })} />}
     <dl className="terminal-estimate">
@@ -131,7 +137,7 @@ export function ArenaFuturesTicket({ member, id, product, enabled, buyingPowerLa
       {product && new Decimal(product.executionFeeRate).gt(0) && <div><dt>체결 수수료</dt><dd>{executionFeeLabel(product.executionFeeRate)}</dd></div>}
       <div><dt>증거금 방식</dt><dd>격리</dd></div>
     </dl>
-    <button type="submit" className="terminal-submit" data-side={side === 'long' ? 'buy' : 'sell'} disabled={!valid || busy || commands.busy}>{busy ? '확인 중' : `${futuresSide(side)} 주문`}</button>
+    <button type="submit" className="terminal-submit" data-side={side === 'long' ? 'buy' : 'sell'} disabled={!commands.failed && (busy || commands.busy || (!commands.pending && !valid))}>{commands.failed ? '주문 내역 다시 확인' : busy || commands.busy ? '확인 중' : commands.pending ? futuresRetryLabel(commands.pending) : `${futuresSide(side)} 주문`}</button>
   </form>
   {review && <FeatureDialog className="arena-futures-confirm" variant="confirmation" title={`${review.command.label} ${futuresSide(review.command.body.side)} ${formatTradeQuantity(review.command.body.quantity, product?.quantityStep)}계약 주문`} dismissible={!busy && !commands.busy} onClose={() => setReview(null)}><div className="feature-dialog-content"><dl className="arena-review-facts">
       <div><dt>레버리지</dt><dd>{review.command.body.leverage}배</dd></div>
@@ -146,6 +152,6 @@ export function ArenaFuturesTicket({ member, id, product, enabled, buyingPowerLa
     <ArenaExitEstimate estimate={review.preview?.attachedExit ?? review.limitPreview?.attachedExit} currency={product?.currency} priceTick={product?.priceTick} instrumentId={product?.instrumentId} />
     {(review.estimate || review.issue) && <ArenaAutoFx estimate={review.estimate} issue={review.issue} expired={expired} disabled={busy || commands.busy || !!commands.pending} onRefresh={() => void quote(review.command)} />}
     {review.command.kind === 'limit' && <p>반대 포지션을 먼저 줄이고 남은 수량으로 진입합니다.</p>}
-    {commands.error && <p role="alert">{commands.error}</p>}<div className="account-dialog-actions"><button type="button" className="feature-button whitespace-nowrap" disabled={busy || commands.busy} onClick={() => setReview(null)}>취소</button><button className="feature-button primary whitespace-nowrap" disabled={busy || commands.busy || (!commands.pending && (!allowed || !!review.issue || expired))} onClick={() => void confirm()}>{commands.busy ? '처리 중' : commands.pending ? '같은 선물 주문 확인·재시도' : '동의하고 선물 주문'}</button></div>
+    <div className="account-dialog-actions"><button type="button" className="feature-button whitespace-nowrap" disabled={busy || commands.busy} onClick={() => setReview(null)}>취소</button><button className="feature-button primary whitespace-nowrap" disabled={busy || commands.busy || (!commands.pending && (!allowed || !!review.issue || expired))} onClick={() => void confirm()}>{commands.busy ? '처리 중' : '동의하고 선물 주문'}</button></div>
   </div></FeatureDialog>}</>
 }

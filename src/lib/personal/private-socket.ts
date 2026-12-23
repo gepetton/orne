@@ -5,7 +5,8 @@
  * - `auth{token}` sends the same access token REST sends in `Authorization`; it is sent again when
  *   Supabase refreshes it. Logout, another member or a hidden tab closes the connection.
  * - `private.subscribe{topics}` per topic: `personal` (order, fill and position notices) or
- *   `arena:<competitionId>` (`financial` notices: fills, conversions, funding, closes). A notice only
+ *   `arena:<competitionId>` (`financial` notices: fills, conversions, funding, closes; `command` with the
+ *   clientKey of each committed order, position exit or conversion the member sent). A notice only
  *   tells the screen to reread its REST pages; `live` and `resync` mean the same, so a reconnect
  *   always ends on a fresh REST snapshot. Without the socket the screen polls.
  * - `order.place` / `order.cancel` run the REST order path on the server (`scope:personal`, or
@@ -19,8 +20,9 @@ import { apiOrigin, authClient } from '../auth/client'
 import { authStore } from '../auth/session'
 import { MemberApiError } from '../account/api'
 
-export type PrivateNotice = 'live' | 'down' | 'resync' | 'order' | 'fill' | 'position' | 'financial' | 'exit'
-type Listener = (notice: PrivateNotice) => void
+export type PrivateNotice = 'live' | 'down' | 'resync' | 'order' | 'fill' | 'position' | 'financial' | 'exit' | 'command'
+/** `data` is the committed record a notice carries, such as the practice order of an `order` or `fill` notice. */
+type Listener = (notice: PrivateNotice, data?: unknown) => void
 export type OrderScope = 'personal' | 'arena'
 type Reply = { resolve: (value: Record<string, unknown>) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
 
@@ -30,7 +32,7 @@ const orderSetting: string = import.meta.env.VITE_SOCKET_ORDERS?.trim() || 'on'
 const replyTimeoutMs = 10_000
 // Refusals before the order ran (feature off, socket not signed in): REST is safe to use instead.
 const restFallbackCodes = new Set(['PRIVATE_CHANNEL_DISABLED', 'SOCKET_ORDERS_DISABLED', 'UNSUPPORTED_ORDER_SCOPE', 'UNSUPPORTED_ORDER_KIND', 'AUTH_REQUIRED', 'INVALID_MESSAGE'])
-const noticeEvents = new Set<PrivateNotice>(['order', 'fill', 'position', 'financial', 'exit'])
+const noticeEvents = new Set<PrivateNotice>(['order', 'fill', 'position', 'financial', 'exit', 'command'])
 const orderCapability: Record<OrderScope, string> = { personal: 'socketOrders', arena: 'arenaSocketOrders' }
 
 // Topics the open screens want, and the ones the server acknowledged on the current socket.
@@ -60,7 +62,7 @@ function siteCapabilities(): Promise<Record<string, unknown>> {
   return capabilities
 }
 
-function emit(topic: string, notice: PrivateNotice) { topics.get(topic)?.forEach(listener => listener(notice)) }
+function emit(topic: string, notice: PrivateNotice, data?: unknown) { topics.get(topic)?.forEach(listener => listener(notice, data)) }
 
 function listening() { return topics.size > 0 }
 
@@ -159,7 +161,7 @@ function connect() {
       return
     }
     if (event === 'resync') { (topic ? [topic] : [...subscribed]).forEach(t => { if (subscribed.has(t)) emit(t, 'resync') }); return }
-    if (topic && subscribed.has(topic) && noticeEvents.has(event)) emit(topic, event)
+    if (topic && subscribed.has(topic) && noticeEvents.has(event)) emit(topic, event, frame.data)
   }
   ws.onclose = () => {
     if (socket !== ws) return

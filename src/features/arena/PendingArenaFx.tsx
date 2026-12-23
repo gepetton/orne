@@ -1,48 +1,57 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { memberApi, memberError } from '../../lib/account/api'
 import { authStore } from '../../lib/auth/session'
 import { fxError, fxPendingKey, readPendingFx } from '../../lib/arena/fx'
-import { terminalFailure, tradingPath } from '../../lib/arena/trading'
+import { tradingPath } from '../../lib/arena/trading'
+import { orderFailure, sendUntilKnown } from '../../lib/account/order-outcome'
+import { useToast } from '../../shared/ui/Toast'
+import { useArenaCommandConfirmed } from '../../lib/arena/arena-notices'
 
 // Older tabs may still hold a submitted manual conversion whose response was lost.
 export function PendingArenaFx({ member, id, refresh }: { member: string; id: string; refresh: () => void }) {
   const [restored] = useState(() => {
-    try { return { request: readPendingFx(member, id), error: '' } }
-    catch { return { request: null, error: '저장된 환전 요청을 확인할 수 없어요.' } }
+    try { return { request: readPendingFx(member, id), error: false } }
+    catch { return { request: null, error: true } }
   })
   const [pending, setPending] = useState(restored.request)
-  const [error, setError] = useState(restored.error)
   const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState(false)
+  const [showToast] = useToast()
   const lock = useRef(false)
+
+  const drop = () => { try { sessionStorage.removeItem(fxPendingKey(member, id)) } catch { /* nothing stored */ } }
+  useEffect(() => {
+    // A broken record cannot be resent: drop it, and the balances show what the server holds.
+    if (restored.error) { try { sessionStorage.removeItem(fxPendingKey(member, id)) } catch { /* nothing stored */ } }
+    else if (restored.request) showToast('이전에 요청한 환전의 결과를 아직 확인하지 못했어요. 환전 결과 확인을 눌러 주세요.', 'info', 6000)
+  }, [restored, member, id, showToast])
+
+  useArenaCommandConfirmed(id, pending?.body.clientKey, () => {
+    if (lock.current || authStore.getSnapshot().user?.member.id !== member) return
+    drop(); setPending(null); refresh()
+    showToast('이전 환전이 완료되었어요.', 'info')
+  })
 
   async function retry() {
     if (!pending || lock.current || authStore.getSnapshot().user?.member.id !== member) return
     lock.current = true
     setBusy(true)
-    setError('')
     try {
-      await memberApi(`${tradingPath(id)}/conversions`, { method: 'POST', body: pending.body })
-      sessionStorage.removeItem(fxPendingKey(member, id))
+      await sendUntilKnown(() => memberApi(`${tradingPath(id)}/conversions`, { method: 'POST', body: pending.body }), true)
+      drop()
       setPending(null)
-      setDone(true)
+      showToast('이전 환전이 완료되었어요.', 'info')
       refresh()
-    } catch (e) {
-      if (terminalFailure(e)) {
-        sessionStorage.removeItem(fxPendingKey(member, id))
-        setPending(null)
-      }
-      setError(fxError(e) ?? memberError(e))
+    } catch (thrown) {
+      const { error: e, outcome } = orderFailure(thrown, true)
+      if (outcome !== 'unknown') { drop(); setPending(null); refresh() }
+      const message = fxError(e) ?? memberError(e)
+      showToast(outcome === 'accepted' ? '이전 환전은 이미 처리됐어요. 잔액을 새로 불러왔어요.'
+        : outcome === 'rejected' ? message : `${message} 환전 결과 확인을 다시 눌러 주세요.`)
     } finally {
       lock.current = false
       setBusy(false)
     }
   }
 
-  if (!pending && !error && !done) return null
-  return <div>
-    {pending && <p>이전에 요청한 환전 결과를 확인해 주세요. <button type="button" className="feature-text-link" onClick={() => void retry()} disabled={busy}>{busy ? '확인 중…' : '같은 환전 확인·재시도'}</button></p>}
-    {error && <p role="alert">{error}</p>}
-    {done && <p role="status">이전 환전이 완료되었어요.</p>}
-  </div>
+  return pending && <div><button type="button" className="feature-button whitespace-nowrap" onClick={() => void retry()} disabled={busy}>{busy ? '확인 중' : '환전 결과 확인'}</button></div>
 }

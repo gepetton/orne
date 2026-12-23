@@ -10,6 +10,7 @@ import { TradingInstrumentIcon } from '../../shared/trading/TradingInstrumentIco
 import { ArenaActivityTabs } from './ArenaActivityTabs'
 import './arena-spot-receipt.css'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
+import { useToast, useToastWhen } from '../../shared/ui/Toast'
 import { HistoryRecord } from './ArenaTradingHistory'
 import { hasNoRecords } from '../../lib/arena/history-display'
 import { TradingInstrumentList } from '../../shared/trading/TradingInstrumentList'
@@ -48,7 +49,11 @@ export function ArenaFuturesWorkspace({ member, competitionId: id, account, buyi
   }, [account.tradingEnabled, loadingProducts, waitingForQuotes, reloadProducts])
   const positions = useTradingPage<FuturesPosition>(id, 'leverage-positions', revision, false, listPoll)
   const [selection, setSelection] = useState(''), [detail, setDetail] = useState<{ marginId: string; label: string } | null>(null)
-  const commands = useFuturesCommand(member, id, account.tradingEnabled, products.items, refresh)
+  const [notify] = useToast()
+  const commands = useFuturesCommand(member, id, account.tradingEnabled, products.items, refresh, notify)
+  useEffect(() => {
+    if (commands.failed) notify('이전 주문 정보를 읽지 못했어요. 주문 내역 다시 확인을 눌러 주세요.', 'error', 6000)
+  }, [commands.failed, notify])
   const catalog = products.items.filter(isArenaFuturesOpeningProduct)
   const matchedInstruments = new Set(catalog.filter(item => !futuresEntrySourceIssue(item)).map(item => item.instrumentId))
   const visibleProducts = sortTradingProducts(catalog.filter(item =>
@@ -62,9 +67,6 @@ export function ArenaFuturesWorkspace({ member, competitionId: id, account, buyi
   const orderAsset = product && personalAsset(product)
   const name = (rule: string, fallback = rule) => { const p = products.items.find(p => p.id === rule); return p ? instrumentName(p.instrumentId) : fallback }
   return <MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} marketDisplay="detail" includeKrw><section className="arena-terminal" aria-label="대회 선물 거래 화면">
-    {commands.failed && <p role="alert">이전 주문 복구 정보를 읽지 못했습니다. 주문 내역을 확인하기 전에는 새 주문을 제출하지 마세요.</p>}
-    {commands.error && <p role="alert">{commands.error}</p>}
-    {commands.pending && <div className="feature-empty text-center [background:var(--ob-feature-panel)]"><p>{commands.pending.label} · 수량 <CompactAmount value={commands.pending.body.quantity} unit="계약" quantityStep={null} />의 처리 결과를 확인해야 합니다.</p><button className="feature-button whitespace-nowrap" disabled={commands.busy} onClick={() => { if (commands.pending) void commands.send(commands.pending) }}>{commands.busy ? '확인 중' : '같은 선물 요청 확인·재시도'}</button></div>}
     <div className="terminal-workspace">
       <ErrorBoundary message="거래 종목 시세를 표시할 수 없습니다."><TradingInstrumentList products={visibleProducts} selectedId={product?.id} onSelect={setSelection}
         futures note={item => !item.tradingEnabled || futuresEntrySourceIssue(item) ? '조회 전용' : `최대 ${item.maxLeverage}배`} empty={!products.loading && !products.error}>
@@ -124,13 +126,14 @@ function FuturesActivity({ history, member, id, revision, refresh, name, product
   const markets = useTradingPage<FuturesOrder>(id, 'leverage-orders', revision, false, listPoll, !history)
   const limits = useTradingPage<FuturesLimit>(id, 'leverage-limit-orders', revision, true, listPoll, !history)
   const entries = useTradingPage<FuturesEntry>(id, 'leverage-entries', revision, false, listPoll, !history)
-  const [busy, setBusy] = useState<string | null>(null), [error, setError] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [showToast] = useToast()
   const lock = useRef(false)
   async function cancel(order: string) {
     if (lock.current) return
-    lock.current = true; setBusy(order); setError('')
+    lock.current = true; setBusy(order)
     try { await cancelArenaOrder(id, 'leverage-limit', `${tradingPath(id)}/leverage-limit-orders/${encodeURIComponent(order)}/cancel`, order); refresh() }
-    catch (e) { setError(tradingError(e)); limits.reload() }
+    catch (e) { showToast(tradingError(e)); limits.reload() }
     finally { lock.current = false; setBusy(null) }
   }
   const [selection, setSelection] = useState<string | null>(null)
@@ -152,6 +155,7 @@ function FuturesActivity({ history, member, id, revision, refresh, name, product
   const order = selected?.order
   const missingEntry = order && 'entryId' in order && order.entryId && !selected?.entry ? order.entryId : null
   const entryQuery = useArenaRead<FuturesEntry>(missingEntry ? `${tradingPath(id)}/leverage-entries/${encodeURIComponent(missingEntry)}` : null, true)
+  useToastWhen(entryQuery.error)
   const source = history?.find(h => h.type + '/' + h.orderId === selection)
   const method = source && ({ direct_entry: '직접 진입', direct_exit: '직접 종료', conditional_exit: '조건 종료' } as Record<string, string>)[source.type]
   const entry = selected?.entry ?? entryQuery.data
@@ -164,7 +168,6 @@ function FuturesActivity({ history, member, id, revision, refresh, name, product
   const contracts = (value: string) => <CompactAmount value={value} unit="계약" quantityStep={selectedProduct?.quantityStep ?? null} />
   const pages = [{ page: limits, label: '지정가 주문' }, { page: markets, label: '시장가 주문' }, { page: entries, label: '진입' }]
   return <section className="min-h-36" aria-label="선물 주문 내역" aria-busy={pages.some(({ page }) => page.loading)}>
-    {error && <p role="alert">{error}</p>}
     <ArenaExitOrders products={products} showStandalone={!history} member={member} id={id} kind="leverage" name={name} parents={[...limits.items, ...markets.items]} marketIds={history ? history.filter(o => o.type === 'market').map(o => o.orderId) : markets.items.map(o => o.id)} revision={revision} refresh={refresh}>
       {(attached, triggered, empty, cancelCondition) => <>
         <ul className="activity-records">{rows.map(row => {
@@ -216,7 +219,7 @@ function FuturesActivity({ history, member, id, revision, refresh, name, product
           {Number(entry.openingFee) > 0 && <div><dt>진입 수수료</dt><dd><CompactAmount value={entry.openingFee} unit={entry.currency} /></dd></div>}
         </dl>}
         <dl className="spot-receipt-values"><div><dt>{'status' in order ? '주문 시각' : '진입 시각'}</dt><dd>{arenaDate(selected.date)}</dd></div></dl>
-      {entryQuery.error && <p role="alert">{entryQuery.error} <button onClick={entryQuery.reload}>다시 확인</button></p>}
+      {entryQuery.error && <button className="feature-button whitespace-nowrap" onClick={entryQuery.reload}>다시 확인</button>}
       </div>
     </FeatureDialog>}
   </section>

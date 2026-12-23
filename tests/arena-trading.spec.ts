@@ -5,7 +5,8 @@ import { arenaFixture, arenaSession, arenaProduct, arenaAccount, contestId } fro
 async function trading(page: Page, options: { lost?: boolean; shortfall?: boolean; closed?: boolean; unavailable?: boolean; before?: (page: Page) => Promise<void> } = {}) {
   await arenaSession(page); await arenaFixture(page, { joined: true })
   const posted: Record<string, unknown>[] = [], markets: Record<string, unknown>[] = [], limits: Record<string, unknown>[] = []
-  let lost = !!options.lost, reserved = '1.2', cancelled = 0
+  // A lost order fails the first try and both quiet resends, so the member's own retry is what lands.
+  let lost = options.lost ? 3 : 0, reserved = '1.2', cancelled = 0
   await page.route('https://api.orne.test/api/v1/**', async route => {
     const r = route.request(), u = new URL(r.url()), p = u.pathname, method = r.method()
     if (!p.includes(`/me/competitions/${contestId}/`)) return route.fallback()
@@ -20,7 +21,7 @@ async function trading(page: Page, options: { lost?: boolean; shortfall?: boolea
       const body = r.postDataJSON(); posted.push(body)
       expect(r.headers().authorization).toMatch(/^Bearer /)
       if (!markets.length) markets.push({ ...body, id: 'ioc1', requestedQuantity: body.quantity, filledQuantity: '0.5', cancelledQuantity: '0.5', currency: 'USDT', price: '100000', status: 'partially_filled', reason: 'LIQUIDITY_EXHAUSTED', createdAt: new Date().toISOString() })
-      if (lost) { lost = false; return route.abort('failed') }
+      if (lost > 0) { lost--; return route.abort('failed') }
       return route.fulfill({ json: markets[0] })
     }
     if (p.endsWith('/spot-limit-orders')) {
@@ -51,12 +52,13 @@ test('IOC partial fill recovers a lost response with identical body after reload
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('시장가 (잔량 취소)'); await expect(dialog).toContainText('예상 체결0.5'); await expect(dialog).toContainText('미체결 예상0.5')
   await dialog.getByRole('button', { name: '주문', exact: true }).click()
-  await expect(dialog.getByRole('button', { name: '같은 주문 확인·재시도' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '매수 주문 다시 보내기' })).toBeVisible({ timeout: 10_000 })
+  await expect(dialog).toHaveCount(0)
   await page.reload()
-  await page.getByRole('button', { name: '같은 주문 확인·재시도' }).click()
-  await expect(page.getByRole('button', { name: '같은 주문 확인·재시도' })).toHaveCount(0)
+  await page.getByRole('button', { name: '매수 주문 다시 보내기' }).click()
+  await expect(page.getByRole('button', { name: '매수 주문 다시 보내기' })).toHaveCount(0)
   await expect(page.getByRole('form')).not.toContainText('접수 결과')
-  expect(f.posted).toHaveLength(2); expect(f.posted[1]).toEqual(f.posted[0])
+  expect(f.posted).toHaveLength(4); expect(new Set(f.posted.map(body => JSON.stringify(body))).size).toBe(1)
   expect(f.posted[0]).toMatchObject({ mode: 'simulation', type: 'market', timeInForce: 'IOC', side: 'buy', quantity: '1' })
   expect(f.posted[0]).not.toHaveProperty('worstPrice')
   expect(f.posted[0]).not.toHaveProperty('expiresAt')
@@ -253,9 +255,9 @@ test('frozen price filters reject invalid limit prices and exempt reducing order
   await page.getByRole('button', { name: '지정가', exact: true }).click()
   await page.getByLabel('수량', { exact: true }).fill('0.1')
   await page.getByLabel('주문가격 (USDT)', { exact: true }).fill('100.01')
-  await expect(page.getByRole('form', { name: '대회 일반매매 주문' }).getByRole('alert')).toContainText('0.05 단위')
+  await expect(page.getByRole('alert')).toContainText('0.05 단위')
   await page.getByLabel('주문가격 (USDT)', { exact: true }).fill('100')
-  await expect(page.getByRole('form', { name: '대회 일반매매 주문' }).getByRole('alert')).toContainText('최소 주문금액은 50')
+  await expect(page.getByRole('alert')).toContainText('최소 주문금액은 50')
   await page.getByRole('button', { name: '매도', exact: true }).click()
   await expect(page.getByRole('button', { name: '매도 주문', exact: true })).toBeEnabled()
 })
@@ -266,7 +268,7 @@ test('quantity limits distinguish market maximum from limit maximum', async ({ p
   await page.reload()
   await page.getByRole('button', { name: '시장가', exact: true }).click()
   await page.getByLabel('수량', { exact: true }).fill('3')
-  await expect(page.getByRole('form', { name: '대회 일반매매 주문' }).getByRole('alert')).toContainText('시장가 최대 주문 수량은 2')
+  await expect(page.getByRole('alert')).toContainText('시장가 최대 주문 수량은 2')
   await expect(page.getByRole('button', { name: '매수 주문', exact: true })).toBeDisabled()
   await page.getByRole('button', { name: '지정가', exact: true }).click()
   await page.getByLabel('주문가격 (USDT)', { exact: true }).fill('100')

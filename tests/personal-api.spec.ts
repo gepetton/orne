@@ -17,7 +17,8 @@ async function fixture(page: Page, options: { missing?: boolean; empty?: boolean
   const token = `${Buffer.from('{}').toString('base64url')}.${Buffer.from(JSON.stringify({ sub: member.id, exp, aud: 'authenticated' })).toString('base64url')}.test`
   const session = { access_token: token, refresh_token: 'test-refresh', expires_in: 3600, expires_at: exp, token_type: 'bearer', user: { id: member.id, aud: 'authenticated', app_metadata: { provider: 'google' }, user_metadata: {}, created_at: member.createdAt } }
   await page.addInitScript(value => localStorage.setItem('orne:auth:v1', JSON.stringify(value)), session)
-  let exists = !options.missing, lost = options.lost, opens = 0, cancels = 0
+  // A lost order fails the first try and both quiet resends, so the member's own retry is what lands.
+  let exists = !options.missing, lost = options.lost ? 3 : 0, opens = 0, cancels = 0
   const submitted: Record<string,string>[] = [], orders: Record<string,unknown>[] = []
   await page.route(`${api}/**`, async route => {
     const req=route.request(), url=new URL(req.url()), path=url.pathname.replace('/api/v1','')
@@ -39,7 +40,7 @@ async function fixture(page: Page, options: { missing?: boolean; empty?: boolean
       const body=req.postDataJSON();submitted.push(body)
       let order=orders.find(o=>o.clientKey===body.clientKey)
       if(!order){order={...body,quantity:body.quantity??'2',inputAmount:body.amount??null,id:'c0000000-0000-0000-0000-000000000001',side:body.side.toUpperCase(),status:body.type==='market'?'partially_filled':'open',filledQuantity:body.type==='market'?'0.5':'0',remainingQuantity:body.type==='market'?'0':body.quantity??'2',cancelledQuantity:body.type==='market'?'0.5':'0',createdAt:new Date().toISOString(),reason:null};orders.push(order)}
-      if(lost){lost=false;return route.abort('failed')}
+      if(lost>0){lost--;return route.abort('failed')}
       return route.fulfill({json:{order,tradeIds:[]}})
     }
     if(req.method()==='GET' && path.startsWith('/me/personal-account/orders/')) {
@@ -272,7 +273,7 @@ test('desktop order action stays at the bottom through method, side and scroll c
   })
   await orderForm.getByLabel('주문가격 (USDT)', { exact: true }).fill('25.01')
   await orderForm.getByLabel('매수 금액 (수수료 포함 · USDT)', { exact: true }).fill('100')
-  await expect(orderForm.getByRole('alert')).toContainText('가격은 0.05 단위')
+  await expect(page.getByRole('alert')).toContainText('가격은 0.05 단위')
   expect(await divider()).toBe(quantityLimit)
   // Simulate a long form so the scroll behavior also runs with short fixture values.
   await page.addStyleTag({ content: '.personal-order-scroll fieldset { padding-block-end: 220px; }' })
@@ -282,7 +283,7 @@ test('desktop order action stays at the bottom through method, side and scroll c
   expect(await amountGap()).toBeCloseTo(8)
   await expect(submit).toBeInViewport({ ratio: 1 })
   await market.click()
-  await expect(orderForm.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
   await orderForm.getByRole('button', { name: '매도', exact: true }).click()
   await expect(submit).toHaveText('매도 주문')
   await expect(submit).toBeInViewport({ ratio: 1 })
@@ -403,16 +404,16 @@ test('lost market response survives reload and retries the exact idempotent requ
   const review = page.getByRole('dialog', { name: '삼성전자 1주를 시장가로 매수할까요?' })
   await expect(review.getByText('0.015%', { exact: true })).toBeVisible()
   await review.getByRole('button', { name: '주문', exact: true }).click()
-  const retry = page.getByRole('button', { name: '같은 주문 확인·재시도', exact: true })
-  await expect(retry).toBeVisible()
-  await review.getByRole('button', { name: '확인창 닫기', exact: true }).click()
+  const retry = page.getByRole('button', { name: '매수 주문 다시 보내기', exact: true })
+  await expect(page.getByRole('alert')).toContainText('주문 버튼을 다시 눌러 결과를 확인해 주세요.', { timeout: 10_000 })
+  await expect(review).toHaveCount(0)
   await expect(retry).toBeFocused()
   await expect(retry).toBeInViewport({ ratio: 0.99 })
   await page.reload();await retry.click()
   await expect(retry).toHaveCount(0)
   await page.getByRole('tab', { name: '주문 내역' }).click()
   await expect(page.getByRole('tabpanel', { name: '주문 내역' }).getByText('부분 체결 잔량 취소', { exact: true })).toBeVisible()
-  expect(f.submitted).toHaveLength(2);expect(f.submitted[0]).toEqual(f.submitted[1]);expect(f.submitted[0]).toMatchObject({quantity:'1',mode:'simulation',type:'market',timeInForce:'IOC'});expect(f.orders).toHaveLength(1)
+  expect(f.submitted).toHaveLength(4);expect(new Set(f.submitted.map(body => JSON.stringify(body))).size).toBe(1);expect(f.submitted[0]).toMatchObject({quantity:'1',mode:'simulation',type:'market',timeInForce:'IOC'});expect(f.orders).toHaveLength(1)
   await expect.poll(()=>page.evaluate(id=>sessionStorage.getItem(`orne:personal:pending:${id}`),member.id)).toBeNull()
 })
 test('live member socket sends the order over the websocket and rereads on pushed notices', async ({ page }) => {
@@ -462,7 +463,7 @@ test('stale execution FX asks the user to retry and leaves no pending order', as
   await ticket.getByRole('button', { name: '시장가', exact: true }).click()
   await ticket.getByRole('button', { name: '매수 주문', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
-  await expect(ticket.getByRole('alert')).toHaveText('환율 갱신을 기다리고 있어요. 잠시 후 다시 주문해 주세요.')
+  await expect(page.getByRole('alert')).toHaveText('환율 갱신을 기다리고 있어요. 잠시 후 다시 주문해 주세요.')
   await expect(ticket.getByLabel('수량', { exact: true })).toHaveValue('1')
   await page.getByRole('tab', { name: '주문 내역', exact: true }).click()
   await expect(page.getByText('주문 내역이 없습니다.', { exact: true })).toBeVisible()
@@ -480,7 +481,7 @@ test('zero-fee personal orders omit fee labels from entry through submission', a
   await expect(minimum.getByText('최소 주문금액', { exact: true })).toBeVisible()
   await expect(minimum.getByText('1,000원', { exact: true })).toBeVisible()
   await ticket.getByLabel('주문가격 (원)', { exact: true }).fill('400')
-  await expect(ticket.getByRole('alert')).toHaveText('최소 주문금액은 1000입니다.')
+  await expect(page.getByRole('alert')).toHaveText('최소 주문금액은 1000입니다.')
   await expect(buy).toBeDisabled()
   await expect(ticket).not.toContainText('수수료')
   await ticket.getByRole('button', { name: '시장가', exact: true }).click()
@@ -546,6 +547,20 @@ test('empty product registry never enables a fixture order',async({page})=>{
   const f=await fixture(page,{empty:true});await page.goto('/practice');await expect(page.getByText('등록된 거래 상품이 없습니다.')).toBeVisible();await expect(page.getByRole('button',{name:'매수 주문'})).toBeDisabled();expect(f.submitted).toHaveLength(0)
 })
 
+test('an unreadable pending record is dropped from the order button instead of locking the ticket',async({page})=>{
+  const f=await fixture(page);await page.goto('/practice')
+  await page.evaluate(id=>sessionStorage.setItem(`orne:personal:pending:${id}`,'{broken'),member.id);await page.reload()
+  const form=page.getByRole('form',{name:'개인 모의매매 주문'})
+  await expect(page.getByRole('alert')).toContainText('이전 주문 정보를 읽지 못했어요.')
+  await form.getByRole('button',{name:'주문 내역 다시 확인',exact:true}).click()
+  await expect(page.getByRole('status').filter({hasText:'주문 내역을 새로 불러왔어요.'})).toBeVisible()
+  // The unlocked ticket takes input again; a market order needs no price to be ready.
+  await form.getByRole('button',{name:'시장가',exact:true}).click()
+  await expect(form.getByRole('button',{name:'매수 주문',exact:true})).toBeEnabled()
+  await expect.poll(()=>page.evaluate(id=>sessionStorage.getItem(`orne:personal:pending:${id}`),member.id)).toBeNull()
+  expect(f.submitted).toHaveLength(0)
+})
+
 test('amount market buy preserves fee-inclusive cap and replays exactly after a lost response',async({page})=>{
   const f=await fixture(page,{lost:true});await page.goto('/practice')
   await page.getByRole('button', { name: '시장가', exact: true }).click()
@@ -556,15 +571,15 @@ test('amount market buy preserves fee-inclusive cap and replays exactly after a 
   const review = page.getByRole('dialog', { name: `삼성전자 ${cap} USDT까지 시장가로 매수할까요?` })
   await expect(review.getByText('수수료 포함 한도이며, 수량은 주문 조건에 따라 확정돼요.', { exact: true })).toBeVisible()
   await review.getByRole('button', { name: '주문', exact: true }).click()
-  await expect(page.getByRole('button',{name:'같은 주문 확인·재시도',exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'매수 주문 다시 보내기',exact:true})).toBeVisible({ timeout: 10_000 })
   await page.reload()
-  await expect(page.getByText(`확인 대기 주문: 매수 금액 상한 ${cap}`,{exact:false})).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: `이전 매수 주문(금액 상한 ${cap})` })).toBeVisible()
   await expect(page.getByRole('form', { name: '개인 모의매매 주문' })).not.toContainText('주문번호')
-  await page.getByRole('button',{name:'같은 주문 확인·재시도',exact:true}).click()
+  await page.getByRole('button',{name:'매수 주문 다시 보내기',exact:true}).click()
   await page.getByRole('tab', { name: '주문 내역' }).click()
   await expect(page.getByRole('tabpanel', { name: '주문 내역' })).toContainText(`금액 상한 ${cap} USDT`)
-  await expect(page.getByRole('button', { name: '같은 주문 확인·재시도' })).toHaveCount(0)
-  expect(f.submitted).toHaveLength(2);expect(f.submitted[0]).toEqual(f.submitted[1])
+  await expect(page.getByRole('button', { name: '매수 주문 다시 보내기' })).toHaveCount(0)
+  expect(f.submitted).toHaveLength(4);expect(new Set(f.submitted.map(body => JSON.stringify(body))).size).toBe(1)
   expect(f.submitted[0]).toMatchObject({amount:cap,side:'buy',type:'market',timeInForce:'IOC',mode:'simulation'})
   expect(f.submitted[0]).not.toHaveProperty('quantity');expect(f.orders).toHaveLength(1)
 })
@@ -1489,10 +1504,13 @@ for (const symbol of ['BTC', 'CL', 'BZ', 'NATGAS']) {
     await expect.poll(() => f.submitted.length).toBe(1)
     expect(f.submitted[0]).toMatchObject({ productId: sale.id, side: 'sell', quantity: '0.75', type: market ? 'market' : 'limit', timeInForce: market ? 'IOC' : 'GTC' })
     if (symbol === 'BTC') {
+      // The first try and both quiet resends are lost; the member's retry after a reload lands.
+      await expect(form.getByRole('button', { name: '매도 주문 다시 보내기', exact: true })).toBeVisible({ timeout: 10_000 })
+      expect(f.submitted).toHaveLength(3)
       await page.reload()
-      await page.getByRole('button', { name: '같은 주문 확인·재시도', exact: true }).click()
-      await expect.poll(() => f.submitted.length).toBe(2)
-      expect(f.submitted[1]).toEqual(f.submitted[0])
+      await page.getByRole('button', { name: '매도 주문 다시 보내기', exact: true }).click()
+      await expect.poll(() => f.submitted.length).toBe(4)
+      expect(new Set(f.submitted.map(body => JSON.stringify(body))).size).toBe(1)
       expect(f.orders).toHaveLength(1)
     }
   })

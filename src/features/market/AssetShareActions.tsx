@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Candle, CandleInterval } from '../../lib/candle-data'
 import type { LiveQuote } from '../../lib/market/api'
 import { shareAssetLink, shareClipboardText, shareSnapshot, storyImage, type ShareSnapshot } from '../../lib/asset-share'
@@ -8,6 +7,7 @@ import { shareChannels, type ShareChannel } from '../../lib/share-channels'
 import { KakaoCardDialog } from './KakaoCardDialog'
 import { OrneIcon } from '../../shared/icons/OrneIcon'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
+import { useToast } from '../../shared/ui/Toast'
 import './asset-share.css'
 
 export function AssetShareActions({ id, name, symbol, icon, quote, getBars, interval, shareStoryMarketData }: {
@@ -27,12 +27,7 @@ export function ShareActions({ capture, copyLabel = '링크 복사' }: { capture
   const instagramButton = useRef<HTMLButtonElement>(null)
   const [snapshot, setSnapshot] = useState<ShareSnapshot | null>(null)
   const [status, setStatus] = useState(''), [error, setError] = useState(''), [ready, setReady] = useState(false)
-  const [copyNotice, setCopyNotice] = useState(0)
-  useEffect(() => {
-    if (!copyNotice) return
-    const timer = window.setTimeout(() => setCopyNotice(0), 2400)
-    return () => window.clearTimeout(timer)
-  }, [copyNotice])
+  const [showToast, hideToast] = useToast()
   const enabled = capture !== null
   useEffect(() => {
     if (!enabled || !shareChannels.kakao || !kakaoConfigured) return
@@ -48,9 +43,9 @@ export function ShareActions({ capture, copyLabel = '링크 복사' }: { capture
     try {
       await navigator.clipboard.writeText(text)
       setStatus(current.kind === 'performance' ? '공유 문구를 복사했습니다.' : '')
-      if (current.kind !== 'performance') setCopyNotice(count => count + 1)
+      if (current.kind !== 'performance') showToast('링크를 복사했습니다.', 'info', 2400)
     }
-    catch { setCopyNotice(0); setError(current.kind === 'performance' ? `복사하지 못했습니다. 다음 문구를 직접 복사해 주세요. ${text}` : `링크를 복사하지 못했습니다. 주소를 직접 복사해 주세요. ${text}`); setStatus('') }
+    catch { hideToast(); setError(current.kind === 'performance' ? `복사하지 못했습니다. 다음 문구를 직접 복사해 주세요. ${text}` : `링크를 복사하지 못했습니다. 주소를 직접 복사해 주세요. ${text}`); setStatus('') }
   }
   function kakao() {
     if (!capture) return
@@ -85,7 +80,6 @@ export function ShareActions({ capture, copyLabel = '링크 복사' }: { capture
       </button>
     </div>
     {(status || error) && <div className="asset-share-feedback" role={error ? 'alert' : 'status'}>{error || status}</div>}
-    {copyNotice > 0 && createPortal(<div className="asset-copy-toast pointer-events-none z-100 [transform:translateX(-50%)] [background:var(--orne-brand-graphite)]" role="status">링크를 복사했습니다.</div>, document.body)}
     {kakaoCard && <KakaoCardDialog snapshot={kakaoCard} onClose={() => {
       setKakaoCard(null)
       requestAnimationFrame(() => kakaoButton.current?.focus())

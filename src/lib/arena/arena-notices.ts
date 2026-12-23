@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { memberApi } from '../account/api'
 import { socketOrderCommand, subscribePrivateNotices } from '../personal/private-socket'
 
@@ -33,6 +33,20 @@ export function useArenaNotices(competitionId: string | null, setRevision: Dispa
     return () => { clearTimeout(timer); stop(); setLive(false) }
   }, [competitionId, setRevision])
   return { live: !!competitionId && live }
+}
+
+/**
+ * Calls `confirmed` when the server reports the member's request with `clientKey` as committed (a
+ * `command` notice on the competition topic, sent for new commits and same-key resends alike). A
+ * missed notice changes nothing: the screen keeps its resend path.
+ */
+export function useArenaCommandConfirmed(competitionId: string, clientKey: string | undefined, confirmed: () => void) {
+  const latest = useRef({ clientKey, confirmed })
+  useLayoutEffect(() => { latest.current = { clientKey, confirmed } })
+  useEffect(() => subscribePrivateNotices(`arena:${competitionId}`, (notice, data) => {
+    const key = notice === 'command' && data && typeof data === 'object' ? (data as { clientKey?: unknown }).clientKey : undefined
+    if (typeof key === 'string' && key === latest.current.clientKey) latest.current.confirmed()
+  }), [competitionId])
 }
 
 /** REST order routes the server also takes on the socket (`order.place{scope:arena,kind}`). */

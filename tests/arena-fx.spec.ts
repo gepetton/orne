@@ -4,7 +4,8 @@ import { arenaSession, arenaFixture, arenaAccount, arenaProduct, contestId } fro
 async function fxFixture(page: Page, options: { lost?: boolean; unavailable?: boolean; expired?: boolean; insufficient?: boolean; sufficientQuoteBalance?: boolean; capExceeded?: boolean } = {}) {
   await arenaSession(page); await arenaFixture(page, { joined: true })
   const manualReads: string[] = [], posted: Record<string, unknown>[] = [], orderBodies: Record<string, unknown>[] = [], previews: Record<string, unknown>[] = []
-  let lost = !!options.lost
+  // A lost request fails the first try and both quiet resends, so the member's own retry is what lands.
+  let lost = options.lost ? 3 : 0
   const quoteReads: string[] = []
   await page.route('https://api.orne.test/api/v1/**', async route => {
     const r = route.request(), u = new URL(r.url()), p = u.pathname, method = r.method()
@@ -21,7 +22,7 @@ async function fxFixture(page: Page, options: { lost?: boolean; unavailable?: bo
     if (p.endsWith('/conversions') && method === 'POST') {
       expect(r.headers().authorization).toMatch(/^Bearer /)
       posted.push(r.postDataJSON())
-      if (lost) { lost = false; return route.abort('failed') }
+      if (lost > 0) { lost--; return route.abort('failed') }
       return route.fulfill({ json: { id: 'conversion1' } })
     }
     if (p.endsWith('/funding-preview')) {
@@ -37,7 +38,7 @@ async function fxFixture(page: Page, options: { lost?: boolean; unavailable?: bo
       orderBodies.push(r.postDataJSON())
       expect(p.endsWith('/spot-limit-orders')).toBe(r.postDataJSON().timeInForce === 'GTC')
       if (options.capExceeded) return route.fulfill({ status: 409, json: { code: 'AUTO_FX_DEBIT_LIMIT_EXCEEDED' } })
-      if (lost) { lost = false; return route.abort('failed') }
+      if (lost > 0) { lost--; return route.abort('failed') }
       return route.fulfill({ json: { id: 'order1', ...r.postDataJSON(), status: 'filled', requestedQuantity: '1', filledQuantity: '1', cancelledQuantity: '0', createdAt: new Date().toISOString(), conversion: { id: 'autofx1', fromCurrency: 'KRW', toCurrency: 'USD', debitedAmount: '1490', feeAmount: '3', creditedAmount: '1.0409' } } })
     }
     return route.fallback()
@@ -60,7 +61,7 @@ test('the trading workspace omits manual conversion and balance history in both 
     for (const removed of ['대회 계좌 관리', '통화별 잔액', '잔액 변동 내역', '환전하기', '환전 내역']) {
       await expect(page.getByText(removed, { exact: true })).toHaveCount(0)
     }
-    await expect(page.getByRole('button', { name: '같은 환전 확인·재시도' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '환전 결과 확인' })).toHaveCount(0)
   }
   expect(f.manualReads).toEqual([])
   expect(f.quoteReads).toEqual([])
@@ -73,15 +74,15 @@ test('only explicitly retries the previous manual conversion with its original b
   const key = `orne:arena:fx-pending:a0000000-0000-0000-0000-000000000001:${contestId}`
   await page.evaluate(({ key, body }) => sessionStorage.setItem(key, JSON.stringify({ body, preview: { ...body } })), { key, body })
   await page.reload()
-  const retry = page.getByRole('button', { name: '같은 환전 확인·재시도' })
+  const retry = page.getByRole('button', { name: '환전 결과 확인' })
   await expect(retry).toBeVisible()
   expect(f.posted).toEqual([])
   await retry.click()
-  await expect(page.getByRole('alert').filter({ hasText: /연결/ })).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: /연결/ })).toBeVisible({ timeout: 10_000 })
   await page.reload()
   await retry.click()
   await expect(page.getByText('이전 환전이 완료되었어요.')).toBeVisible()
-  expect(f.posted).toEqual([body, body])
+  expect(f.posted).toEqual([body, body, body, body])
   expect(await page.evaluate(key => sessionStorage.getItem(key), key)).toBeNull()
   expect(f.manualReads).toEqual([])
 })
@@ -110,10 +111,11 @@ test('confirming an order authorizes the shown KRW cap and preserves the body on
   await expect(dialog.getByRole('combobox')).toHaveCount(0)
   expect(f.orderBodies).toEqual([])
   await page.getByRole('button', { name: '주문', exact: true }).click()
-  await expect(page.getByRole('button', { name: '같은 주문 확인·재시도' })).toBeVisible()
-  await page.reload(); await page.getByRole('button', { name: '같은 주문 확인·재시도' }).click()
+  await expect(page.getByRole('button', { name: '매수 주문 다시 보내기' })).toBeVisible({ timeout: 10_000 })
+  await page.reload(); await page.getByRole('button', { name: '매수 주문 다시 보내기' }).click()
+  await expect(page.getByRole('button', { name: '매수 주문 다시 보내기' })).toHaveCount(0)
   await expect(page.getByRole('form', { name: '대회 일반매매 주문' })).not.toContainText('자동환전 1490 KRW 출금')
-  expect(f.orderBodies).toHaveLength(2); expect(f.orderBodies[1]).toEqual(f.orderBodies[0]); expect(f.orderBodies[0].autoFx).toEqual({ quoteId: 'quote1', maxDebitAmount: '1500' })
+  expect(f.orderBodies).toHaveLength(4); expect(new Set(f.orderBodies.map(body => JSON.stringify(body))).size).toBe(1); expect(f.orderBodies[0].autoFx).toEqual({ quoteId: 'quote1', maxDebitAmount: '1500' })
   expect(f.posted).toEqual([]); expect(f.previews).toHaveLength(1); expect(f.previews[0].clientKey).toBe(f.orderBodies[0].clientKey)
 })
 
