@@ -26,6 +26,7 @@
 .site-footer-fx a { text-decoration:underline; text-underline-offset:3px; }
 .site-footer-bottom { display:flex; gap:4px 24px; }
 .site-footer-bottom:has(.site-footer-service) { column-gap:20px; }
+.site-footer-service { display:flex; }
 .site-footer-service > small { margin-inline-start:auto; white-space:nowrap; }
 .site-footer-policies .site-footer-privacy { font-weight:650; color:var(--footer-text,var(--orne-brand-graphite)); }
 .site-footer-bottom small { display:block; font-size:12px; color:var(--footer-muted,var(--orne-text-66)); }
@@ -34,27 +35,18 @@
 .policy-facts dt { font-weight:600; color:var(--ob-text); }
 .policy-facts dd { margin:0; color:var(--ob-text-muted); overflow-wrap:anywhere; }
 @media(max-width:767px) {
-  .site-footer:has(.site-footer-service) .site-footer-notice { margin-bottom:12px; }
-  .site-footer-bottom:has(.site-footer-service) {
-    display:grid;
-    grid-template-columns:minmax(0,1fr);
-    row-gap:8px;
-  }
-  .site-footer-bottom:has(.site-footer-service) .site-footer-policies {
-    display:grid;
-    grid-template-columns:max-content fit-content(100%);
-    justify-content:start;
-    gap:0 20px;
-  }
-  .site-footer-bottom:has(.site-footer-service) a {
-    min-height:36px;
-    font-size:12px;
-    line-height:1.5;
-    word-break:keep-all;
-  }
+  /* Mobile reads top to bottom: policy links, service links, the notice, then the copyright. Spacing
+     alone separates the links, and the notice and copyright sit below them in small muted type. */
+  .site-footer-inner { display:flex; flex-direction:column; }
+  .site-footer-bottom, .site-footer-service { display:contents; }
+  .site-footer-policies { order:1; }
+  .site-footer-links { order:2; flex-wrap:wrap; }
+  .site-footer-notice { order:3; margin:12px 0 0; font-size:12px; line-height:1.7; word-break:keep-all; }
+  .site-footer-inner small { order:4; margin:6px 0 0; font-size:11px; }
+  .site-footer-policies, .site-footer-links { column-gap:16px; }
+  .site-footer-policies a, .site-footer-links a { min-height:36px; font-size:12px; line-height:1.5; word-break:keep-all; }
   .main-content:has(> .market-redesign):has(+ .site-footer) { padding-bottom:0; }
   .main-content:has(> .market-redesign) + .site-footer .site-footer-inner { padding-top:12px; }
-  .main-content:has(> .market-redesign) + .site-footer .site-footer-notice { margin-top:0; }
 }
-@media(max-width:640px) { .site-footer { padding:0 20px; } .site-footer-inner { padding-top:12px; } .site-footer-policies { gap:0 16px; } .site-footer-bottom > small { flex-basis:100%; margin-top:8px; } }
+@media(max-width:640px) { .site-footer { padding:0 20px; } .site-footer-inner { padding-top:12px; } }
 @media(prefers-reduced-motion:reduce) { .site-footer * { scroll-behavior:auto; } } }
