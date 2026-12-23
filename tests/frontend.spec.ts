@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { change24h, convertPrice, currencyUnit, formatChange, formatMarketPrice, marketCurrency, markets, priceDirection } from '../src/lib/market-data'
 import { seriesFor } from '../src/lib/demo-series'
 import { indicators, overviewChange, overviewChangeLabel, overviewPrice, preIpo } from '../src/lib/home-overview'
+import { quotePriceText } from './quote-price'
 
 const screenshotRoot = process.env.ORNE_SCREENSHOTS
 test('previous brand preferences migrate once without replacing existing preferences', async ({ page }) => {
@@ -115,7 +116,7 @@ test('chart period and keyboard inspection leave the live quote unchanged', asyn
   const quote = page.getByTestId('quote-price')
   const change = page.getByTestId('quote-change')
   const chart = page.getByRole('region', { name: '캔들 차트' })
-  await expect(quote).toHaveText('$123.45')
+  await expect.poll(() => quotePriceText(quote)).toBe('$123.45')
   await expect(change).toHaveText('(+1.01%)')
   await expect(chart).toHaveAttribute('data-bars', '60')
   await chart.getByRole('button', { name: '일', exact: true }).click()
@@ -127,7 +128,7 @@ test('chart period and keyboard inspection leave the live quote unchanged', asyn
   await expect(close).toHaveText('122.00')
   await plot.press('End')
   await expect(close).toHaveText('123.00')
-  await expect(quote).toHaveText('$123.45')
+  await expect.poll(() => quotePriceText(quote)).toBe('$123.45')
   await expect(change).toHaveText('(+1.01%)')
 })
 
@@ -217,7 +218,7 @@ test.describe(() => {
   test('mobile market cards open a price chart and return to the market', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('link', { name: 'NAVER 상세 정보' }).tap()
-    await expect(page.getByTestId('quote-price')).toHaveText('198,500원')
+    await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('198,500원')
     await expect(page.getByRole('region', { name: '캔들 차트' }).locator('canvas').first()).toBeVisible()
     await page.getByRole('button', { name: '뒤로가기' }).tap()
     await expect(page).toHaveURL('/')
@@ -230,7 +231,7 @@ test('separate indicator and pre-IPO routes keep live prices and provenance', as
   const openai = page.locator('main a[href="/markets/openai-pre-ipo"]')
   await expect(openai).toBeVisible()
   await openai.click()
-  await expect(page.getByTestId('quote-price')).toHaveText('$123.45')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('$123.45')
   await page.getByRole('button', { name: '가격 안내' }).click()
   await page.getByRole('dialog').getByRole('link', { name: '데이터 출처와 가격 안내' }).click()
   await expect(page.getByRole('heading', { name: /가격 기준/ })).toBeVisible()

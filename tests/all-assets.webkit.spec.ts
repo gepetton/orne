@@ -3,6 +3,7 @@ import { expect, marketFixtures, test } from './market-browser-fixture'
 import AxeBuilder from '@axe-core/playwright'
 import { assetAbsoluteChange, assetChangeLabel, assetPair, assetUnit, assetValue, detailAssets, marketPageAssets } from '../src/lib/detail-assets'
 import { assetSeries } from '../src/lib/demo-series'
+import { quotePriceText } from './quote-price'
 
 const expandedAssets = detailAssets.filter(asset => !asset.market)
 test.use({ hasTouch: true })
@@ -82,7 +83,7 @@ for (const theme of ['light', 'dark']) for (const storedLocale of ['ko', 'en']) 
         : asset.category === 'koreanStocks' ? '123원'
         : asset.id === 'copper-spot' ? '$123.450'
         : '$123.45'
-      await expect(price).toHaveText(expectedPrice)
+      await expect.poll(() => quotePriceText(price)).toBe(expectedPrice)
       for (const width of [320, 390, 1440]) {
         await page.setViewportSize({ width, height: 844 })
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)

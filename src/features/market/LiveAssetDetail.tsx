@@ -6,6 +6,7 @@ import { hyperliquidDomesticSource } from '../../lib/market/domestic-stock-view-
 import type { LiveQuote } from '../../lib/market/api'
 import { LiveMarketQuote } from './LiveMarketQuote'
 import { KrwEquivalent } from './KrwEquivalent'
+import { AnimatedMarketPrice } from './AnimatedMarketPrice'
 import { currencyLabel } from '../../lib/currency'
 import { ChartErrorBoundary } from '../../shared/chart/ChartErrorBoundary'
 import { ChartSkeleton } from '../../shared/chart/ChartSkeleton'
@@ -25,6 +26,7 @@ import { HomeAssetIcon } from './HomeAssetIcon'
 import { AssetShareActions } from './AssetShareActions'
 import { PriceGuidePopover } from './PriceGuidePopover'
 import { usePreferences } from '../../lib/preferences-context'
+import './asset-detail.css'
 const CandlestickChart = lazy(() => loadChunk('candlestick-chart', () => import('../../shared/chart/CandlestickChart')))
 const DomesticHistoryChart = lazy(() => loadChunk('domestic-history-chart', () => import('./DomesticHistoryChart')))
 function DomesticPriceDetails({ quote, unified }: { quote: LiveQuote; unified: boolean }) {
@@ -50,16 +52,16 @@ function DomesticPriceDetails({ quote, unified }: { quote: LiveQuote; unified: b
 }
 
 type ChartAsset = Pick<MarketAssetIdentity, 'id' | 'name' | 'symbol' | 'icon'>
-type ViewProps = { asset: ChartAsset; trading?: boolean; sharedQuote?: boolean; averageEntryPrice?: number }
+type ViewProps = { asset: ChartAsset; trading?: boolean; sharedQuote?: boolean; averageEntryPrice?: number; onBack?: () => void }
 
 export default function LiveAssetDetail(props: ViewProps) {
   if (props.sharedQuote) return <Content {...props} />
   return <MarketDataProvider marketDisplay="detail" ids={[props.asset.id]} includeKrw><Content {...props} /></MarketDataProvider>
 }
-function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
+function Content({ asset, trading = false, averageEntryPrice, onBack }: ViewProps) {
   const liveQuote = useLiveQuote(asset.id)
   const binding = marketBinding(asset.id)
-  const { locale } = usePreferences()
+  const { locale, t } = usePreferences()
   const [interval, setInterval] = useState<CandleInterval>('1m')
   const chartCurrency = binding?.currency ?? ''
   const domesticInstrument = domesticMarketInstrument(asset.id)
@@ -115,8 +117,12 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
     : candles.retentionNotice
   const guide = <ErrorBoundary message="가격 근거를 표시할 수 없습니다.">
     <PriceDetails assetId={asset.id} name={asset.name[locale]} quote={quote} chartNote={chartNote}
-      domestic={domestic} hyperliquid={Boolean(hyperliquid)} unified={unified} trading={trading} currency={binding?.currency} />
+      domestic={domestic} hyperliquid={Boolean(hyperliquid)} unified={unified} currency={binding?.currency} />
   </ErrorBoundary>
+  // One notice row under the current price on every detail screen; the guide button stays fixed at its right end.
+  const priceNotice = <div className="detail-price-notice flex min-w-0 items-center gap-3">
+    <p className="m-0 min-w-0 flex-1 text-[11px] leading-4 text-muted"><span className="md:hidden">{t('marketPriceNoticeShort')}</span><span className="hidden md:inline">{t('marketPriceNotice')}</span></p>{guide}
+  </div>
   const chartProps = { asset: chartAsset, instrumentDetail: !trading, averageEntryPrice, currentPriceLine }
   const chart = binding && <ChartErrorBoundary><Suspense fallback={<ChartSkeleton className={trading ? 'h-[350px]' : undefined} />}>
     {longHistoryInstrument
@@ -128,44 +134,46 @@ function Content({ asset, trading = false, averageEntryPrice }: ViewProps) {
           retentionLimitHint: streamMinute ? undefined : candles.retentionLimitHint, converted: chartCurrency !== binding.nativeCurrency,
         }} />}
   </Suspense></ChartErrorBoundary>
-  if (trading) return <div className="terminal-analysis"><header className="terminal-quote">
-    <div className="terminal-quote-heading">
-      <h2 className="terminal-asset-heading flex items-center gap-2.5 text-xl font-semibold"><HomeAssetIcon symbol={asset.icon} label={asset.name.ko} />{asset.name.ko}</h2>
-      <p className="feature-footnote">{symbol.split('/')[0]} · 무기한선물 기반 참고가격{unitNote}</p>
+  // Market detail and the practice/Arena charts share one header; only the market page has back and share.
+  // Trading prices settle in won or dollars, so the trading ticker drops the USDT pair.
+  const Title = trading ? 'h2' : 'h1'
+  const header = <>
+    <div className="detail-identity flex items-center">
+      {(!trading || onBack) && <MarketDetailBack onBack={onBack} />}
+      <div className="detail-asset-logo"><HomeAssetIcon symbol={asset.icon} size={46} label={asset.name[locale]} /></div>
+      <div className="min-w-0 flex-1"><Title className={trading ? 'terminal-asset-heading' : undefined}>{asset.name[locale]}</Title><p className="detail-pair text-xs leading-normal text-muted">{trading ? symbol.split('/')[0] : symbol}{binding ? '' : ' · 시장 지표'}{unitNote}</p></div>
+      {!trading && <ErrorBoundary message="공유 메뉴를 표시할 수 없습니다."><AssetShareActions key={asset.id} shareStoryMarketData={!domestic} icon={asset.icon} id={asset.id} name={asset.name[locale]} symbol={symbol}
+        quote={quote} getBars={getShareBars} interval={interval} /></ErrorBoundary>}
     </div>
-    <div className="terminal-current-quote items-baseline"><LiveMarketQuote id={asset.id} showComparison showKrw />{guide}</div>
+    <div className="detail-price-row">
+      {trading ? <div className="terminal-current-quote"><LiveMarketQuote id={asset.id} showComparison showKrw /></div> : <div className="detail-price-values">
+        {quote.value === null ? <QuoteSkeleton status={quote.status} large /> : <>
+        <div className="detail-price numerals whitespace-nowrap" data-testid="quote-price" data-delayed-as-of={quote.delayed ? quote.asOf ?? undefined : undefined}>{quote.currency === 'USD' && <small>$</small>}<AnimatedMarketPrice key={`${asset.id}:${quote.currency}`} value={quote.value} decimals={decimals} />{quote.currency !== 'USD' && <small>{currencyLabel(quote.currency)}</small>}</div>
+        {quote.currency === 'USD' && <KrwEquivalent id={asset.id} />}
+        {(!domestic || quote.percent !== null) && <div className={`detail-change-row numerals ${direction}`}>
+          {quote.absolute !== null && <span data-testid="quote-absolute">{liveChange(quote.absolute, '', decimals)}</span>}<span data-testid="quote-change">{quote.percent === null ? '' : `(${liveChange(quote.percent)})`}</span><span className="detail-change-basis opacity-[.72]">{quote.delayed && quote.percent === null ? '' : quote.percent === null ? (quote.comparisonUnavailable ?? '비교 기준 미확보') : quote.comparison}</span>
+        </div>}
+        </>}
+      </div>}
+    </div>
+  </>
+  if (trading) return <div className="terminal-analysis"><header className="terminal-quote detail-redesign detail-instrument">
+    {header}
+    {priceNotice}
   </header>{chart}</div>
   return <article className="asset-detail detail-redesign detail-instrument mx-auto max-w-300 p-0" data-market={asset.id} data-currency={quote.currency}>
     <div className="detail-layout [align-items:start]"><div className="detail-primary min-w-0">
-      <div className="detail-identity flex items-center">
-        <MarketDetailBack />
-        <div className="detail-asset-logo"><HomeAssetIcon symbol={asset.icon} size={46} label={asset.name[locale]} /></div>
-        <div className="min-w-0 flex-1"><h1>{asset.name[locale]}</h1><p className="detail-pair text-xs leading-normal text-muted">{symbol} · {binding ? '선물 기반 참고가격' : '시장 지표'}{unitNote}</p></div>
-        <ErrorBoundary message="공유 메뉴를 표시할 수 없습니다."><AssetShareActions key={asset.id} shareStoryMarketData={!domestic} icon={asset.icon} id={asset.id} name={asset.name[locale]} symbol={symbol}
-          quote={quote} getBars={getShareBars} interval={interval} /></ErrorBoundary>
-      </div>
-      <div className="detail-price-row">
-        <div className="detail-price-values">
-          {quote.value === null ? <QuoteSkeleton status={quote.status} large /> : <>
-          <div className="detail-price numerals whitespace-nowrap" data-testid="quote-price" data-delayed-as-of={quote.delayed ? quote.asOf ?? undefined : undefined}>{quote.currency === 'USD' && <small>$</small>}{liveNumber(quote.value, decimals)}{quote.currency !== 'USD' && <small>{currencyLabel(quote.currency)}</small>}</div>
-          {quote.currency === 'USD' && <KrwEquivalent id={asset.id} />}
-          {(!domestic || quote.percent !== null) && <div className={`detail-change-row numerals ${direction}`}>
-            {quote.absolute !== null && <span data-testid="quote-absolute">{liveChange(quote.absolute, '', decimals)}</span>}<span data-testid="quote-change">{quote.percent === null ? '' : `(${liveChange(quote.percent)})`}</span><span className="detail-change-basis opacity-[.72]">{quote.delayed && quote.percent === null ? '' : quote.percent === null ? (quote.comparisonUnavailable ?? '비교 기준 미확보') : quote.comparison}</span>
-          </div>}
-          </>}
-        </div>
-
-        {guide}
-      </div>
+      {header}
+      {priceNotice}
       {chart}
       {!binding && <div className="feature-empty text-center [background:var(--orne-surface-02)]">차트 연결 준비 중</div>}
     </div></div>
   </article>
 }
 
-function PriceDetails({ assetId, name, quote, chartNote, domestic, hyperliquid, unified, trading, currency }: {
+function PriceDetails({ assetId, name, quote, chartNote, domestic, hyperliquid, unified, currency }: {
   assetId: string; name: string; quote: LiveQuote; chartNote?: string; domestic: boolean; hyperliquid: boolean
-  unified: boolean; trading: boolean; currency?: string
+  unified: boolean; currency?: string
 }) {
   const evidence = quote.domesticMarket
   const notes = hyperliquid ? [] : [...(quote.comparisonNotices ?? [])]
@@ -181,7 +189,7 @@ function PriceDetails({ assetId, name, quote, chartNote, domestic, hyperliquid, 
     if (evidence?.basisFxSource) notes.push(`마감 환율: ${evidence.basisFxSource === 'manual' ? '수동 지정' : '제공처 관측'}`)
     if (chartNote) notes.push(chartNote)
   }
-  return <PriceGuidePopover className={trading ? 'ml-auto' : '[@media(width>767px)]:mt-1'} chartNote={hyperliquid ? undefined : chartNote} details={currency ? {
+  return <PriceGuidePopover className="shrink-0" chartNote={hyperliquid ? undefined : chartNote} details={currency ? {
     title: name, source: quote.source, sourceUrl: quote.sourceUrl,
     notes: [...notes, '차트 시간대는 한국 표준시(KST)입니다.'],
   } : undefined}>

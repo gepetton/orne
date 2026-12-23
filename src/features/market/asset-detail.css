@@ -3,16 +3,22 @@
 .detail-redesign .detail-identity { margin-bottom: 20px; }
 .detail-instrument .detail-identity { gap:12px; }
 .detail-redesign .detail-pair { margin-top:4px; }
-.detail-redesign .detail-identity h1 { font-size: 28px; font-weight: 650; letter-spacing: -.8px; }
+.detail-redesign .detail-identity :is(h1, h2) { font-size: 28px; font-weight: 650; letter-spacing: -.8px; }
 .detail-redesign .detail-asset-logo .home-asset-icon { background: transparent; border-radius: 0; }
 .detail-redesign .detail-asset-logo .home-asset-icon.is-marker { background: var(--orne-border-02); border-radius: 50%; }
 [data-theme='dark'] .detail-redesign .detail-asset-logo .home-asset-icon.is-marker { background: var(--orne-surface-38); color: var(--orne-accent-04); }
-.detail-redesign .detail-price-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 24px; }
+.detail-redesign .detail-price-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 6px; }
+.detail-redesign .detail-price-notice { margin-bottom: 0; }
 .detail-price-values { display: contents; }
-.detail-redesign .detail-price { font-size: 40px; line-height: 1.2; letter-spacing: -1.4px; font-weight: 600; }
-.detail-redesign .detail-price small { font-size: 15px; letter-spacing: 0; font-weight: 400; color: var(--ob-text-muted); }
+.detail-redesign :is(.detail-price, .terminal-current-quote .market-featured-value) { font-size: 40px; line-height: 1.2; letter-spacing: -1.4px; font-weight: 600; }
+.detail-redesign :is(.detail-price, .terminal-current-quote .market-featured-value) small { font-size: 15px; letter-spacing: 0; font-weight: 400; color: var(--ob-text-muted); }
 .detail-redesign .detail-change-basis:not(:empty) { margin-left: 6px; }
 .detail-redesign .detail-change-row { display: flex; flex-wrap: wrap; gap: 6px 0; font-size: 14px; margin: 0; }
+/* The trading screens keep their live quote inside the same header; lay it out like the detail price. */
+.detail-redesign .terminal-current-quote > .market-featured-quote { flex-wrap: wrap; justify-content: flex-start; align-items: baseline; gap: 6px 12px; }
+.detail-redesign .terminal-current-quote .market-featured-change { font-size: 14px; }
+/* On the trading screens the chart follows the notice row directly, as on the PC detail page. */
+.terminal-quote.detail-redesign + .candle-chart { margin-top: 0; }
 .detail-redesign .detail-change-basis { font-size: 11px; }
 .detail-redesign .detail-stats { margin-top: 20px; background: transparent; border: 0; border-top: 1px solid var(--ob-border); border-bottom: 1px solid var(--ob-border); border-radius: 0; box-shadow: none; }
 .detail-redesign .detail-stats > div { padding: 16px 12px; }
@@ -20,13 +26,13 @@
 .detail-redesign .detail-stats dt { font-size: 11px; margin-bottom: 7px; }
 .detail-redesign .detail-stats dd { font-size: 17px; }
 @media (max-width: 1023px) { .detail-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
-@media (max-width: 640px) { .detail-redesign .detail-identity h1 { font-size: 24px; } .detail-redesign .detail-price { font-size: 34px; } .detail-redesign .detail-price-row { gap: 8px; } }
+@media (max-width: 640px) { .detail-redesign .detail-identity :is(h1, h2) { font-size: 24px; } .detail-redesign :is(.detail-price, .terminal-current-quote .market-featured-value) { font-size: 34px; } .detail-redesign .detail-price-row { gap: 8px; } }
 .detail-redesign .detail-share { flex-shrink: 0; background: transparent; border: 1px solid var(--ob-border); border-radius: 6px; }
 
 @media (max-width: 767px) {
   .detail-instrument { --detail-chart-height: clamp(250px, 36svh, 320px); }
   .detail-instrument .detail-identity { gap: 8px; margin-bottom: 10px; }
-  .detail-instrument .detail-identity h1 { font-size: 19px; line-height: 1.3; letter-spacing: -.5px; }
+  .detail-instrument .detail-identity :is(h1, h2) { font-size: 19px; line-height: 1.3; letter-spacing: -.5px; }
   .detail-instrument .detail-identity p { margin-top: 2px; }
   .detail-instrument .detail-asset-logo .home-asset-icon { width: 32px; height: 32px; }
   .detail-instrument .detail-price-row {
@@ -36,6 +42,7 @@
     column-gap: 8px;
     margin-bottom: 0;
   }
+  .detail-instrument .detail-price-notice { margin: 2px 0 0; }
   .detail-instrument .detail-price-values {
     display: flex;
     flex-wrap: wrap;
@@ -43,9 +50,10 @@
     gap: 2px 8px;
     min-width: 0;
   }
-  .detail-instrument .detail-price { font-size: 27px; letter-spacing: -.8px; }
-  .detail-instrument .detail-price small { font: inherit; color: inherit; }
-  .detail-instrument .detail-change-row { font-size: 13px; }
+  .detail-instrument :is(.detail-price, .terminal-current-quote .market-featured-value) { font-size: 27px; letter-spacing: -.8px; }
+  .detail-instrument :is(.detail-price, .terminal-current-quote .market-featured-value) small { font: inherit; color: inherit; }
+  .detail-instrument :is(.detail-change-row, .terminal-current-quote .market-featured-change) { font-size: 13px; }
+  .detail-instrument .terminal-current-quote > .market-featured-quote { gap: 2px 8px; }
   .detail-instrument .candle-chart { margin-top: 4px; }
   .detail-instrument .candle-heading {
     display: grid;
@@ -72,13 +80,13 @@
 
 @media (min-width:1024px) {
   .detail-redesign .detail-identity { margin-bottom:16px; }
-  .detail-redesign .detail-identity h1 { font-size:22px; letter-spacing:-.6px; }
+  .detail-redesign .detail-identity :is(h1, h2) { font-size:22px; letter-spacing:-.6px; }
   .detail-redesign .detail-asset-logo .home-asset-icon { width:32px; height:32px; }
-  .detail-redesign .detail-price { font-size:32px; letter-spacing:-1px; }
-  .detail-redesign .detail-price-row { gap:6px 12px; margin-bottom:16px; }
-  .detail-redesign .candle-chart { margin-top:16px; }
+  .detail-redesign :is(.detail-price, .terminal-current-quote .market-featured-value) { font-size:32px; letter-spacing:-1px; }
+  .detail-redesign .detail-price-row { gap:6px 12px; margin-bottom:4px; }
+  .detail-redesign .candle-chart { margin-top:0; }
   .detail-redesign .candle-chart:not(:fullscreen) .candle-canvas { height:calc(360px + var(--candle-extra-height, 0px)); }
-  .detail-redesign .detail-price small { font-size:inherit; font-weight:inherit; color:inherit; }
+  .detail-redesign :is(.detail-price, .terminal-current-quote .market-featured-value) small { font-size:inherit; font-weight:inherit; color:inherit; }
 }
 .candle-axis-at-edge table { direction: rtl; }
 .candle-axis-at-edge td { direction: ltr; }
@@ -101,7 +109,6 @@
     padding-inline: var(--mobile-page-gutter);
   }
   .main-content:has(.asset-detail) + .site-footer .site-footer-notice {
-    margin-top: 0;
     font-size: 12px;
     line-height: 1.55;
   }

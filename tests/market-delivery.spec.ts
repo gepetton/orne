@@ -3,6 +3,7 @@ import { mockDomesticStocks } from './domestic-stock-fixture'
 import { test, expect, type WebSocketRoute } from '@playwright/test'
 import type { DelayedReferenceDisplay, ReferenceChange } from '../src/lib/market/api'
 import { createServer } from 'node:http'
+import { quotePriceText } from './quote-price'
 let value: string | null = '123.45'
 let krwValue: string | null | undefined
 let change: ReferenceChange | null = null
@@ -166,13 +167,13 @@ test.beforeEach(async ({ page }) => { await page.routeWebSocket(/\/api\/v1\/ws/,
 test('socket rows update price, clear revoked data, and reconnect with full rows', async ({ page }) => {
   await page.goto('/markets/wti-spot')
   const price = page.locator('[data-testid="quote-price"]')
-  await expect(price).toContainText('123.45')
+  await expect.poll(() => quotePriceText(price)).toContain('123.45')
   await expect.poll(() => tabStreams.size).toBe(1)
-  value = '125.50'; pushQuotes(); await expect(price).toContainText('125.50')
+  value = '125.50'; pushQuotes(); await expect.poll(() => quotePriceText(price)).toContain('125.50')
   value = null; pushQuotes(); await expect(price).toHaveCount(0)
   closeTabs(); value = '126.25'
   await expect.poll(() => tabOpened.length, { timeout: 10000 }).toBeGreaterThan(1)
-  await expect(price).toContainText('126.25')
+  await expect.poll(() => quotePriceText(price)).toContain('126.25')
   expect(paths.some(p => p.pathname.endsWith('/reference-price'))).toBe(false)
   await page.goto('/about'); await expect.poll(() => tabStreams.size).toBe(0)
 })
@@ -181,14 +182,14 @@ test('batch Retry-After holds REST quote polling across tab visibility and route
   await page.clock.install()
   await page.goto('/markets/wti-spot')
   const price = page.getByTestId('quote-price')
-  await expect(price).toContainText('123.45')
+  await expect.poll(() => quotePriceText(price)).toContain('123.45')
   const isQuote = (url: URL) => /\/reference-prices$/.test(url.pathname)
   const received429 = page.waitForResponse(r => r.status() === 429 && isQuote(new URL(r.url())))
   batchRetryAfter = '40'
   await page.clock.fastForward(16_000)
   await received429
   await page.clock.runFor(100)
-  await expect(price).toContainText('123.45')
+  await expect.poll(() => quotePriceText(price)).toContain('123.45')
   const count = () => paths.filter(isQuote).length
   const previous = count()
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
@@ -199,7 +200,7 @@ test('batch Retry-After holds REST quote polling across tab visibility and route
   expect(count()).toBe(previous)
   batchRetryAfter = undefined; value = '147.55'
   await page.clock.fastForward(16_000)
-  await expect(price).toContainText('147.55')
+  await expect.poll(() => quotePriceText(price)).toContain('147.55')
 })
 test('server quota and capacity codes pause only their matching market reads', async ({ page }) => {
   await page.goto('/privacy')
@@ -301,13 +302,13 @@ test('the tab-wide stream carries patched quotes and changes keys without reconn
   tabCapability = true
   await page.goto('/markets/wti-spot')
   const price = page.getByTestId('quote-price')
-  await expect(price).toContainText('123.45')
+  await expect.poll(() => quotePriceText(price)).toContain('123.45')
   await expect.poll(() => tabStreams.size).toBe(1)
   expect(tabOpened[0]?.searchParams.get('encoding')).toBe('msgpack')
   await expect.poll(() => tabChanges[0]?.items ?? []).toContain('binance:CLUSDT|USD')
   const initial = tabChanges.length
   tabPatch({ value: '125.50', asOf: new Date().toISOString() })
-  await expect(price).toContainText('125.50')
+  await expect.poll(() => quotePriceText(price)).toContain('125.50')
 
   await page.evaluate(async () => {
     const modulePath = '/src/lib/market/stream.ts'
@@ -325,7 +326,7 @@ test('the tab-wide stream carries patched quotes and changes keys without reconn
   tabStreams.forEach(stream => tabSend(stream, 'quotes', { items: [{ key: 'binance:CLUSDT|XYZ', patch: { value: '1' } }] }))
   await expect.poll(() => tabOpened.length, { timeout: 10_000 }).toBe(2)
   await expect.poll(() => [...tabChanges.at(-1)?.items ?? []].sort()).toEqual(['binance:BZUSDT|USD', 'binance:CLUSDT|KRW', 'binance:CLUSDT|USD'])
-  await expect(price).toContainText('123.45')
+  await expect.poll(() => quotePriceText(price)).toContain('123.45')
   await page.goto('/about')
   await expect.poll(() => tabStreams.size).toBe(0)
 })
@@ -334,15 +335,15 @@ test('binary frames decode to the same patches as JSON', async ({ page }) => {
   tabCapability = true
   await page.goto('/markets/wti-spot')
   const price = page.getByTestId('quote-price')
-  await expect(price).toContainText('123.45')
+  await expect.poll(() => quotePriceText(price)).toContain('123.45')
   await expect.poll(() => tabStreams.size).toBe(1)
   // Patch only a row this connection has delivered.
   await expect.poll(() => tabChanges[0]?.items ?? []).toContain(streamKey)
   // The first use of a key carries the key; later frames refer to it by index.
   tabPatchBinary({ value: '126.75', asOf: new Date().toISOString() }, streamKey)
-  await expect(price).toContainText('126.75')
+  await expect.poll(() => quotePriceText(price)).toContain('126.75')
   tabPatchBinary({ value: '126.80' }, 0)
-  await expect(price).toContainText('126.80')
+  await expect.poll(() => quotePriceText(price)).toContain('126.80')
   expect(tabOpened).toHaveLength(1)
 })
 
@@ -350,18 +351,18 @@ test('without the socket capability quotes poll the REST batch', async ({ page }
   socketCapability = false
   await page.clock.install()
   await page.goto('/markets/wti-spot')
-  await expect(page.getByTestId('quote-price')).toContainText('123.45')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('123.45')
   expect(tabOpened).toHaveLength(0)
   value = '127.25'
   await page.clock.fastForward(16_000)
-  await expect(page.getByTestId('quote-price')).toContainText('127.25')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('127.25')
 })
 
 test('a refused socket keeps REST prices and reconnects after the refusal wait', async ({ page }) => {
   tabCapability = true
   tabRefusal = 4503
   await page.goto('/markets/wti-spot')
-  await expect(page.getByTestId('quote-price')).toContainText('123.45')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('123.45')
   await expect.poll(() => tabOpened.length).toBe(1)
   const refusedAt = Date.now()
   // No SSE fallback: the socket is tried again after the refusal's retryAfter.
@@ -369,7 +370,7 @@ test('a refused socket keeps REST prices and reconnects after the refusal wait',
   await expect.poll(() => tabStreams.size, { timeout: 10_000 }).toBe(1)
   expect(Date.now() - refusedAt).toBeGreaterThanOrEqual(2_000)
   tabPatch({ value: '127.50', asOf: new Date().toISOString() })
-  await expect(page.getByTestId('quote-price')).toContainText('127.50')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('127.50')
 })
 
 test('a domestic view rides the tab-wide stream and falls back while it is refused', async ({ page }) => {
@@ -471,18 +472,18 @@ test('last reference stays quiet, revoked data clears, and fresh recovery replac
   streamKey = 'binance:CLUSDT|USD'
   await page.goto('/markets/wti-spot')
   const price = page.getByTestId('quote-price')
-  await expect(price).toContainText('123')
+  await expect.poll(() => quotePriceText(price)).toContain('123')
   const at = new Date(Date.now() - 60000).toISOString()
   value = null; reason = 'INPUT_TIME_SKEW'; delayed = { state: 'delayed', usage: 'display_only', currency: 'USD', value: '120', asOf: at, expiresAt: new Date(Date.parse(at) + 300000).toISOString() }
   pushQuotes()
-  await expect(price).toContainText('120')
+  await expect.poll(() => quotePriceText(price)).toContain('120')
   await expect(page.getByText('갱신 지연', { exact: false })).toHaveCount(0)
   await expect(price).toHaveAttribute('data-delayed-as-of', at)
   await expect(price).not.toHaveAttribute('title', /./)
   reason = 'SOURCE_POLICY_UNRESOLVED'; pushQuotes()
   await expect(price).toHaveCount(0)
   value = '125'; delayed = null; pushQuotes()
-  await expect(price).toContainText('125')
+  await expect.poll(() => quotePriceText(price)).toContain('125')
   await expect(page.getByText('갱신 지연 · 마지막 정상값 (주문 기준가 아님)')).toHaveCount(0)
 })
 test('last display remains after the former expiry without changing its source time', async ({ page }) => {
@@ -491,9 +492,9 @@ test('last display remains after the former expiry without changing its source t
   value = null; reason = 'INPUT_TIME_SKEW'; delayed = { state: 'delayed', usage: 'display_only', currency: 'USD', value: '120', asOf: at, expiresAt: new Date(Date.parse(at) + 300000).toISOString() }
   await page.clock.install()
   await page.goto('/markets/wti-spot')
-  await expect(page.getByTestId('quote-price')).toContainText('120')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('120')
   await page.clock.fastForward(6000)
-  await expect(page.getByTestId('quote-price')).toContainText('120')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('120')
   await expect(page.getByTestId('quote-price')).toHaveAttribute('data-delayed-as-of', at)
 })
 
@@ -560,7 +561,7 @@ test('fixed daily change appears through the socket and clears when comparison e
   change = null
   pushQuotes()
   await expect(changeLabel).toBeEmpty()
-  await expect(page.getByTestId('quote-price')).toContainText('123.45')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('123.45')
   change = { absolute: '0', percent: '0' }
   pushQuotes()
   await expect(changeLabel).toContainText('0.00%')
@@ -583,7 +584,7 @@ test('stock fixed close date survives socket updates and missing anchor never be
   change = null; pushQuotes()
   await expect(page.getByTestId('quote-change')).toBeEmpty()
   await expect(page.locator('.detail-change-basis')).toHaveText('마감 비교 기준 미확보')
-  await expect(page.getByTestId('quote-price')).toContainText('123')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('123')
 })
 
 test('UTC daily basis rolls with the snapshot and aging retains zero change', async ({ page }) => {
@@ -605,7 +606,7 @@ test('UTC daily basis rolls with the snapshot and aging retains zero change', as
   }
   await page.clock.runFor(1100)
   await expect(page.getByTestId('quote-change')).toHaveText('(0.00%)')
-  await expect(page.getByTestId('quote-price')).toContainText('$123.45')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('$123.45')
   await expect(page.getByTestId('quote-price')).toHaveAttribute('data-delayed-as-of', /\S/)
 })
 test('home retains signed amount and percentage with fixed daily comparison', async ({ page }) => {
@@ -641,18 +642,18 @@ test('a complete snapshot survives skew without mixing a different display price
   streamKey = 'binance:CLUSDT|USD'; value = '177019.34'; change = { absolute: '-9613', percent: '-5.15' }
   await page.goto('/markets/wti-spot')
   const price = page.getByTestId('quote-price')
-  await expect(price).toContainText('177,019')
+  await expect.poll(() => quotePriceText(price)).toContain('177,019')
   await expect(page.getByTestId('quote-change')).toHaveText('(-5.15%)')
   value = null; reason = 'INPUT_TIME_SKEW'
   const at = new Date(Date.now() - 60000).toISOString()
   delayed = { state: 'delayed', usage: 'display_only', currency: 'USD', value: '180000', asOf: at, expiresAt: new Date(Date.parse(at) + 300000).toISOString() }
   pushQuotes()
   await expect(price).toHaveAttribute('data-delayed-as-of', /\S/)
-  await expect(price).toContainText('177,019')
+  await expect.poll(() => quotePriceText(price)).toContain('177,019')
   await expect(page.getByTestId('quote-absolute')).toHaveText('-9,613.00')
   await expect(page.getByTestId('quote-change')).toHaveText('(-5.15%)')
   value = '188000'; delayed = null; change = { absolute: '1368', percent: '0.73' }; pushQuotes()
-  await expect(price).toContainText('188,000')
+  await expect.poll(() => quotePriceText(price)).toContain('188,000')
   await expect(page.getByTestId('quote-absolute')).toHaveText('+1,368.00')
   await expect(page.getByTestId('quote-change')).toHaveText('(+0.73%)')
 })
@@ -687,7 +688,7 @@ for (const scenario of [
     await expect(page.getByTestId('quote-change')).toHaveText('(+4.22%)')
     await page.clock.fastForward(3000)
     await expect(page.getByTestId('quote-change')).toBeEmpty()
-    await expect(page.getByTestId('quote-price')).toContainText('123')
+    await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('123')
   })
 }
 
@@ -699,7 +700,7 @@ test('initial display-only never invents change and a new subscription does not 
   const at = new Date(Date.now() - 30000).toISOString()
   delayed = { state: 'delayed', usage: 'display_only', currency: 'USD', value: '120', asOf: at, expiresAt: new Date(Date.parse(at) + 300000).toISOString() }
   await page.reload()
-  await expect(page.getByTestId('quote-price')).toContainText('$120.00')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('$120.00')
   await expect(page.getByTestId('quote-change')).toBeEmpty()
 })
 
@@ -730,7 +731,7 @@ test('60-second aging preserves the complete snapshot and its original source ti
   await expect(page.getByTestId('quote-change')).toHaveText('(-1.99%)')
   await page.clock.fastForward(2100)
   await expect(page.getByTestId('quote-price')).toHaveAttribute('data-delayed-as-of', sourceAt)
-  await expect(page.getByTestId('quote-price')).toContainText('$123.45')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('$123.45')
   await expect(page.getByTestId('quote-absolute')).toHaveText('-2.50')
   await expect(page.getByTestId('quote-change')).toHaveText('(-1.99%)')
 })
@@ -752,13 +753,13 @@ test('first delayed USD snapshot includes server change on entry and reload', as
     const path = '/markets/wti-spot'
     for (let entry = 0; entry < 2; entry++) {
       if (entry) await page.reload(); else await page.goto(path)
-      await expect(page.getByTestId('quote-price')).toContainText('120')
+      await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('120')
       await expect(page.getByTestId('quote-absolute')).toHaveText('-5.00')
       await expect(page.getByTestId('quote-change')).toHaveText('(-4.00%)')
       await expect(page.getByTestId('quote-price')).toHaveAttribute('data-delayed-as-of', delayed.asOf)
     }
     value = '130'; delayed = null; change = { absolute: '5', percent: '4' }; pushQuotes()
-    await expect(page.getByTestId('quote-price')).toContainText('130')
+    await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('130')
     await expect(page.getByTestId('quote-change')).toHaveText('(+4.00%)')
   })
 
@@ -781,7 +782,7 @@ for (const mismatch of ['asOf', 'basis', 'invalid-number']) {
     if (mismatch === 'basis') requiredFixture(delayed.change).sessionDate = '2026-11-01'
     if (mismatch === 'invalid-number') requiredFixture(delayed.change).percent = 'NaN'
     await page.goto('/markets/wti-spot')
-    await expect(page.getByTestId('quote-price')).toContainText('120')
+    await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('120')
     await expect(page.getByTestId('quote-change')).toBeEmpty()
   })
 }
@@ -807,7 +808,7 @@ test('USD detail chart follows the socket price while preserving stored OHLC and
     await expect(ohlc.nth(1)).toHaveText('135.00')
     await expect(ohlc.nth(2)).toHaveText('118.00')
     value = '136'; pushQuotes(false, new Date(now + 500).toISOString())
-    await expect(page.getByTestId('quote-price')).toContainText('136.00')
+    await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('136.00')
     await expect(ohlc.nth(3)).toHaveText('136.00')
     await expect(ohlc.nth(1)).toHaveText('136.00')
     value = '117'; pushQuotes(false, new Date(now + 750).toISOString())
@@ -822,7 +823,7 @@ test('USD detail chart follows the socket price while preserving stored OHLC and
     await page.clock.fastForward(5100)
     await expect(ohlc.nth(3)).toHaveText('140.00')
     value = null; reason = 'INPUT_TIME_SKEW'; delayed = delayedBundle('USD'); delayed.value = '999'; pushQuotes()
-    await expect(page.getByTestId('quote-price')).toContainText('999')
+    await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('999')
     await expect(ohlc.nth(3)).toHaveText('140.00')
     await page.clock.setSystemTime(minute + 120000)
     delayed = null; value = '127'; sourceAt = new Date(minute + 120000).toISOString(); pushQuotes()
@@ -836,17 +837,17 @@ test('USD detail chart follows the socket price while preserving stored OHLC and
 test('USD detail displays independent KRW quote in the same subscription and clears revoked conversion', async ({ page }) => {
   krwValue = '173456.78'
   await page.goto('/markets/wti-spot')
-  await expect(page.getByTestId('quote-price')).toHaveText('$123.45')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('$123.45')
   await expect(page.getByTestId('krw-equivalent')).toHaveText('173,457원')
   const batches = paths.filter(p => p.pathname.endsWith('/reference-prices'))
   expect(batches[0].searchParams.getAll('item')).toEqual(['binance:CLUSDT|USD', 'binance:CLUSDT|KRW'])
   expect(tabOpened.length).toBe(1)
   krwValue = '175000'; pushQuotes(true)
   await expect(page.getByTestId('krw-equivalent')).toHaveText('175,000원')
-  await expect(page.getByTestId('quote-price')).toHaveText('$123.45')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('$123.45')
   krwValue = null; reason = 'SOURCE_POLICY_UNRESOLVED'; pushQuotes(true)
   await expect(page.getByTestId('krw-equivalent')).not.toContainText('175,000')
-  await expect(page.getByTestId('quote-price')).toHaveText('$123.45')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('$123.45')
   await page.goto('/markets/demo-sk-hynix')
   await expect(page.getByTestId('krw-equivalent')).toHaveCount(0)
 })
@@ -858,12 +859,12 @@ test('an overseas quote row cannot overwrite a domestic market display or extend
   streamKey = 'binance:NAVERUSDT|KRW'
   await page.goto('/markets/demo-naver')
   const price = page.getByTestId('quote-price')
-  await expect(price).toHaveText('209,000원')
+  await expect.poll(() => quotePriceText(price)).toBe('209,000원')
   const ohlc = page.locator('.candle-chart .candle-legend b').nth(3)
   await expect(ohlc).toHaveText('123')
   value = '999'; sourceAt = new Date(now).toISOString(); pushQuotes()
   await page.clock.runFor(50)
-  await expect(price).toHaveText('209,000원')
+  await expect.poll(() => quotePriceText(price)).toBe('209,000원')
   await expect(page.getByTestId('quote-change')).toHaveText('(+4.50%)')
   await expect(ohlc).toHaveText('123')
 })

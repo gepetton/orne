@@ -3,6 +3,7 @@ import { controlDomesticStockStream } from './domestic-stock-fixture'
 import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { arenaContest, arenaFixture, arenaSession, contestId } from './arena-fixture'
+import { quotePriceText } from './quote-price'
 const publicUrl = 'https://xn--950bq1nn2k.kr/markets/demo-aapl-usdc'
 const uploadedUrl = 'https://k.kakaocdn.net/dn/test/quote-card.png'
 type ShareTestWindow = Window & {
@@ -67,7 +68,7 @@ async function market(page: Page, available = true) {
   await mockKakao(page)
   await page.goto('/markets/demo-aapl-usdc?tracking=private#unused')
   await expect(page.getByRole('heading', { name: '애플', exact: true })).toBeVisible()
-  if (available) await expect(page.getByTestId('quote-price')).toContainText('165,000')
+  if (available) await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('165,000')
 }
 for (const width of [390, 1440]) {
   test(`copying the detail link shows a toast without moving the chart at ${width}px`, async ({ page }) => {
@@ -266,7 +267,7 @@ test('open story keeps its captured price when the live quote changes', async ({
     reasons: [], asOf: new Date().toISOString(), change: { absolute: '10000', percent: '6.25' },
   } }))
   await page.clock.fastForward(31000)
-  await expect(page.getByTestId('quote-price')).toContainText('170,000')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('170,000')
   await expect(image).toHaveAttribute('alt', /\$165,000\.00.*3.13%/)
   await expect(image).toHaveAttribute('src', requiredFixture(source))
 })
@@ -298,7 +299,7 @@ test('Samsung shares five-minute candles from minute history and preserves daily
   await stream.send('snapshot', { SAMSUNG: { value: '102000', comparison: {
     baseline: '100000', absolute: '2000', percent: '2.00', source: 'provider',
   } } }, { [source]: [[minute - 60, 104000, 105000, 102000, 103000], [minute, 103000, 104000, 101000, 102000]] })
-  await expect(page.getByTestId('quote-price')).toHaveText('102,000원')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('102,000원')
   const url = new URL(path, publicUrl).href
   const chart = page.getByRole('region', { name: '캔들 차트' })
   const kakao = page.getByRole('button', { name: '카카오톡 공유', exact: true })

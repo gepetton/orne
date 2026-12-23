@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom'
 
-export function MarketDetailBack() {
+export function MarketDetailBack({ onBack }: { onBack?: () => void }) {
   const navigate = useNavigate()
   function goBack() {
+    if (onBack) { onBack(); return }
     if (window.history.state?.idx > 0) void navigate(-1)
     else void navigate('/', { replace: true })
   }

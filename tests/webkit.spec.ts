@@ -1,5 +1,6 @@
 import { requiredFixture } from './required-fixture'
 import { expect, marketFixtures, test } from './market-browser-fixture'
+import { quotePriceText } from './quote-price'
 
 test.use({ hasTouch: true })
 test.beforeEach(async ({ page }) => { await marketFixtures(page) })
@@ -29,7 +30,7 @@ test('home navigation reaches trading, Arena and policy pages at mobile and desk
 test('mobile navigation, chart, local fonts and native order-free price dialog', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/markets/demo-aapl-usdc')
-  await expect(page.getByTestId('quote-price')).toHaveText('$123.45')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('$123.45')
   const chart = page.getByRole('region', { name: '캔들 차트' })
   await expect(chart).toHaveAttribute('data-bars', '60')
   const plot = chart.locator('.candle-canvas')
@@ -53,7 +54,7 @@ test('home reference cards keep prices readable and return to the selected marke
   const card = page.getByRole('link', { name: 'NAVER 상세 정보' })
   await expect(card.getByRole('img', { name: '198,500', exact: true })).toBeVisible()
   await card.tap()
-  await expect(page.getByTestId('quote-price')).toHaveText('198,500원')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('198,500원')
   await page.getByRole('button', { name: '뒤로가기' }).tap()
   await expect(page).toHaveURL('/')
   await expect(card).toBeVisible()
