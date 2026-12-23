@@ -18,18 +18,38 @@
 }
 .market-share-card { width:43%; height:92px; object-position:right center;
 }
-.market-promo-controls { display:flex; align-items:center; justify-content:center; }
-.market-promo-controls button { display:grid; place-items:center; width:24px; height:24px; color:var(--ob-text-muted); cursor:pointer; }
-.market-promo-controls i { display:block; width:5px; height:5px; border-radius:4px; background:currentColor; opacity:.5; }
-.market-promo-controls [aria-current] i { width:13px; opacity:1; }
-.market-promo-controls span { font-size:10px; }
+.market-promotions { display:grid; grid-template-columns:minmax(0,1fr); }
+.market-promo-viewport { grid-area:1 / 1; }
+/* Page dots sit inside the banner's bottom edge on a tinted capsule, legible on light and dark slides. */
+.market-promo-controls {
+  grid-area:1 / 1; align-self:end; justify-self:center; z-index:2;
+  display:flex; align-items:center; margin-bottom:8px; padding-inline:4px; border-radius:999px;
+  background:color-mix(in srgb, var(--orne-surface-65) 28%, transparent);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+}
+.market-promo-controls button { display:grid; place-items:center; height:18px; padding-inline:3px; cursor:pointer; }
+.market-promo-controls i {
+  position:relative; display:block; width:6px; height:6px; overflow:hidden; border-radius:999px;
+  background:color-mix(in srgb, var(--orne-paper) 55%, transparent);
+  transition:width 300ms cubic-bezier(.22,1,.36,1), background-color 200ms;
+}
+.market-promo-controls [aria-current] i { width:20px; background:var(--orne-paper); }
+/* While autoplay runs, the active pill fills over the slide's time and its end turns the slide. */
+.market-promo-controls [aria-current] i:has(> b) { background:color-mix(in srgb, var(--orne-paper) 45%, transparent); }
+.market-promo-controls b {
+  position:absolute; inset:0; border-radius:inherit; background:var(--orne-paper);
+  transform-origin:left center; animation-name:market-promo-fill; animation-timing-function:linear; animation-fill-mode:forwards;
+}
+.market-promo-controls button:focus-visible { outline:2px solid var(--orne-paper); outline-offset:-2px; border-radius:999px; }
+@keyframes market-promo-fill { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .market-promo-controls i { transition:none; } }
 .market-share-banner:focus-visible { outline:2px solid var(--orne-border-28); outline-offset:-3px; }
 .market-promo-arrow { display:none; }
 
 @media (min-width:768px) {
-  .market-promotions { margin-top:16px; display:grid; grid-template-columns:minmax(0,1fr); }
-  .market-promo-viewport, .market-promo-arrow { grid-area:1 / 1; }
-  .market-promo-controls .market-promo-playback { display:none; }
+  .market-promotions { margin-top:16px; }
+  .market-promo-arrow { grid-area:1 / 1; }
+  .market-promo-controls { margin-bottom:12px; }
   .market-promo-arrow {
     z-index:2; align-self:center; display:grid; place-items:center;
     width:44px; height:44px; margin:0 4px; border:0;

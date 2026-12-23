@@ -45,17 +45,18 @@ function PromotionCarousel() {
     return () => motion.removeEventListener('change', respectMotion)
   }, [])
 
-  useEffect(() => {
-    if (paused || (desktop && hovered)) return
+  // The active dot's fill is the autoplay clock: its animation end turns the slide, so the bar
+  // and the turn never drift, and a hidden tab pauses both. Offscreen, the fill restarts instead.
+  // A mouse hover only holds the fill where it is; unmounting it would restart a nearly full bar.
+  const running = !paused && !!carousel
+  const held = desktop && hovered
+  const [cycle, setCycle] = useState(0)
+  const advance = () => {
     if (!carousel) return
-    const el = carousel.rootNode()
-    const timer = window.setInterval(() => {
-      if (document.hidden) return
-      const rect = el.getBoundingClientRect()
-      if (rect.bottom > 0 && rect.top < window.innerHeight) carousel.scrollNext()
-    }, desktop ? 5000 : 6000)
-    return () => window.clearInterval(timer)
-  }, [carousel, paused, desktop, hovered])
+    const rect = carousel.rootNode().getBoundingClientRect()
+    if (!document.hidden && rect.bottom > 0 && rect.top < window.innerHeight) carousel.scrollNext()
+    else setCycle(c => c + 1)
+  }
 
   // Embla measures offsetLeft. Its translated track becomes the slides' offset parent, so the
   // viewport must be one too, or a re-measure shifts slides by the page gutter.
@@ -80,10 +81,9 @@ function PromotionCarousel() {
     </button>)}
     <div className="market-promo-controls" role="group" aria-label="마켓 배너">
       {['Arena 배너', '하이닉스 공유 배너'].map((label, i) => <button type="button" key={label} aria-label={label}
-        aria-current={slide === i ? 'true' : undefined} onClick={() => { setPaused(true); if (carousel && i !== carousel.selectedScrollSnap()) carousel.scrollNext() }}><i /></button>)}
-      <button type="button" className="market-promo-playback" aria-label={paused ? '배너 자동 재생' : '배너 일시 정지'} onClick={() => setPaused(!paused)}>
-        <span aria-hidden="true">{paused ? '▶' : 'Ⅱ'}</span>
-      </button>
+        aria-current={slide === i ? 'true' : undefined} onClick={() => { setPaused(true); if (carousel && i !== carousel.selectedScrollSnap()) carousel.scrollNext() }}>
+        <i>{slide === i && running && <b key={cycle} style={{ animationDuration: desktop ? '5s' : '6s', animationPlayState: held ? 'paused' : 'running' }} onAnimationEnd={advance} />}</i>
+      </button>)}
     </div>
   </div>
 }
