@@ -155,6 +155,9 @@ body:has(.app-header) { --ob-header: 64px; }
     background-color: var(--ob-background);
     pointer-events: none;
   }
+  /* Once the market scrolls, the header leaves and the 1px strip would read as a white line over the
+     content. Shrink it to the real safe area so Safari's own edge effect takes over the top. */
+  body:has(.app-header[data-scrolled='true']:not([data-hide-mobile-header='true'])) .mobile-status-surface { height: var(--mobile-safe-top); }
   .app-header::after, .app-header .header-about { display: none; }
   .header-login {
     position: relative;
@@ -194,28 +197,69 @@ body:has(.app-header) { --ob-header: 64px; }
     padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     gap: 0;
     border-top: 1px solid var(--ob-border);
-    background: var(--ob-background);
+    background: var(--tab-surface);
+    --tab-surface: var(--ob-background);
     --tab-active: var(--orne-brand-navy);
     --tab-muted: var(--orne-accent-62);
+    --tab-pill: var(--orne-accent-18);
+    /* Tab metrics shared by the links and the pill behind the current icon. */
+    --tab-bar: 56px;
+    --tab-icon: 21px;
+    --tab-gap: 3px;
+    --tab-label: 14px;
+    --tab-pill-width: 56px;
+    --tab-pill-height: 30px;
+    --tab-column: calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 4);
+    --tab-index: 0;
   }
-  [data-theme='light'] .app-primary-nav { background-color: var(--orne-surface-02); }
-  [data-theme='dark'] .app-primary-nav { --tab-active: var(--orne-accent-18); --tab-muted: var(--orne-accent-46); }
+  [data-theme='light'] .app-primary-nav { --tab-surface: var(--orne-surface-02); }
+  [data-theme='dark'] .app-primary-nav { --tab-active: var(--orne-accent-18); --tab-muted: var(--orne-accent-46); --tab-pill: color-mix(in srgb, var(--orne-accent-18) 14%, transparent); }
+  /* Content scrolls under a frosted bar, like the browser's own toolbar beside it. */
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .app-primary-nav {
+      border-top-color: color-mix(in srgb, var(--ob-border) 60%, transparent);
+      background: color-mix(in srgb, var(--tab-surface) 78%, transparent);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      backdrop-filter: blur(20px) saturate(160%);
+    }
+  }
+  /* One pill sits behind the current tab's icon and slides to the next one. */
+  .app-primary-nav::before {
+    content: '';
+    position: absolute;
+    top: calc((var(--tab-bar) - var(--tab-icon) - var(--tab-gap) - var(--tab-label)) / 2 - (var(--tab-pill-height) - var(--tab-icon)) / 2);
+    left: calc(env(safe-area-inset-left, 0px) + (var(--tab-column) - var(--tab-pill-width)) / 2);
+    width: var(--tab-pill-width);
+    height: var(--tab-pill-height);
+    border-radius: 999px;
+    background: var(--tab-pill);
+    opacity: 0;
+    transform: translateX(calc(var(--tab-index) * var(--tab-column)));
+    transition: transform 320ms cubic-bezier(.22, 1, .36, 1), opacity 160ms ease;
+    pointer-events: none;
+  }
+  .app-primary-nav:has(> [aria-current='page'])::before { opacity: 1; }
+  .app-primary-nav:has(> :nth-child(2)[aria-current='page']) { --tab-index: 1; }
+  .app-primary-nav:has(> :nth-child(3)[aria-current='page']) { --tab-index: 2; }
+  .app-primary-nav:has(> :nth-child(4)[aria-current='page']) { --tab-index: 3; }
+  .app-primary-nav > a { position: relative; z-index: 1; }
   .app-primary-nav a, .app-header .app-primary-nav a.arena-nav {
     flex-direction: column;
-    gap: 3px;
+    gap: var(--tab-gap);
     font-size: 11px;
-    line-height: 14px;
+    line-height: var(--tab-label);
     font-weight: 500;
     color: var(--tab-muted);
+    transition: color 160ms ease;
   }
   .app-header .app-primary-nav a[aria-current='page'] { color: var(--tab-active); font-weight: 700; }
   .app-primary-nav a.mobile-account-tab { display: flex; }
-  .app-primary-nav .mobile-tab-icon { display: block; width: 21px; height: 21px; }
-  .arena-nav > span { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .app-primary-nav .mobile-tab-icon { display: block; width: var(--tab-icon); height: var(--tab-icon); }
+  .arena-nav > span { display: flex; flex-direction: column; align-items: center; gap: var(--tab-gap); }
   .arena-nav > span::before {
     content: '';
-    width: 21px;
-    height: 21px;
+    width: var(--tab-icon);
+    height: var(--tab-icon);
     background: currentColor;
     mask: url('/assets/icons/crown.svg') center / contain no-repeat;
   }
@@ -230,6 +274,9 @@ body:has(.app-header) { --ob-header: 64px; }
   html:has(.app-header) { scroll-padding: 8px 0 calc(64px + env(safe-area-inset-bottom, 0px)); }
   html:has(.app-header[data-mobile-tabs='hidden']) { scroll-padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
   body:has(.terminal-quantity input:focus) .app-primary-nav { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .app-primary-nav::before, .app-primary-nav a { transition: none; }
+  }
   .site-footer .mobile-about-link { display: inline-flex; }
 }
 }
