@@ -957,6 +957,13 @@ test('USD detail chart follows the socket price while preserving stored OHLC and
     sourceAt = new Date(now - 500).toISOString(); value = '135'
     await page.goto('/markets/wti-spot')
     await page.clock.runFor(1000)
+    // The socket subscribes from a page timer. When its hello arrives after the clock stopped again, only
+    // more page time sends the subscription, and a price pushed before it would reach no one.
+    await expect(async () => {
+      await page.clock.runFor(100)
+      expect(tabStreams.size).toBe(1)
+      expect([...tabStreams.values()].every(stream => stream.items.has(streamKey))).toBe(true)
+    }).toPass({ timeout: 10_000 })
     const chart = page.locator('.candle-chart'), ohlc = chart.locator('.candle-legend b')
     await expect(ohlc.nth(3)).toHaveText('135.00')
     await expect(ohlc.nth(0)).toHaveText('120.00')
