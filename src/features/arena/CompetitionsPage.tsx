@@ -1,5 +1,5 @@
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { competitionPeriod, arenaNumber, accountPath, competitionHref, competitionStatus, tradeHref, type Account, type Competition } from '../../lib/arena/api'
+import { competitionPeriod, arenaNumber, arenaPercent, accountPath, competitionHref, competitionStatus, tradeHref, type Account, type Competition } from '../../lib/arena/api'
 import { useArenaRead, useCompetition } from '../../lib/arena/use-arena'
 import { ArenaAdmission } from './ArenaAdmission'
 import { ArenaPublicLeaderboard } from './ArenaPublicLeaderboard'
@@ -29,14 +29,19 @@ function ArenaWorkspace({ competition: c, signedIn }: { competition: Competition
   if (arenaEntry && account.loading) return null
   if (arenaEntry && account.data) return <Navigate replace to={tradeHref(c.id)} />
   return <section className="arena-workspace min-w-0" aria-labelledby="arena-contest-title">
-    <header className="arena-feature-banner relative overflow-hidden text-[white] [background:var(--orne-surface-52)]"><div className="arena-banner-copy min-w-0"><span className="arena-status">{competitionStatus(c.status)}</span><h2 id="arena-contest-title">{c.name}</h2><p>추정가격으로 겨루는 월간 모의매매 대회</p><div className="arena-banner-facts text-(--orne-text-09)"><span>{competitionPeriod(c.startsAt, c.endsAt, c.timeZone)}</span><span>시작 가상자금 {arenaNumber(c.initialCapital, 0)} {c.initialCurrency}</span>{facts.remaining && <span>{facts.remaining}</span>}</div></div><img src="/assets/arena/human-ai-duel.jpg" alt="" /><div className="arena-banner-actions"><ArenaAdmission competition={c} signedIn={signedIn} account={account} banner
+    <header className="arena-feature-banner relative overflow-hidden text-[white] [background:var(--orne-surface-52)]"><div className="arena-banner-copy min-w-0"><span className="arena-status">{competitionStatus(c.status)}</span><h2 id="arena-contest-title">{c.name.replace(/월간 대회$/, '월간 모의매매대회')}</h2><div className="arena-banner-facts text-(--orne-text-09)"><span>{competitionPeriod(c.startsAt, c.endsAt, c.timeZone)}</span><span>시작 가상자금 {arenaNumber(c.initialCapital, 0)} {c.initialCurrency}</span></div></div><img src="/assets/arena/human-ai-duel.jpg" alt="" /><div className="arena-banner-actions">{facts.remaining && <p className="arena-banner-remaining"><span>{facts.remaining.label}</span> <strong>{facts.remaining.value}</strong></p>}<ArenaAdmission competition={c} signedIn={signedIn} account={account} banner
       onJoined={arenaEntry ? () => setParams({ contest: c.id }, { replace: true }) : undefined} /></div></header>
     <nav className="arena-content-tabs flex items-center gap-6.75" aria-label="대회 내용">{[{ id: 'leaderboard', label: '리더보드' }, { id: 'rules', label: '대회 규칙' }].map(tab => <Link key={tab.id} to={`${competitionHref(c.id)}&view=${tab.id}${filter !== 'all' ? `&filter=${filter}` : ''}`} state={{ preserveScroll: true }} aria-current={view === tab.id ? 'page' : undefined}>{tab.label}</Link>)}</nav>
     <div className="arena-content min-h-92.5">{view === 'rules' ? <ArenaRules competition={c} /> : <>
+      {facts.mine && <dl className="arena-my-standing" aria-label="내 대회 현황">
+        <div><dt>내 순위{facts.mine.total && ` (${facts.mine.total})`}</dt><dd>{facts.mine.rank}</dd></div>
+        <div><dt>수익률</dt><dd className={Number(facts.mine.returnPercent) > 0 ? 'feature-up' : Number(facts.mine.returnPercent) < 0 ? 'feature-down' : undefined}>{arenaPercent(facts.mine.returnPercent)}</dd></div>
+        <div><dt>평가금액</dt><dd>{facts.mine.equityKrw == null ? '—' : `${arenaNumber(facts.mine.equityKrw, 0)}원`}</dd></div>
+      </dl>}
       <ArenaPublicLeaderboard key={`${c.id}:${filter}`} competition={c} signedIn={signedIn} friends={friends} kind={filter === 'bot' ? 'bot' : 'all'} mineId={account.data?.participantId}
-        facts={[{ text: facts.myRank, strong: true }, { text: facts.participants }]}
+        facts={[{ text: facts.participants }]}
         filter={<div className="arena-board-filters"><div className="arena-board-filter" role="group" aria-label="참가자 필터">{[{ id: 'all', label: '전체' }, { id: 'bot', label: 'AI' }, { id: 'friends', label: '친구' }].map(option => <button key={option.id} type="button" aria-pressed={filter === option.id} onClick={() => { const next = new URLSearchParams(params); next.set('filter', option.id); setParams(next, { replace: true, state: { preserveScroll: true } }) }}>{option.label}</button>)}</div>
           {friends && signedIn ? <Link to="/friends?view=find" className="feature-text-link arena-friend-find">친구 찾기</Link> : null}</div>} />
-    </>}</div><p className="arena-disclosure">실제 자금을 사용하지 않는 모의매매입니다. 각 월간 대회는 독립적으로 평가합니다.</p>
+    </>}</div><p className="arena-disclosure">실제 자금을 사용하지 않는 모의매매입니다.</p>
   </section>
 }

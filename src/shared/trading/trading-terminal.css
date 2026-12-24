@@ -77,15 +77,6 @@
   .terminal-ticket { border-left:1px solid var(--terminal-line); padding:20px 0 22px 20px; }
   .terminal-ticket-heading { @apply flex items-center justify-between mb-5; }
   .terminal-ticket-heading h2 { font-size:16px; }
-  .futures-ticket-leverage { display:flex; align-items:center; gap:6px; font-size:12px; }
-  .futures-ticket-leverage select { min-height:32px; padding:3px 8px; border:1px solid var(--terminal-line); border-radius:6px; color:var(--ob-text); font-size:14px; font-weight:650; }
-  .futures-ticket-field + .futures-ticket-field { margin-top:6px; }
-  @media (min-width:1024px) {
-    .trading-terminal-page .arena-terminal .futures-ticket { contain:none; flex:1 0 auto; }
-    .futures-ticket-fields { flex:1 0 auto; }
-    .futures-ticket-field { display:grid; grid-template-columns:5em minmax(0,1fr); gap:8px; align-items:center; font-size:12px; }
-    .trading-terminal-page .arena-terminal .futures-ticket-field .terminal-quantity-label { margin:0; }
-  }
   .terminal-ticket-heading > span { color:var(--terminal-muted); font-size:11px; }
   .terminal-order-sides { display:flex; align-items:center; gap:4px; padding:4px; border-radius:8px; margin-bottom:18px; min-height:40px; }
   .terminal-order-sides button { flex:1; padding:7px 0; font-size:13px; font-weight:600; color:var(--orne-text-26); border-radius:5px; cursor:pointer; }
@@ -101,6 +92,7 @@
   .terminal-order-method button[aria-pressed=true] { border-bottom-color:var(--ob-text); color:var(--ob-text); font-weight:650; }
   .terminal-order-method button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:3px; }
   .terminal-quantity-label { font-size:12px; font-weight:500; margin-bottom:8px; }
+  .terminal-quantity + .terminal-quantity-label { margin-top:12px; }
   .terminal-quantity { display:flex; align-items:center; gap:8px; padding:0 12px; border:1px solid var(--orne-border-11); border-radius:7px; }
   .terminal-quantity:focus-within { outline:2px solid var(--orne-brand-steel); outline-offset:1px; }
   .terminal-quantity input { width:100%; min-width:0; padding:11px 0; font-size:16px; outline:none; background:transparent; }
@@ -128,19 +120,15 @@
     .trading-terminal-page .arena-terminal .terminal-ticket { padding-inline:0; }
     .trading-terminal-page .arena-terminal .terminal-ticket { border-left:0; border-top:1px solid var(--terminal-line); }
   }
-  .arena-trading-page .arena-terminal .terminal-ticket { border:0; }
-  .arena-trading-page .terminal-ticket .terminal-order-method,
   .arena-trading-page .terminal-ticket dl > div,
   .arena-trading-page .feature-dialog .arena-review-facts > div { border:0; }
-  .arena-ticket-facts, .arena-review-facts { display:grid; gap:4px; margin-block:8px; }
-  .arena-ticket-facts > div, .arena-review-facts > div { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
-  .arena-ticket-facts dt, .arena-review-facts dt { color:var(--terminal-muted, var(--orne-accent-66)); }
-  .arena-ticket-facts { font-size:12px; line-height:1.45; }
+  .terminal-ticket-facts, .arena-review-facts { display:grid; gap:4px; margin-block:8px; }
+  .terminal-ticket-facts > div, .arena-review-facts > div { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+  .terminal-ticket-facts dt, .arena-review-facts dt { color:var(--terminal-muted, var(--orne-accent-66)); }
+  .feature-page .terminal-ticket-facts { margin-block:8px; font-size:12px; line-height:1.45; }
+  .feature-page .terminal-ticket-facts > div { padding-block:3px; border:0; font-size:inherit; }
   .arena-review-facts { font-size:13px; line-height:1.6; }
-  .arena-ticket-facts dd, .arena-review-facts dd { text-align:right; font-variant-numeric:tabular-nums; font-weight:550; }
-  .feature-dialog.arena-futures-confirm > .feature-dialog-content { padding-top:12px; }
-  .arena-futures-confirm .arena-review-facts { margin-top:0; }
-  .arena-futures-confirm .arena-review-facts > div:first-child { padding-top:0; }
+  .terminal-ticket-facts dd, .arena-review-facts dd { text-align:right; font-variant-numeric:tabular-nums; font-weight:550; }
 
   .terminal-input-hint { margin:6px 0 0; color:var(--orne-text-39); font-size:11px; line-height:1.6; }
   .feature-page .terminal-estimate { margin:9px 0 0; }
@@ -175,7 +163,8 @@
 .terminal-ipo-label { display:none; }
 @media (min-width:1024px) {
   .terminal-instruments .terminal-ipo-icon { display:inline-flex; flex-direction:column; align-items:center; gap:3px; flex-shrink:0; }
-  .terminal-instruments .terminal-ipo-label { display:block; font-size:9px; line-height:11px; font-weight:500; color:var(--terminal-muted); white-space:nowrap; }
+  /* The label is wider than the icon; negative side margins let it overhang both sides so the icon keeps the other rows' column. */
+  .terminal-instruments .terminal-ipo-label { display:block; margin-inline:-8px; font-size:9px; line-height:11px; font-weight:500; color:var(--terminal-muted); white-space:nowrap; }
 }
 
 @media (min-width:1024px) {
@@ -199,8 +188,6 @@
 .personal-order-review > header button { flex-shrink:0; margin-top:-3px; color:var(--ob-text-muted); }
 .personal-order-review-body { padding:0 24px; }
 .personal-order-review-summary { color:var(--ob-text-muted); font-size:14px; line-height:1.5; }
-.personal-exit-option { margin-top:12px; }
-.personal-exit-option input[type=checkbox] { width:16px; height:16px; accent-color:var(--ob-text); }
 .personal-order-review-summary strong { margin-left:4px; color:var(--ob-text); font-weight:650; font-variant-numeric:tabular-nums; }
 .personal-order-review-values {
   margin-top:16px;

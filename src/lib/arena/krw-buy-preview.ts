@@ -1,4 +1,3 @@
-import { exitEstimateMatches } from './attached-exit'
 import Decimal from 'decimal.js'
 import { memberApi } from '../account/api'
 import { fxError, readFxQuote, type AutoFxEstimate } from './fx'
@@ -27,8 +26,11 @@ export async function readKrwBuyPreview(id: string, order: PendingOrder, currenc
   delete pending.body.autoFx
   const resource = pending.kind === 'limit' ? 'spot-limit-orders' : 'spot-orders'
   const path = `${tradingPath(id)}/${resource}/funding-preview`
+  // The cash needed is the limit order's; the preview contract has no watched price.
+  const funding = { ...pending.body }
+  if ('watchPrice' in funding) { delete funding.watchPrice; delete funding.watchDirection }
   const readPreview = (fxQuoteId?: string) => memberApi<FundingPreview>(path, {
-    method: 'POST', body: fxQuoteId ? { ...pending.body, fxQuoteId } : pending.body,
+    method: 'POST', body: fxQuoteId ? { ...funding, fxQuoteId } : funding,
   })
   let preview: FundingPreview | null = null
   try {
@@ -43,7 +45,6 @@ export async function readKrwBuyPreview(id: string, order: PendingOrder, currenc
         || Date.parse(preview.fx.expiresAt) !== Date.parse(quote.expiresAt))) return { pending, preview, issue: '원화 환율 견적을 확인할 수 없어요.' }
     }
     if (preview.currency !== currency || preview.productRuleId !== pending.body.productRuleId) return { pending, preview: null, issue: '주문 상품과 통화를 확인할 수 없어요.' }
-    if (pending.body.attachedExit && !exitEstimateMatches(pending.body.attachedExit, preview.attachedExit)) return { pending, preview: null, issue: '주문 조건을 확인할 수 없어요.' }
     const { autoFx, issue } = fundingConsent(currency, preview.shortfall, preview.fx)
     if (autoFx) pending.body.autoFx = autoFx
     return { pending, preview, issue }

@@ -1,93 +1,96 @@
 import Decimal from 'decimal.js'
-import { createContext, useContext, useEffect, useState } from 'react'
-import { MarketContext, type MarketQuoteStore } from '../market/state'
-import { marketBinding } from '../market/api'
-import { hyperliquidDomesticSource } from '../market/domestic-stock-view-format'
 import { personalAsset } from '../personal/api'
+import { holdingQuoteId } from '../personal/live-holdings'
+import { marketBinding } from '../market/api'
+import type { Followed, LivePrice } from '../trading/live-prices'
 
-export const HoldingChartContext = createContext<{ id?: string; store: MarketQuoteStore } | null>(null)
-
-export type ValuationExit = { ruleId: string; marginId: string | null; executionInstrumentId?: string | null; marketId: string; quantity: string; currency: string; kind: string; exitSide: string; exitFee: string; exitPrice: string; netProceeds: string }
-type Conversion = { currency: string; fxRate: string; fxFeeRate: string; fxExpiresAt: string | null }
+type ValuationExit = { ruleId: string; marketId: string; quantity: string; currency: string; kind?: string; exitPrice: string; netProceeds: string; valuationBasis?: string | null; haltedAt?: string | null; sourceAt?: string | null }
+type Conversion = { currency: string; fxRate: string; cashBeforeExits?: string }
 export type AccountValuation = {
   competitionId: string; competitionStatus: string; reportingCurrency: string; evaluatedAt: string
   valuation: { status: string; reason: string | null; equityKrw: string | null; exits: ValuationExit[]; currencies: Conversion[] }
 }
 
 const Money = Decimal.clone({ precision: 80 })
-type Exposure = { id: string; currency: string; futuresExitPrice: Decimal | null; slope: Decimal; proceeds: Decimal; fx: Decimal; expires: number }
-export function equityExposures(snapshot?: AccountValuation): Exposure[] {
-  if (snapshot?.competitionStatus !== 'running' || snapshot.valuation.status !== 'available') return []
-  const { exits, currencies } = snapshot.valuation
-  if (!Array.isArray(exits) || !Array.isArray(currencies)) return []
-  const exposures: Exposure[] = []
-  for (const leg of exits) {
-    const id = typeof leg.marketId === 'string' ? personalAsset(leg)?.id : undefined
-    if (!id || marketBinding(id)?.currency !== leg.currency || !['spot', 'perpetual'].includes(leg.kind)
-        || !['buy', 'sell'].includes(leg.exitSide) || ![leg.quantity, leg.exitPrice, leg.exitFee, leg.netProceeds].every(v => /^\d+(\.\d+)?$/.test(v))) continue
-    const expected = hyperliquidDomesticSource(marketBinding(id)?.instrumentId ?? null)
-    if (leg.kind === 'perpetual' && expected && leg.executionInstrumentId !== expected) continue
-    const price = new Money(leg.exitPrice)
-    if (!price.gt(0)) continue
-    let fx = new Money(1), expires = Infinity
-    if (leg.currency !== 'KRW') {
-      const conversion = currencies.find(c => c.currency === leg.currency)
-      if (!conversion || ![conversion.fxRate, conversion.fxFeeRate].every(v => /^\d+(\.\d+)?$/.test(v))) continue
-      fx = new Money(conversion.fxRate).mul(new Money(1).minus(conversion.fxFeeRate))
-      expires = Date.parse(conversion.fxExpiresAt ?? '')
-      if (!fx.gt(0) || !(expires > 0)) continue
-    }
-    const signedUnits = new Money(leg.quantity).mul(leg.exitSide === 'buy' ? -1 : 1)
-    exposures.push({ id, currency: leg.currency, futuresExitPrice: leg.kind === 'perpetual' ? price : null, slope: signedUnits.minus(new Money(leg.exitFee).div(price)),
-      proceeds: new Money(leg.netProceeds), fx, expires })
+const number = /^\d+(\.\d+)?$/
+/** Converts dollar cash when no dollar instrument is held. */
+const dollarReference = 'binance:BTCUSDT'
+
+/** Halted holdings in the server valuation, by product rule: the price used and its time. */
+export type HaltedLeg = { at: string | null; price: string }
+export function haltedLegs(snapshot?: AccountValuation) {
+  const legs = new Map<string, HaltedLeg>()
+  for (const leg of Array.isArray(snapshot?.valuation.exits) ? snapshot.valuation.exits : []) {
+    if (leg.valuationBasis === 'pre_halt' && number.test(leg.exitPrice)) legs.set(leg.ruleId, { at: leg.sourceAt ?? null, price: leg.exitPrice })
   }
-  return exposures
+  return legs
 }
 
-// Server equity already includes open futures P&L at each leg's exit quote.
-// Replace only that price contribution, preserving posted cash, funding and FX.
-export function useLiveEquity(snapshot: AccountValuation | undefined, exposures: Exposure[]) {
-  const list = useContext(MarketContext)
-  const chart = useContext(HoldingChartContext)
-  const store = chart?.store, selected = chart?.id
-  const [estimate, setEstimate] = useState<{ snapshot: AccountValuation; amount: string }>()
-  useEffect(() => {
-    if (!snapshot?.valuation.equityKrw || !exposures.length) return
-    const baseline = snapshot
-    const base = new Money(snapshot.valuation.equityKrw)
-    const evaluated = Date.parse(snapshot.evaluatedAt)
-    const marks = new Map<string, { first: Decimal; current: Decimal; asOf: number }>()
-    function refresh() {
-      let total = base
-      const now = Date.now()
-      for (const leg of exposures) {
-        const quote = (leg.id === selected && store ? store : list).get(leg.id)
-        const time = Date.parse(quote.asOf ?? '')
-        if (quote.delayed || quote.value == null || quote.currency !== leg.currency || !Number.isFinite(time)
-            || leg.expires <= now || (quote.displayExpiresAt && Date.parse(quote.displayExpiresAt) <= now)) {
-          marks.delete(leg.id)
-          continue
-        }
-        const value = new Money(quote.value)
-        let mark = marks.get(leg.id)
-        if (!mark || time >= mark.asOf) {
-          mark = { first: mark?.first ?? value, current: value, asOf: time }
-          marks.set(leg.id, mark)
-        }
-        if (leg.futuresExitPrice === null && mark.asOf <= evaluated) continue
-        const delta = mark.current.minus(leg.futuresExitPrice ?? mark.first).mul(leg.slope)
-        total = total.plus(Money.max(delta, leg.proceeds.neg()).mul(leg.fx))
-      }
-      const amount = total.toFixed()
-      setEstimate(previous => previous?.snapshot === baseline && previous.amount === amount ? previous : { snapshot: baseline, amount })
-    }
-    const stops = [...new Set(exposures.map(leg => leg.id))].map(id =>
-      (id === selected && store ? store : list).subscribe(id, refresh))
-    const expiries = [...new Set(exposures.map(leg => leg.expires))]
-      .filter(time => Number.isFinite(time) && time > Date.now())
-      .map(time => setTimeout(refresh, Math.min(time - Date.now(), 2_147_483_647)))
-    refresh()
-    return () => { stops.forEach(stop => stop()); expiries.forEach(clearTimeout) }
-  }, [snapshot, exposures, selected, store, list])
-  return snapshot && estimate?.snapshot === snapshot ? estimate.amount : snapshot?.valuation.equityKrw ?? null
+export type Holding = { instrumentId: string; currency: string }
+const legHolding = (leg: ValuationExit): Holding | null => {
+  const instrumentId = typeof leg.marketId === 'string' ? personalAsset(leg)?.id : undefined
+  return instrumentId ? { instrumentId, currency: leg.currency } : null
+}
+/** The instrument whose dollar and won quotes convert the dollar cash. */
+const cashReference = (holdings: readonly Holding[]) =>
+  holdings.find(item => item.currency === 'USD' && marketBinding(item.instrumentId)?.currency === 'USD')?.instrumentId ?? dollarReference
+const accountHoldings = (snapshot?: AccountValuation) => (snapshot?.valuation.exits ?? []).flatMap(leg => legHolding(leg) ?? [])
+const serverRate = (snapshot: AccountValuation | undefined, currency: string) => {
+  const rate = snapshot?.valuation.currencies.find(row => row.currency === currency)?.fxRate
+  return currency === 'KRW' ? '1' : rate && number.test(rate) ? rate : null
+}
+
+/** Everything the account total and the rows on screen need a price for. */
+export function followedArena(snapshot: AccountValuation | undefined, rows: readonly Holding[]): Followed[] {
+  const held = accountHoldings(snapshot), seed = serverRate(snapshot, 'USD')
+  const dollars = snapshot?.valuation.currencies.some(row => row.currency === 'USD')
+  const all = [...held, ...rows, ...(dollars ? [{ instrumentId: cashReference(held), currency: 'USD' }] : [])]
+  return [...new Map(all.map(item => [holdingQuoteId(item), { id: holdingQuoteId(item), currency: item.currency, inWon: item.currency === 'USD', seed: item.currency === 'USD' ? seed : undefined }])).values()]
+}
+
+/** Price × quantity, before any sell fee. The server's value stands for a halted holding and until the first price. */
+function legValue(snapshot: AccountValuation | undefined, leg: ValuationExit | undefined, quantity: string, currency: string, { price, rate }: LivePrice) {
+  const halted = leg?.valuationBasis === 'pre_halt'
+  if (price && !halted) {
+    const proceeds = price.mul(quantity)
+    return { proceeds, krw: currency === 'KRW' ? proceeds : rate && proceeds.mul(rate) }
+  }
+  // Right after a fill the holding is newer than the valuation. A split changes a halted holding before its price.
+  if (!leg || !number.test(leg.netProceeds) || (!halted && !new Money(leg.quantity).eq(quantity))) return null
+  const fx = rate ?? serverRate(snapshot, currency), proceeds = new Money(leg.netProceeds)
+  return { proceeds, krw: fx ? proceeds.mul(fx) : null }
+}
+/** One holding on screen, by its product rule. */
+export function arenaHolding(snapshot: AccountValuation | undefined, rule: string, quantity: string, currency: string, live: LivePrice) {
+  return legValue(snapshot, snapshot?.valuation.exits.find(item => item.ruleId === rule && (item.kind == null || item.kind === 'spot')), quantity, currency, live)
+}
+
+/** Cash plus every holding at the price orders fill at, in won. Quantities and cash come from one server answer; without all of them its own total stands. */
+export function accountEquity(snapshot: AccountValuation, price: (id: string) => LivePrice): string | null {
+  const { exits, currencies, equityKrw, status } = snapshot.valuation
+  if (status !== 'available') return null
+  if (!currencies.length) return equityKrw
+  const reference = cashReference(accountHoldings(snapshot))
+  let total = new Money(0)
+  for (const row of currencies) {
+    const rate = (row.currency === 'USD' ? price(reference).rate : null) ?? serverRate(snapshot, row.currency)
+    if (!rate || !number.test(row.cashBeforeExits ?? '')) return equityKrw
+    total = total.plus(new Money(row.cashBeforeExits ?? 0).mul(rate))
+  }
+  for (const leg of exits) {
+    // Without its cash row the answer cannot be added up. Contests that had futures send other kinds, worth what the server says.
+    if (!currencies.some(row => row.currency === leg.currency)) return equityKrw
+    const holding = leg.kind == null || leg.kind === 'spot' ? legHolding(leg) : null
+    const value = legValue(snapshot, leg, leg.quantity, leg.currency, holding ? price(holdingQuoteId(holding)) : { price: null, rate: null })
+    if (!value?.krw) return equityKrw
+    total = total.plus(value.krw)
+  }
+  return total.toFixed()
+}
+
+/** Whether an earlier valuation still describes the account: no order fills without moving cash. */
+export function sameCash(snapshot: AccountValuation, balances: readonly { currency: string; totalCash: string }[]) {
+  const cash = new Map(snapshot.valuation.currencies.map(row => [row.currency, row.cashBeforeExits]))
+  const amount = (value?: string) => new Money(value != null && number.test(value) ? value : 0)
+  return balances.every(row => amount(row.totalCash).eq(amount(cash.get(row.currency))))
 }

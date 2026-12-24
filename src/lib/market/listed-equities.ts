@@ -10,5 +10,7 @@ export const listedEquities = [
   ...contractUnitEquities,
   { id: 'spy', symbol: 'SPY', name: { ko: 'SPY ETF', en: 'SPY ETF' }, category: 'usStocks', icon: 'SPY' },
   { id: 'qqq', symbol: 'QQQ', name: { ko: 'QQQ ETF', en: 'QQQ ETF' }, category: 'usStocks', icon: 'QQQ' },
+  { id: 'tqqq', symbol: 'TQQQ', name: { ko: 'TQQQ', en: 'TQQQ' }, category: 'usStocks', icon: 'TQQQ' },
+  { id: 'sqqq', symbol: 'SQQQ', name: { ko: 'SQQQ', en: 'SQQQ' }, category: 'usStocks', icon: 'SQQQ' },
   { id: 'kodex-200', symbol: 'KODEX200', name: { ko: 'KODEX 200 ETF', en: 'KODEX 200 ETF' }, category: 'koreanStocks', icon: 'KODEX200' },
 ] as const

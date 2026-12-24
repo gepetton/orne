@@ -3,8 +3,7 @@ import { AdminSystemUsage, type SystemUsage } from './AdminSystemUsage'
 import { useState } from 'react'
 import { adminAmount, adminTime, adminValue, useAdminRead } from '../../lib/admin/api'
 import { useAdminCommands } from '../../lib/admin/command-context'
-import { auditActionLabels, entityNames, fieldLabel, fieldValue, pendingWorkLabels, stateLabels, workerLabels } from '../../lib/admin/fields'
-import { financeLabels } from '../../lib/admin/finance'
+import { auditActionLabels, auditFieldLabel, entityNames, fieldValue, pendingWorkLabels, stateLabels, workerLabels } from '../../lib/admin/fields'
 import { PageHeading } from './AdminUI'
 import { DataTable, PagedTable, ReadState, StateBadge } from './AdminLiveUI'
 type Worker = { id: string; state: string; enabled: boolean; lastSuccessAt: string | null; lastOutcome: string | null; attentionRequired: boolean; failedTicks: number; degradedTicks: number; completedTicks: number }
@@ -74,7 +73,7 @@ function AuditChanges({ before, after }: { before: unknown; after: unknown }) {
   if ((before != null && !b) || (after != null && !a)) return <pre className="admin-json max-h-80 max-w-xl overflow-auto break-all whitespace-pre-wrap [background:var(--ad-canvas)]">{JSON.stringify({ before, after }, null, 2)}</pre>
   const keys = [...new Set([...Object.keys(b ?? {}), ...Object.keys(a ?? {})])].filter(k => JSON.stringify(b?.[k]) !== JSON.stringify(a?.[k]))
   if (!keys.length) return <p className="admin-helper">바뀐 항목이 없습니다.</p>
-  return <dl className="admin-review-fields admin-audit-changes flex flex-col gap-2">{keys.map(k => <div key={k}><dt title={k}>{financeLabels[k] ?? fieldLabel(k)}</dt><dd>{b && k in b && <del>{shown(k, b[k])}</del>}<span>{a && k in a ? shown(k, a[k]) : '삭제'}</span></dd></div>)}</dl>
+  return <dl className="admin-review-fields admin-audit-changes flex flex-col gap-2">{keys.map(k => <div key={k}><dt title={k}>{auditFieldLabel(k)}</dt><dd>{b && k in b && <del>{shown(k, b[k])}</del>}<span>{a && k in a ? shown(k, a[k]) : '삭제'}</span></dd></div>)}</dl>
 }
 type Job = { id: string; provider: string; status: string; attempts: number; requestedAt: string; finishedAt: string | null; errorCode: string | null }
 export function AdminIngestionJobs() {

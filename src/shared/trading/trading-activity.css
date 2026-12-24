@@ -20,14 +20,16 @@
   .activity-asset strong { font-size:14px; font-weight:600; }
   .activity-asset .home-asset-icon { width:28px; height:28px; flex-shrink:0; }
   .activity-asset small { margin-top:3px; }
+  /* Halted holding: a quiet badge, not a warning; the price stays at its last bid before the halt. */
+  .halted-holding { display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; margin-top:4px; white-space:normal; font-size:11px; font-weight:400; color:var(--terminal-muted); }
+  .activity-summary-note { flex-basis:100%; order:3; margin:0; font-size:12px; color:var(--terminal-muted); }
+  .activity-split-note { white-space:normal; word-break:keep-all; }
+  .split-holding { max-width:280px; word-break:keep-all; }
+  .halted-badge { padding:1px 6px; border:1px solid var(--terminal-line); border-radius:4px; color:var(--orne-text-85); font-weight:600; white-space:nowrap; }
   .activity-amount { font-weight:550; }
   .activity-amount[data-direction=up], .activity-side[data-side=BUY] { color:var(--orne-text-44); }
   .activity-amount[data-direction=down], .activity-side[data-side=SELL] { color:var(--orne-text-36); }
   .activity-table small .activity-amount { font-weight:400; }
-  .activity-order-time { font-size:10px; margin:7px 0 0 38px; }
-  .activity-order-time small { display:inline; font-size:inherit; margin-left:5px; }
-  .activity-status { padding:4px 9px; background:color-mix(in srgb, var(--orne-text-85) 4%, transparent); color:var(--terminal-muted); font-size:11px; border-radius:6px; }
-  .activity-status[data-waiting=true] { color:var(--orne-brand-steel); background:color-mix(in srgb, var(--orne-brand-steel) 9%, transparent); }
   .activity-action { padding:8px 12px; border:1px solid var(--terminal-line); border-radius:7px; font-size:12px; cursor:pointer; }
   .activity-action:hover { background:color-mix(in srgb, var(--orne-text-85) 4%, transparent); }
   .activity-action:disabled { cursor:wait; opacity:.5; }
@@ -79,7 +81,7 @@
   .activity-record-value .activity-action { border:0; padding:1px 0 1px 7px; font-size:inherit; }
   .activity-record-value .activity-detail { padding:1px 0 1px 7px; gap:4px; font-size:inherit; }
   .activity-record-value .activity-detail span { font-size:14px; }
-  .activity-exits { margin-bottom:12px; padding-bottom:4px; border-bottom:1px solid var(--terminal-line); }
-  .activity-exits-title { padding:12px 8px 0; font-size:13px; font-weight:650; }
-  .activity-exits-title small { margin-left:6px; color:var(--terminal-muted); font-weight:500; }
+  .activity-records .activity-asset { min-width:0; }
+  /* The phone keeps a taller tap area. */
+  @media (max-width:767px) { .activity-record-value :is(.activity-action, .activity-detail) { padding-block:5px; } }
 }

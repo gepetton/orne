@@ -247,6 +247,11 @@ const iconMeta = {
 export type OrneIconName = keyof typeof iconMeta;
 export type OrneIconCategory = (typeof iconMeta)[OrneIconName]["category"];
 
+/** The badge category of an authored icon, or null when the name is not one of them. */
+export function orneIconCategory(name: string): OrneIconCategory | null {
+  return Object.hasOwn(iconMeta, name) ? iconMeta[name as OrneIconName].category : null;
+}
+
 const paths: Record<OrneIconName, React.ReactNode> = {
   "oil-barrel": React.createElement(React.Fragment, null,
     React.createElement("path", {"key": "0", "d": "M5.5 5.2H18.5V18.7C18.5 20.1 15.6 21 12 21S5.5 20.1 5.5 18.7Z", "fill": "currentColor", "fillOpacity": ".12", "stroke": "none"}),

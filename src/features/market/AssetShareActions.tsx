@@ -42,8 +42,8 @@ export function ShareActions({ capture, copyLabel = '링크 복사' }: { capture
     setError('')
     try {
       await navigator.clipboard.writeText(text)
-      setStatus(current.kind === 'performance' ? '공유 문구를 복사했습니다.' : '')
-      if (current.kind !== 'performance') showToast('링크를 복사했습니다.', 'info', 2400)
+      setStatus('')
+      showToast('링크를 복사했습니다.', 'info', 2400)
     }
     catch { hideToast(); setError(current.kind === 'performance' ? `복사하지 못했습니다. 다음 문구를 직접 복사해 주세요. ${text}` : `링크를 복사하지 못했습니다. 주소를 직접 복사해 주세요. ${text}`); setStatus('') }
   }
@@ -80,7 +80,7 @@ export function ShareActions({ capture, copyLabel = '링크 복사' }: { capture
       </button>
     </div>
     {(status || error) && <div className="asset-share-feedback" role={error ? 'alert' : 'status'}>{error || status}</div>}
-    {kakaoCard && <KakaoCardDialog snapshot={kakaoCard} onClose={() => {
+    {kakaoCard && <KakaoCardDialog snapshot={kakaoCard} anchor={kakaoButton} onClose={() => {
       setKakaoCard(null)
       requestAnimationFrame(() => kakaoButton.current?.focus())
     }} />}

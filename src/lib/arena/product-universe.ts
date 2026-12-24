@@ -1,8 +1,10 @@
+import Decimal from 'decimal.js'
 import { preIpo } from '../home-overview'
 import { marketBinding } from '../market/api'
 import { listedEquities } from '../market/listed-equities'
-import { listedMetals } from '../market/listed-metals'
+import { metalContractUnit } from '../market/listed-metals'
 import { markets } from '../market-data'
+import { personalAsset, personalQuantityUnit } from '../personal/api'
 
 // Frozen Arena rules identify the underlying by instrument, independently of settlement currency.
 const openingInstruments = new Set(listedEquities.map(asset => `binance:${asset.symbol}USDT`))
@@ -13,15 +15,29 @@ for (const asset of [...equities, ...preIpo]) {
 }
 
 type ArenaIdentity = { instrumentId: string; assetId?: string; assetCategory?: string | null }
+type ArenaProduct = ArenaIdentity & { currency: string; quantityStep: string }
 
-const metalContractSizes = new Map<string, string>(listedMetals.map(asset => [
-  `binance:${asset.symbol}USDT`, `1${asset.contractUnit.ko}`,
-]))
+/** What one spot unit of gold, silver or copper stands for. */
+export const arenaSpotMetalSize = (product: ArenaIdentity) => {
+  const unit = metalContractUnit(product.instrumentId)
+  return unit && `1${unit.ko}`
+}
 
-export const arenaMetalContractSize = (product: ArenaIdentity) => metalContractSizes.get(product.instrumentId)
+/** Spot quantities of metals read as ounces and pounds, never as contracts. */
+export function arenaSpotUnit(product: { marketId: string; unit?: string }) {
+  const unit = metalContractUnit(personalAsset(product)?.id ?? '')?.ko
+  return unit === '트로이온스' ? '온스' : unit ?? personalQuantityUnit(product)
+}
 
-export function isArenaOpeningProduct(product: ArenaIdentity) {
-  if (arenaMetalContractSize(product)) return false
+// Samsung, SK hynix and Hyundai quoted in won on Hyperliquid only ever priced futures.
+const futuresOnlyWon = new Set(['hyperliquid:xyz:SMSN', 'hyperliquid:xyz:SKHX', 'hyperliquid:xyz:HYUNDAI'])
+
+/** The server refuses spot orders for the rules that only priced futures; whole-unit metals are spot. */
+export function isArenaOpeningProduct(product: ArenaProduct) {
+  if (arenaSpotMetalSize(product)) {
+    return (product.assetCategory == null || product.assetCategory === 'commodity') && new Decimal(product.quantityStep).eq(1)
+  }
+  if (product.currency === 'KRW' && futuresOnlyWon.has(product.instrumentId)) return false
   if (product.assetCategory != null) {
     return product.assetCategory === 'equity' && product.assetId !== 'iwm' && product.instrumentId !== 'binance:IWMUSDT'
   }
@@ -29,10 +45,5 @@ export function isArenaOpeningProduct(product: ArenaIdentity) {
   return openingInstruments.has(product.instrumentId)
 }
 
-export function isArenaFuturesOpeningProduct(product: ArenaIdentity) {
-  if (arenaMetalContractSize(product)) return product.assetCategory == null || product.assetCategory === 'commodity'
-  return isArenaOpeningProduct(product)
-}
-
-export const isArenaSellOnlyProduct = (product: ArenaIdentity) =>
+export const isArenaSellOnlyProduct = (product: ArenaProduct) =>
   !isArenaOpeningProduct(product) && product.instrumentId !== 'binance:IWMUSDT'

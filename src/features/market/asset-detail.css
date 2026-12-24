@@ -55,16 +55,16 @@
   .detail-instrument :is(.detail-change-row, .terminal-current-quote .market-featured-change) { font-size: 13px; }
   .detail-instrument .terminal-current-quote > .market-featured-quote { gap: 2px 8px; }
   .detail-instrument .candle-chart { margin-top: 4px; }
-  .detail-instrument .candle-heading {
+  :is(.detail-instrument, .terminal-analysis) .candle-heading {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 6px 8px;
   }
-  .detail-instrument .candle-heading .candle-legend { grid-column: 1 / -1; flex-wrap: wrap; }
-  .detail-instrument .candle-heading .candle-legend > span { flex-wrap: wrap; }
-  .detail-instrument .candle-heading summary { min-height: 40px; font-size: 12px; }
-  .detail-instrument .candle-heading .candle-toolbar { justify-self: end; }
-  .detail-instrument .candle-indicator-menu { width: min(420px, calc(100vw - 32px)); }
+  :is(.detail-instrument, .terminal-analysis) .candle-heading .candle-legend { grid-column: 1 / -1; flex-wrap: wrap; }
+  :is(.detail-instrument, .terminal-analysis) .candle-heading .candle-legend > span { flex-wrap: wrap; }
+  :is(.detail-instrument, .terminal-analysis) .candle-heading summary { min-height: 40px; font-size: 12px; }
+  :is(.detail-instrument, .terminal-analysis) .candle-heading .candle-toolbar { justify-self: end; }
+  :is(.detail-instrument, .terminal-analysis) .candle-indicator-menu { width: min(420px, calc(100vw - 32px)); }
   .detail-instrument .candle-indicator-bar { margin-bottom: 6px; }
   .detail-instrument .candle-chart:not(:fullscreen) .candle-canvas {
     height: calc(var(--detail-chart-height) + var(--candle-extra-height, 0px));
@@ -87,6 +87,27 @@
   .detail-redesign .candle-chart { margin-top:0; }
   .detail-redesign .candle-chart:not(:fullscreen) .candle-canvas { height:calc(360px + var(--candle-extra-height, 0px)); }
   .detail-redesign :is(.detail-price, .terminal-current-quote .market-featured-value) small { font-size:inherit; font-weight:inherit; color:inherit; }
+}
+/* Tablet trading: the chart column sits between the list and the ticket, so its readout wraps instead of running under the ticket. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .terminal-analysis .candle-heading { min-width: 0; }
+  .terminal-analysis .candle-heading .candle-legend { min-width: 0; flex-wrap: wrap; white-space: normal; }
+  .terminal-analysis .candle-heading .candle-legend > span { flex-wrap: wrap; }
+}
+/* Practice and Arena charts: on a phone the ticker sits closer under the name; on wider screens the price sits closer under the name block. */
+@media (max-width: 767px) {
+  .terminal-quote.detail-instrument .detail-identity h2 { line-height: 1.05; }
+  .terminal-quote.detail-instrument .detail-identity .detail-pair { margin-top: 0; line-height: 1.3; }
+  /* The indicator line hugs both the controls above it and the chart below it. */
+  .terminal-analysis .candle-heading { padding-bottom: 4px; }
+  .terminal-analysis .candle-indicator-bar { min-height: 24px; }
+}
+@media (min-width: 768px) {
+  .terminal-quote.detail-instrument .detail-identity { margin-bottom: 6px; }
+  .terminal-quote.detail-instrument .detail-identity h2 { line-height: 1.15; }
+  .terminal-quote.detail-instrument .detail-identity .detail-pair { margin-top: 1px; }
+  /* The chart takes back the height the tighter header gave up, so the instrument list keeps its length. */
+  .arena-terminal .terminal-analysis .candle-chart:not(:fullscreen) .candle-canvas { height: calc(365px + var(--candle-extra-height, 0px)); }
 }
 .candle-axis-at-edge table { direction: rtl; }
 .candle-axis-at-edge td { direction: ltr; }

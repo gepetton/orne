@@ -122,6 +122,16 @@ test('monthly draft uses explicit capital and does not publish or start', async 
   await page.getByRole('button', { name: '확인하고 적용' }).click(); await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(writes).toHaveLength(1); expect(writes[0]).toMatchObject({ action: 'create-monthly', competitionId: null, expectedVersion: null, data: { month: '2026-12', initialCapital: '100000000' } })
 })
+test('monthly draft with another starting capital explains the 100 million won rule in Korean', async ({ page }) => {
+  await session(page)
+  await page.route('https://api.orne.test/api/v1/admin/competitions**', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 400, json: { code: 'MONTHLY_INITIAL_CAPITAL_MUST_BE_100M_KRW' } }) : route.fulfill({ json: { items: [], nextCursor: null } }))
+  await page.goto('/admin/competitions'); await page.getByRole('button', { name: '초안 생성', exact: true }).click()
+  await page.getByLabel('대회 월').fill('2026-12'); await page.getByLabel('원화 시작금').fill('50000000')
+  await page.getByRole('button', { name: '변경 내용 확인' }).click(); await page.getByLabel('처리 사유').fill('월간 운영 준비')
+  await page.getByRole('button', { name: '확인하고 적용' }).click()
+  await expect(page.getByText(/월간 대회 시작금은 1억 원\(100000000\)으로만 만들 수 있습니다/)).toBeVisible()
+})
 for (const ratio of ['12345678901234567890.123456789012345678', null]) test(`contract editing preserves exact ratio or unknown ${ratio === null ? 'null' : 'decimal'}`, async ({ page }) => {
   await session(page)
   const exact = ratio
@@ -144,10 +154,11 @@ test('overview identifies current process workers separately from stored remote 
   await session(page)
   await page.route('https://api.orne.test/api/v1/admin/maintenance', route => route.fulfill({ json: { maintenance: true, version: 1, updatedAt: '2026-11-06T00:00:00Z' } }))
   await page.route('https://api.orne.test/api/v1/admin/overview', route => route.fulfill({ json: Object.fromEntries(['member', 'asset', 'instrument', 'venue_market', 'macro_series', 'bot'].map(k => [k, { total: 26, active: 25 }])) }))
-  await page.route('https://api.orne.test/api/v1/admin/worker-status', route => route.fulfill({ json: { localSchedulers: { scope: 'current_process_since_start', observedAt: '2026-11-06T00:00:00Z', items: [{ id: 'spot-limit', enabled: false, state: 'disabled', completedTicks: 0, failedTicks: 0, degradedTicks: 0, attentionRequired: false, lastSuccessAt: null }] }, pendingWork: { openLimitOrders: 3 }, ingestion: { items: [] }, stream: { current: { state: 'connected', expired: false, updatedAt: '2026-11-06T00:00:00Z', lastError: null } } } }))
+  await page.route('https://api.orne.test/api/v1/admin/worker-status', route => route.fulfill({ json: { localSchedulers: { scope: 'current_process_since_start', observedAt: '2026-11-06T00:00:00Z', items: [{ id: 'spot-limit', enabled: false, state: 'disabled', completedTicks: 0, failedTicks: 0, degradedTicks: 0, attentionRequired: false, lastSuccessAt: null }] }, pendingWork: { openLimitOrders: 3, watchingOrders: 7 }, ingestion: { items: [] }, stream: { current: { state: 'connected', expired: false, updatedAt: '2026-11-06T00:00:00Z', lastError: null } } } }))
   await page.goto('/admin'); await expect(page.getByRole('heading', { name: '운영 현황' })).toBeVisible()
   await expect(page.getByText(/다른 수집 프로세스의 생존 여부를 나타내지 않습니다/)).toBeVisible()
   await expect(page.getByRole('cell', { name: '비활성', exact: true })).toBeVisible()
+  await expect(page.locator('.admin-pending-work > div').filter({ hasText: '감시 중인 예약 주문' })).toContainText('7건')
   await page.screenshot({ path: '/tmp/orne-admin-overview.png', fullPage: false })
 })
 test('system usage distinguishes zero, stale and unavailable values and polls only while visible', async ({ page }) => {
@@ -230,7 +241,7 @@ test('registration state exposes explicit start and terminal competitions expose
 })
 
 const contestId = 'a0000000-0000-0000-0000-000000000010'
-const draftContest = { id: contestId, name: '상품 설정 대회', status: 'draft', startsAt: '2026-12-01T00:00:00+09:00', endsAt: '2027-01-01T00:00:00+09:00', timeZone: 'Asia/Seoul', initialCapital: '10000000', version: 2 }
+const draftContest = { id: contestId, name: '상품 설정 대회', status: 'draft', startsAt: '2026-12-01T00:00:00+09:00', endsAt: '2026-12-15T00:00:00+09:00', timeZone: 'Asia/Seoul', initialCapital: '10000000', version: 2 }
 async function productsFixture(page: Page, options: { symbol?: string; status?: string; onWrite?: (body: Record<string, unknown>, count: number) => { status?: number; json: unknown } | 'abort' } = {}) {
   await session(page)
   const writes: Record<string, unknown>[] = [], reads: URL[] = []
@@ -256,7 +267,7 @@ async function productsFixture(page: Page, options: { symbol?: string; status?: 
       if (!response?.status || response.status < 400) configured = (writes.at(-1)?.data as { products?: Record<string, unknown>[] })?.products ?? []
       return route.fulfill(response ?? { json: { ...contest, version } })
     }
-    if (u.pathname.endsWith('/spot-products') || u.pathname.endsWith('/perpetual-products')) return route.fulfill({ json: { items: [...configured.map((p, i) => ({ ...p, id: `saved-${i}` })), { id: 'rule1', code: 'frozen-existing', currency: 'USDT', quantityStep: '0.001', maxQuantity: '100', executionFeeRate: '0.00015', maxLeverage: 1, configurationComplete: true, tradingEnabled: false }], nextCursor: null } })
+    if (u.pathname.endsWith('/spot-products')) return route.fulfill({ json: { items: [...configured.map((p, i) => ({ ...p, id: `saved-${i}` })), { id: 'rule1', code: 'frozen-existing', currency: 'USDT', quantityStep: '0.001', maxQuantity: '100', executionFeeRate: '0.00015' }], nextCursor: null } })
     if (u.pathname.endsWith(`/${contestId}`)) return route.fulfill({ json: { ...contest, version } })
     return route.fulfill({ json: { items: [contest], nextCursor: null } })
   })
@@ -304,20 +315,15 @@ test('product batch uses fresh competition version, exact decimals and editable 
   expect(reads.some(u => u.searchParams.get('after') === 'fx-only')).toBe(true)
   expect(reads.some(u => u.searchParams.get('query') === 'BTC' && !u.searchParams.has('after'))).toBe(true)
 })
-for (const symbol of ['SOXL', 'KORU']) test(`${symbol} perpetual configuration accepts 3x, enforces margin buffer and rejects 4x`, async ({ page }) => {
-  const { writes } = await productsFixture(page, { symbol })
-  await page.getByRole('button', { name: '선물', exact: true }).click(); await chooseMarket(page); await fillProduct(page, `${symbol.toLowerCase()}-future`)
-  for (const [label, value] of Object.entries({ '선물 체결 규칙 코드': `${symbol.toLowerCase()}-execution`, '최대 레버리지': '4', '유지 증거금률': '0.005', '청산 수수료율 (종료 수수료 포함)': '0.01', '펀딩 원천 정책 ID': 'test-policy', '펀딩 원천 키': `test:${symbol}USDT` })) await page.getByLabel(label, { exact: true }).fill(value)
-  await page.getByLabel('펀딩 데이터 구분', { exact: true }).selectOption('provider')
-  await page.getByRole('button', { name: '등록 목록에 추가' }).click(); await expect(page.getByRole('alert')).toContainText('1~3의 정수')
-  await page.getByLabel('최대 레버리지', { exact: true }).fill('3'); await page.getByLabel('유지 증거금률', { exact: true }).fill('0.99')
-  await page.getByRole('button', { name: '등록 목록에 추가' }).click(); await expect(page.getByRole('alert')).toContainText('1보다 작아야')
-  await page.getByLabel('유지 증거금률', { exact: true }).fill('0.005')
-  await expect(page.getByLabel('최대 레버리지', { exact: true })).toHaveAccessibleDescription(/최대 3배/)
-  await page.getByRole('button', { name: '등록 목록에 추가' }).click(); await page.getByRole('button', { name: '상품 등록 내용 확인' }).click()
-  await page.getByLabel('처리 사유').fill('선물 규칙 확정'); await page.getByRole('button', { name: '확인하고 적용' }).click(); await expect(page.getByRole('dialog')).toHaveCount(0)
-  expect(writes[0]).toMatchObject({ action: 'configure-perpetual', expectedVersion: 3, data: { products: [{ executionCode: `${symbol.toLowerCase()}-execution`, maxLeverage: 3, maintenanceMarginRate: '0.005', liquidationFeeRate: '0.01', fundingPolicyId: 'test-policy', fundingSourceKey: `test:${symbol}USDT`, fundingOrigin: 'provider' }] } })
-  expect(Object.keys((writes[0].data as { products: object[] }).products[0])).toHaveLength(21)
+test('products are ordinary only and never read or offer futures rules', async ({ page }) => {
+  const futures: string[] = []
+  page.on('request', request => { if (/perpetual|funding|liquidation/.test(request.url())) futures.push(request.url()) })
+  await productsFixture(page)
+  const section = page.getByRole('region', { name: '대회 거래 상품 설정' })
+  await expect(section.getByRole('table', { name: '일반매매 상품 규칙' })).toContainText('frozen-existing')
+  await expect(section.getByRole('button', { name: '선물', exact: true })).toHaveCount(0)
+  await expect(section).not.toContainText(/선물|펀딩|레버리지|증거금|청산/)
+  expect(futures).toEqual([])
 })
 test('invalid quantities and duplicate draft codes are blocked before any API write', async ({ page }) => {
   const { writes } = await productsFixture(page); await chooseMarket(page); await fillProduct(page)
@@ -406,12 +412,23 @@ test('personal product registration reports a concurrent replacement and does no
   expect(writes).toHaveLength(1)
   await page.getByRole('button', { name: '닫고 최신 내용 확인' }).click()
 })
-test('already active personal rule is visible without another write and futures offer no registration', async ({ page }) => {
+test('already active personal rule is visible without another write', async ({ page }) => {
   const writes = await personalFixture(page, 'existing')
   await expect(page.getByRole('dialog')).toContainText('이미 동일한 규칙')
   await expect(page.getByRole('button', { name: '등록 내용 확인', exact: true })).toBeDisabled()
   await page.getByRole('button', { name: '닫기', exact: true }).last().click()
-  await page.getByRole('button', { name: '선물', exact: true }).click()
-  await expect(page.getByRole('button', { name: '개인매매에 등록' })).toHaveCount(0)
   expect(writes).toHaveLength(0)
+})
+for (const width of [1440, 390]) test(`change history names stored futures and common fields in Korean at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 })
+  await session(page)
+  const event = { commandId: 'e1', source: 'operation', actor: 'operator', entity: 'competition', entityId: 'c1', action: 'settle', reason: '정산', createdAt: '2026-11-20T01:00:00Z', before: null,
+    after: { id: 'x', competitionId: 'c1', currency: 'KRW', status: 'running', marginId: 'm1', requestedThroughComplete: true, aLongFieldNameTheScreenDoesNotKnow: 'value' } }
+  await page.route('https://api.orne.test/api/v1/admin/audit**', route => route.fulfill({ json: { items: [event], nextCursor: null } }))
+  await page.goto('/admin/activity'); await page.getByText('전후 보기').click()
+  const changes = page.locator('.admin-audit-changes')
+  await expect(changes.locator('dt')).toHaveText(['기록 ID', '대회 ID', '통화', '상태', '격리 증거금 ID', '요청 범위 완료', 'aLongFieldNameTheScreenDoesNotKnow'])
+  for (const row of await changes.locator('> div').all()) {
+    expect(await row.evaluate(element => { const [name] = element.children; return !!name && name.scrollWidth <= name.clientWidth })).toBe(true)
+  }
 })

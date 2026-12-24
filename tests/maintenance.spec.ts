@@ -172,3 +172,49 @@ test('browser status failure keeps service components unmounted', async ({ page 
   await expect(page.locator('header')).toHaveCount(0)
   expect(apiCalls).toBe(0)
 })
+
+const move = (page: import('@playwright/test').Page, path: string) => page.evaluate(to => { history.pushState({}, '', to); window.dispatchEvent(new PopStateEvent('popstate')) }, path)
+test('first visit shows nothing until the status read lands', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/site-status.json', async route => { await held; await route.fulfill({ json: { maintenance: false } }) })
+  await page.route('https://api.orne.test/**', route => route.fulfill({ status: 503, json: {} }))
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByLabel('서비스 상태 확인')).toBeAttached()
+  await expect(page.locator('header')).toHaveCount(0)
+  release()
+  await expect(page.locator('header').first()).toBeVisible()
+})
+test('an open app stays mounted across moves and still closes when maintenance starts', async ({ page }) => {
+  let active = false, reads = 0
+  await page.route('**/site-status.json', route => { reads++; return route.fulfill({ json: { maintenance: active } }) })
+  await page.route('https://api.orne.test/**', route => route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }))
+  await page.goto('/')
+  await expect(page.locator('header').first()).toBeVisible()
+  await page.evaluate(() => {
+    const marked = window as unknown as { header: Element | null, blank: boolean }
+    marked.header = document.querySelector('header'); marked.blank = false
+    new MutationObserver(() => { if (document.querySelector('[aria-label="서비스 상태 확인"]')) marked.blank = true }).observe(document.body, { childList: true, subtree: true })
+  })
+  const before = reads
+  await move(page, '/practice')
+  await expect.poll(() => reads).toBe(before + 1)
+  expect(await page.evaluate(() => { const marked = window as unknown as { header: Element | null, blank: boolean }; return { same: marked.header === document.querySelector('header'), blank: marked.blank } })).toEqual({ same: true, blank: false })
+  active = true
+  await move(page, '/')
+  await expect(page.getByRole('heading', { name: '서비스 점검 중입니다' })).toBeVisible()
+  await expect(page.locator('header')).toHaveCount(0)
+})
+test('a closed or unverified state is read again before a move shows the service', async ({ page }) => {
+  let failing = true
+  await page.route('**/site-status.json', route => failing ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: { maintenance: false } }))
+  await page.route('https://api.orne.test/**', route => route.fulfill({ status: 503, json: {} }))
+  await page.goto('/practice')
+  await expect(page.getByRole('heading', { name: '서비스 점검 중입니다' })).toBeVisible()
+  await move(page, '/')
+  await expect(page.getByRole('heading', { name: '서비스 점검 중입니다' })).toBeVisible()
+  await expect(page.locator('header')).toHaveCount(0)
+  failing = false
+  await move(page, '/practice')
+  await expect(page.locator('header').first()).toBeVisible()
+})

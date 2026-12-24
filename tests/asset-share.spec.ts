@@ -141,7 +141,7 @@ test('Kakao receives coherent quote and public detail URL without tracking', asy
   await send.click()
   const link = { mobileWebUrl: publicUrl, webUrl: publicUrl }
   expect(await page.evaluate(() => (window as ShareTestWindow).kakaoCalls)).toEqual([{
-    objectType: 'feed', content: { title: '애플 추정가 $165,000.00 (+3.13%)', imageUrl: uploadedUrl, imageWidth: card.width, imageHeight: card.height, link },
+    objectType: 'feed', content: { title: '애플', description: '$165,000.00\u00a0(+3.13%)', imageUrl: uploadedUrl, imageWidth: card.width, imageHeight: card.height, link },
     buttons: [{ title: '오르네에서 보기', link }],
   }])
   await expect(page.locator('.asset-share-feedback')).toHaveCount(0)
@@ -175,7 +175,7 @@ test('sharing from a fifteen-minute chart reads five-minute candles once on dema
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Missing canvas context')
     ctx.drawImage(img, 0, 0)
-    const row = ctx.getImageData(60, 143 * 3, 120, 1).data
+    const row = ctx.getImageData(60, 109 * 3, 120, 1).data
     let starts = 0, previous = false
     for (let i = 0; i < row.length; i += 4) {
       const red = row[i] - row[i + 1] > 45
@@ -205,6 +205,24 @@ test('failed Kakao upload can be retried without sending an incomplete card', as
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   expect(await page.evaluate(() => (window as ShareTestWindow).kakaoCalls)).toEqual([])
+})
+test('Kakao card opens under its button on wide screens and as a bottom sheet on phones', async ({ page }) => {
+  await market(page)
+  const button = page.getByRole('button', { name: '카카오톡 공유', exact: true })
+  const dialog = page.getByRole('dialog', { name: '카카오톡 공유' })
+  await button.click()
+  await expect(dialog.getByRole('button', { name: '카카오톡으로 보내기' })).toBeEnabled()
+  const anchor = requiredFixture(await button.boundingBox()), bubble = requiredFixture(await dialog.boundingBox())
+  expect(bubble.y).toBeGreaterThan(anchor.y + anchor.height)
+  expect(bubble.y - anchor.y - anchor.height).toBeLessThan(16)
+  expect(Math.abs(bubble.x + bubble.width - anchor.x - anchor.width)).toBeLessThanOrEqual(1)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await button.click()
+  await expect(dialog.getByRole('button', { name: '카카오톡으로 보내기' })).toBeEnabled()
+  // The sheet slides up, so wait for it to settle on the bottom edge.
+  await expect.poll(async () => { const sheet = requiredFixture(await dialog.boundingBox()); return [sheet.x, sheet.width, Math.round(sheet.y + sheet.height)] }).toEqual([0, 390, 844])
 })
 test('unavailable data exports honest missing values', async ({ page }) => {
   await market(page, false)
@@ -274,9 +292,10 @@ test('open story keeps its captured price when the live quote changes', async ({
 
 test('Samsung shares five-minute candles from minute history and preserves daily candles on Kakao', async ({ page }) => {
   const source = 'hyperliquid:xyz:SMSN'
+  await page.route('https://api.orne.test/**', route => route.fulfill({ status: 503, json: {} }))
+  // After the catch-all so its site-status answer, which turns the display socket on, wins.
   const stream = await controlDomesticStockStream(page)
   await mockKakao(page)
-  await page.route('https://api.orne.test/**', route => route.fulfill({ status: 503, json: {} }))
   const daily = [
     [Date.UTC(2026, 10, 23) / 1000, 99000, 104000, 98000, 103000],
     [Date.UTC(2026, 10, 24) / 1000, 103000, 104000, 99000, 100000],
@@ -292,7 +311,7 @@ test('Samsung shares five-minute candles from minute history and preserves daily
   await page.goto(path)
   await expect.poll(stream.connections).toBe(1)
   const minute = Math.floor(await page.evaluate(() => Date.now()) / 300000) * 300 - 60
-  await page.route('**/market-view/domestic-stock-minute-bars?**', route => route.fulfill({ json: {
+  await page.route('**/market-view/domestic-krw-minute-bars?**', route => route.fulfill({ json: {
     instrument: source, currency: 'KRW', interval: '1m', approximate: [], nextBefore: null,
     bars: [[minute - 300, 98000, 102000, 96000, 101000]],
   } }))
@@ -312,12 +331,13 @@ test('Samsung shares five-minute candles from minute history and preserves daily
     const uploads = await page.evaluate(() => (window as ShareTestWindow).uploads)
     expect(uploads).toHaveLength(index + 1)
     const card = uploads[index]
-    expect(card.text).toEqual(['삼성전자', 'SMSN/USDC', '선물 기반 추정가', '102,000원', '+2,000원(+2.00%)',
+    // A company card carries its name badge, not the company logo.
+    expect(card.text).toEqual(['삼성', '전자', '삼성전자', '102,000원', '+2,000원(+2.00%)', '마감 대비',
       ...(index === 0 ? ['97,500원', '100,000원', '105,000원'] : ['일봉', '100,000원']), '102,000원',
-      '선물 시세를 바탕으로 추정한 가격이에요.', expect.stringMatching(/^\d{2}:\d{2} 한국시간$/)])
+      '선물 시세를 바탕으로 추정한 가격이에요.', expect.stringMatching(/^\d{2}:\d{2} 기준$/)])
     expect(card.candleColors).toEqual(colors)
     const calls = await page.evaluate(() => (window as ShareTestWindow).kakaoCalls)
-    expect(calls[index]).toEqual({ objectType: 'feed', content: { title: '삼성전자 추정가 102,000원 (+2.00%)', imageWidth: card.width,
+    expect(calls[index]).toEqual({ objectType: 'feed', content: { title: '삼성전자', description: '102,000원\u00a0(+2.00%)', imageWidth: card.width,
       imageHeight: card.height, link: { mobileWebUrl: url, webUrl: url }, imageUrl: uploadedUrl },
       buttons: [{ title: '오르네에서 보기', link: { mobileWebUrl: url, webUrl: url } }] })
   }
@@ -399,7 +419,7 @@ test('practice shares only the captured holdings return and a public link', asyn
   await expect(story).toBeFocused()
   await copy.click()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`오르네 모의매매 보유 수익률 -4.20%\n${practiceUrl}`)
-  await expect(holdings.locator('.asset-share-feedback')).toHaveCSS('width', '1px')
+  await expect(page.getByRole('status').filter({ hasText: '링크를 복사했습니다.' })).toBeVisible()
   await kakao.click()
   const link = { mobileWebUrl: practiceUrl, webUrl: practiceUrl }
   const calls = await page.evaluate(() => (window as unknown as { kakaoCalls: unknown[] }).kakaoCalls)
@@ -430,22 +450,26 @@ test('Arena shares the owner rank and public competition link on all three chann
   } }))
   await page.goto(`/competitions/trade?contest=${contestId}`)
   const rank = page.getByRole('region', { name: '공유하기' })
-  const metrics = page.locator('.arena-equity')
+  const metrics = page.locator('.arena-equity'), card = page.locator('.mobile-account-card')
   const title = `Arena ${arenaContest.name} 내 순위 1234위`
   const url = new URL(`/competitions?contest=${contestId}&view=leaderboard`, publicUrl).href
   for (const width of [1440, 1024, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
-    await expect(metrics.locator('dd')).toHaveText(['12,445,670,000원', '+12,345.67%', '1234위'])
-    const allFit = await metrics.locator('dd').evaluateAll(values => values.every(el => {
+    // A phone shows the same figures in the account card.
+    const phone = width < 768, stage = phone ? card : metrics
+    if (phone) for (const text of ['12,445,670,000원', '+12,345.67%', '1234위']) await expect(card).toContainText(text)
+    else await expect(metrics.locator('dd')).toHaveText(['12,445,670,000원', '+12,345.67%', '1234위'])
+    const allFit = await stage.locator(phone ? '.mobile-account-value, .mobile-account-change, dd' : 'dd').evaluateAll(values => values.every(el => {
       const range = document.createRange()
       range.selectNodeContents(el)
-      const lines = range.getClientRects()
-      return lines.length === 1 && lines[0].right <= el.getBoundingClientRect().right + 1
+      // The hidden label of the card's amount is not on screen.
+      const lines = [...range.getClientRects()].filter(line => line.width > 1)
+      return new Set(lines.map(line => Math.round(line.bottom / 8))).size === 1 && Math.max(...lines.map(line => line.right)) <= el.getBoundingClientRect().right + 1
     }))
     expect(allFit).toBe(true)
     await expect(rank.getByRole('button', { name: '카카오톡 공유' })).toBeVisible()
     await expect(rank.getByRole('button', { name: '인스타그램 스토리 공유' })).toBeVisible()
-    const stats = requiredFixture((await metrics.boundingBox()))
+    const stats = requiredFixture((await (phone ? card.locator('dl') : metrics).boundingBox()))
     const share = requiredFixture((await rank.boundingBox()))
     if (width >= 1024) expect(share.x).toBeGreaterThanOrEqual(stats.x + stats.width)
     else expect(share.y).toBeGreaterThanOrEqual(stats.y + stats.height)
@@ -462,6 +486,46 @@ test('Arena shares the owner rank and public competition link on all three chann
   await page.keyboard.press('Escape')
   ranked = false
   await page.reload()
-  await expect(metrics.locator('dd')).toHaveText(['평가 시세 확인 중', '—', '평가 대기'])
+  for (const text of ['평가 시세 확인 중', '수익률 —', '평가 대기']) await expect(card).toContainText(text)
   for (const button of await rank.getByRole('button').all()) await expect(button).toBeDisabled()
+})
+
+test('Instagram stays hidden on every share surface while Kakao and copy remain', { tag: '@instagram-off' }, async ({ page }, info) => {
+  const instagram = page.getByRole('button', { name: '인스타그램 스토리 공유', includeHidden: true })
+  const check = async (surface: string, copyLabel: string, widths: number[]) => {
+    const actions = page.locator('.detail-share-actions')
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect(actions.getByRole('button', { name: '카카오톡 공유', exact: true })).toBeVisible()
+      await expect(actions.getByRole('button', { name: copyLabel, exact: true })).toBeVisible()
+      await expect(instagram).toHaveCount(0)
+      const box = requiredFixture(await actions.boundingBox())
+      expect(box.x + box.width).toBeLessThanOrEqual(width)
+      await page.screenshot({ path: info.outputPath(`${surface}-${width}.png`) })
+    }
+  }
+  await market(page)
+  await check('detail', '링크 복사', [1440, 390, 320])
+
+  await arenaSession(page)
+  await arenaFixture(page, { joined: true })
+  await page.route(`**/me/competitions/${contestId}/leaderboard?limit=1`, route => route.fulfill({ json: {
+    items: [], status: 'available', evaluatedAt: '2026-11-28T00:00:00Z',
+    mine: { participantId: 'p-1', rank: 12, valuationStatus: 'available', returnPercent: '1.2' },
+  } }))
+  await page.goto(`/competitions/trade?contest=${contestId}`)
+  await check('arena', '순위 문구 복사', [1440, 390, 320])
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.route('https://api.orne.test/api/v1/me/personal-account', route => route.fulfill({ json: { id: 'private-account', mode: 'cashless_personal' } }))
+  await page.route('https://api.orne.test/api/v1/me/personal-account/valuation-summary', route => route.fulfill({ json: {
+    evaluatedAt: '2026-11-20T12:40:00Z', currency: 'KRW', positionCount: 1, status: 'available',
+    netProceedsKrw: '12345678', unrealizedNetKrw: '555555', netReturnPercent: '12.345',
+  } }))
+  await page.goto('/practice')
+  await check('practice', '공유 문구 복사', [1440, 1024])
+  // The phone home shows the account card, which has no share buttons.
+  await page.setViewportSize({ width: 390, height: 900 })
+  await expect(page.locator('.mobile-account-card')).toBeVisible()
+  await expect(instagram).toHaveCount(0)
 })

@@ -23,7 +23,7 @@ export const policyPages: Record<string, { title: string; introduction: string; 
         title: '종목 추정가와 통화 환산',
         facts: [
           { label: '원본 가격', value: '선물 계약의 최우선 매수·매도 호가를 평균합니다. 삼성전자·SK하이닉스·현대차의 마켓 추정가에는 Hyperliquid trade[XYZ]의 무기한선물을 사용합니다. 그 외 주식·ETF, 원자재, 가상자산에는 Binance USD-M Futures의 무기한선물을 사용합니다.' },
-          { label: '삼성전자·SK하이닉스·현대차', value: 'Hyperliquid 선물 호가 중간값에 Binance 현물 USDC/USD와 Open Exchange Rates의 시간당 USD/KRW를 곱해 원화 추정가를 계산합니다. 새 Arena 선물도 거래가 열리면 같은 환율을 사용합니다. 시장가 주문은 매수 시 매도호가, 매도 시 매수호가를 적용하므로 차트 가격과 체결가는 다를 수 있습니다.' },
+          { label: '삼성전자·SK하이닉스·현대차', value: 'Hyperliquid 선물 호가 중간값에 Binance 현물 USDC/USD와 Open Exchange Rates의 시간당 USD/KRW를 곱해 원화 추정가를 계산합니다. 시장가 주문은 매수 시 매도호가, 매도 시 매수호가를 적용하므로 차트 가격과 체결가는 다를 수 있습니다.' },
           { label: '네이버·LG전자·한미반도체·삼성전기', value: 'Binance 선물 호가 중간값에 현물 USDT/USD와 Exchangerate.dev의 USD/KRW를 곱합니다. Exchangerate.dev 환율을 사용할 수 없으면 표시용 추정가에 Open Exchange Rates의 시간당 USD/KRW를 적용합니다.' },
           { label: '시간당 환율의 기준 시각', value: '가격 안내에 표시하는 Open Exchange Rates 환율 시각은 제공사가 환율을 게시한 시각입니다.' },
           { label: '삼성전자·SK하이닉스·현대차 과거 차트', value: '2026년 11월 24일(UTC)까지의 일봉은 Hyperliquid 일봉에 같은 날 ECB 기준환율과 한국시간 21시의 Binance USDC/USD를 적용했습니다. 11월 25일(UTC)부터는 원화로 환산해 관측한 분봉을 일봉으로 집계합니다. 전환일 수집은 한국시간 13시 25분에 시작했습니다. 주·월·년봉은 UTC 날짜 경계로 일봉을 묶습니다. 일부 과거 분봉에는 일별 환율을 적용했습니다.' },

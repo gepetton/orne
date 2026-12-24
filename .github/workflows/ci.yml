@@ -21,8 +21,9 @@ jobs:
       - run: npm run style:check
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Market, practice and Arena smoke tests
+      # Tests tagged @smoke; a configuration that selects none fails the run instead of passing empty.
+      - name: Market, practice, Arena, order and login smoke tests
         run: |
-          npx playwright test --config tests/config/market.config.ts -g 'home uses real response currencies'
-          npx playwright test --config tests/config/personal.config.ts -g 'market, practice and both Arena modes'
-          npx playwright test --config tests/config/arena.config.ts -g 'live performance applies'
+          for config in market personal arena order-notice auth; do
+            npx playwright test --config "tests/config/$config.config.ts" --grep @smoke || exit 1
+          done

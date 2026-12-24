@@ -1,16 +1,19 @@
 import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { marketBinding } from '../../lib/market/api'
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { personalAsset, personalPath, isPersonalTradingProduct, sortTradingProducts, type Product, type Valuation, type ValuationSummary } from '../../lib/personal/api'
 import { usePersonalAccount, usePersonalNotices, usePersonalPage } from '../../lib/personal/use-personal'
 import { useArenaRead } from '../../lib/arena/use-arena'
+import { followedHoldings } from '../../lib/personal/live-holdings'
+import { LivePricesProvider } from '../../lib/trading/use-live-prices'
 import { MarketDataProvider } from '../../lib/market/context'
-import { ChartSkeleton } from '../../shared/chart/ChartSkeleton'
-import { PersonalTradingActivity, PersonalPageControl as PageControl } from './PersonalTradingActivity'
+import { PersonalTradingActivity } from './PersonalTradingActivity'
+import { TradingPageControl } from '../../shared/trading/TradingPageControl'
 import { PersonalOrderTicket } from './PersonalOrderTicket'
 import { PersonalAccountCard } from './PersonalAccountCard'
 import { TradingInstrumentList } from '../../shared/trading/TradingInstrumentList'
+import { TradingSkeleton } from '../../shared/trading/TradingSkeleton'
 import { TradingMarketAnalysis } from '../../shared/trading/TradingMarketAnalysis'
 import { MobileOrderDock, MobileOrderSheet } from '../../shared/trading/MobileOrderFlow'
 import { useMobileMarket, usePhoneLayout, type OrderSide } from '../../shared/trading/use-mobile-market'
@@ -23,13 +26,7 @@ function subscribeLayout(listener: () => void) {
   return () => query.removeEventListener('change', listener)
 }
 
-export function PersonalTradingSkeleton() {
-  return <div className="terminal-workspace" aria-busy="true" aria-label="모의매매 준비">
-    <div className="space-y-6 p-5" aria-hidden="true">{[0, 1, 2, 3].map(row => <div key={row} className="h-8 rounded bg-line/40 motion-safe:animate-pulse" />)}</div>
-    <ChartSkeleton className="h-[430px]" />
-    <div className="space-y-6 p-5" aria-hidden="true">{[0, 1, 2].map(row => <div key={row} className="h-11 rounded bg-line/40 motion-safe:animate-pulse" />)}</div>
-  </div>
-}
+export function PersonalTradingSkeleton() { return <TradingSkeleton label="모의매매 준비" /> }
 export function PersonalTradingContent({ member }: { member: string }) {
   const [revision, setRevision] = useState(0)
   const account = usePersonalAccount(revision)
@@ -62,11 +59,21 @@ function Workspace({ member, revision: base, refresh }: { member: string; revisi
   const selection = openMarket === null || chosenMarket === openMarket ? chosen
     : addressed && !valuations.items.some(item => item.position.marketId === openMarket && item.sellOnlyProduct)
       ? { productId: addressed.id } : { holdingMarketId: openMarket }
+  // An address for an instrument that is neither listed nor held (gone from the server, or mistyped)
+  // returns to the list, but only once every page of both lists has been read.
+  // Until then it reads on, so an instrument on a later page still opens.
+  const missingMarket = openMarket !== null && !products.loading && !products.error && !valuations.loading && !valuations.error
+    && !visibleProducts.some(item => item.marketId === openMarket) && !valuations.items.some(item => item.position.marketId === openMarket)
+  const unknownMarket = missingMarket && products.next === null && valuations.next === null
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `more` is rebuilt each render and waits for a refresh to end.
+  useEffect(() => { if (missingMarket) { products.more(); valuations.more() } }, [missingMarket, products.next, valuations.next, products.refreshing, valuations.refreshing])
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `mobile` is rebuilt each render; close once per unknown address.
+  useEffect(() => { if (unknownMarket) mobile.close() }, [unknownMarket])
   function openHoldingChart(holdingMarketId: string) {
     const listed = visibleProducts.find(item => item.marketId === holdingMarketId)
     const sellOnly = valuations.items.some(item => item.position.marketId === holdingMarketId && item.sellOnlyProduct)
     setSelection(listed && !sellOnly ? { productId: listed.id } : { holdingMarketId })
-    if (phone) { mobile.open(holdingMarketId); return }
+    if (phone) { setOrderSide(null); mobile.open(holdingMarketId); return }
     chartPanel.current?.focus({ preventScroll: true })
     chartPanel.current?.scrollIntoView({ block: 'start' })
   }
@@ -89,25 +96,26 @@ function Workspace({ member, revision: base, refresh }: { member: string; revisi
   const orderAsset = product && personalAsset(product)
   const available = position?.availableQuantity ?? '0'
   const quotedHoldings = valuations.items.map(item => item.position).filter(p => (p.currency === 'KRW' || p.currency === 'USD') && marketBinding(p.instrumentId))
-  const includeHoldingKrw = quotedHoldings.some(p => p.currency === 'KRW' && marketBinding(p.instrumentId)?.currency === 'USD')
+  const includeHoldingKrw = quotedHoldings.some(p => marketBinding(p.instrumentId)?.currency === 'USD')
   if (products.loading && !products.items.length) return <PersonalTradingSkeleton />
   const ticket = <ErrorBoundary message="주문 화면을 표시할 수 없습니다."><MarketDataProvider ids={orderAsset ? [orderAsset.id] : []} includeKrw>
-    <PersonalOrderTicket member={member} product={product} sellOnlyHolding={!!saleProduct} available={available} availableBuyAmountKrw={desktop ? summary?.availableBuyAmountKrw ?? null : undefined} onChanged={refresh} side={orderSide ?? undefined} />
+    <PersonalOrderTicket member={member} product={product} sellOnlyHolding={!!saleProduct} available={available} availableBuyAmountKrw={desktop ? summary?.availableBuyAmountKrw ?? null : undefined} onChanged={refresh} onPlaced={() => setOrderSide(null)} side={orderSide ?? undefined} />
   </MarketDataProvider></ErrorBoundary>
-  const activity = <MarketDataProvider ids={quotedHoldings.map(p => p.instrumentId)} includeKrw={includeHoldingKrw}>
-    <ErrorBoundary message="거래 내역을 표시할 수 없습니다."><PersonalTradingActivity revision={revision} pollMs={notices.live ? 60000 : 15000} refresh={refresh} products={products.items} valuations={valuations} onOpenChart={openHoldingChart} desktop={desktop} summary={summary} /></ErrorBoundary>
+  const holdings = (children: ReactNode) => <MarketDataProvider ids={quotedHoldings.map(p => p.instrumentId)} includeKrw={includeHoldingKrw}>
+    <LivePricesProvider items={followedHoldings(valuations.items)}>{children}</LivePricesProvider>
   </MarketDataProvider>
+  const activity = <ErrorBoundary message="거래 내역을 표시할 수 없습니다."><PersonalTradingActivity revision={revision} pollMs={notices.live ? 60000 : 15000} refresh={refresh} products={products.items} valuations={valuations} onOpenChart={openHoldingChart} desktop={desktop} summary={summary} /></ErrorBoundary>
   // Phone home follows the account first: summary, then holdings and orders, then what can be traded.
   const phoneHome = phone && !detail
   return <section className="arena-terminal" aria-label="개인 모의매매 거래 화면" data-mobile-view={phone ? detail ? 'detail' : 'home' : undefined}>
-    {phoneHome && <><PersonalAccountCard summary={summary} />{activity}</>}
+    {phoneHome && holdings(<><PersonalAccountCard summary={summary} valuations={valuations.items} complete={!valuations.error && !valuations.loading && valuations.next === null} />{activity}</>)}
     <div className="terminal-workspace">
       {!detail && <ErrorBoundary message="거래 종목 시세를 표시할 수 없습니다."><TradingInstrumentList products={visibleProducts} selectedId={phone ? undefined : product?.id} empty={!products.loading && !products.error} onSelect={productId => {
         setSelection({ productId })
         const marketId = visibleProducts.find(item => item.id === productId)?.marketId
-        if (phone && marketId) mobile.open(marketId)
+        if (phone && marketId) { setOrderSide(null); mobile.open(marketId) }
       }}>
-        <PageControl data={products} />
+        <TradingPageControl data={products} />
       </TradingInstrumentList></ErrorBoundary>}
       {(!phone || detail) && <section className="min-w-0" ref={chartPanel} tabIndex={-1} aria-label="선택한 종목 차트">
         <ErrorBoundary message="시세 분석을 표시할 수 없습니다."><TradingMarketAnalysis product={product} holding={holding} position={valuations.error ? undefined : position} onBack={detail ? mobile.close : undefined} /></ErrorBoundary>
@@ -118,6 +126,6 @@ function Workspace({ member, revision: base, refresh }: { member: string; revisi
       <MobileOrderDock onOrder={setOrderSide} buyDisabled={!!saleProduct || (product !== null && !isPersonalTradingProduct(product))} />
       <MobileOrderSheet open={orderSide !== null} title={(orderAsset?.name.ko ?? product?.code ?? '주문')} onClose={() => setOrderSide(null)}>{ticket}</MobileOrderSheet>
     </>}
-    {!phone && activity}
+    {!phone && holdings(activity)}
   </section>
 }

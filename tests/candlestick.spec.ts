@@ -4,7 +4,6 @@ import { detailAssets } from '../src/lib/detail-assets'
 import { demoCandles } from '../src/lib/demo-candles'
 import { seriesFor } from '../src/lib/demo-series'
 import { exponentialAverage, macdValues, relativeStrength } from '../src/lib/chart-indicators'
-import { futuresSide } from '../src/lib/arena/futures'
 import { aggregateCandles, movingAverage } from '../src/lib/candle-data'
 
 test('OHLC aggregation preserves extrema, missing volume and averages', () => {
@@ -13,10 +12,9 @@ test('OHLC aggregation preserves extrema, missing volume and averages', () => {
   expect(aggregateCandles(bars, '1d')[0].volume).toBeUndefined()
   expect(movingAverage(bars, 2)).toEqual([{ time: 60, value: 13.5 }, { time: 300, value: 15.5 }])
 })
-test('absent history, direction and undefined indicator windows stay absent', () => {
+test('absent history and undefined indicator windows stay absent', () => {
   const bar = { time: 60, open: 1, high: 1, low: 1, close: 1 }
   expect(seriesFor('unknown-market', '24H')).toEqual([])
-  expect(futuresSide(undefined)).toBe('—')
   expect(movingAverage([bar], 0)).toEqual([])
   expect(relativeStrength([bar, bar], 0)).toEqual([])
   expect(exponentialAverage([], 0)).toEqual([])

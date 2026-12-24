@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import Decimal from 'decimal.js'
 import { currencyLabel } from '../../lib/currency'
 import { arenaDate } from '../../lib/arena/api'
 import { formatTradeMoney, formatTradeQuantity, formatTradeRate, formatTradeUnitPrice } from '../../lib/trading-format'
 import { useArenaRead } from '../../lib/arena/use-arena'
 import { instrumentName, personalAsset, personalPath, personalQuantityUnit, type Product, type Receipt, type TradeDetail, type TradeReporting } from '../../lib/personal/api'
-import { HomeAssetIcon } from '../market/HomeAssetIcon'
+import { TradeReceiptHead } from '../../shared/trading/TradeReceiptHead'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
 import './personal-trade-detail.css'
 
@@ -14,6 +14,7 @@ type ReceiptProps = { id: string; onClose: () => void; products?: Product[] }
 export function PersonalTradeDetail({ id, products, onClose }: ReceiptProps) {
   return <FeatureDialog title="체결 상세" className="personal-receipt" onClose={onClose}>
     <PersonalTradeReceipt id={id} products={products} />
+    <ReceiptClose onClose={onClose} />
   </FeatureDialog>
 }
 
@@ -22,22 +23,23 @@ export function PersonalOrderTrades({ id, products, onClose }: ReceiptProps) {
   const [selection, setSelection] = useState('')
   const tradeIds = receipt.data?.tradeIds ?? []
   const selected = tradeIds.includes(selection) ? selection : tradeIds[tradeIds.length - 1]
+  const index = selected ? tradeIds.indexOf(selected) : -1
+  const nav = tradeIds.length > 1 && <div className="personal-receipt-nav flex items-center" role="group" aria-label="체결 건">
+    <button type="button" aria-label="이전 체결" disabled={index <= 0} onClick={() => setSelection(tradeIds[index - 1] ?? '')}>‹</button>
+    <span aria-live="polite">{index + 1} / {tradeIds.length}</span>
+    <button type="button" aria-label="다음 체결" disabled={index >= tradeIds.length - 1} onClick={() => setSelection(tradeIds[index + 1] ?? '')}>›</button>
+  </div>
 
-  return <FeatureDialog title="체결 상세" className="personal-receipt personal-receipt-desktop" onClose={onClose}>
+  return <FeatureDialog title="체결 상세" className="personal-receipt" onClose={onClose}>
     {receipt.error && <p className="feature-dialog-content" role="alert">{receipt.error} <button className="feature-text-link" type="button" onClick={receipt.reload}>다시 불러오기</button></p>}
     {receipt.data && !selected && <p className="feature-dialog-content">이 주문의 체결 기록이 없습니다.</p>}
-    {tradeIds.length > 1 && <label className="personal-receipt-picker flex items-center justify-between gap-3 text-[13px] text-muted">
-      체결 건
-      <select value={selected} onChange={event => setSelection(event.target.value)}>
-        {tradeIds.map((tradeId, index) => <option key={tradeId} value={tradeId}>{index + 1} / {tradeIds.length}</option>)}
-      </select>
-    </label>}
-    {selected && <PersonalTradeReceipt key={selected} id={selected} products={products} amountFirst />}
+    {selected && <PersonalTradeReceipt key={selected} id={selected} products={products} nav={nav} />}
+    <ReceiptClose onClose={onClose} />
   </FeatureDialog>
 }
 
 /** Immutable owned execution and captured FX evidence; no recalculation from today's market. */
-function PersonalTradeReceipt({ id, products, amountFirst = false }: { id: string; products?: Product[]; amountFirst?: boolean }) {
+function PersonalTradeReceipt({ id, products, nav }: { id: string; products?: Product[]; nav?: ReactNode }) {
   const path = `${personalPath}/trades/${encodeURIComponent(id)}`
   const receipt = useArenaRead<TradeDetail>(path, true)
   const reporting = useArenaRead<TradeReporting>(`${path}/reporting`, true)
@@ -56,28 +58,15 @@ function PersonalTradeReceipt({ id, products, amountFirst = false }: { id: strin
   const price = multipleFills
     ? new Decimal(trade.notional).div(trade.quantity).toFixed()
     : trade.fills[0]?.price
-  const total = <ReceiptRow label="체결금액" value={trade.notional} unit={trade.currency} variant="total" />
 
   return <div className="personal-receipt-body">
-    <div className="personal-receipt-asset flex items-center gap-2.5">
-      <HomeAssetIcon symbol={personalAsset(trade)?.icon ?? 'market-index'} size={32} />
-      <div>
-        <h3>{instrumentName(trade.instrumentId)}{' '}
-          <span className="personal-receipt-direction">
-            {amountFirst && `${receiptValue(formatTradeMoney(trade.notional, trade.currency), trade.currency)} `}
-            <span data-side={trade.side}>{sale ? '매도' : '매수'}</span>
-          </span>
-        </h3>
-        <time dateTime={trade.executedAt}>{arenaDate(trade.executedAt)} (한국 시간)</time>
-      </div>
-    </div>
+    <TradeReceiptHead icon={personalAsset(trade)?.icon} name={instrumentName(trade.instrumentId)} side={trade.side} label={sale ? '매도' : '매수'} time={trade.executedAt} nav={nav} />
     <dl className="personal-receipt-summary" aria-label="체결 내역">
-      {amountFirst && total}
+      <ReceiptRow label="체결금액" value={trade.notional} unit={trade.currency} variant="total" />
       <ReceiptRow label={multipleFills ? '평균 체결가' : '체결가'} value={price} format={unitPrice} unit={trade.currency} variant="metric" />
       <ReceiptRow label="체결 수량" value={trade.quantity} format={formatQuantity} unit={unit} variant="metric" />
-      {!new Decimal(trade.fee).isZero() && <ReceiptRow label="수수료" value={trade.fee} unit={trade.currency} />}
-      {!amountFirst && total}
       {sale && <ReceiptRow label="실현 손익" value={trade.realizedNet} unit={trade.currency} signed />}
+      {!new Decimal(trade.fee).isZero() && <ReceiptRow label="수수료" value={trade.fee} unit={trade.currency} />}
     </dl>
     <div className="personal-receipt-holdings">
       <dl>
@@ -131,9 +120,15 @@ function receiptValue(amount: string, unit: string, signed = false) {
   return `${sign}${amount}${spacing}${currencyLabel(unit)}`
 }
 
+function ReceiptClose({ onClose }: { onClose: () => void }) {
+  return <button className="personal-receipt-close" type="button" onClick={onClose}>닫기</button>
+}
+
 function ReceiptRow({ label, value, unit, variant, signed, format = formatTradeMoney }: { label: string; value?: string | null; unit: string; variant?: 'total' | 'metric'; signed?: boolean; format?: (value: string, unit: string) => string }) {
   const formatted = value == null ? '—' : receiptValue(format(value, unit), unit, signed)
-  return <div className={variant ? `personal-receipt-row personal-receipt-${variant}` : 'personal-receipt-row'} data-long={variant === 'total' && formatted.length > 16 || undefined}>
+  const tone = signed && value != null ? Math.sign(new Decimal(value).comparedTo(0)) : 0
+  return <div className={variant ? `personal-receipt-row personal-receipt-${variant}` : 'personal-receipt-row'} data-long={variant === 'total' && formatted.length > 16 || undefined}
+    data-tone={tone > 0 ? 'up' : tone < 0 ? 'down' : undefined}>
     <dt>{label}</dt>
     <dd title={value ?? undefined}>{formatted}</dd>
   </div>

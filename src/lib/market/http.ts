@@ -19,7 +19,7 @@ export class MarketRateLimitError extends Error {
 // Stored in the tab so remounts and background/foreground transitions obey the same deadline.
 const pauses = new Map<Scope, MarketRateLimitError>()
 const historyRoutes = [
-  /^\/instruments\/[^/]+\/(?:bars|reference-bars|candles)$/,
+  /^\/instruments\/[^/]+\/(?:reference-bars|candles)$/,
   /^\/macro\/series\/[^/]+\/observations(?:\/[^/]+\/revisions)?$/,
   /^\/releases\/[^/]+\/revisions$/,
   /^\/fx\/reference-rates\/[^/]+\/observations$/,

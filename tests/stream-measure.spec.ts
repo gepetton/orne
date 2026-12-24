@@ -11,8 +11,6 @@ const product = (symbol: string, id = symbol) => ({
   ...arenaProduct, id, code: `${symbol.toUpperCase()}USDT`, assetId: symbol, marketId: `binance-${symbol}`, instrumentId: `binance:${symbol.toUpperCase()}USDT`,
 })
 const arenaProducts = [arenaProduct, product('btc'), product('eth'), product('cl'), product('nvda'), product('hyundai')]
-// Positions in products that left the catalog read their product separately and quote per row.
-const delisted = [product('sol'), product('xrp')]
 
 async function arena(page: Page) {
   await arenaSession(page)
@@ -20,17 +18,11 @@ async function arena(page: Page) {
   await page.route(`${api}/**`, route => {
     const path = new URL(route.request().url()).pathname
     if (!path.includes(`/me/competitions/${contestId}/`)) return route.fallback()
-    if (path.endsWith('/account')) return route.fulfill({ json: { ...arenaAccount, balances: [{ currency: 'USDT', availableCash: '100000', reservedCash: '0', isolatedMargin: '600' }] } })
-    if (path.endsWith('/spot-products') || path.endsWith('/leverage-products')) return route.fulfill({ json: { items: arenaProducts, nextCursor: null } })
+    if (path.endsWith('/account')) return route.fulfill({ json: { ...arenaAccount, balances: [{ currency: 'USDT', availableCash: '100000', reservedCash: '0' }] } })
+    if (path.endsWith('/spot-products')) return route.fulfill({ json: { items: arenaProducts, nextCursor: null } })
     const held = arenaProducts.slice(1, 5)
     if (path.endsWith('/spot-positions')) {
       return route.fulfill({ json: { items: held.map(item => ({ ...item, productRuleId: item.id, quantity: '2', reservedQuantity: '0', availableQuantity: '2' })), nextCursor: null } })
-    }
-    const margins = [...held, ...delisted]
-    const margin = /\/leverage-positions\/margin(\d+)\/product$/.exec(path)
-    if (margin) return route.fulfill({ json: { ...margins[Number(margin[1])], tradingEnabled: false } })
-    if (path.endsWith('/leverage-positions')) {
-      return route.fulfill({ json: { items: margins.map((item, index) => ({ marginId: `margin${index}`, productRuleId: item.id, currency: 'USDT', side: index % 2 ? 'short' : 'long', quantity: '2', averageEntryPrice: '100', postedMargin: '150', contributedMargin: '150' })), nextCursor: null } })
     }
     return route.fallback()
   })
@@ -60,16 +52,12 @@ async function practice(page: Page) {
   })
 }
 
-const screens: { name: string; setup?: (page: Page) => Promise<void>; path: string; after?: (page: Page) => Promise<void> }[] = [
+const screens: { name: string; setup?: (page: Page) => Promise<void>; path: string }[] = [
   { name: 'market-home', path: '/' },
   { name: 'detail-overseas', path: '/markets/wti-spot' },
   { name: 'detail-domestic', path: '/markets/demo-hyundai' },
   { name: 'practice', setup: practice, path: '/practice' },
-  { name: 'arena-spot', setup: arena, path: `/competitions/trade?contest=${contestId}` },
-  {
-    name: 'arena-futures', setup: arena, path: `/competitions/trade?contest=${contestId}`,
-    after: page => page.getByRole('button', { name: '선물 매매', exact: true }).click(),
-  },
+  { name: 'arena', setup: arena, path: `/competitions/trade?contest=${contestId}` },
 ]
 
 async function record(testInfo: TestInfo, result: Record<string, unknown>) {
@@ -85,13 +73,12 @@ for (const unified of [false, true]) {
       await marketFixtures(page)
       await screen.setup?.(page)
       await page.goto(screen.path)
-      await screen.after?.(page)
       await page.waitForTimeout(settleMs)
       const settle = await readStreamMeter(page)
       await resetStreamMeter(page)
       await page.waitForTimeout(windowMs)
       const window = await readStreamMeter(page)
-      expect(window.openStreams).toBeGreaterThan(0)
+      // Without the socket capability the SSE streams are gone (12/18): the page polls the REST batch instead.
       const seconds = window.durationMs / 1000
       await record(testInfo, {
         screen: screen.name, mode: unified ? 'unified' : 'legacy', openStreams: window.openStreams, byKind: window.byKind,
@@ -100,6 +87,14 @@ for (const unified of [false, true]) {
         loadStreamBytes: settle.streamBytes, restQuoteRequests: settle.restQuoteRequests + window.restQuoteRequests,
         subscriptionPosts: settle.subscriptionPosts + window.subscriptionPosts, windowSeconds: seconds,
       })
+      if (unified) expect(window.openStreams).toBeGreaterThan(0)
+      else {
+        // Without the socket the SSE streams are gone (12/18): prices come from REST reads.
+        expect(window.openStreams).toBe(0)
+        await expect(page.locator('[data-price-value]').first()).toBeVisible()
+        // The domestic view reads its own snapshot, which this meter does not count.
+        if (screen.name !== 'detail-domestic') expect(settle.restQuoteRequests + window.restQuoteRequests).toBeGreaterThan(0)
+      }
     })
   }
 }

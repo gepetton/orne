@@ -23,12 +23,18 @@ export function useArenaBoardFacts(c: Competition, account: Account | null, enab
   const query = useArenaRead<Board>(path, own, 0, true, c.status === 'running' ? 60_000 : 0)
   const board = query.data
   const mine = account && board?.mine?.participantId === account.participantId ? board.mine : null
+  const valued = mine?.valuationStatus === 'available' ? mine : null
   const rank = mine?.valuationStatus === 'available' && board?.status === 'available' ? mine.rank : null
   const starts = Date.parse(c.startsAt), ends = Date.parse(c.endsAt)
   return {
     participants: board ? `참가자 ${board.eligibleCount.toLocaleString('ko-KR')}명` : null,
-    myRank: account && board ? `내 순위 ${rank != null ? `${rank.toLocaleString('ko-KR')}위` : '평가 대기'}` : null,
-    remaining: c.status === 'running' && Number.isFinite(ends) && ends > now ? `${duration(ends - now)} 남음`
-      : c.status === 'registration' && Number.isFinite(starts) && starts > now ? `시작까지 ${duration(starts - now)}` : null,
+    mine: account && c.status !== 'registration' ? {
+      rank: !board ? '—' : rank != null ? `${rank.toLocaleString('ko-KR')}위` : '평가 대기',
+      total: board && rank != null ? `${board.eligibleCount.toLocaleString('ko-KR')}명 중` : null,
+      returnPercent: valued?.returnPercent ?? null,
+      equityKrw: valued?.equityKrw ?? null,
+    } : null,
+    remaining: c.status === 'running' && Number.isFinite(ends) && ends > now ? { label: '종료까지', value: duration(ends - now) }
+      : c.status === 'registration' && Number.isFinite(starts) && starts > now ? { label: '시작까지', value: duration(starts - now) } : null,
   }
 }

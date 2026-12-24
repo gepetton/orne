@@ -1,8 +1,4 @@
-import { ArenaExitEstimate } from './ArenaExitEstimate'
-import { useEntryExitSupport, type ExitEstimate } from '../../lib/arena/attached-exit'
-import { ArenaEntryConditions, emptyConditions } from './ArenaEntryConditions'
-import { personalQuantityUnit } from '../../lib/personal/api'
-import { isArenaSellOnlyProduct } from '../../lib/arena/product-universe'
+import { arenaSpotUnit, isArenaSellOnlyProduct } from '../../lib/arena/product-universe'
 import { formatTradeQuantity } from '../../lib/trading-format'
 import { currencyLabel, executionFeeLabel, moneyLabel, unitPriceLabel } from '../../lib/currency'
 import { limitPriceError, quantityError } from "../../lib/account/order-price-filters"
@@ -10,23 +6,70 @@ import { expiredFxQuote, readKrwBuyPreview } from '../../lib/arena/krw-buy-previ
 import { ArenaAutoFx } from './ArenaAutoFx'
 import type { AutoFxEstimate } from '../../lib/arena/fx'
 import { fxError } from '../../lib/arena/fx'
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import Decimal from 'decimal.js'
 import { memberApi } from '../../lib/account/api'
 import { authStore } from '../../lib/auth/session'
 import { arenaDate, type Product } from '../../lib/arena/api'
 import { clearPending, loadPending, savePending, submitOrder, tradingError, tradingPath, type PendingOrder, type SellPreview } from '../../lib/arena/trading'
 import { orderFailure, sendUntilKnown } from '../../lib/account/order-outcome'
+import { partialNoticeMs, placedNotice } from '../../lib/account/order-placed'
 import { OrderQuantityShortcuts } from '../../shared/trading/OrderQuantityShortcuts'
 import { useLimitPriceDraft } from '../../lib/account/use-limit-price-draft'
-import { FeatureDialog } from '../../shared/ui/FeatureDialog'
+import { OrderReviewDialog, OrderReviewValue, reviewQuantity } from '../../shared/trading/OrderReviewDialog'
+import { OrderTicketEstimate, OrderTicketFacts } from '../../shared/trading/OrderTicketSummary'
+import { instrumentName, personalAsset } from '../../lib/personal/api'
 import { useToast, useToastWhen } from '../../shared/ui/Toast'
 import { useArenaCommandConfirmed } from '../../lib/arena/arena-notices'
+import { OrderMethodTabs, ReservedOrderFields } from '../../shared/trading/ReservedOrderFields'
+import { ReservedFxNote } from '../../shared/trading/ReservedFxNote'
+import { useReservedOrdersOpen } from '../../lib/site/reserved-orders'
+import { reservedConditionText } from '../../lib/trading/reserved-order'
 
-type Review = { exitEstimate?: ExitEstimate | null; pending: PendingOrder; code: string; currency: string; unit: string; total?: string; filled?: string; unfilled?: string; asOf?: string; fx?: AutoFxEstimate | null; fxIssue?: string }
-export function ArenaOrderTicket({ member, competitionId, product, heldOnly, available, buyingPowerLabel, enabled, onChanged }: { member: string; competitionId: string; product: Product | null; heldOnly: boolean; available: string | null; buyingPowerLabel: string; enabled: boolean; onChanged: () => void }) {
-  const [selectedSide, setSide] = useState<'buy' | 'sell'>('buy')
-  const { type, selectOrderType, price, setPrice } = useLimitPriceDraft(product)
+type Review = { pending: PendingOrder; currency: string; unit: string; total?: string; filled?: string; unfilled?: string; asOf?: string; fx?: AutoFxEstimate | null; fxIssue?: string }
+const Money = Decimal.clone({ precision: 120 })
+
+/** The practice review with what only Arena knows before sending: the expected fill, the cash it takes and the exchange. */
+function ArenaOrderReview({ review, product, busy, blocked, onClose, onSubmit, children }: {
+  review: Review; product: Product; busy: boolean; blocked: boolean; onClose: () => void; onSubmit: () => void; children: ReactNode
+}) {
+  const { pending: { kind, body }, currency, unit, total, filled, unfilled, asOf } = review
+  const limitPrice = kind === 'limit' ? body.limitPrice : undefined
+  const notional = limitPrice === undefined ? null : new Money(limitPrice).mul(body.quantity)
+  const hasFee = new Money(product.executionFeeRate).gt(0), fee = notional?.mul(product.executionFeeRate).toFixed()
+  const quantity = (value: string) => formatTradeQuantity(value, product.quantityStep) + unit
+  const partial = unfilled != null && new Money(unfilled).gt(0)
+  return <OrderReviewDialog name={instrumentName(product.instrumentId)} size={reviewQuantity(formatTradeQuantity(body.quantity, product.quantityStep), unit)} exactSize={body.quantity}
+    side={body.side} market={kind === 'market'} limitPrice={limitPrice && unitPriceLabel(limitPrice, currency, product.priceTick, product.instrumentId)} exactLimitPrice={limitPrice}
+    condition={kind === 'limit' && body.watchPrice && body.watchDirection && reservedConditionText(body.watchDirection, unitPriceLabel(body.watchPrice, currency, product.priceTick, product.instrumentId))}
+    values={(notional || hasFee || filled != null || total != null) && <>
+      {filled != null && <OrderReviewValue label="예상 체결" exact={filled}>{quantity(filled)}</OrderReviewValue>}
+      {partial && <OrderReviewValue label="미체결 예상" exact={unfilled}>{quantity(unfilled)}</OrderReviewValue>}
+      {notional && <OrderReviewValue label="지정가 기준 금액" exact={notional.toFixed()}>{moneyLabel(notional.toFixed(), currency)}</OrderReviewValue>}
+      {hasFee && <OrderReviewValue label={fee ? '예상 수수료' : '수수료율'} exact={fee}>{fee ? moneyLabel(fee, currency) : executionFeeLabel(product.executionFeeRate)}</OrderReviewValue>}
+      {total != null && <OrderReviewValue label={`예상 ${body.side === 'buy' ? '필요 금액' : '수령액'}${hasFee ? ' (수수료 반영)' : ''}`} exact={total}>{moneyLabel(total, currency)}</OrderReviewValue>}
+    </>} busy={busy} blocked={blocked} onClose={onClose} onSubmit={onSubmit}>
+    {children}
+    {(partial || asOf) && <p className="personal-order-review-note">{partial && '체결되지 않은 수량은 취소돼요. '}{asOf && `호가 기준 ${arenaDate(asOf)}`}</p>}
+  </OrderReviewDialog>
+}
+
+/** `side` and `onPlaced` work as in the practice ticket: a followed starting direction, and a call once the server holds the order. */
+export function ArenaOrderTicket({ member, competitionId, product, heldOnly, available, buyingPowerLabel, enabled, onChanged, onPlaced, side: requestedSide, reservedOrders = false }: {
+  member: string; competitionId: string; product: Product | null; heldOnly: boolean; available: string | null; buyingPowerLabel: string; enabled: boolean
+  onChanged: () => void; onPlaced?: () => void; side?: 'buy' | 'sell'
+  /** This contest takes reserved orders; the site switch must be open as well. */
+  reservedOrders?: boolean
+}) {
+  const [selectedSide, setSide] = useState<'buy' | 'sell'>(requestedSide ?? 'buy')
+  const [followedSide, setFollowedSide] = useState(requestedSide)
+  if (requestedSide !== followedSide) {
+    setFollowedSide(requestedSide)
+    if (requestedSide) setSide(requestedSide)
+  }
+  const reservedOpen = useReservedOrdersOpen(reservedOrders)
+  const { method, type, selectOrderMethod, price, setPrice, watchPrice, setWatchPrice, referencePrice, watchDirection } = useLimitPriceDraft(product, reservedOpen)
+  const reserved = method === 'reserved'
   const sellOnly = heldOnly || (product !== null && isArenaSellOnlyProduct(product))
   const side = sellOnly ? 'sell' : selectedSide
   const [quantity, setQuantity] = useState('1')
@@ -50,34 +93,37 @@ export function ArenaOrderTicket({ member, competitionId, product, heldOnly, ava
     activeProduct.current = product?.id
   }, [product?.id])
   const current = () => alive.current && member === authStore.getSnapshot().user?.member.id
-  // The committed-command notice settles a pending order without a resend; a send in flight settles itself.
-  useArenaCommandConfirmed(competitionId, pending?.body.clientKey, () => {
-    if (lock.current || !current()) return
+  // One notice per order, whichever of the reply and the command notice arrives first.
+  const announced = useRef(new Set<string>())
+  const announce = (clientKey: string, message: string, duration?: number) => {
+    if (announced.current.has(clientKey)) return
+    announced.current.add(clientKey)
+    showToast(message, 'info', duration)
+    onPlaced?.()
+  }
+  // The committed-command notice settles a pending order without a resend; a send in flight checks it when it fails.
+  const committed = useArenaCommandConfirmed(competitionId, pending?.body.clientKey, () => {
+    if (lock.current || !current() || !pending) return
     try { clearPending(member, competitionId) } catch { /* nothing stored */ }
     setPending(null); setReview(null); onChanged()
-    showToast('주문이 접수됐어요.', 'info')
+    announce(pending.body.clientKey, '주문이 접수됐어요.')
   })
   const decimal = (v: string) => /^\d{1,30}(\.\d{1,18})?$/.test(v) && new Decimal(v).gt(0)
-  const unit = product ? personalQuantityUnit(product) : ''
+  const unit = product ? arenaSpotUnit(product) : ''
   const hasFee = !!product && new Decimal(product.executionFeeRate).gt(0)
   const notional = type === 'limit' && decimal(price) && decimal(quantity) ? new Decimal(price).mul(quantity).toFixed() : null
   const quantityIssue = product && decimal(quantity) ? quantityError(product, quantity, type, side === 'sell') : null
   const filtersError = product && type === 'limit' && decimal(price) && decimal(quantity) ? limitPriceError(product, price, quantity, side === 'sell', hasFee) : null
-  const [conditionDraft, setConditionDraft] = useState({ key: '', value: emptyConditions })
-  const conditionKey = JSON.stringify([product?.id, side])
-  const conditions = conditionDraft.key === conditionKey ? conditionDraft.value : emptyConditions
-  const canAttach = !!product && side === 'buy'
-  const attachedExit = canAttach && (conditions.stop || conditions.take) ? {
-    mode: conditions.mode, ...(conditions.stop && { stopLoss: conditions.stop }), ...(conditions.take && { takeProfit: conditions.take }),
-  } : undefined
-  const supportsExit = useEntryExitSupport(!!attachedExit)
-  const awaitingAttachmentApi = !!attachedExit && !supportsExit
-  const valid = !awaitingAttachmentApi && !quantityIssue && !filtersError && product && enabled && decimal(quantity) && new Decimal(quantity).mod(product.quantityStep).isZero() && new Decimal(quantity).lte(product.maxQuantity)
-    && (side === 'buy' || available != null && new Decimal(quantity).lte(available)) && (type === 'market' || decimal(price))
+  const valid = !quantityIssue && !filtersError && product && enabled && decimal(quantity) && new Decimal(quantity).mod(product.quantityStep).isZero() && new Decimal(quantity).lte(product.maxQuantity)
+    && (side === 'buy' || available != null && new Decimal(quantity).lte(available)) && (type === 'market' || decimal(price)) && (!reserved || watchDirection !== null)
   useToastWhen(quantityIssue)
   useToastWhen(filtersError)
   useToastWhen(error)
   useToastWhen(!enabled && '현재 신규 주문이 중단됐어요.', 'info')
+  const productId = product?.id
+  useEffect(() => {
+    if (sellOnly && productId) showToast('이 종목은 신규 매수를 할 수 없어요. 보유 수량은 매도할 수 있어요.', 'info')
+  }, [sellOnly, productId, showToast])
   useEffect(() => {
     if (restored.failed) showToast('이전 주문 정보를 읽지 못했어요. 주문 내역 다시 확인을 눌러 주세요.', 'error', 6000)
   }, [restored.failed, showToast])
@@ -89,8 +135,9 @@ export function ArenaOrderTicket({ member, competitionId, product, heldOnly, ava
   async function buyReview(order: PendingOrder, item: Product, unit: string): Promise<Review> {
     const { pending, preview, issue } = await readKrwBuyPreview(competitionId, order, item.currency)
     return {
-      pending, exitEstimate: preview?.attachedExit, code: item.code, currency: item.currency, unit, total: preview?.cashAmount,
-      filled: preview?.estimatedFilledQuantity, unfilled: preview?.unfilledQuantity, asOf: preview?.sourceAt,
+      pending, currency: item.currency, unit, total: preview?.cashAmount,
+      // What would fill now says nothing about an order that goes out later.
+      ...(pending.kind === 'limit' && pending.body.watchPrice ? {} : { filled: preview?.estimatedFilledQuantity, unfilled: preview?.unfilledQuantity, asOf: preview?.sourceAt }),
       fx: pending.body.autoFx ? preview?.fx : null, fxIssue: issue,
     }
   }
@@ -100,16 +147,16 @@ export function ArenaOrderTicket({ member, competitionId, product, heldOnly, ava
     if (pending) { void send(pending); return }
     if (!valid || !product || lock.current) return
     lock.current = true; setBusy(true); setError('')
-    const base = { ...(attachedExit && { attachedExit }), clientKey: crypto.randomUUID(), productRuleId: product.id, side, quantity, mode: 'simulation' as const }
+    const base = { clientKey: crypto.randomUUID(), productRuleId: product.id, side, quantity, mode: 'simulation' as const }
     try {
       let next: Review
       if (type === 'limit') {
-        const order: PendingOrder = { kind: 'limit', body: { ...base, timeInForce: 'GTC', limitPrice: price } }
+        const order: PendingOrder = { kind: 'limit', body: { ...base, timeInForce: 'GTC', limitPrice: price, ...(reserved && watchDirection ? { watchPrice, watchDirection } : {}) } }
         if (side === 'buy') {
           next = await buyReview(order, product, unit)
         } else {
           const total = new Decimal(quantity).mul(price).mul(new Decimal(1).minus(product.executionFeeRate)).toFixed()
-          next = { pending: order, code: product.code, currency: product.currency, unit: unit, total }
+          next = { pending: order, currency: product.currency, unit: unit, total }
         }
       } else {
         const body = { ...base, type: 'market' as const, timeInForce: 'IOC' as const }
@@ -118,7 +165,7 @@ export function ArenaOrderTicket({ member, competitionId, product, heldOnly, ava
         } else {
           const q = new URLSearchParams({ productRuleId: product.id, side, quantity })
           const p = await memberApi<SellPreview>(`${tradingPath(competitionId)}/spot-preview?${q}`)
-          next = { pending: { kind: 'market', body }, code: product.code, currency: p.currency, unit, total: p.cashAmount, filled: p.estimatedFilledQuantity, unfilled: p.unfilledQuantity, asOf: p.sourceAt }
+          next = { pending: { kind: 'market', body }, currency: p.currency, unit, total: p.cashAmount, filled: p.estimatedFilledQuantity, unfilled: p.unfilledQuantity, asOf: p.sourceAt }
         }
       }
       if (current() && activeProduct.current === product.id) { setNow(Date.now()); setReview(next) }
@@ -147,14 +194,23 @@ export function ArenaOrderTicket({ member, competitionId, product, heldOnly, ava
     setPending(order)
     const drop = () => { try { clearPending(member, competitionId) } catch { /* nothing stored */ } }
     try {
-      await sendUntilKnown(() => submitOrder(competitionId, order), resend, current)
+      const receipt = await sendUntilKnown(() => submitOrder(competitionId, order), resend, () => current() && !committed(order.body.clientKey))
       drop()
-      if (current()) { setPending(null); setReview(null); onChanged() }
+      if (current()) {
+        setPending(null); setReview(null); onChanged()
+        const notice = placedNotice(receipt.order, product?.id === order.body.productRuleId ? { quantityStep: product.quantityStep, unit } : null)
+        announce(order.body.clientKey, notice.message, notice.settledInFull ? undefined : partialNoticeMs)
+      }
     } catch (thrown) {
+      if (committed(order.body.clientKey)) {
+        drop()
+        if (current()) { setPending(null); setReview(null); onChanged(); announce(order.body.clientKey, '주문이 접수됐어요.') }
+        return
+      }
       const { error: e, outcome } = orderFailure(thrown, resend)
       if (outcome === 'accepted') {
         drop()
-        if (current()) { setPending(null); setReview(null); onChanged(); showToast('이미 접수된 주문이에요. 주문 내역을 새로 불러왔어요.', 'info') }
+        if (current()) { setPending(null); setReview(null); onChanged(); announce(order.body.clientKey, '이미 접수된 주문이에요. 주문 내역을 새로 불러왔어요.') }
         return
       }
       const fxIssue = fxError(e)
@@ -175,49 +231,40 @@ export function ArenaOrderTicket({ member, competitionId, product, heldOnly, ava
       }
       if (current()) {
         setReview(null)
-        const message = fxIssue ?? tradingError(e)
+        const message = fxIssue ?? tradingError(e, reservedOpen)
         showToast(rejected ? message : `${message} 주문 버튼을 다시 눌러 결과를 확인해 주세요.`)
       }
     } finally { lock.current = false; if (current()) setBusy(false) }
   }
   const reviewBlocked = !!review?.fxIssue || (sellOnly && review?.pending.body.side === 'buy')
   const fxExpired = !!review?.fx && expiredFxQuote(review.fx.expiresAt, now)
+  const instrumentId = product ? personalAsset(product)?.id : undefined
+  const size = <>
+    <label htmlFor="arena-quantity" className="terminal-quantity-label block">수량</label>
+    <div className="terminal-quantity"><input id="arena-quantity" inputMode="decimal" aria-describedby={product && side === 'buy' && product.minNotional != null ? 'arena-ticket-facts arena-minimum-order' : 'arena-ticket-facts'} value={quantity} onChange={e => setQuantity(e.target.value)} /><span>{unit}</span></div>
+    {product && <OrderQuantityShortcuts product={product} type={type} quantity={quantity} setQuantity={setQuantity} available={side === 'sell' ? available ?? '0' : undefined} />}
+  </>
   return <>
-    <form className="terminal-ticket min-w-0 self-stretch" aria-label="대회 일반매매 주문" onSubmit={preview}>
+    <form className="terminal-ticket min-w-0 self-stretch" aria-label="대회 주문" onSubmit={preview}>
       <div className="personal-order-scroll">
         <div className="terminal-ticket-heading"><h2>주문</h2></div>
         <fieldset disabled={busy || !!pending || !product || !enabled || broken} className="m-0 min-w-0 border-0 p-0">
           <div className="terminal-order-sides [background:var(--ob-feature-well)]" role="group" aria-label="주문 방향">{(['buy', 'sell'] as const).map(s => <button key={s} type="button" data-side={s} disabled={sellOnly && s === 'buy'} aria-pressed={side === s} onClick={() => setSide(s)}>{s === 'buy' ? '매수' : '매도'}</button>)}</div>
-          <div className="terminal-order-method" role="group" aria-label="주문방법">{(['market', 'limit'] as const).map(t => <button key={t} type="button" aria-pressed={type === t} onClick={() => selectOrderType(t)}>{t === 'market' ? '시장가' : '지정가'}</button>)}</div>
-          {type === 'limit' && <><label htmlFor="arena-price" className="terminal-quantity-label block">주문가격 ({currencyLabel(product?.currency)})</label><div className="terminal-quantity"><input id="arena-price" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></div></>}
-          <label htmlFor="arena-quantity" className="terminal-quantity-label block">수량</label>
-          <div className="terminal-quantity"><input id="arena-quantity" inputMode="decimal" value={quantity} onChange={e => setQuantity(e.target.value)} /><span>{unit}</span></div>
-          {product && <OrderQuantityShortcuts product={product} type={type} quantity={quantity} setQuantity={setQuantity} available={side === 'sell' ? available ?? '0' : undefined} />}
-          <dl className="arena-ticket-facts">
-            {product && <div><dt>수량 단위</dt><dd>{new Decimal(product.quantityStep).toFixed()}{unit}</dd></div>}
-            <div><dt>{side === 'sell' ? '매도 가능' : '주문 가능 금액'}</dt>
-              <dd>{side === 'sell' ? (available != null ? formatTradeQuantity(available, product?.quantityStep) + unit : '확인 중') : buyingPowerLabel}</dd></div>
-          </dl>
+          <OrderMethodTabs value={method} onChange={selectOrderMethod} reserved={reservedOpen} />
+          {method === 'limit' && <><label htmlFor="arena-price" className="terminal-quantity-label block">주문가격 ({currencyLabel(product?.currency)})</label><div className="terminal-quantity"><input id="arena-price" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></div></>}
+          {reserved && product && instrumentId ? <ReservedOrderFields side={side} currency={product.currency} priceTick={product.priceTick} instrumentId={instrumentId} referencePrice={referencePrice}
+            watchPrice={watchPrice} setWatchPrice={setWatchPrice} orderPrice={price} setOrderPrice={setPrice}>{size}</ReservedOrderFields> : size}
+          <OrderTicketFacts id="arena-ticket-facts" step={product?.quantityStep} unit={unit} side={side}
+            available={side === 'buy' ? buyingPowerLabel : available != null ? formatTradeQuantity(available, product?.quantityStep) + unit : '확인 중'} />
         </fieldset>
       </div>
-      {canAttach && <ArenaEntryConditions currency={product.currency} priceTick={product.priceTick} instrumentId={product.instrumentId} key={conditionKey} value={conditions} short={false} onChange={value => setConditionDraft({ key: conditionKey, value })} />}
-      <dl className="terminal-estimate">
-        {side === 'buy' && product?.minNotional != null && <div><dt>최소 주문금액</dt><dd title={product.minNotional}>{moneyLabel(product.minNotional, product.currency)}</dd></div>}
-        {product && hasFee && <div><dt>수수료율</dt><dd>{executionFeeLabel(product.executionFeeRate)}</dd></div>}
-        <div><dt>주문금액</dt><dd title={notional ?? undefined}>{notional && product ? moneyLabel(notional, product.currency) : '체결 시 확정'}</dd></div>
-      </dl>
-      <button type="submit" className="terminal-submit" data-side={pending?.body.side ?? side} disabled={!broken && (busy || (!pending && !valid))}>{broken ? '주문 내역 다시 확인' : busy ? '주문 확인 중' : `${(pending?.body.side ?? side) === 'buy' ? '매수' : '매도'} 주문${pending ? ' 다시 보내기' : ''}`}</button>
+      <OrderTicketEstimate minimumId="arena-minimum-order" minNotional={side === 'buy' ? product?.minNotional : null} currency={product?.currency} feeRate={product?.executionFeeRate} amount={notional} />
+      <button type="submit" className="terminal-submit" data-side={pending?.body.side ?? side} disabled={!broken && (busy || (!pending && !valid))}>{broken ? '주문 내역 다시 확인' : busy ? '주문 확인 중' : `${(pending?.body.side ?? side) === 'buy' ? '매수' : '매도'} ${pending ? '주문 다시 보내기' : reserved ? '예약' : '주문'}`}</button>
     </form>
-    {review && <FeatureDialog variant="confirmation" title="대회 모의주문 확인" dismissible={!busy} onClose={() => setReview(null)}><div className="feature-dialog-content"><h3>{review.code} {review.pending.body.side === 'buy' ? '매수' : '매도'}</h3>
-      <dl className="arena-review-facts">
-        <div><dt>주문 방식</dt><dd>{review.pending.kind === 'market' ? '시장가 (잔량 취소)' : '지정가 (취소 전까지)'}</dd></div>
-        {review.pending.kind === 'limit' && <div><dt>주문가격</dt><dd title={review.pending.body.limitPrice}>{unitPriceLabel(review.pending.body.limitPrice, review.currency, product?.priceTick, product?.instrumentId)}</dd></div>}
-        <div><dt>주문 수량</dt><dd title={review.pending.body.quantity}>{formatTradeQuantity(review.pending.body.quantity, product?.quantityStep)}{review.unit}</dd></div>
-        {review.filled != null && <div><dt>예상 체결</dt><dd title={review.filled}>{formatTradeQuantity(review.filled, product?.quantityStep)}{review.unit}</dd></div>}
-        {review.unfilled != null && new Decimal(review.unfilled).gt(0) && <div><dt>미체결 예상</dt><dd title={review.unfilled}>{formatTradeQuantity(review.unfilled, product?.quantityStep)}{review.unit}</dd></div>}
-        {review.total != null && <div><dt>예상 {review.pending.body.side === 'buy' ? '필요 금액' : '수령액'} (수수료 반영)</dt><dd title={review.total}>{moneyLabel(review.total, review.currency)}</dd></div>}
-      </dl>
-      {review.asOf && <small>호가 기준 {arenaDate(review.asOf)}</small>}
-      <ArenaExitEstimate estimate={review.exitEstimate} currency={review.currency} priceTick={product?.priceTick} instrumentId={product?.instrumentId} />{(review.fx || review.fxIssue) && <ArenaAutoFx estimate={review.fx} issue={review.fxIssue} expired={fxExpired} disabled={busy || !!pending || !enabled} onRefresh={refreshFunding} />}<div className="account-dialog-actions"><button type="button" className="feature-button whitespace-nowrap" disabled={busy} onClick={() => setReview(null)}>취소</button><button className="feature-button primary whitespace-nowrap" disabled={busy || (!pending && (reviewBlocked || fxExpired || !enabled))} onClick={() => void send(pending ?? review.pending)}>{busy ? '주문 확인 중' : '주문'}</button></div></div></FeatureDialog>}
+    {review && product && <ArenaOrderReview review={review} product={product} busy={busy} blocked={!pending && (reviewBlocked || fxExpired || !enabled)}
+      onClose={() => setReview(null)} onSubmit={() => void send(pending ?? review.pending)}>
+      {(review.fx || review.fxIssue) && <ArenaAutoFx estimate={review.fx} issue={review.fxIssue} expired={fxExpired} disabled={busy || !!pending || !enabled} onRefresh={refreshFunding} />}
+      {review.fx && review.pending.kind === 'limit' && review.pending.body.watchPrice && <ReservedFxNote />}
+    </ArenaOrderReview>}
   </>
 }

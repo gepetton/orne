@@ -21,6 +21,27 @@ const smaLines = ['first', 'second', 'third', 'fourth'] as const
 const longIntervals: [CandleInterval, string][] = [['1d', '일'], ['1w', '주'], ['1M', '월'], ['1y', '년']]
 const volumeFormat = new Intl.NumberFormat('ko-KR', { maximumSignificantDigits: 15 })
 const compactVolume = new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumSignificantDigits: 4 })
+// Volume axis ticks drop the fractions the legend keeps. The chart sizes the price-axis column from
+// a long sample value, so 15 significant digits widened a dollar chart's axis to about twice a won chart's.
+const volumeAxisWhole = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
+const volumeAxisSmall = new Intl.NumberFormat('ko-KR', { maximumSignificantDigits: 2 })
+const volumeAxis = (value: number) => (Math.abs(value) >= 1 || value === 0 ? volumeAxisWhole : volumeAxisSmall).format(value)
+
+// The right price scale draws its labels left-aligned. Practice and Arena pad shorter labels with thin
+// spaces to the width of a six-digit won price, so a dollar label also ends at the chart edge, under
+// the unit label of the indicator line. Labels are measured with the font string the chart builds.
+const chartFontSize = 11, chartFontFamily = 'inherit'
+const labelMeasure = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d')
+function edgeAligned(format: (value: number) => string) {
+  return (value: number) => {
+    const text = format(value)
+    if (!labelMeasure) return text
+    labelMeasure.font = `${chartFontSize}px ${chartFontFamily}`
+    const space = labelMeasure.measureText('\u2009').width
+    const gap = labelMeasure.measureText('000,000').width - labelMeasure.measureText(text).width
+    return space > 0 && gap >= space ? '\u2009'.repeat(Math.floor(gap / space)) + text : text
+  }
+}
 function updatesTail(previous: Candle[], bars: Candle[]) {
   return previous.length > 0 && bars.length >= previous.length && previous.every((bar, i) => {
     const next = bars[i]
@@ -33,13 +54,12 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
   const { theme, timezone } = usePreferences()
   const [narrowViewport, setNarrowViewport] = useState(() => window.matchMedia('(max-width: 767px)').matches)
   useEffect(() => {
-    if (!instrumentDetail) return
     const media = window.matchMedia('(max-width: 767px)')
     const sync = () => setNarrowViewport(media.matches)
     sync()
     media.addEventListener('change', sync)
     return () => media.removeEventListener('change', sync)
-  }, [instrumentDetail])
+  }, [])
   const mobileDetail = instrumentDetail && narrowViewport
   const [localInterval, setInterval] = useState<CandleInterval>('1m')
   const interval = live?.interval ?? localInterval
@@ -69,7 +89,16 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
   const intraday = interval.endsWith('m')
   const supported = (value: CandleInterval) => (!live?.supportedIntervals || live.supportedIntervals.includes(value)) && !(live?.converted && value === '120m')
   const liveBars = live?.bars
-  const bars = useMemo(() => (liveBars ?? (fixture ? aggregateCandles(intraday ? fixture.minute : fixture.daily, interval) : [])).map(bar => ({ ...bar, open: bar.open * Number(asset.rate), high: bar.high * Number(asset.rate), low: bar.low * Number(asset.rate), close: bar.close * Number(asset.rate) })), [fixture, interval, intraday, asset.rate, liveBars])
+  // Candles are drawn at the quote's displayed decimals, the same rounding as the current-price line, so a
+  // converted dollar bar (e.g. 6.6457) no longer sits off a line drawn at 6.65. The fetched bars stay unrounded.
+  const bars = useMemo(() => {
+    const shown = (value: number) => {
+      const scaled = value * Number(asset.rate)
+      return Number.isFinite(scaled) ? new Decimal(scaled).toDecimalPlaces(asset.decimals, Decimal.ROUND_HALF_UP).toNumber() : scaled
+    }
+    return (liveBars ?? (fixture ? aggregateCandles(intraday ? fixture.minute : fixture.daily, interval) : []))
+      .map(bar => ({ ...bar, open: shown(bar.open), high: shown(bar.high), low: shown(bar.low), close: shown(bar.close) }))
+  }, [fixture, interval, intraday, asset.rate, asset.decimals, liveBars])
   const barsRef = useRef(bars)
   useEffect(() => { barsRef.current = bars }, [bars])
   const lastVolumeBar = bars.findLast(bar => bar.volume !== undefined)
@@ -82,10 +111,18 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
   const roundedLivePrice = rawLivePrice !== null && livePrice !== null && Number.isFinite(livePrice) && livePrice > 0
     ? new Decimal(rawLivePrice).toDecimalPlaces(asset.decimals, Decimal.ROUND_HALF_UP).toNumber() || livePrice
     : null
-  const livePriceColor = candlePriceLineColor(livePrice, currentPriceLine?.asOf ?? null, interval, bars.at(-1), averageEntryColor)
+  // The line's colour compares the unrounded quote with the unrounded open of the running candle.
+  const sourceLatest = liveBars?.at(-1)
+  const latestOpen = sourceLatest && bars.at(-1)?.time === sourceLatest.time ? { ...sourceLatest, open: sourceLatest.open * Number(asset.rate) } : bars.at(-1)
+  const livePriceColor = candlePriceLineColor(livePrice, currentPriceLine?.asOf ?? null, interval, latestOpen, averageEntryColor)
   const selected = (hover && bars.find(bar => bar.time === hover.time)) || bars.at(-1)
   const volumeBar = hover ? selected : lastVolumeBar
+  // Practice and Arena charts keep one price-axis width, so a dollar chart (e.g. 20.45) plots as wide
+  // as a won chart (e.g. 170,000); longer labels still widen it. Market detail keeps its fitted axis.
+  const priceScaleWidth = instrumentDetail ? 0 : 58
   const format = useMemo(() => new Intl.NumberFormat('ko-KR', { minimumFractionDigits: asset.decimals, maximumFractionDigits: asset.decimals }), [asset.decimals])
+  const axisLabel = useMemo(() => instrumentDetail ? (label: (value: number) => string) => label : edgeAligned, [instrumentDetail])
+  const priceLabel = useMemo(() => axisLabel(format.format), [axisLabel, format])
   const dateFormat = useMemo(() => new Intl.DateTimeFormat('ko-KR', { timeZone: timezone, month: '2-digit', day: '2-digit', ...(intraday ? { hour: '2-digit', minute: '2-digit', hour12: false } : { year: 'numeric' }) }), [timezone, intraday])
   const oscillators = Number(enabled.includes('rsi')) + Number(enabled.includes('macd'))
   useEffect(() => {
@@ -106,23 +143,23 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
     if (!canvas.current) return
     const instance = createChart(canvas.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: dark ? '#17191d' : '#ffffff' }, textColor: dark ? '#a9afb8' : '#727985', fontFamily: 'inherit', fontSize: 11, attributionLogo: true, panes: { separatorColor: dark ? '#35383f' : '#e6e9ed', enableResize: true } },
+      layout: { background: { type: ColorType.Solid, color: dark ? '#17191d' : '#ffffff' }, textColor: dark ? '#a9afb8' : '#727985', fontFamily: chartFontFamily, fontSize: chartFontSize, attributionLogo: true, panes: { separatorColor: dark ? '#35383f' : '#e6e9ed', enableResize: true } },
       grid: { vertLines: { color: dark ? '#ffffff06' : '#18233605' }, horzLines: { color: dark ? '#ffffff0a' : '#1823360a' } },
       crosshair: { mode: CrosshairMode.Normal },
       // The left-scale renderer right-aligns ticks and price tags. On phones its cell
       // sits on the right; the time series inside the plot still runs left to right.
-      leftPriceScale: { visible: mobileDetail, borderVisible: false, scaleMargins: { top: .08, bottom: .06 } },
-      rightPriceScale: { visible: !mobileDetail, borderVisible: false, scaleMargins: { top: .08, bottom: .06 } },
+      leftPriceScale: { visible: mobileDetail, borderVisible: false, minimumWidth: priceScaleWidth, scaleMargins: { top: .08, bottom: .06 } },
+      rightPriceScale: { visible: !mobileDetail, borderVisible: false, minimumWidth: priceScaleWidth, scaleMargins: { top: .08, bottom: .06 } },
       timeScale: { borderVisible: false, timeVisible: intraday, secondsVisible: false, rightOffset: 8, barSpacing: 6, minBarSpacing: 2, tickMarkFormatter: (time: Time) => new Intl.DateTimeFormat('ko-KR', { timeZone: timezone, ...(intraday ? { hour: '2-digit', minute: '2-digit', hour12: false } : interval === '1y' ? { year: 'numeric' } : interval === '1M' ? { year: 'numeric', month: 'numeric' } : { month: 'numeric', day: 'numeric' }) }).format(Number(time) * 1000) },
       localization: { locale: 'ko-KR', timeFormatter: (time: Time) => dateFormat.format(Number(time) * 1000) },
     })
     chart.current = instance
-    const candle = instance.addSeries(CandlestickSeries, { upColor, downColor, borderVisible: false, wickUpColor: upColor, wickDownColor: downColor, priceFormat: { type: 'custom', formatter: format.format, minMove: 10 ** -asset.decimals } })
+    const candle = instance.addSeries(CandlestickSeries, { upColor, downColor, borderVisible: false, wickUpColor: upColor, wickDownColor: downColor, priceFormat: { type: 'custom', formatter: priceLabel, minMove: 10 ** -asset.decimals } })
     candleSeries.current = candle
     drawnBars.current = []
     if (hasVolume) {
       volumeSeries.current = instance.addSeries(HistogramSeries, {
-        priceFormat: { type: 'custom', minMove: .01, formatter: mobileDetail ? compactVolume.format : volumeFormat.format },
+        priceFormat: { type: 'custom', minMove: .01, formatter: axisLabel(mobileDetail ? compactVolume.format : volumeAxis) },
         priceLineVisible: false, lastValueVisible: false,
       }, 1)
       instance.panes()[0]?.setStretchFactor(4)
@@ -163,7 +200,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
       viewport.current = range && bars[anchorIndex] ? { key: seriesKey, ...range, anchor: bars[anchorIndex].time, index: anchorIndex, count: bars.length } : null
       instance.remove(); chart.current = null; candleSeries.current = null; volumeSeries.current = null; drawnBars.current = []
     }
-  }, [hasVolume, mobileDetail, theme, intraday, format, dateFormat, asset.decimals, timezone, interval, seriesKey])
+  }, [hasVolume, mobileDetail, theme, intraday, format, dateFormat, asset.decimals, timezone, interval, seriesKey, priceScaleWidth, priceLabel, axisLabel])
   useEffect(() => {
     const instance = chart.current, candle = candleSeries.current
     if (!instance || !candle) return
@@ -245,7 +282,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
       cache.histogram = undefined
       cache.bars = []
     }
-  }, [indicatorSettings, hasVolume, mobileDetail, theme, intraday, format, dateFormat, asset.decimals, timezone, interval, seriesKey])
+  }, [indicatorSettings, hasVolume, mobileDetail, theme, intraday, format, dateFormat, asset.decimals, timezone, interval, seriesKey, priceLabel])
   useEffect(() => {
     const instance = chart.current
     if (!instance) return
@@ -255,7 +292,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
     const line = (key: string, points: { time: number; value: number }[], style: IndicatorLine, pane = 0, title = '') => {
       const existing = cache.lines.get(key)
       const series = existing ?? instance.addSeries(LineSeries, { color: style.color, lineWidth: style.width, priceLineVisible: false, lastValueVisible: pane > 0 && style.visible, crosshairMarkerVisible: false, title,
-        priceFormat: { type: 'custom', formatter: format.format, minMove: pane > 0 ? .01 : 10 ** -asset.decimals } }, pane)
+        priceFormat: { type: 'custom', formatter: priceLabel, minMove: pane > 0 ? .01 : 10 ** -asset.decimals } }, pane)
       if (!existing) cache.lines.set(key, series)
       if (existing && tailFrom !== undefined) {
         for (const point of points.slice(-changed)) {
@@ -295,7 +332,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
       const style = macd.lines.histogram
       if (style.visible) {
         const existing = cache.histogram
-        const histogram = existing ?? instance.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'custom', formatter: format.format, minMove: .01 } }, pane)
+        const histogram = existing ?? instance.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'custom', formatter: priceLabel, minMove: .01 } }, pane)
         const histogramPoint = (point: { time: number; value: number }) => ({ ...point, time: point.time as UTCTimestamp, color: `${point.value >= 0 ? style.color : style.downColor}80` })
         if (existing && tailFrom !== undefined) {
           for (const point of values.histogram.slice(-changed)) {
@@ -309,7 +346,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
     }
     if (!cache.bars.length) instance.panes().forEach((item, index) => item.setStretchFactor(index === 0 ? 4 : 1.25))
     cache.bars = bars
-  }, [indicatorSettings, enabled, bars, hasVolume, mobileDetail, theme, intraday, format, dateFormat, asset.decimals, timezone, interval, seriesKey])
+  }, [indicatorSettings, enabled, bars, hasVolume, mobileDetail, theme, intraday, format, dateFormat, asset.decimals, timezone, interval, seriesKey, priceLabel])
   function changeInterval(value: CandleInterval) {
     navigatedHistory.current = null
     historyGesture.current = false
@@ -336,14 +373,14 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
       {selected.time === live?.provisionalTime && <span className="text-muted">진행 중</span>}
       <span className={selected.close >= selected.open ? 'market-up' : 'market-down'}>{(['open', 'high', 'low', 'close'] as const).map((key, index) => <span key={key}>{['시', '고', '저', '종'][index]} <b>{format.format(selected[key])}</b></span>)}</span>
     </> : <QuoteSkeleton status={live?.loading ? 'loading' : 'unavailable'} />}</div>
-    {mobileDetail && indicatorMenu}
+    {narrowViewport && indicatorMenu}
     <div className="candle-toolbar"><select className="candle-interval" aria-label="봉 주기" value={intraday ? interval : ''} onChange={event => changeInterval(event.target.value as CandleInterval)}><option value="" disabled hidden>분</option>{intervals.map(([value, label]) => <option key={value} value={value} disabled={!supported(value)}>{label}</option>)}</select>
       <div className="candle-ranges" role="group" aria-label="봉 주기 선택">{longIntervals.map(([value, label]) => <button key={value} disabled={!supported(value)} title={!supported(value) ? '이 주기는 현재 제공하지 않습니다' : undefined} aria-pressed={interval === value} onClick={() => changeInterval(value)}>{label}</button>)}</div>
       <button className="candle-expand" aria-label={expanded ? '차트 축소' : '차트 확대'} onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await root.current?.requestFullscreen() }}>⛶</button>
     </div>
     </div>
     <div className="candle-indicator-bar">
-      {!mobileDetail && indicatorMenu}
+      {!narrowViewport && indicatorMenu}
       <span className="candle-active-indicators">
         {enabled.length === 0 ? '지표 없음' : chartIndicators.filter(item => enabled.includes(item.id)).map(item => (
           <span key={item.id} className="candle-active-indicator">

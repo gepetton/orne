@@ -13,11 +13,11 @@ export default defineConfig({
       name: 'chromium',
       // These specs run under their own configurations with the matching API, auth and server settings.
       testIgnore: [
-        'admin-api.spec.ts', 'admin-finance.spec.ts',
-        'arena-api.spec.ts', 'arena-trading.spec.ts', 'arena-fx.spec.ts', 'arena-futures.spec.ts', 'arena-exits.spec.ts',
+        'admin-api.spec.ts', 'admin-monthly.spec.ts',
+        'arena-api.spec.ts', 'arena-trading.spec.ts', 'arena-fx.spec.ts', 'arena-spot-only.spec.ts',
         'asset-share.spec.ts', 'auth.spec.ts', 'calendar-api.spec.ts', 'feature-login-gate.spec.ts',
         'maintenance.spec.ts', 'site-features.spec.ts', 'market-api.spec.ts', 'market-delivery.spec.ts', 'personal-api.spec.ts', 'public-data-cdn.spec.ts',
-        'stream-measure.spec.ts',
+        'stream-measure.spec.ts', 'order-notice.spec.ts', 'reserved-orders.spec.ts', 'server-fields.spec.ts', 'live-prices.spec.ts', 'domestic-reference.spec.ts',
       ],
       use: { browserName: 'chromium' },
     },

@@ -7,7 +7,7 @@ export type FriendPage = { items: FriendPerson[]; nextCursor: string | null }
 export type FriendSummary = { friends: number; incoming: number; outgoing: number; blocked: number }
 export type Competition = { id: string; name: string; status: string }
 export type FriendRank = { memberId: string; participantId: string; nickname: string | null; rank: number | null; returnPercent: string | null; valuationStatus: string }
-export type FriendBoard = { items: FriendRank[]; eligibleCount: number; evaluatedCount: number; nextOffset: number | null; status: string; provisional: boolean }
+export type FriendBoard = { items: FriendRank[]; eligibleCount: number; evaluatedCount: number; nextOffset: number | null; status: string; provisional: boolean; haltedQuoteAt?: string | null; pendingReason?: string | null }
 export async function friendPage(view: string, direction: string, q: string, after: string | null, signal: AbortSignal): Promise<FriendPage> {
   const params = new URLSearchParams({ limit: '20' })
   if (after) params.set('after', after)

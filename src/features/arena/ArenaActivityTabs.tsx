@@ -7,7 +7,8 @@ export function ArenaActivityTabs({ holdingsLabel, children, orders, performance
   children: ReactNode
   orders: ReactNode
   visibilityControl: ReactNode
-  performance: ReactNode
+  /** Left out on a phone, where the account card above already shows it. */
+  performance?: ReactNode
 }) {
   const id = useId()
   const [active, setActive] = useState(0)
@@ -37,10 +38,10 @@ export function ArenaActivityTabs({ holdingsLabel, children, orders, performance
       {[children, orders].map((content, index) => <div key={index} id={`${id}-panel-${index}`} role="tabpanel"
         aria-labelledby={`${id}-tab-${index}`} hidden={index !== active} tabIndex={0}>{index === active && <ErrorBoundary message={`${index === 0 ? holdingsLabel : '주문 내역'}을 표시할 수 없습니다.`}>{content}</ErrorBoundary>}</div>)}
     </div>
-    <aside aria-label="내 성과">
+    {performance && <aside aria-label="내 성과">
       <h2 className="arena-activity-heading flex min-h-14 items-center">내 성과</h2>
       <ErrorBoundary message="성과를 표시할 수 없습니다.">{performance}</ErrorBoundary>
       <div className="arena-activity-promo hidden lg:block"><MarketShareBanner /></div>
-    </aside>
+    </aside>}
   </div>
 }

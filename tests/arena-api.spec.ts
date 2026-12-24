@@ -82,7 +82,7 @@ test('visit does not enroll; consent sends exact body and lost response is check
   await expect(submit).toBeEnabled(); expect(f.joins()).toBe(0)
   await submit.click()
   await page.getByRole('button', { name: '참가 결과 확인', exact: true }).click()
-  await expect(page.getByRole('navigation', { name: '매매 방식' })).toBeVisible()
+  await expect(page.getByRole('form', { name: '대회 주문' })).toBeVisible()
   expect(f.joins()).toBe(1)
   await expect(page.getByLabel('내 대회 평가')).toHaveCount(0)
   const home = page.getByRole('link', { name: 'Arena 메인' })
@@ -93,14 +93,13 @@ test('visit does not enroll; consent sends exact body and lost response is check
 test('public rankings retain server rank, paginate and never derive other members equity', async ({ page }) => {
   await arenaSession(page); const f = await arenaFixture(page)
   await page.goto('/competitions')
-  await expect(page.getByRole('heading', { name: '11월 월간 대회', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '11월 월간 모의매매대회', exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: '공개 대회 목록' })).toHaveCount(0)
   await expect(page.locator('.leaderboard tbody tr')).toContainText('42느린복리+12.34%')
   await expect(page.getByRole('columnheader', { name: '닉네임' })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: '평가금액' })).toBeVisible()
   await expect(page.getByRole('cell', { name: '111,234,567원' })).toBeVisible()
   await expect(page.locator('.leaderboard-caption time')).toHaveText('09:00 기준')
-  await expect(page.getByText('일반 매매·선물 통합 순위')).toHaveCount(0)
   await page.screenshot({ path: '/tmp/orne-arena-desktop.png', fullPage: true, animations: 'disabled' })
   await page.setViewportSize({ width: 390, height: 844 })
   const table = page.locator('.arena-ranking-table')
@@ -118,7 +117,7 @@ test('leaderboard labels use participant positions across pages and filters', as
   await arenaSession(page)
   await arenaFixture(page)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.route(`**/competitions/${contestId}/*leaderboard?limit=10&offset=**`, route => {
+  await page.route(url => /\/(?:friends-)?leaderboard$/.test(url.pathname) && url.searchParams.get('limit') === '10', route => {
     const url = new URL(route.request().url())
     const offset = Number(url.searchParams.get('offset'))
     const total = url.pathname.endsWith('/friends-leaderboard') ? 0 : url.searchParams.has('kind') ? 11 : 14
@@ -147,7 +146,8 @@ test('running leaderboard refreshes the selected AI page without user input', as
   await arenaSession(page)
   await arenaFixture(page)
   let rank = 12
-  await page.route(`**/competitions/${contestId}/leaderboard?limit=10&offset=10&kind=bot`, route =>
+  await page.route(url => url.pathname.endsWith(`/competitions/${contestId}/leaderboard`)
+    && url.searchParams.get('limit') === '10' && url.searchParams.get('offset') === '10' && url.searchParams.get('kind') === 'bot', route =>
     route.fulfill({ json: {
       status: 'available', eligibleCount: 20, evaluatedCount: 20, nextOffset: null,
       items: [{ participantId: 'bot-test', nickname: '봇', kind: 'bot', rank, returnPercent: '3' }],
@@ -178,31 +178,28 @@ test('public rules filter coin contracts and keep navigation to the next eligibl
     return route.fulfill({ json: { items, nextCursor: nextPage ? null : 'page2' } })
   })
   await page.goto(`/competitions?contest=${contestId}&view=rules`)
-  for (const title of ['일반 상품 페이지', '선물 상품 페이지']) {
-    const paging = page.getByRole('navigation', { name: title })
-    const section = page.locator('.arena-product-rules').filter({ has: paging })
-    await expect(section.getByRole('table')).toHaveCount(0)
-    await paging.getByRole('button', { name: '다음' }).click()
-    await expect(section.getByRole('table')).toContainText('삼성전자')
-    await expect(section.getByRole('table')).toContainText('신규 주식')
-    await expect(section.getByText('1계약 = 1트로이온스')).toHaveCount(title === '선물 상품 페이지' ? 1 : 0)
-  }
+  const paging = page.getByRole('navigation', { name: '상품 페이지' })
+  const section = page.locator('.arena-product-rules').filter({ has: paging })
+  await expect(section.getByRole('table')).toHaveCount(0)
+  await paging.getByRole('button', { name: '다음' }).click()
+  await expect(section.getByRole('table')).toContainText('삼성전자')
+  await expect(section.getByRole('table')).toContainText('신규 주식')
+  // Silver sold in fractions is a futures price rule, which the server refuses as a spot order.
+  await expect(section.getByRole('table')).not.toContainText('은')
 })
 
 test('frozen product rules and per-competition visibility use actual APIs', async ({ page }) => {
   await arenaSession(page); const f = await arenaFixture(page, { joined: true })
   await page.goto(`/competitions?contest=${contestId}&view=rules`)
-  await expect(page.getByRole('cell', { name: '0.02%', exact: true })).toHaveCount(2)
-  await expect(page.getByRole('cell', { name: '3배' })).toBeVisible()
-  await expect(page.getByRole('table', { name: '선물 상품별 조건' }).getByRole('cell', { name: '0.001계약' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '0.02%', exact: true })).toHaveCount(1)
+  await expect(page.getByRole('table', { name: '상품별 조건' }).getByRole('cell', { name: '0.001주' })).toBeVisible()
   const rules = page.getByRole('region', { name: '11월 월간 대회 규칙' })
-  await expect(rules.getByRole('heading', { name: '선물 펀딩비와 강제청산' })).toBeVisible()
-  await expect(rules).toContainText('롱은 100원을 내고 숏은 100원을 받습니다.')
+  await expect(rules).not.toContainText(/선물|펀딩|증거금|청산|레버리지/)
   await expect(rules).toContainText('공동 1위가 두 명이면 다음은 3위입니다.')
   await expect(rules.getByRole('link', { name: '운영자에게 문의' })).toHaveAttribute('href', 'mailto:support@orne.kr')
   await expect(rules.getByRole('navigation')).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(rules.getByRole('table', { name: '선물 상품별 조건' })).toBeVisible()
+  await expect(rules.getByRole('table', { name: '상품별 조건' })).toBeVisible()
   expect(await rules.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   await page.goto(`/competitions/trade?contest=${contestId}#positions-visibility`)
   const toggle = page.locator('.arena-activity-header').getByRole('switch', { name: '내 포지션 공개' })
@@ -227,7 +224,7 @@ test('failed catalog is a retryable error rather than an empty competition', asy
   await arenaSession(page); const f = await arenaFixture(page, { readFailure: true })
   await page.goto('/competitions'); await expect(page.getByRole('alert').first()).toBeVisible(); await expect(page.getByRole('heading', { name: '현재 공개된 월간 대회가 없어요.' })).toHaveCount(0)
   f.setReadFailure(false); await page.getByRole('button', { name: '다시 시도', exact: true }).first().click()
-  await expect(page.getByRole('heading', { name: '11월 월간 대회', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '11월 월간 모의매매대회', exact: true })).toBeVisible()
 })
 
 test('public investment names are loaded on demand; no quantities or private fields are rendered',async({page})=>{
@@ -239,7 +236,7 @@ test('public investment names are loaded on demand; no quantities or private fie
   })
   await page.goto('/competitions');await expect(page.getByRole('button',{name:'느린복리 보유 종목 보기'})).toBeVisible();expect(requests).toBe(0)
   await page.getByRole('button',{name:'느린복리 보유 종목 보기'}).click()
-  const dialog=page.getByRole('dialog',{name:'느린복리 · 보유 종목'})
+  const dialog=page.getByRole('dialog',{name:'느린복리 보유 종목'})
   await expect(dialog.getByRole('list',{name:'공개 보유 종목'})).toHaveText('삼성전자엔비디아')
   await expect(dialog).not.toContainText('987654');await expect(dialog).not.toContainText('123456');await expect(dialog).not.toContainText('SHORT')
   await page.screenshot({path:'/tmp/orne-arena-public-investments.png'})
@@ -397,7 +394,7 @@ test('participant row opens one private dialog and retains keyboard button acces
   expect(requests).toBe(0)
   await page.evaluate(() => window.getSelection()?.removeAllRanges())
   await row.locator('td').first().click()
-  const dialog = page.getByRole('dialog', { name: '느린복리 · 보유 종목' })
+  const dialog = page.getByRole('dialog', { name: '느린복리 보유 종목' })
   await expect(dialog).toContainText('보유 종목을 공개하지 않은 참가자예요.')
   await expect(dialog).not.toContainText('숨겨진 종목')
   await expect(dialog).toHaveCount(1)
@@ -411,7 +408,7 @@ test('participant row opens one private dialog and retains keyboard button acces
   expect(requests).toBeGreaterThan(beforeReopen)
 })
 
-test('Arena shows buying power and equity independently in both trading modes', async ({ page }) => {
+test('Arena shows buying power and equity independently', async ({ page }) => {
   await page.clock.install()
   await arenaSession(page)
   await arenaFixture(page, { joined: true })
@@ -431,14 +428,11 @@ test('Arena shows buying power and equity independently in both trading modes', 
   })
   await page.goto(`/competitions/trade?contest=${contestId}`, { waitUntil: 'domcontentloaded' })
   const orderForm = page.getByRole('form', { name: /대회 .*주문/ }).first()
-  for (const mode of ['일반 매매', '선물 매매']) {
-    await page.getByRole('navigation', { name: '매매 방식' }).getByRole('button', { name: mode }).click()
-    await expect(orderForm).toContainText('42,000원')
-    await expect(page.locator('.arena-equity')).toContainText('100,020,000원')
-    await expect(page.locator('.arena-equity')).toHaveCount(1)
-    await expect(page.getByRole('complementary', { name: '내 성과' })).toContainText('+0.02%')
-    await expect(page.locator('.arena-equity')).toContainText('8위')
-  }
+  await expect(orderForm).toContainText('42,000원')
+  await expect(page.locator('.arena-equity')).toContainText('100,020,000원')
+  await expect(page.locator('.arena-equity')).toHaveCount(1)
+  await expect(page.getByRole('complementary', { name: '내 성과' })).toContainText('+0.02%')
+  await expect(page.locator('.arena-equity')).toContainText('8위')
   const metrics = page.locator('.arena-equity')
   equity = '99999950'
   await page.clock.fastForward(15_001)
@@ -455,39 +449,70 @@ test('Arena shows buying power and equity independently in both trading modes', 
   await expect(orderForm).not.toContainText('42,000원')
 })
 
-for (const mode of ['spot', 'futures'] as const) {
-  test(`Arena ${mode} pages five original orders with one opaque cursor`, async ({ page }) => {
-    await arenaSession(page)
-    await arenaFixture(page, { joined: true })
-    const queries: (string | null)[] = []
-    await page.route(`**/${mode}-order-history?**`, route => {
-      const params = new URL(route.request().url()).searchParams
-      expect(params.get('limit')).toBe('5')
-      const after = params.get('after')
-      queries.push(after)
-      const items = (after ? [2, 1] : [7, 6, 5, 4, 3]).map(n => ({
-        orderId: String(n), type: n % 2 ? 'market' : 'limit', productRuleId: 'rule1',
-        marketId: 'binance-samsung', instrumentId: 'binance:SAMSUNGUSDT', code: 'SAMSUNGUSDT', unit: 'contract',
-        side: 'buy', direction: 'long', currency: 'USD', status: 'filled', leverage: 3,
-        requestedQuantity: String(n), filledQuantity: String(n), openedQuantity: String(n), closedQuantity: '0',
-        remainingQuantity: '0', cancelledQuantity: '0', limitPrice: n % 2 ? null : '100', createdAt: '2026-11-29T00:00:00Z',
-      }))
-      return route.fulfill({ json: { items, nextCursor: after ? null : 'page+2/next=' } })
-    })
-    await page.goto('/competitions/trade?contest=' + contestId)
-    if (mode === 'futures') await page.getByRole('button', { name: '선물 매매', exact: true }).click()
-    await page.getByRole('tab', { name: '주문 내역' }).click()
-    const pager = page.getByRole('navigation', { name: '주문 내역 페이지' })
-    const rows = page.getByRole('tabpanel').locator('.activity-records > li')
-    await expect(rows).toHaveCount(5)
-    await expect(rows.first()).toContainText(mode === 'spot' ? '7주' : '7계약')
-    await expect(pager.getByRole('button', { name: '이전' })).toBeDisabled()
-    await pager.getByRole('button', { name: '다음' }).click()
-    await expect(rows).toHaveCount(2)
-    await expect(pager.locator('[aria-current=page]')).toContainText('2')
-    await expect(pager.getByRole('button', { name: '다음' })).toBeDisabled()
-    await pager.getByRole('button', { name: '이전' }).click()
-    await expect(rows).toHaveCount(5)
-    expect(queries).toEqual([null, 'page+2/next=', null])
+test('a holding closed at the end of the contest reads as a valuation, never as a sale', async ({ page }) => {
+  await arenaSession(page)
+  await arenaFixture(page, { joined: true })
+  const row = { productRuleId: 'rule1', marketId: 'binance-samsung', instrumentId: 'binance:SAMSUNGUSDT', code: 'SAMSUNGUSDT',
+    unit: 'contract', side: 'sell', currency: 'KRW', status: 'filled', requestedQuantity: '6', filledQuantity: '6',
+    remainingQuantity: '0', cancelledQuantity: '0', limitPrice: null }
+  await page.route('**/spot-order-history?**', route => {
+    expect(new URL(route.request().url()).searchParams.get('includeEndSettlement')).toBe('true')
+    return route.fulfill({ json: { nextCursor: null, items: [
+      { ...row, orderId: 'end-1', type: 'end_settlement', executionId: 'end-1', createdAt: '2026-11-30T15:00:00Z' },
+      { ...row, orderId: 'sale-1', type: 'market', executionId: 'sale-1', createdAt: '2026-11-29T00:00:00Z' },
+    ] } })
   })
-}
+  await page.route('**/spot-executions/*', route => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-1)
+    return route.fulfill({ json: { id, code: 'SAMSUNGUSDT', side: 'sell', quantity: '6', currency: 'KRW', unit: 'contract', price: '183451',
+      grossAmount: '1100706', feeAmount: '0', cashAmount: '1100706', marketId: 'binance-samsung', bid: '183451', ask: '183500',
+      executedAt: '2026-11-30T15:00:00Z', sourceAt: '2026-11-30T14:59:59Z', receivedAt: '2026-11-30T14:59:59Z',
+      reportingCurrency: 'KRW', reportingRate: '1', endSettlement: id === 'end-1' } })
+  })
+  await page.goto('/competitions/trade?contest=' + contestId)
+  await page.getByRole('tab', { name: '주문 내역' }).click()
+  const rows = page.getByRole('tabpanel').locator('.activity-records > li')
+  await expect(rows.nth(0)).toContainText(/1,100,706원 종료 평가.*6주/)
+  await expect(rows.nth(0)).not.toContainText('매도')
+  await expect(rows.nth(1)).toContainText(/1,100,706원 매도 시장가.*6주/)
+  await expect(rows.nth(1).getByRole('button', { name: /매도 체결 상세$/ })).toHaveText('체결 상세 ›')
+  await rows.nth(0).getByRole('button', { name: '상세보기' }).click()
+  const dialog = page.getByRole('dialog', { name: /종료 평가 상세$/ })
+  await expect(dialog).toContainText('평가금액1,100,706원')
+  await expect(dialog).toContainText('평가 가격183,451원')
+  await expect(dialog).not.toContainText(/매도|체결|입금액|시장가/)
+})
+
+test('Arena pages five original orders with one opaque cursor', async ({ page }) => {
+  await arenaSession(page)
+  await arenaFixture(page, { joined: true })
+  const queries: (string | null)[] = []
+  await page.route('**/spot-order-history?**', route => {
+    const params = new URL(route.request().url()).searchParams
+    expect(params.get('limit')).toBe('5')
+    const after = params.get('after')
+    queries.push(after)
+    const items = (after ? [2, 1] : [7, 6, 5, 4, 3]).map(n => ({
+      orderId: String(n), type: n % 2 ? 'market' : 'limit', productRuleId: 'rule1',
+      marketId: 'binance-samsung', instrumentId: 'binance:SAMSUNGUSDT', code: 'SAMSUNGUSDT', unit: 'contract',
+      side: 'buy', currency: 'USD', status: 'filled',
+      requestedQuantity: String(n), filledQuantity: String(n),
+      remainingQuantity: '0', cancelledQuantity: '0', limitPrice: n % 2 ? null : '100', createdAt: '2026-11-29T00:00:00Z',
+    }))
+    return route.fulfill({ json: { items, nextCursor: after ? null : 'page+2/next=' } })
+  })
+  await page.goto('/competitions/trade?contest=' + contestId)
+  await page.getByRole('tab', { name: '주문 내역' }).click()
+  const pager = page.getByRole('navigation', { name: '주문 내역 페이지' })
+  const rows = page.getByRole('tabpanel').locator('.activity-records > li')
+  await expect(rows).toHaveCount(5)
+  await expect(rows.first()).toContainText('7주')
+  await expect(pager.getByRole('button', { name: '이전' })).toBeDisabled()
+  await pager.getByRole('button', { name: '다음' }).click()
+  await expect(rows).toHaveCount(2)
+  await expect(pager.locator('[aria-current=page]')).toContainText('2')
+  await expect(pager.getByRole('button', { name: '다음' })).toBeDisabled()
+  await pager.getByRole('button', { name: '이전' }).click()
+  await expect(rows).toHaveCount(5)
+  expect(queries).toEqual([null, 'page+2/next=', null])
+})

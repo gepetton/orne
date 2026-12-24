@@ -1,7 +1,8 @@
 import { shareClock, type ShareSnapshot } from './asset-share'
 import { loadCanvasText } from './canvas-font'
 import { candlePriceLineColor, downColor, upColor, type Candle } from './candle-data'
-import { etfMarks, marketIconPath } from './market/asset-artwork'
+import { etfMarks, markSizes, marketIconPath, tickerMarks } from './market/asset-artwork'
+import { OrneIcon, orneIconCategory, type OrneIconCategory, type OrneIconName } from '../shared/icons/OrneIcon'
 
 const width = 324, height = 292, scale = 3
 export const kakaoCardWidth = width * scale
@@ -22,12 +23,50 @@ async function loadImage(path: string | undefined) {
   return image.decode().then(() => image, () => null)
 }
 
-function drawHeader(ctx: CanvasRenderingContext2D, asset: Asset, logo: HTMLImageElement | null, orne: HTMLImageElement | null) {
+// Light-theme badge colors of orne-icons.css, read from the color tokens so the card matches the market list.
+const badgeTokens: Partial<Record<OrneIconCategory, [ink: string, background: string]>> = {
+  indices: ['--orne-accent-65', '--orne-accent-04'], rates: ['--orne-accent-61', '--orne-accent-02'], fx: ['--orne-accent-57', '--orne-accent-08'],
+  energy: ['--orne-accent-53', '--orne-accent-13'], inflation: ['--orne-accent-56', '--orne-accent-14'], employment: ['--orne-accent-60', '--orne-accent-11'],
+  sentiment: ['--orne-accent-63', '--orne-accent-17'], growth: ['--orne-accent-58', '--orne-accent-16'], utility: ['--orne-accent-69', '--orne-accent-03'],
+}
+type Badge = { url: string; background: string }
+
+function svgMarkup(node: unknown): string {
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (Array.isArray(node)) return node.map(svgMarkup).join('')
+  if (typeof node !== 'object') return String(node)
+  const { type, props } = node as { type: unknown; props: Record<string, unknown> }
+  const children = svgMarkup(props.children)
+  if (typeof type !== 'string') return children
+  const attributes = Object.entries(props)
+    .filter(([key, value]) => key !== 'children' && (typeof value === 'string' || typeof value === 'number' || value === true))
+    .map(([key, value]) => `${key === 'viewBox' ? key : key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}="${String(value)}"`)
+  return `<${type} ${attributes.join(' ')}>${children}</${type}>`
+}
+
+// An index, currency or rate has no company logo, so it gets the market list's drawn badge.
+function orneBadge(icon: string): Badge | null {
+  const category = orneIconCategory(icon), tokens = category && badgeTokens[category]
+  if (!tokens) return null
+  const root = getComputedStyle(document.documentElement)
+  const [ink, background] = tokens.map(token => root.getPropertyValue(token).trim())
+  if (!ink || !background) return null
+  const svg = svgMarkup(OrneIcon({ name: icon as OrneIconName, size: 64 })).replaceAll('currentColor', ink)
+  return { url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, background }
+}
+
+function drawHeader(ctx: CanvasRenderingContext2D, asset: Asset, logo: HTMLImageElement | null, orne: HTMLImageElement | null, badge: string | null) {
   const size = 28, centerY = 35, iconX = margin
-  const ticker = asset.symbol
-  const mark = etfMarks[asset.icon]
-  const nameX = logo || mark ? iconX + size + 7 : margin
-  if (logo) {
+  const tickerMark = tickerMarks[asset.icon]
+  const mark = etfMarks[asset.icon] ?? tickerMark
+  const nameX = iconX + size + 7
+  if (logo && badge) {
+    ctx.fillStyle = badge
+    ctx.beginPath()
+    ctx.roundRect(iconX, centerY - size / 2, size, size, Math.round(size * .31))
+    ctx.fill()
+    ctx.drawImage(logo, iconX + (size - 17) / 2, centerY - 17 / 2, 17, 17)
+  } else if (logo) {
     const ratio = size / Math.max(logo.naturalWidth, logo.naturalHeight)
     const w = logo.naturalWidth * ratio, h = logo.naturalHeight * ratio
     ctx.drawImage(logo, iconX + (size - w) / 2, centerY - h / 2, w, h)
@@ -40,49 +79,85 @@ function drawHeader(ctx: CanvasRenderingContext2D, asset: Asset, logo: HTMLImage
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = mark.color ?? '#fff'
-    font(ctx, 700, mark.secondLine ? 8 : 12)
-    ctx.fillText(mark.label, iconX + size / 2, centerY - (mark.secondLine ? 5 : 0), size - 4)
-    if (mark.secondLine) ctx.fillText(mark.secondLine, iconX + size / 2, centerY + 5, size - 4)
+    // Company marks size each line to its text, as the market list does; ETF badges keep their fixed sizes.
+    const sizes = tickerMark ? markSizes(tickerMark) : undefined
+    const px = (share: number | undefined, fixed: number) => share === undefined ? fixed : share * size / 100
+    const lines: [string, number][] = [
+      [mark.label, px(sizes?.first, mark.secondLine ? 8 : 12)],
+      ...(mark.secondLine ? [[mark.secondLine, px(sizes?.second, 8)] as [string, number]] : []),
+    ]
+    // Stack the lines around the circle's center, one px apart as in the list badge.
+    let y = centerY - (lines.reduce((sum, [, lineSize]) => sum + lineSize, 0) + lines.length - 1) / 2
+    for (const [text, lineSize] of lines) {
+      font(ctx, 700, lineSize)
+      ctx.fillText(text, iconX + size / 2, y + lineSize / 2 + .5, size - (tickerMark ? 1 : 4))
+      y += lineSize + 1
+    }
+    ctx.restore()
+  } else {
+    // No ORNE icon: the same initial badge the market list shows.
+    ctx.save()
+    ctx.fillStyle = '#edf0f3'
+    ctx.beginPath()
+    ctx.arc(iconX + size / 2, centerY, size / 2, 0, 2 * Math.PI)
+    ctx.fill()
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = ink
+    font(ctx, 600, 13)
+    ctx.fillText(Array.from(asset.name)[0] ?? '', iconX + size / 2, centerY + 1)
     ctx.restore()
   }
   const serviceSize = 24, serviceX = width - margin - serviceSize
   if (orne) ctx.drawImage(orne, serviceX, centerY - serviceSize / 2, serviceSize, serviceSize)
-  font(ctx, 550, 11)
-  const tickerWidth = Math.min(90, ctx.measureText(ticker).width)
-  const nameSpace = serviceX - 10 - tickerWidth - 5 - nameX
+  // The card names the asset only; the ticker stays on the asset page.
+  const nameSpace = serviceX - 10 - nameX
   let nameSize = 21
   font(ctx, 700, nameSize)
   while (nameSize > 15 && ctx.measureText(asset.name).width > nameSpace) font(ctx, 700, --nameSize)
-  const nameWidth = Math.min(nameSpace, ctx.measureText(asset.name).width)
   ctx.fillStyle = ink
   ctx.fillText(asset.name, nameX, 42, nameSpace)
-  font(ctx, 550, 11)
-  ctx.fillStyle = muted
-  ctx.fillText(ticker, nameX + nameWidth + 5, 41, tickerWidth)
 }
 
 function changeColor(change: string) {
   return change.startsWith('+') ? upColor : /^[-−]/.test(change) ? downColor : muted
 }
 
+// The card names what the change is measured from, in the detail page's short words.
+function changeBasis(comparison: string) {
+  if (comparison === '마감 대비') return comparison
+  return comparison.includes('오전 9시') ? '오전 9시 대비' : ''
+}
+
 function drawPrice(ctx: CanvasRenderingContext2D, snapshot: Asset) {
   const { price, cardChange } = snapshot
-  font(ctx, 600, 13)
-  const changeWidth = cardChange ? ctx.measureText(cardChange).width + 5 : 0
-  let size = 33
-  font(ctx, 700, size)
-  while (size > 24 && ctx.measureText(price).width + changeWidth > textWidth) font(ctx, 700, --size)
-  const split = changeWidth > 0 && ctx.measureText(price).width + changeWidth > textWidth
-  if (split) font(ctx, 700, 33)
-  const priceWidth = ctx.measureText(price).width
-  ctx.fillStyle = ink
-  ctx.fillText(price, margin, 118, textWidth)
-  if (cardChange) {
-    font(ctx, 600, 13)
-    ctx.fillStyle = changeColor(cardChange)
-    ctx.fillText(cardChange, split ? margin : margin + priceWidth + 5, split ? 138 : 118, textWidth)
+  const basis = cardChange ? changeBasis(snapshot.comparison) : ''
+  // Price, change and basis always share one line; a long line shrinks all three by the same ratio.
+  const measure = (scale: number) => {
+    font(ctx, 700, 33 * scale); const p = ctx.measureText(price).width
+    font(ctx, 600, 13 * scale); const c = cardChange ? ctx.measureText(cardChange).width : 0
+    font(ctx, 500, 11 * scale); const b = basis ? ctx.measureText(basis).width : 0
+    return p + (c ? 5 * scale + c : 0) + (b ? 5 * scale + b : 0)
   }
-  return split ? 150 : 139
+  let scale = Math.min(1, textWidth / measure(1))
+  while (scale > .4 && measure(scale) > textWidth) scale -= .01
+  font(ctx, 700, 33 * scale)
+  let x = margin
+  ctx.fillStyle = ink
+  ctx.fillText(price, x, 84)
+  x += ctx.measureText(price).width + 5 * scale
+  if (cardChange) {
+    font(ctx, 600, 13 * scale)
+    ctx.fillStyle = changeColor(cardChange)
+    ctx.fillText(cardChange, x, 84)
+    x += ctx.measureText(cardChange).width + 5 * scale
+  }
+  if (basis) {
+    font(ctx, 500, 11 * scale)
+    ctx.fillStyle = muted
+    ctx.fillText(basis, x, 84)
+  }
+  return 105
 }
 
 function chartTicks(min: number, max: number, currency: string) {
@@ -101,7 +176,7 @@ function chartTicks(min: number, max: number, currency: string) {
 }
 
 function drawCandles(ctx: CanvasRenderingContext2D, data: Candle[], top: number, snapshot: Asset) {
-  const bars = data.slice(-30), bottom = 229
+  const bars = data.slice(-30), bottom = 238
   if (!bars.length) {
     font(ctx, 500, 13)
     ctx.fillStyle = muted
@@ -160,12 +235,14 @@ function drawCandles(ctx: CanvasRenderingContext2D, data: Candle[], top: number,
 }
 
 export async function renderKakaoCard(snapshot: Asset, signal: AbortSignal): Promise<File> {
+  // Only ORNE-drawn icons go out; companies and crypto get their ticker badge.
   const iconPath = marketIconPath(snapshot.icon)
+  const badge = iconPath || etfMarks[snapshot.icon] || tickerMarks[snapshot.icon] ? null : orneBadge(snapshot.icon)
   const [logo, orne, bars] = await Promise.all([
-    loadImage(iconPath), loadImage('/assets/brand/on-family/orne_symbol_color_1024.png'),
+    loadImage(iconPath ?? badge?.url), loadImage('/assets/brand/on-family/orne_symbol_color_1024.png'),
     snapshot.loadBars ? snapshot.loadBars(signal) : snapshot.bars,
   ])
-  const paint = (ctx: CanvasRenderingContext2D) => paintCard(ctx, snapshot, logo, orne, bars)
+  const paint = (ctx: CanvasRenderingContext2D) => paintCard(ctx, snapshot, logo, orne, bars, logo && badge ? badge.background : null)
   await loadCanvasText(paint)
   const canvas = document.createElement('canvas')
   canvas.width = kakaoCardWidth
@@ -179,13 +256,11 @@ export async function renderKakaoCard(snapshot: Asset, signal: AbortSignal): Pro
   return new File([blob], `orne-${snapshot.id}.png`, { type: 'image/png' })
 }
 
-function paintCard(ctx: CanvasRenderingContext2D, snapshot: Asset, logo: HTMLImageElement | null, orne: HTMLImageElement | null, bars: Candle[]) {
+function paintCard(ctx: CanvasRenderingContext2D, snapshot: Asset, logo: HTMLImageElement | null, orne: HTMLImageElement | null, bars: Candle[], badge: string | null) {
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, width, height)
-  drawHeader(ctx, snapshot, logo, orne)
-  font(ctx, 540, 13)
-  ctx.fillStyle = muted
-  ctx.fillText('선물 기반 추정가', margin, 81)
+  drawHeader(ctx, snapshot, logo, orne, badge)
+  // The footer already says the price is estimated from futures, so the price sits right under the header.
   const chartTop = drawPrice(ctx, snapshot)
   const label = periodLabels[snapshot.interval]
   if (bars.length && label) {
@@ -202,7 +277,6 @@ function paintCard(ctx: CanvasRenderingContext2D, snapshot: Asset, logo: HTMLIma
   ctx.fillText('선물 시세를 바탕으로 추정한 가격이에요.', margin, 258)
   font(ctx, 500, 11.5)
   ctx.fillStyle = '#66737f'
-  const stamp = Date.parse(snapshot.delayed ? snapshot.asOf : snapshot.capturedAt)
-  const time = Number.isFinite(stamp) ? `${shareClock.format(stamp)} 한국시간` : '관측 시각 미제공'
-  ctx.fillText(snapshot.delayed ? `${time} 마지막 수신값` : time, margin, 277)
+  // The footer shows when the card was shared.
+  ctx.fillText(`${shareClock.format(Date.parse(snapshot.capturedAt))} 기준`, margin, 277)
 }

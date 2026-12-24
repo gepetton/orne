@@ -23,7 +23,14 @@ export const domesticStockNames = new Map<string, string>([
   ['binance:SAMSUNGUSDT', '삼성전자'], ['binance:SKHYNIXUSDT', 'SK하이닉스'],
   ['binance:HYUNDAIUSDT', '현대차'], ['binance:NAVERUSDT', '네이버'],
 ])
-export const domesticKrwSources = new Map([...domesticStockNames.keys()].map(instrument => [instrument, hyperliquidDomesticSource(instrument) ?? instrument]))
+/**
+ * The contracts a stock's won price may come from. Samsung, SK hynix and Hyundai move from Hyperliquid to
+ * Binance at a time the server sets, so both names are valid; the row says which one is in use.
+ */
+export function domesticSourceNames(instrument: string) {
+  const earlier = hyperliquidDomesticSource(instrument)
+  return earlier ? [earlier, instrument] : [instrument]
+}
 const timestamp = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|\+00:00)$/
 const decimal = /^-?\d{1,48}(?:\.\d{1,48})?(?:[Ee][+-]?\d{1,2})?$/
 export type SampledCandle = { time: number; open: number; high: number; low: number; close: number; volume?: number; approximate?: true }
@@ -31,7 +38,7 @@ const domesticSources = new Set(hyperliquid.values())
 
 export function domesticMinuteQuery(params: URLSearchParams, unified = false) {
   const instrument = params.get('instrument'), raw = params.get('before')
-  const sources = unified ? [...domesticKrwSources.values()] : [...domesticSources]
+  const sources = unified ? [...domesticStockNames.keys()].flatMap(domesticSourceNames) : [...domesticSources]
   if ([...params].length !== 2 || !instrument || !sources.includes(instrument) || !raw || !/^\d{1,10}$/.test(raw)) return null
   const before = Number(raw)
   return before > 0 && before % 60 === 0 && before * 1000 <= Date.now() ? { instrument, before } : null

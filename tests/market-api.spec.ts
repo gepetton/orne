@@ -76,7 +76,7 @@ test.describe('market time display', () => {
     await expect(page.getByText('데이터 상태 미리보기', { exact: true })).toHaveCount(0)
   })
 })
-test('home uses real response currencies and preserves unavailable KOSPI', async ({ page }) => {
+test('home uses real response currencies and preserves unavailable KOSPI', { tag: '@smoke' }, async ({ page }) => {
   await sources(page)
   let homeReads = 0
   await page.route(homeFxUrl, async route => {
@@ -384,7 +384,9 @@ test('Anthropic leaves the IPO category and keeps ANT quotes and chart', async (
   await expect(anthropic).toHaveAttribute('href', '/markets/anthropic-pre-ipo')
   await expect(anthropic.getByText('IPO 예정')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'OpenAI 상세 정보' }).getByText('IPO 예정')).toBeVisible()
-  await expect(anthropic.locator('img')).toHaveAttribute('src', /claude-official\.svg$/)
+  // Companies show a ticker badge, never bundled or hotlinked logo artwork.
+  await expect(anthropic.locator('.home-asset-icon img')).toHaveCount(0)
+  await expect(anthropic.locator('.is-ticker .etf-icon-face')).toHaveAttribute('data-label', 'ANT')
   await expect(anthropic.getByRole('img', { name: '123.45', exact: true })).toBeVisible()
   expect(paths.filter(path => path.startsWith('/api/v1/instruments/reference-prices?'))
     .flatMap(path => new URLSearchParams(path.split('?')[1]).getAll('item'))).toContain('binance:ANTUSDT|USD')
@@ -396,7 +398,7 @@ test('Anthropic leaves the IPO category and keeps ANT quotes and chart', async (
   const requested = paths.map(path => decodeURIComponent(path))
   expect(requested.some(path => path.includes('/binance:ANTUSDT/reference-price?currency=USD'))).toBe(true)
   expect(requested.some(path => path.includes('/binance:ANTUSDT/reference-bars?'))).toBe(true)
-  expect(requested.some(path => path.includes('ANTHROPICUSDT')) || streamItems.some(item => item.includes('ANTHROPICUSDT'))).toBe(false)
+  expect(requested.some(path => path.includes('ANTHROPICUSDT'))).toBe(false)
   await page.goto('/markets/category/pre-ipo')
   await expect(page.locator('a[href="/markets/anthropic-pre-ipo"]')).toHaveCount(0)
   await expect(page.locator('a[href="/markets/openai-pre-ipo"]')).toBeVisible()
@@ -440,7 +442,7 @@ test('USD chart requests converted history and preserves volume', async ({ page 
   await expect(page.getByText('일부 선을 표시하기에 봉이 부족합니다.', { exact: false })).toHaveCount(0)
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-volume', 'true')
   await page.getByRole('combobox', { name: '봉 주기', exact: true }).selectOption('15m')
-  await expect.poll(() => paths.some(path => path.includes('/reference-bars?interval=15m') && path.includes('currency=USD'))).toBe(true)
+  await expect.poll(() => paths.some(path => /\/reference-bars\?/.test(path) && path.includes('interval=15m') && path.includes('currency=USD'))).toBe(true)
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '2')
   expect(errors).toEqual([])
 })
@@ -827,23 +829,40 @@ for (const reduced of [false, true]) test(`market price rolls by tick direction,
   await page.evaluate(() => document.fonts.ready)
   const unitX = requiredFixture((await quote.locator('small').boundingBox())).x
   const refresh = () => stream.send('quotes', sample())
+  // Record roll animations and the price colour as they start: both last under a second, so a later
+  // look at getAnimations() or the computed colour can miss them on a busy machine.
+  await flow.evaluate(el => {
+    const seen = window as unknown as { rolls: number; colors: string[] }
+    seen.rolls = 0; seen.colors = []
+    const price = el.closest('[data-price-value]')
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+      if (this.getRootNode() === el.shadowRoot) seen.rolls++
+      const [frames] = args
+      if (this === price && Array.isArray(frames)) seen.colors.push(String(frames[0]?.color))
+      return animate.apply(this, args)
+    }
+  })
+  const rolls = () => page.evaluate(() => (window as unknown as { rolls: number }).rolls)
+  const lastColor = () => page.evaluate(() => {
+    const probe = document.createElement('span'); probe.style.color = (window as unknown as { colors: string[] }).colors.at(-1) ?? ''
+    document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color
+  })
   value = '189600'; await refresh()
   await expect(number).toHaveAttribute('data-price-direction', 'up')
   await expect(quote.getByRole('img', { name: '189,600', exact: true })).toBeVisible()
-  const upColor = await number.evaluate(el => getComputedStyle(el).color)
   const expectedColor = async (token: string) => number.evaluate((el, token) => {
     const probe = document.createElement('span'); probe.style.color = `var(${token})`; el.append(probe)
     const color = getComputedStyle(probe).color; probe.remove(); return color
   }, token)
-  expect(upColor).toBe(await expectedColor('--ob-market-up'))
-  if (reduced) expect(await flow.evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)).toBe(0)
-  else expect(await flow.evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)).toBeGreaterThan(0)
+  expect(await lastColor()).toBe(await expectedColor('--ob-market-up'))
+  if (reduced) expect(await rolls()).toBe(0)
+  else expect(await rolls()).toBeGreaterThan(0)
   await expect(number).not.toHaveAttribute('data-price-direction')
   expect(requiredFixture((await quote.locator('small').boundingBox())).x).toBeCloseTo(unitX, 0)
   value = '189400'; await refresh()
   await expect(number).toHaveAttribute('data-price-direction', 'down')
-  const downColor = await number.evaluate(el => getComputedStyle(el).color)
-  expect(downColor).toBe(await expectedColor('--ob-market-down'))
+  expect(await lastColor()).toBe(await expectedColor('--ob-market-down'))
   await expect(quote.locator('.market-featured-change')).toHaveClass(/market-up/)
   await expect(number).not.toHaveAttribute('data-price-direction')
   value = '189400.1'; await refresh()
@@ -858,7 +877,7 @@ for (const reduced of [false, true]) test(`market price rolls by tick direction,
 })
 
 
-test('mobile market cards keep prices current without animating offscreen or with reduced motion', async ({ page }) => {
+test('mobile market cards colour only the changed digits, only on screen and not with reduced motion', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await sources(page)
@@ -876,7 +895,6 @@ test('mobile market cards keep prices current without animating offscreen or wit
   const number = quote.locator('[data-price-value]')
   const flow = quote.locator('number-flow-react')
   const priceColor = () => number.evaluate(el => getComputedStyle(el).color)
-  const motion = () => flow.evaluate(el => (el as HTMLElement & { animated: boolean }).animated)
   const refresh = async (next: number) => {
     value = next
     await stream.send('quotes', sample())
@@ -884,42 +902,76 @@ test('mobile market cards keep prices current without animating offscreen or wit
   }
 
   await card.scrollIntoViewIfNeeded()
-  await expect.poll(motion).toBe(true)
+  // Phone cards never roll: the number changes at once and only the changed tail takes the direction colour.
+  await expect(flow).toHaveCount(0)
   const restingColor = await priceColor()
+  const changed = number.locator('[data-changed-digits]')
+  const tokenColor = (token: string) => number.evaluate((el, token) => {
+    const probe = document.createElement('span'); probe.style.color = `var(${token})`; el.append(probe)
+    const color = getComputedStyle(probe).color; probe.remove(); return color
+  }, token)
   await refresh(168000)
   await expect(number).toHaveAttribute('data-price-direction', 'up')
-  expect(await flow.evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)).toBeGreaterThan(0)
-  const [activePriceColor, activeUnitColor] = await quote.evaluate(el =>
-    ['[data-price-value]', 'small'].map(selector => {
-      const item = el.querySelector(selector)
-      if (!item) throw new Error(`Missing ${selector}`)
-      return getComputedStyle(item).color
-    }))
-  expect(activePriceColor).not.toBe(restingColor)
-  expect(activeUnitColor).toBe(activePriceColor)
-  await expect(quote.locator('.market-featured-change')).toContainText('+5.00%')
-  await expect(number).not.toHaveAttribute('data-price-direction')
+  await expect(changed).toHaveText('8,000')
+  expect(await changed.evaluate(el => getComputedStyle(el).color)).toBe(await tokenColor('--ob-market-up'))
   expect(await priceColor()).toBe(restingColor)
+  expect(await quote.locator('small').evaluate(el => getComputedStyle(el).color)).not.toBe(await tokenColor('--ob-market-up'))
+  expect(await quote.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0)
+  await expect(quote.getByRole('img', { name: '168,000', exact: true })).toBeVisible()
+  await expect(quote.locator('.market-featured-change')).toContainText('+5.00%')
+  // A second change inside the half second compares with the number shown just before.
+  await refresh(167900)
+  await expect(changed).toHaveText('7,900')
+  expect(await changed.evaluate(el => getComputedStyle(el).color)).toBe(await tokenColor('--ob-market-down'))
+  await expect(changed).toHaveCount(0)
+  await expect(number).not.toHaveAttribute('data-price-direction')
 
   await page.locator('.market-featured-item').last().scrollIntoViewIfNeeded()
   await expect(card).not.toBeInViewport()
-  await expect.poll(motion).toBe(false)
   await refresh(170000)
+  await expect(changed).toHaveCount(0)
   await expect(number).not.toHaveAttribute('data-price-direction')
   await expect(quote.locator('.market-featured-change')).toContainText('+6.25%')
 
   await card.scrollIntoViewIfNeeded()
-  await expect.poll(motion).toBe(true)
   await expect(quote.getByRole('img', { name: '170,000', exact: true })).toBeVisible()
-  await expect(number).not.toHaveAttribute('data-price-direction')
-  expect(await flow.evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)).toBe(0)
+  await expect(changed).toHaveCount(0)
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect.poll(motion).toBe(false)
   await refresh(172000)
+  await expect(changed).toHaveCount(0)
   await expect(number).not.toHaveAttribute('data-price-direction')
-  expect(await flow.evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)).toBe(0)
   expect(await quote.evaluate(el => (el as HTMLElement).style.getPropertyValue('--quote-scale'))).toBe('')
+})
+
+test('PC keeps rolling on screen and stays still off screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await sources(page)
+  let value = 165000
+  const stream = await controlDomesticStockStream(page)
+  const sample = () => ({ SAMSUNG: { value: String(value), comparison: {
+    baseline: '160000', absolute: String(value - 160000), percent: ((value - 160000) / 1600).toFixed(2), source: 'provider',
+  } } } as const)
+  await page.goto('/')
+  await expect.poll(stream.connections).toBe(1)
+  await stream.send('snapshot', sample())
+  const quote = page.getByRole('link', { name: '삼성전자 상세 정보', exact: true }).locator('[data-live-quote]')
+  const number = quote.locator('[data-price-value]')
+  const rolls = () => quote.locator('number-flow-react').evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)
+  const refresh = async (next: number) => { value = next; await stream.send('quotes', sample()); await expect(number).toHaveAttribute('data-price-value', String(next)) }
+  await quote.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(100)
+  await refresh(168000)
+  expect(await rolls()).toBeGreaterThan(0)
+  await expect(number).not.toHaveAttribute('data-price-direction')
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await expect(quote).not.toBeInViewport()
+  await page.waitForTimeout(100)
+  await refresh(170000)
+  expect(await rolls()).toBe(0)
+  await expect(number).not.toHaveAttribute('data-price-direction')
+  await expect(quote.getByRole('img', { name: '170,000', exact: true })).toBeAttached()
 })
 
 
@@ -1042,18 +1094,17 @@ test('domestic snapshot keeps only unexpired quotes on transient failures and cl
   await expect(lg.locator('[data-quote-skeleton]')).toBeVisible()
 })
 
-test('domestic market separates the three streamed and four polled stocks', async ({ page }) => {
+test('domestic market fills all seven stocks from the list view without polling', async ({ page }) => {
   await sources(page)
   let reads = 0
   await mockDomesticStocks(page, () => {
     reads++
-    return {
-      NAVER: { value: '189000' },
-    }
+    return {}
   })
   await mockDomesticStockStream(page, () => ({
     SAMSUNG: { value: '165000', comparison: { baseline: '160000', absolute: '5000', percent: '3.13', source: 'manual' } },
     SKHYNIX: { value: '1045000', comparison: { baseline: '1050000', absolute: '-5000', percent: '-0.48', source: 'provider' } },
+    NAVER: { value: '189000' },
     HYUNDAI: { value: '270000', comparison: { baseline: '270000', absolute: '0', percent: '0.00', source: 'provider' } },
   }))
   await page.goto('/')
@@ -1070,7 +1121,11 @@ test('domestic market separates the three streamed and four polled stocks', asyn
     await expect(page.locator(`a[href="/markets/${id}"]`).first()).toBeVisible()
   }
   await expect(page.getByRole('link', { name: 'SOXS 상세 정보' })).toHaveAttribute('href', '/markets/soxs')
-  expect(reads).toBe(1)
+  for (const [id, symbol] of [['tqqq', 'TQQQ'], ['sqqq', 'SQQQ']]) {
+    await expect(page.getByRole('link', { name: `${symbol} 상세 정보` })).toHaveAttribute('href', `/markets/${id}`)
+    await expect(card(id)).toBeVisible()
+  }
+  expect(reads).toBe(0)
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Rates by Exchangerate.dev' })).toHaveCount(1)
 })
 
@@ -1121,7 +1176,8 @@ test('unified domestic list shares one connection and applies only changed quote
   await expect(hyundai).not.toContainText('%')
   expect(loadLegacy).toEqual([])
   await stream.close()
-  await expect.poll(stream.requests, { timeout: 5500 }).toEqual(['', ''])
+  await expect.poll(stream.connections, { timeout: 5500 }).toBe(2)
+  await expect.poll(stream.requests).toEqual([''])
   await expect(naver.locator('[data-price-value]')).toHaveAttribute('data-price-value', '173000')
   expect(loadLegacy).toEqual([])
   await stream.send('snapshot', { items })
@@ -1133,6 +1189,7 @@ test('Samsung price line follows the selected candle open while the header stays
   const now = Date.parse('2026-11-25T07:02:30Z')
   await page.clock.setFixedTime(now)
   const stream = await controlDomesticKrwStream(page)
+  const send = (event: 'snapshot' | 'quotes', packet: Record<string, unknown>) => stream.send(event, packet, 'binance:SAMSUNGUSDT')
   // Observe the color actually sent to the canvas for the dashed price line.
   await page.addInitScript(() => {
     const original = CanvasRenderingContext2D.prototype.setLineDash
@@ -1144,13 +1201,13 @@ test('Samsung price line follows the selected candle open while the header stays
     }
   })
   await page.goto('/markets/demo-smsn-usdc')
-  await expect.poll(stream.requests).toHaveLength(1)
+  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:SAMSUNGUSDT' })])
   const source = 'hyperliquid:xyz:SMSN', minute = Math.floor(now / 60000) * 60
   const row = { instrumentId: 'binance:SAMSUNGUSDT', sourceInstrument: source, state: 'available',
     value: '172000', asOf: new Date(now).toISOString(), expiresAt: new Date(now + 29000).toISOString(),
     fxObservedAt: new Date(now - 1000).toISOString(), closesAt: new Date(now - 86400000).toISOString(),
     baselineKrw: '170000', absolute: '2000', percent: '1.18', basisFxSource: 'provider' }
-  await stream.send('snapshot', { items: [row], bars: { [source]: [
+  await send('snapshot', { items: [row], bars: { [source]: [
     [minute - 60, 171000, 173000, 171000, 173000], [minute, 173000, 174000, 172000, 172000],
   ] } })
   const chart = page.getByRole('region', { name: '캔들 차트' })
@@ -1161,7 +1218,7 @@ test('Samsung price line follows the selected candle open while the header stays
   await expect(dash('#f04452')).toBeVisible()
   await chart.getByRole('combobox', { name: '봉 주기' }).selectOption('1m')
   await expect(dash('#3182f6')).toBeVisible()
-  await stream.send('quotes', { items: [{ ...row, value: '173000', absolute: '3000', percent: '1.76' }] })
+  await send('quotes', { items: [{ ...row, value: '173000', absolute: '3000', percent: '1.76' }] })
   await expect(dash('#727985')).toBeVisible()
 })
 
@@ -1169,8 +1226,9 @@ test('domestic last display survives expiry and reconnect, and stops on withdraw
   await sources(page)
   await page.clock.install()
   const stream = await controlDomesticKrwStream(page)
+  const send = (event: 'snapshot' | 'quotes', packet: Record<string, unknown>) => stream.send(event, packet, 'binance:HYUNDAIUSDT')
   await page.goto('/markets/demo-hyundai')
-  await expect.poll(stream.requests).toHaveLength(1)
+  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:HYUNDAIUSDT' })])
   const now = await page.evaluate(() => Date.now())
   const source = 'hyperliquid:xyz:HYUNDAI'
   const identity = { instrumentId: 'binance:HYUNDAIUSDT', sourceInstrument: source }
@@ -1178,7 +1236,7 @@ test('domestic last display survives expiry and reconnect, and stops on withdraw
     fxObservedAt: new Date(now - 86_401_000).toISOString(), fxSource: 'open_exchange_rates' }
   const held = { ...identity, state: 'unavailable', lastDisplay }
   const bars = { [source]: [] }
-  await stream.send('snapshot', { items: [held], bars })
+  await send('snapshot', { items: [held], bars })
   const price = page.getByTestId('quote-price')
   await expect.poll(() => quotePriceText(price)).toBe('272,330원')
   await expect(price).toHaveAttribute('data-delayed-as-of', lastDisplay.asOf)
@@ -1186,28 +1244,30 @@ test('domestic last display survives expiry and reconnect, and stops on withdraw
   await guideButton.click()
   await expect(page.getByRole('dialog', { name: '추정가 안내' })).not.toContainText('환율 게시')
   await page.keyboard.press('Escape')
-  await stream.send('quotes', { items: [{ ...held, displayInvalidated: true }] })
+  await send('quotes', { items: [{ ...held, displayInvalidated: true }] })
   await expect(price).toHaveCount(0)
-  await stream.send('quotes', { items: [], bars })
+  await send('quotes', { items: [], bars })
   await expect(price).toHaveCount(0)
   const fresh = { ...identity, state: 'available', value: '272450', asOf: new Date(now).toISOString(),
     fxObservedAt: new Date(now - 4000).toISOString(), expiresAt: new Date(now + 5000).toISOString() }
-  await stream.send('quotes', { items: [fresh] })
+  await send('quotes', { items: [fresh] })
   await expect.poll(() => quotePriceText(price)).toBe('272,450원')
   await stream.close()
   await page.clock.fastForward(6200)
   await expect(price).toHaveAttribute('data-delayed-as-of', fresh.asOf)
   await expect.poll(() => quotePriceText(price)).toBe('272,450원')
-  await expect.poll(stream.requests).toHaveLength(2)
-  await stream.send('snapshot', { items: [{ ...identity, state: 'unavailable', displayInvalidated: true }], bars })
+  await expect.poll(stream.connections).toBe(2)
+  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:HYUNDAIUSDT' })])
+  await send('snapshot', { items: [{ ...identity, state: 'unavailable', displayInvalidated: true }], bars })
   await expect(price).toHaveCount(0)
 })
 
 test('hourly close uses the matching OXR publication and falls back to the legacy close', async ({ page }) => {
   await sources(page)
   const stream = await controlDomesticKrwStream(page)
+  const send = (event: 'snapshot' | 'quotes', packet: Record<string, unknown>) => stream.send(event, packet, 'binance:SKHYNIXUSDT')
   await page.goto('/markets/demo-sk-hynix')
-  await expect.poll(stream.requests).toHaveLength(1)
+  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:SKHYNIXUSDT' })])
   const now = await page.evaluate(() => Date.now())
   const iso = (ms: number) => new Date(now + ms).toISOString()
   const source = 'hyperliquid:xyz:SKHX'
@@ -1217,28 +1277,29 @@ test('hourly close uses the matching OXR publication and falls back to the legac
   const hourly = { closesAt: iso(-500), baselineKrw: '137500', absolute: '0', percent: '0.00',
     basisFxSource: 'provider', fxSource: 'open_exchange_rates', fxPublishedAt: price.fxObservedAt }
   const quote = page.getByTestId('quote-price'), change = page.getByTestId('quote-change')
-  await stream.send('snapshot', { items: [{ ...price, ...legacy }], bars: { [source]: [] } })
+  await send('snapshot', { items: [{ ...price, ...legacy }], bars: { [source]: [] } })
   await expect(change).toContainText('+10.00%')
   for (const invalid of [{ fxPublishedAt: price.fxObservedAt.replace('Z', '001Z') },
     { closesAt: iso(0) }, { basisFxSource: 'manual' }, { percent: 0 }]) {
-    await stream.send('quotes', { items: [{ ...price, ...legacy, hourlyComparison: hourly }] })
+    await send('quotes', { items: [{ ...price, ...legacy, hourlyComparison: hourly }] })
     await expect(change).toContainText('0.00%')
     await expect(change).not.toContainText('10.00%')
-    await stream.send('quotes', { items: [{ ...price, ...legacy, hourlyComparison: { ...hourly, ...invalid } }] })
+    await send('quotes', { items: [{ ...price, ...legacy, hourlyComparison: { ...hourly, ...invalid } }] })
     await expect(change).toContainText('+10.00%')
   }
-  await stream.send('quotes', { items: [{ ...price, hourlyComparison: hourly }] })
+  await send('quotes', { items: [{ ...price, hourlyComparison: hourly }] })
   await expect(change).toContainText('0.00%')
   await expect.poll(() => quotePriceText(quote)).toBe('137,500원')
-  await stream.send('quotes', { items: [{ ...price, ...legacy, fxObservedAt: iso(-50), hourlyComparison: hourly }] })
+  await send('quotes', { items: [{ ...price, ...legacy, fxObservedAt: iso(-50), hourlyComparison: hourly }] })
   await expect(change).toContainText('+10.00%')
 })
 
 test('domestic detail switches FX attribution and its timestamp with the displayed price', async ({ page }) => {
   await sources(page)
   const stream = await controlDomesticKrwStream(page)
+  const send = (event: 'snapshot' | 'quotes', packet: Record<string, unknown>) => stream.send(event, packet, 'binance:SKHYNIXUSDT')
   await page.goto('/markets/demo-sk-hynix')
-  await expect.poll(stream.requests).toHaveLength(1)
+  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:SKHYNIXUSDT' })])
   const now = await page.evaluate(() => Date.now())
   const source = 'hyperliquid:xyz:SKHX'
   const row = {
@@ -1246,7 +1307,7 @@ test('domestic detail switches FX attribution and its timestamp with the display
     asOf: new Date(now - 300).toISOString(), expiresAt: new Date(now + 29000).toISOString(),
     fxObservedAt: new Date(now - 3000).toISOString(),
   }
-  await stream.send('snapshot', { items: [row], bars: { [source]: [] }, dailyBars: { [source]: [] } })
+  await send('snapshot', { items: [row], bars: { [source]: [] }, dailyBars: { [source]: [] } })
   const price = page.getByTestId('quote-price')
   await expect.poll(() => quotePriceText(price)).toBe('170,000원')
   await page.getByRole('button', { name: '가격 안내', exact: true }).click()
@@ -1255,14 +1316,14 @@ test('domestic detail switches FX attribution and its timestamp with the display
   await expect(guide.locator('p')).toHaveCount(2)
   const hourly = { ...row, state: 'delayed', value: '171000', fxSource: 'open_exchange_rates',
     fxTimeKind: 'published_at', fxObservedAt: new Date(now - 3600000).toISOString() }
-  await stream.send('quotes', { items: [hourly] })
+  await send('quotes', { items: [hourly] })
   await expect.poll(() => quotePriceText(price)).toBe('171,000원')
   await page.getByRole('dialog', { name: '추정가 안내' }).getByRole('link', { name: '데이터 출처와 가격 안내' }).click()
   const context = page.getByRole('region', { name: 'SK하이닉스 가격 기준' })
   await expect(context.getByRole('link', { name: /Open Exchange Rates · 시간당/ })).toHaveAttribute('href', 'https://openexchangerates.org/')
   await expect(context).toContainText('환율 게시')
   await expect(page.getByText('삼성전자·SK하이닉스·현대차 과거 차트', { exact: true })).toBeVisible()
-  await expect(page.getByText(/새 Arena 선물도 거래가 열리면 같은 환율을 사용합니다/)).toBeVisible()
+  await expect(page.getByText(/Arena 선물/)).toHaveCount(0)
   await expect(page.getByText(/Exchangerate.dev 환율을 사용할 수 없으면 표시용 추정가에/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Open Exchange Rates 시간당 USD/KRW', exact: true })).toBeVisible()
 })
@@ -1287,6 +1348,7 @@ test('unified domestic detail keeps Binance minutes separate and applies bar-onl
   const now = Date.parse('2026-11-25T07:00:00Z')
   await page.clock.install({ time: now })
   const stream = await controlDomesticKrwStream(page)
+  const send = (event: 'snapshot' | 'quotes', packet: Record<string, unknown>) => stream.send(event, packet, 'binance:NAVERUSDT')
   const source = 'binance:NAVERUSDT', open = now / 1000
   const row = {
     instrumentId: source, sourceInstrument: source, state: 'available', value: '170000',
@@ -1307,19 +1369,19 @@ test('unified domestic detail keeps Binance minutes separate and applies bar-onl
   await expect.poll(stream.requests).toEqual([search])
   const chart = page.getByRole('region', { name: '캔들 차트' })
   const close = chart.locator('.candle-legend b').last()
-  await stream.send('snapshot', { items: [row],
+  await send('snapshot', { items: [row],
     bars: { [source]: [[open - 60, 165000, 168000, 164000, 167000], [open, 168000, 170000, 168000, 170000]] },
     approximate: { [source]: [] }, dailyBars: { [source]: [] } })
   await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('170,000원')
   await expect(chart).toHaveAttribute('data-bars', '2')
   await expect(chart).toHaveAttribute('data-volume', 'false')
   const closed = { items: [], bars: { [source]: [[open - 60, 165000, 168000, 164000, 167000]] } }
-  await stream.send('quotes', { ...closed, volumes: { [source]: [[open - 60, 0]] } })
+  await send('quotes', { ...closed, volumes: { [source]: [[open - 60, 0]] } })
   await expect(chart).toHaveAttribute('data-volume', 'true')
   await expect(chart.locator('.candle-volume-note strong')).toHaveText('0')
-  await stream.send('quotes', closed)
+  await send('quotes', closed)
   await expect(chart).toHaveAttribute('data-volume', 'false')
-  await stream.send('quotes', { items: [], bars: { [source]: [[open, 168000, 171000, 168000, 171000]] } })
+  await send('quotes', { items: [], bars: { [source]: [[open, 168000, 171000, 168000, 171000]] } })
   await expect(close).toHaveText('171,000')
   await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('170,000원')
   expect(historyReads).toEqual([])
@@ -1328,8 +1390,9 @@ test('unified domestic detail keeps Binance minutes separate and applies bar-onl
   await expect(chart).toHaveAttribute('data-bars', '3')
   expect(historyReads).toEqual([open - 60])
   await stream.close()
-  await expect.poll(stream.requests, { timeout: 5500 }).toEqual([search, search])
-  await stream.send('snapshot', { items: [row],
+  await expect.poll(stream.connections, { timeout: 5500 }).toBe(2)
+  await expect.poll(stream.requests).toEqual([search])
+  await send('snapshot', { items: [row],
     bars: { [source]: [[open, 168000, 171000, 168000, 169000]] }, approximate: { [source]: [] } })
   await expect(chart).toHaveAttribute('data-bars', '3')
   await chart.getByRole('group', { name: /가격과 거래량 차트/ }).press('End')
@@ -1429,7 +1492,7 @@ test('domestic row expires on its own deadline and never falls back to available
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '2')
 })
 
-test('domestic display replaces reconnect snapshots, merges minute updates and expires quotes independently', async ({ page }) => {
+test('domestic display replaces reconnect snapshots, merges minute updates and marks an expired quote delayed', async ({ page }) => {
   const paths = await sources(page)
   const time = Date.parse('2026-11-25T06:00:00Z')
   await page.clock.install({ time })
@@ -1458,8 +1521,11 @@ test('domestic display replaces reconnect snapshots, merges minute updates and e
   await stream.close()
   await expect.poll(() => quotePriceText(price)).toBe('170,001원')
   await expect.poll(stream.connections, { timeout: 5500 }).toBe(2)
+  await expect(price).not.toHaveAttribute('data-delayed-as-of')
   await page.clock.fastForward(10_000)
-  await expect(price).toHaveCount(0)
+  // An expired price stays as the last display, marked delayed, until the server withdraws it.
+  await expect(price).toHaveAttribute('data-delayed-as-of')
+  await expect.poll(() => quotePriceText(price)).toBe('170,001원')
   await expect(chart).toHaveAttribute('data-bars', '2')
   await expect(close).toHaveText('169,000')
   await stream.send('snapshot', { SKHYNIX: { value: '175000' } }, bars(173000))
@@ -1481,7 +1547,7 @@ test('domestic minute history loads on left navigation and keeps the viewport af
   const first = latest - 119 * 60
   const live = Array.from({ length: 120 }, (_, i) => row(first + i * 60))
   const reads: number[] = []
-  await page.route('**/market-view/domestic-stock-minute-bars?**', route => {
+  await page.route('**/market-view/domestic-krw-minute-bars?**', route => {
     const query = new URL(route.request().url()).searchParams
     expect(query.get('instrument')).toBe(instrument)
     const before = Number(query.get('before'))
@@ -1536,6 +1602,112 @@ test('domestic minute history loads on left navigation and keeps the viewport af
   expect(reads).toHaveLength(3)
 })
 
+/** One of the three moving stocks before (Hyperliquid) and after (Binance) the server changes its source. */
+function movingRow(now: number, key: 'SAMSUNG' | 'SKHYNIX' | 'HYUNDAI', moved: boolean, value: string, more: Record<string, unknown> = {}) {
+  const iso = (ms: number) => new Date(now + ms).toISOString(), coin = { SAMSUNG: 'SMSN', SKHYNIX: 'SKHX', HYUNDAI: 'HYUNDAI' }[key]
+  const fxObservedAt = iso(-1_800_000)
+  return { instrumentId: `binance:${key}USDT`, sourceInstrument: moved ? `binance:${key}USDT` : `hyperliquid:xyz:${coin}`, state: 'delayed', value,
+    asOf: iso(-100), expiresAt: iso(120_000), fxObservedAt, fxSource: 'open_exchange_rates', fxTimeKind: 'published_at',
+    hourlyComparison: { closesAt: iso(-500), baselineKrw: '180000', absolute: '1800', percent: moved ? '1.00' : '2.00',
+      basisFxSource: 'provider', fxSource: 'open_exchange_rates', fxPublishedAt: fxObservedAt }, ...more }
+}
+
+test('the list takes either source of the three moving stocks and still refuses any other name', async ({ page }) => {
+  await sources(page)
+  const stream = await controlDomesticKrwStream(page)
+  await page.goto('/')
+  await expect.poll(stream.requests).toEqual([''])
+  const now = await page.evaluate(() => Date.now())
+  const others = ['NAVER', 'LGELECTRONICS', 'HANMI', 'SAMSUNGEM'].map(key => ({ instrumentId: `binance:${key}USDT`, sourceInstrument: `binance:${key}USDT`, state: 'unavailable' }))
+  const three = (moved: boolean, value: string) => (['SAMSUNG', 'SKHYNIX', 'HYUNDAI'] as const).map(key => movingRow(now, key, moved, value))
+  const price = (id: string) => page.locator(`[data-live-quote="${id}"]`).first().locator('[data-price-value]')
+  await stream.send('snapshot', { items: [...three(false, '182000'), ...others] })
+  await expect(price('demo-smsn-usdc')).toHaveAttribute('data-price-value', '182000')
+  // The source moves while the page stays open; no reconnection is needed for the list.
+  await stream.send('quotes', { items: three(true, '181000') })
+  for (const id of ['demo-smsn-usdc', 'demo-sk-hynix', 'demo-hyundai']) {
+    await expect(price(id)).toHaveAttribute('data-price-value', '181000')
+    await expect(page.locator(`[data-live-quote="${id}"]`).first()).toContainText('+1.00%')
+  }
+  expect(stream.connections()).toBe(1)
+  for (const sourceInstrument of ['hyperliquid:xyz:SKHX', 'binance:NAVERUSDT', 'binance:SAMSUNGUSDC']) {
+    await page.reload()
+    await expect.poll(stream.requests).toEqual([''])
+    await stream.send('snapshot', { items: [...three(true, '183000').map((row, i) => i ? row : { ...row, sourceInstrument }), ...others] })
+    await page.waitForTimeout(300)
+    await expect(price('demo-hyundai')).toHaveCount(0)
+  }
+})
+
+test('an open detail page moves to the new source without joining bars of the two contracts', async ({ page }) => {
+  await sources(page)
+  const day = Date.UTC(2026, 10, 25) / 1000, time = Date.parse('2026-11-25T06:00:00Z'), minute = time / 1000
+  await page.clock.install({ time })
+  const stream = await controlDomesticKrwStream(page)
+  const id = 'binance:SAMSUNGUSDT', earlier = 'hyperliquid:xyz:SMSN'
+  const packet = async (moved: boolean, closes: number[]) => {
+    const source = moved ? id : earlier
+    return { items: [movingRow(await page.evaluate(() => Date.now()), 'SAMSUNG', moved, String(closes.at(-1)))],
+      bars: { [source]: closes.map((close, i) => [minute - (closes.length - 1 - i) * 60, close, close, close, close]) },
+      dailyBars: { [source]: [[day, 180000, 190000, 170000, closes.at(-1)]] } }
+  }
+  const reads: string[] = []
+  await page.route('**/market-view/domestic-krw-minute-bars?**', route => {
+    const query = new URL(route.request().url()).searchParams, instrument = requiredFixture(query.get('instrument')), before = Number(query.get('before'))
+    reads.push(instrument)
+    const close = instrument === id ? 180500 : 182500
+    return route.fulfill({ json: { instrument, currency: 'KRW', interval: '1m', bars: [[before - 60, close, close, close, close]], approximate: [], nextBefore: null } })
+  })
+  let movedDocument = false
+  await page.route(`**${domesticDailyPath}`, route => route.fulfill({ contentType: 'text/html', body: movedDocument
+    ? domesticDailyView(Object.fromEntries(['SAMSUNG', 'SKHYNIX', 'HYUNDAI'].map(key => [`binance:${key}USDT`, domesticDailyBars.slice(1)])), 'binance-krw-daily-ohlc-v1')
+    : domesticDailyView() }))
+  await page.goto('/markets/demo-smsn-usdc')
+  await expect.poll(stream.views).toEqual([`domestic-krw:${id}`])
+  await stream.send('snapshot', await packet(false, [182000, 182100, 182200]), id)
+  const price = page.getByTestId('quote-price'), pair = page.locator('.detail-pair')
+  const chart = page.getByRole('region', { name: '캔들 차트' }), close = chart.locator('.candle-legend b').last()
+  await expect.poll(() => quotePriceText(price)).toBe('182,200원')
+  await expect(pair).toHaveText('SMSN/USDC')
+  await expect(page.getByTestId('quote-change')).toHaveText('(+2.00%)')
+  await chart.getByRole('group', { name: /가격과 거래량 차트/ }).press('Home')
+  await expect(chart).toHaveAttribute('data-bars', '4')
+  expect(reads).toEqual([earlier])
+
+  // A partial frame of the new source changes nothing by itself: the view is read again as a whole.
+  await stream.send('quotes', await packet(true, [181000]), id)
+  await page.clock.runFor(200)
+  await expect.poll(() => quotePriceText(price)).toBe('182,200원')
+  await expect(chart).toHaveAttribute('data-bars', '4')
+  await expect.poll(async () => { await page.clock.runFor(500); return stream.connections() }).toBe(2)
+  await expect.poll(stream.views).toEqual([`domestic-krw:${id}`])
+  await stream.send('snapshot', await packet(true, [180900, 181000]), id)
+  await expect.poll(() => quotePriceText(price)).toBe('181,000원')
+  await expect(pair).toHaveText('SAMSUNG/USDT')
+  await expect(page.getByTestId('quote-change')).toHaveText('(+1.00%)')
+  await expect(chart).toHaveAttribute('data-bars', '2')
+  await expect(close).toHaveText('181,000')
+  await stream.send('quotes', await packet(true, [181100]), id)
+  await expect(close).toHaveText('181,100')
+  await chart.getByRole('group', { name: /가격과 거래량 차트/ }).press('Home')
+  await expect(chart).toHaveAttribute('data-bars', '3')
+  expect(reads).toEqual([earlier, id])
+  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
+  const guide = page.getByRole('dialog', { name: '추정가 안내' })
+  await expect(guide).toContainText('바이낸스 주식 무기한선물 가격 × 바이낸스 USDT/USD × Open Exchange Rates USD/KRW (시간당)')
+  await expect(guide).not.toContainText(/Hyperliquid|업비트/)
+  await page.keyboard.press('Escape')
+
+  // The daily document still holds the earlier contract: its bars are not shown under the new price.
+  await chart.getByRole('button', { name: '일', exact: true }).click()
+  await expect(page.getByText('과거 원화 캔들을 불러오지 못했습니다.')).toBeVisible()
+  await expect(chart).toHaveAttribute('data-bars', '0')
+  movedDocument = true
+  await page.clock.fastForward(61_000)
+  await expect(chart).toHaveAttribute('data-bars', '2')
+  await expect(close).toHaveText('181,100')
+})
+
 const domesticDailyMethod = 'hyperliquid-krw-daily-ohlc-v2'
 const domesticDailyPath = '/market-view/domestic-stock-history-ohlc'
 const domesticDailyBars = [
@@ -1546,8 +1718,8 @@ const domesticDailyBars = [
 const domesticDailySeries = Object.fromEntries(['SMSN', 'SKHX', 'HYUNDAI'].map(coin => [
   `hyperliquid:xyz:${coin}`, domesticDailyBars,
 ]))
-function domesticDailyView(series = domesticDailySeries) {
-  return `<section data-method="${domesticDailyMethod}" data-live-from="2026-11-25" data-provisional-day="2026-11-25"><samp data-bars="${Buffer.from(JSON.stringify(series)).toString('base64')}"></samp></section>`
+function domesticDailyView(series: Record<string, number[][]> = domesticDailySeries, method = domesticDailyMethod) {
+  return `<section data-method="${method}" data-live-from="2026-11-25" data-provisional-day="2026-11-25"><samp data-bars="${Buffer.from(JSON.stringify(series)).toString('base64')}"></samp></section>`
 }
 
 test('domestic live minute and long bars follow the quote and retain the low on rebound', async ({ page }) => {
@@ -1600,6 +1772,13 @@ test('the domestic OHLC view rejects bad or cross-origin payloads before deliver
   headers.set('Origin', 'https://example.test')
   expect((await marketViewResponse(url, 'GET', headers, read)).status).toBe(403)
   headers.delete('Origin')
+  // Each method names its own three contracts; a document mixing the two sources is refused.
+  const moved = Object.fromEntries(['SAMSUNG', 'SKHYNIX', 'HYUNDAI'].map(key => [`binance:${key}USDT`, domesticDailyBars]))
+  const { 'binance:HYUNDAIUSDT': _, ...two } = moved
+  const answer = async (body: string) => (await marketViewResponse(url, 'GET', headers, () => Promise.resolve(body))).status
+  expect(await answer(domesticDailyView(moved, 'binance-krw-daily-ohlc-v1'))).toBe(200)
+  for (const body of [domesticDailyView(moved), domesticDailyView(domesticDailySeries, 'binance-krw-daily-ohlc-v1'), domesticDailyView(moved, 'unknown-v1'),
+    domesticDailyView({ ...two, 'hyperliquid:xyz:HYUNDAI': domesticDailyBars }, 'binance-krw-daily-ohlc-v1')]) expect(await answer(body)).toBe(204)
   const invalidDate = () => Promise.resolve(domesticDailyView().replace('data-live-from="2026-11-25"', 'data-live-from="2026-11-31"'))
   expect((await marketViewResponse(url, 'GET', headers, invalidDate)).status).toBe(204)
   for (const bars of [

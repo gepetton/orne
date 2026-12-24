@@ -19,6 +19,11 @@
   font-size: 46cqi;
 }
 
+/* Company and crypto marks: per-line sizes come from the label length. */
+.is-ticker .etf-icon-face { font-weight: 700; letter-spacing: -.03em; }
+.is-ticker .etf-icon-face::before, .is-ticker .etf-icon-face:not([data-second-line])::before { font-size: var(--mark-first); }
+.is-ticker .etf-icon-face[data-second-line]::after { font-size: var(--mark-second); }
+
 .etf-icon-face[data-second-line]::after {
   content: attr(data-second-line);
   font-size: 34cqi;

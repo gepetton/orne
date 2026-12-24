@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { readAppliedFx, type AppliedFxSnapshot } from '../../lib/market/applied-fx'
-import { liveNumber } from '../../lib/market/api'
+import { liveNumber, oxrPricingMethod, type LiveQuote } from '../../lib/market/api'
 import { QuoteSkeleton } from '../../shared/ui/QuoteSkeleton'
 
 const observationTime = new Intl.DateTimeFormat('ko-KR', {
@@ -12,6 +12,27 @@ function formatRate(rate: string) {
   const [integer, fraction] = rate.split('.')
   if (!integer) return '—'
   return integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction ? `.${fraction}` : '')
+}
+
+const kst = (time: string) => <time dateTime={time}>{observationTime.format(new Date(time))} KST</time>
+
+/** What a won price with `pricing` was made of. A conversion this screen does not know shows only its times. */
+export function PricingDetails({ quote }: { quote: LiveQuote }) {
+  const { pricing, asOf } = quote
+  if (!pricing || quote.value === null) return null
+  const oxr = pricing.method === oxrPricingMethod
+  return <section className="applied-fx-details mt-3 pt-2.5 [border-top:1px_solid_var(--ob-line)]" aria-label="원화 추정가 산식">
+    <h3>원화 추정가 산식</h3>
+    {oxr && <p>바이낸스 주식 무기한선물 가격 × 바이낸스 USDT/USD × Open Exchange Rates USD/KRW (시간당)</p>}
+    <dl>
+      {asOf && <div><dt>종목 관측</dt><dd>{kst(asOf)}</dd></div>}
+      {oxr && pricing.fxPublishedAt && <div><dt>환율 게시</dt><dd>{kst(pricing.fxPublishedAt)}</dd></div>}
+      {pricing.baseline && pricing.closesAt && <>
+        <div><dt>마감 기준가</dt><dd>{liveNumber(pricing.baseline, 0)}원</dd></div>
+        <div><dt>마감 시각</dt><dd>{kst(pricing.closesAt)}</dd></div>
+      </>}
+    </dl>
+  </section>
 }
 
 export function AppliedFxDetails({ id, blocked }: { id: string; blocked: boolean }) {

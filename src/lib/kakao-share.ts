@@ -1,4 +1,4 @@
-import { publicSite, shareClock, shareTime, type ShareSnapshot } from './asset-share'
+import { publicSite, shareTime, type ShareSnapshot } from './asset-share'
 import { kakaoCardWidth, kakaoCardHeight } from './kakao-card'
 import { shareChannels } from './share-channels'
 
@@ -59,13 +59,8 @@ export function hasQuoteCard(snapshot: MarketSnapshot): snapshot is Extract<Shar
 
 function marketShareTitle(snapshot: MarketSnapshot) {
   if (!hasQuoteCard(snapshot)) return `${snapshot.name} 종목 정보`
-  if (snapshot.delayed) {
-    const observed = Date.parse(snapshot.asOf)
-    const basis = Number.isFinite(observed) ? `${shareClock.format(observed)} 기준` : '마지막 수신'
-    return `${snapshot.name} ${basis} 추정가 ${snapshot.price}`
-  }
-  const change = snapshot.percent ? ` (${snapshot.percent})` : ''
-  return `${snapshot.name} 추정가 ${snapshot.price}${change}`
+  // The title is the name alone; the price goes on the description line below it. The card image carries the time.
+  return snapshot.name
 }
 
 export async function readMarketCover(id: string) {
@@ -88,6 +83,8 @@ export function sendKakao(snapshot: ShareSnapshot, uploadedImage?: string) {
     imageUrl: new URL('/assets/brand/on-family/orne_app_light_512.png', publicSite).href,
   } : {
     title: marketShareTitle(snapshot),
+    // KakaoTalk shows one line under the title, so the price keeps only its percent change; the card carries the amount.
+    ...(hasQuoteCard(snapshot) ? { description: snapshot.percent ? `${snapshot.price}\u00a0(${snapshot.percent})` : snapshot.price } : {}),
     imageUrl: uploadedImage,
     imageWidth: hasQuoteCard(snapshot) ? kakaoCardWidth : 800,
     imageHeight: hasQuoteCard(snapshot) ? kakaoCardHeight : 440,

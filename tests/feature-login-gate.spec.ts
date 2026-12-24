@@ -140,7 +140,6 @@ test('guest Arena main shows public competition and rankings, and joining asks f
 })
 
 test('guest practice fetches live prices and candles without personal account queries', async ({ page }) => {
-  const stream = await controlDomesticKrwStream(page)
   const requests: string[] = []
   const time = Date.parse('2026-11-25T06:00:00Z')
   await page.clock.install({ time })
@@ -148,6 +147,8 @@ test('guest practice fetches live prices and candles without personal account qu
     const url = new URL(route.request().url()); requests.push(url.pathname)
     return route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } })
   })
+  // Registered after the catch-all so its site-status answer, which turns the display socket on, wins.
+  const stream = await controlDomesticKrwStream(page)
   await page.goto('/practice')
   const instrumentId = 'binance:SAMSUNGUSDT', sourceInstrument = 'hyperliquid:xyz:SMSN'
   const minute = time / 1000

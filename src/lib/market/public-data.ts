@@ -5,14 +5,14 @@ import { apiOrigin } from '../auth/client'
 // no-store and revalidated reads always go to the API host.
 const cdnRoutes = [
   /^\/instruments$/,
-  /^\/instruments\/[^/]+\/(?:markets|bars|reference-bars|candles)$/,
+  /^\/instruments\/[^/]+\/(?:markets|reference-bars|candles)$/,
   /^\/sources$/,
   /^\/macro\/series$/,
   /^\/macro\/series\/[^/]+\/observations(?:\/[^/]+\/revisions)?$/,
   /^\/macro\/snapshot$/,
   /^\/releases(?:\/[^/]+(?:\/revisions)?)?$/,
   /^\/fx\/reference-rates(?:\/[^/]+\/observations)?$/,
-  /^\/competitions(?:\/[^/]+(?:\/(?:schedule|spot-products|leverage-products))?)?$/,
+  /^\/competitions(?:\/[^/]+(?:\/(?:schedule|spot-products))?)?$/,
   /^\/market-display\/domestic-krw\/quotes$/,
 ]
 // A slow or failing edge sends this tab back to the API host for a while.

@@ -1,8 +1,8 @@
 import Decimal from 'decimal.js'
 import { formatTradeRate } from '../trading-format'
 
-export function hasNoRecords(page: { loading: boolean; error?: string; previous: boolean; items: unknown[] }) {
-  return !page.loading && !page.error && !page.previous && page.items.length === 0
+export function hasNoRecords(page: { loading: boolean; error?: string; items: unknown[] }) {
+  return !page.loading && !page.error && page.items.length === 0
 }
 
 export function exchangeRateText(rate: string, from: string, to: string, digits = 2) {

@@ -1,19 +1,13 @@
 import { requiredFixture } from './required-fixture'
 import { test, expect, type Page, type WebSocketRoute } from '@playwright/test'
 import { arenaFixture, contestId } from './arena-fixture'
-import { controlDomesticKrwStream, mockDomesticStocks, mockDomesticStockStream } from './domestic-stock-fixture'
+import { answerQuotesFromRest, controlDomesticKrwStream, mockDomesticStocks, mockDomesticStockStream } from './domestic-stock-fixture'
 import { quotePriceText } from './quote-price'
 const api = 'https://api.orne.test/api/v1'
 const member = { id: 'a0000000-0000-0000-0000-000000000001', createdAt: '2026-10-29T00:00:00Z', lastLoginAt: '2026-10-29T00:00:00Z' }
 const product = { id: 'b0000000-0000-0000-0000-000000000001', code: 'SAMSUNG-UNIT', marketId: 'binance-samsung', assetId: 'SAMSUNG', currency: 'USDT', unit: 'contract', quantityStep: '0.01', maxQuantity: '100', feeRate: '0.00015' }
 const unavailableSummary = { evaluatedAt: '2026-11-19T00:00:00Z', currency: 'KRW', positionCount: 1, status: 'unavailable', netProceedsKrw: null, remainingBasisKrw: null, unrealizedNetKrw: null, netReturnPercent: null }
 async function fixture(page: Page, options: { missing?: boolean; empty?: boolean; lost?: boolean; openLost?: boolean; filters?: boolean; quantities?: boolean } = {}) {
-  await mockDomesticStocks(page)
-  await mockDomesticStockStream(page, undefined, now => {
-    const time = Math.floor(now / 60000) * 60
-    const bars = [-120, -60, 0].map(offset => [time + offset, 120, 125, 119, 123.45])
-    return { 'hyperliquid:xyz:SMSN': bars, 'hyperliquid:xyz:SKHX': bars }
-  })
   const exp = Math.floor(Date.now()/1000)+3600
   const token = `${Buffer.from('{}').toString('base64url')}.${Buffer.from(JSON.stringify({ sub: member.id, exp, aud: 'authenticated' })).toString('base64url')}.test`
   const session = { access_token: token, refresh_token: 'test-refresh', expires_in: 3600, expires_at: exp, token_type: 'bearer', user: { id: member.id, aud: 'authenticated', app_metadata: { provider: 'google' }, user_metadata: {}, created_at: member.createdAt } }
@@ -26,7 +20,6 @@ async function fixture(page: Page, options: { missing?: boolean; empty?: boolean
     if(path.startsWith('/auth/'))return route.fulfill({json:{member,provider:'google'}})
     if(path==='/me/profile')return route.fulfill({json:{nickname:'테스트'}})
     if(path.endsWith('/reference-bars'))return route.fulfill({json:{items:[],nextBefore:null,status:'unavailable',reasons:['NO_BARS_IN_RANGE'],barType:'sampled_converted_reference'}})
-    if(path.endsWith('/bars'))return route.fulfill({json:{items:[],nextBefore:null,status:'unavailable',reasons:['NO_BARS_IN_RANGE'],barType:'observed_quote_midpoint'}})
     if(!path.startsWith('/me/personal-account'))return route.fulfill({json:path.endsWith('reference-price')?{value:'100',currency:'KRW',status:'single_market',asOf:new Date().toISOString(),reasons:[],change24h:null}:{items:[],nextBefore:null,status:'unavailable',reasons:[]}})
     expect(req.headers().authorization).toBe(`Bearer ${token}`)
     if(path==='/me/personal-account') { if(req.method()==='POST'){expect(req.postDataJSON()).toEqual({});opens++;exists=true;if(options.openLost && opens===1)return route.abort('failed')} return route.fulfill(exists?{json:{id:member.id,mode:'cashless_personal'}}:{status:404,json:{code:'RESOURCE_NOT_FOUND'}}) }
@@ -34,7 +27,6 @@ async function fixture(page: Page, options: { missing?: boolean; empty?: boolean
     if(path.endsWith('/valuation-summary'))return route.fulfill({json:unavailableSummary})
     if(path.endsWith('/valuation'))return route.fulfill({json:{items:[{position:{marketId:'binance-samsung',instrumentId:'binance:SAMSUNGUSDT',currency:'USDT',unit:'contract',quantity:'2',availableQuantity:'1.5',reservedQuantity:'0.5',averageEntryPrice:'100'},value:null,reporting:{status:'unavailable',unrealizedNetKrw:null,assetPnlKrw:null,fxPnlKrw:null}}],nextCursor:null}})
     if(path.endsWith('/trades'))return route.fulfill({json:{items:[],nextCursor:null}})
-    if(path.startsWith('/me/personal-account/exit-orders'))return route.fulfill({json:{items:[],nextCursor:null}})
     if(path.endsWith('/cancel')){cancels++;expect(req.postDataJSON()).toEqual({});orders[0]={...orders[0],status:'cancelled',cancelledQuantity:orders[0].remainingQuantity,remainingQuantity:'0'};return route.fulfill({json:{order:orders[0],tradeIds:[]}})}
     if(path.endsWith('/orders')) {
       if(req.method()==='GET')return route.fulfill({json:{items:[...orders].reverse(),nextCursor:null}})
@@ -48,9 +40,19 @@ async function fixture(page: Page, options: { missing?: boolean; empty?: boolean
       const order = orders.find(item => item.id === path.split('/').at(-1))
       return route.fulfill(order ? { json: { order, tradeIds: [] } } : { status: 404, json: { code: 'RESOURCE_NOT_FOUND' } })
     }
+    // A server from before share splits has no such read.
+    if(path.endsWith('/split-adjustments'))return route.fulfill({status:404,json:{code:'RESOURCE_NOT_FOUND'}})
     throw new Error('Unhandled '+path)
   })
-  return { submitted, orders, opens:()=>opens, cancels:()=>cancels }
+  // After the catch-all so their site-status answer, which turns the display socket on, wins.
+  answerQuotesFromRest(page)
+  await mockDomesticStocks(page)
+  const stream = await mockDomesticStockStream(page, undefined, now => {
+    const time = Math.floor(now / 60000) * 60
+    const bars = [-120, -60, 0].map(offset => [time + offset, 120, 125, 119, 123.45])
+    return { 'hyperliquid:xyz:SMSN': bars, 'hyperliquid:xyz:SKHX': bars }
+  })
+  return { submitted, orders, opens:()=>opens, cancels:()=>cancels, stream }
 }
 test('mobile service tabs leave room while entering a practice order', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -100,7 +102,7 @@ test('OpenAI remains labelled pre-IPO and can be bought in practice share units'
   const openAi = list.getByRole('button', { name: /OpenAI/ })
   await expect(openAi).toContainText('IPO 예정')
   await openAi.click()
-  await expect(page.locator('#personal-input-hint')).toContainText('0.01주 단위')
+  await expect(page.locator('#personal-input-hint')).toContainText('수량 단위0.01주')
   const ticket = page.getByRole('form', { name: '개인 모의매매 주문' })
   await ticket.getByRole('button', { name: '시장가', exact: true }).click()
   await ticket.getByRole('button', { name: '매수 주문', exact: true }).click()
@@ -108,7 +110,7 @@ test('OpenAI remains labelled pre-IPO and can be bought in practice share units'
   await expect.poll(() => f.submitted[0]).toMatchObject({ productId: 'openai-product', side: 'buy', quantity: '1' })
 })
 
-test('market, practice and both Arena modes show the same stock candle, quote and change', async ({ page }) => {
+test('market, practice and Arena show the same stock candle, quote and change', { tag: '@smoke' }, async ({ page }) => {
   await fixture(page)
   await arenaFixture(page, { joined: true })
   const stream = await controlDomesticKrwStream(page)
@@ -122,10 +124,9 @@ test('market, practice and both Arena modes show the same stock candle, quote an
     }
   })
   const instrument = 'binance:SAMSUNGUSDT', source = 'hyperliquid:xyz:SMSN'
-  const modes = ['market', 'practice', 'spot', 'futures']
+  const modes = ['market', 'practice', 'arena']
   for (const mode of modes) {
     await page.goto(mode === 'market' ? '/markets/demo-smsn-usdc' : mode === 'practice' ? '/practice' : `/competitions/trade?contest=${contestId}`)
-    if (mode === 'futures') await page.getByRole('navigation', { name: '매매 방식' }).getByRole('button', { name: '선물 매매' }).click()
     await expect.poll(stream.requests).toContain('?' + new URLSearchParams({ instrument }))
     const now = Date.now(), time = Math.floor((now - 500) / 60000) * 60
     const row = { instrumentId: instrument, sourceInstrument: source, state: 'available', value: '170000',
@@ -146,10 +147,11 @@ test('market, practice and both Arena modes show the same stock candle, quote an
 })
 
 test('newly listed equities use the enabled product, share quantity and chart currency', async ({ page }) => {
-  await fixture(page)
+  const f = await fixture(page)
   const listings = [
     ['lgelectronics', 'LG전자', 'KRW'], ['hanmi', '한미반도체', 'KRW'],
     ['samsungem', '삼성전기', 'KRW'], ['soxs', 'SOXS', 'USD'],
+    ['tqqq', 'TQQQ', 'USD'], ['sqqq', 'SQQQ', 'USD'],
   ]
   await page.route(`${api}/me/personal-account/products?**`, route => route.fulfill({ json: {
     items: listings.map(([symbol, , currency]) => ({
@@ -161,11 +163,16 @@ test('newly listed equities use the enabled product, share quantity and chart cu
   await page.goto('/practice')
   for (const [symbol, name, currency] of listings) {
     await page.locator('.terminal-instruments button').filter({ hasText: name }).click()
-    await expect.poll(() => chartRequests.some(request => {
+    const instrument = 'binance:' + symbol.toUpperCase() + 'USDT'
+    const referenceBars = (wanted?: string) => chartRequests.some(request => {
       const url = new URL(request)
-      return decodeURIComponent(url.pathname).endsWith('/binance:' + symbol.toUpperCase() + 'USDT/reference-bars') &&
-        url.searchParams.get('currency') === currency
-    })).toBe(true)
+      return decodeURIComponent(url.pathname).endsWith('/' + instrument + '/reference-bars') && (!wanted || url.searchParams.get('currency') === wanted)
+    })
+    // On the display socket a domestic chart draws the KRW minutes of its own view; overseas listings read converted bars.
+    if (currency === 'KRW') {
+      await expect.poll(f.stream.views).toContain('domestic-krw:' + instrument)
+      expect(referenceBars()).toBe(false)
+    } else await expect.poll(() => referenceBars(currency)).toBe(true)
     await expect(page.locator('.terminal-asset-heading')).toHaveAccessibleName(name)
     await expect(page.locator('#personal-input-hint')).toContainText('주')
   }
@@ -216,18 +223,18 @@ test('order input guidance explains the quantity step and shows the minimum in t
   await ticket.getByRole('button', { name: '시장가', exact: true }).click()
   const hint = ticket.locator('#personal-input-hint')
   const minimum = ticket.locator('.terminal-estimate #personal-minimum-order')
-  const holdingCap = hint.getByText('총 보유 한도 1억 원', { exact: true })
-  const quantityStep = hint.getByText('0.01주 단위로 입력 가능', { exact: true })
+  const holdingCap = hint.getByText('1억 원', { exact: true })
+  const quantityStep = hint.getByText('0.01주', { exact: true })
   await expect(ticket.getByLabel('수량', { exact: true })).toHaveValue('1')
   await expect(quantityStep).toBeVisible()
-  await expect(hint.getByText('추가 매수 가능액 —', { exact: true })).toBeVisible()
+  await expect(hint).toHaveText('수량 단위0.01주총 보유 한도1억 원주문 가능 금액—')
   await expect(minimum.getByText('최소 주문금액', { exact: true })).toBeVisible()
   await expect(minimum.getByText('50 USDT · 수수료 별도', { exact: true })).toBeVisible()
   await expect(holdingCap).toBeVisible()
   const stepBox = requiredFixture((await quantityStep.boundingBox()))
   const capBox = requiredFixture((await holdingCap.boundingBox()))
-  expect(capBox.y).toBeCloseTo(stepBox.y)
-  expect(capBox.x).toBeGreaterThan(stepBox.x + stepBox.width)
+  expect(capBox.y).toBeGreaterThanOrEqual(stepBox.y + stepBox.height)
+  expect(capBox.x + capBox.width).toBeCloseTo(stepBox.x + stepBox.width)
   await expect(ticket.getByText(/매도 가능/)).toHaveCount(0)
   await expect(ticket.getByText('주문 조건', { exact: true })).toHaveCount(0)
   await ticket.getByRole('button', { name: '지정가', exact: true }).click()
@@ -241,16 +248,16 @@ test('order input guidance explains the quantity step and shows the minimum in t
   await expect(remainderNote).toHaveCount(0)
   await expect(ticket.getByLabel('매수 금액 (수수료 포함 · USDT)', { exact: true })).toBeVisible()
   await ticket.getByRole('button', { name: '매도', exact: true }).click()
-  const availableToSell = hint.getByText('매도 가능 1.5주', { exact: true })
+  const availableToSell = hint.getByText('1.5주', { exact: true })
   for (const method of ['지정가', '시장가']) {
     await ticket.getByRole('button', { name: method, exact: true }).click()
     await expect(availableToSell).toBeVisible()
     const [step, available] = await Promise.all([quantityStep.boundingBox(), availableToSell.boundingBox()])
-    expect(requiredFixture(available).y - (requiredFixture(step).y + requiredFixture(step).height)).toBeGreaterThanOrEqual(12)
+    expect(requiredFixture(available).y - (requiredFixture(step).y + requiredFixture(step).height)).toBeGreaterThanOrEqual(0)
   }
   await expect(minimum).toHaveCount(0)
   await expect(holdingCap).toHaveCount(0)
-  await expect(hint.getByText(/추가 매수 가능액/)).toHaveCount(0)
+  await expect(hint.getByText('주문 가능 금액')).toHaveCount(0)
   expect(f.submitted).toHaveLength(0)
 })
 
@@ -441,7 +448,7 @@ for(const status of [403,503,404])test(`account read error ${status} never creat
   await page.goto('/practice');await expect(page.getByRole('alert')).toBeVisible()
   expect(f.opens()).toBe(0);expect(f.submitted).toHaveLength(0)
 })
-test('lost market response survives reload and retries the exact idempotent request',async({page})=>{
+test('lost market response survives reload and retries the exact idempotent request', { tag: '@smoke' },async({page})=>{
   const f=await fixture(page,{lost:true});await page.goto('/practice')
   await page.getByRole('button', { name: '시장가', exact: true }).click()
   await page.getByRole('button',{name:'매수 주문',exact:true}).click()
@@ -462,6 +469,10 @@ test('lost market response survives reload and retries the exact idempotent requ
 })
 test('live member socket sends the order over the websocket and rereads on pushed notices', async ({ page }) => {
   const f = await fixture(page)
+  // The server may still name a stop-loss; the screen neither shows nor asks for one.
+  const exit = { id: 'e1', orderId: 'c0000000-0000-0000-0000-000000000002', stopLoss: '95', takeProfit: null, status: 'armed' }
+  let exitReads = 0
+  page.on('request', request => { if (request.url().includes('/exit-orders')) exitReads++ })
   await page.route(`${api}/site-status`, route => route.fulfill({ json: { items: [], nextBefore: null, status: 'unavailable', reasons: [], capabilities: { privateSocket: 1, socketOrders: 1 } } }))
   let valuationReads = 0
   await page.route(url => url.pathname.endsWith('/me/personal-account/valuation'), route => { valuationReads++; return route.fallback() })
@@ -476,7 +487,7 @@ test('live member socket sends the order over the websocket and rereads on pushe
       if (frame.type === 'order.place' && frame.order) {
         const order = { ...frame.order, id: 'c0000000-0000-0000-0000-000000000002', side: frame.order.side.toUpperCase(), status: 'filled', filledQuantity: frame.order.quantity, remainingQuantity: '0', cancelledQuantity: '0', inputAmount: null, createdAt: new Date().toISOString(), reason: null }
         f.orders.push(order)
-        return send({ v: 1, type: 'order.ack', re: frame.id, data: { order, tradeIds: [] } })
+        return send({ v: 1, type: 'order.ack', re: frame.id, data: { order, tradeIds: [], exitOrder: exit } })
       }
       if (frame.type !== 'logout') send({ v: 1, type: 'ok', re: frame.id, op: frame.type })
     })
@@ -495,9 +506,17 @@ test('live member socket sends the order over the websocket and rereads on pushe
   // The REST order endpoint stays unused while the socket is live.
   expect(f.submitted).toHaveLength(0)
   await expect.poll(() => page.evaluate(id => sessionStorage.getItem(`orne:personal:pending:${id}`), member.id)).toBeNull()
+  await page.waitForTimeout(500)
   const before = valuationReads
+  send({ v: 1, type: 'private', topic: 'personal', event: 'exit', data: { exitOrder: exit } })
+  await page.waitForTimeout(500)
+  expect(valuationReads).toBe(before)
   send({ v: 1, type: 'private', topic: 'personal', event: 'fill', data: { order: f.orders[0], tradeIds: [] } })
   await expect.poll(() => valuationReads).toBeGreaterThan(before)
+  await page.getByRole('tab', { name: '주문 내역', exact: true }).click()
+  await expect(page.getByRole('button', { name: '삼성전자 매수 체결 상세' })).toBeVisible()
+  await expect(page.getByRole('main').getByText(/손절|익절/)).toHaveCount(0)
+  expect(exitReads).toBe(0)
 })
 test('stale execution FX asks the user to retry and leaves no pending order', async ({ page }) => {
   await fixture(page)
@@ -513,6 +532,23 @@ test('stale execution FX asks the user to retry and leaves no pending order', as
   await expect(page.getByText('주문 내역이 없습니다.', { exact: true })).toBeVisible()
 })
 
+test('a halted instrument explains itself once and leaves no pending order', async ({ page }) => {
+  await fixture(page)
+  let sent = 0
+  await page.route(`${api}/me/personal-account/orders`, route => { sent++; return route.fulfill({ status: 409, json: { code: 'MARKET_HALTED' } }) })
+  await page.goto('/practice')
+  const ticket = page.getByRole('form', { name: '개인 모의매매 주문' })
+  await ticket.getByRole('button', { name: '시장가', exact: true }).click()
+  await ticket.getByRole('button', { name: '매수 주문', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('지금은 거래가 정지된 종목이에요. 걸어 둔 주문은 취소할 수 있어요.')
+  // Longer than the first quiet resend would take.
+  await page.waitForTimeout(1500)
+  expect(sent).toBe(1)
+  await expect(ticket.getByRole('button', { name: '매수 주문', exact: true })).toBeEnabled()
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('orne:personal:pending:')))).toEqual([])
+})
+
 test('zero-fee personal orders omit fee labels from entry through submission', async ({ page }, testInfo) => {
   const f = await fixture(page)
   await page.route(`${api}/me/personal-account/products?**`, route => route.fulfill({
@@ -525,7 +561,7 @@ test('zero-fee personal orders omit fee labels from entry through submission', a
   await expect(minimum.getByText('최소 주문금액', { exact: true })).toBeVisible()
   await expect(minimum.getByText('1,000원', { exact: true })).toBeVisible()
   await ticket.getByLabel('주문가격 (원)', { exact: true }).fill('400')
-  await expect(page.getByRole('alert')).toHaveText('최소 주문금액은 1000입니다.')
+  await expect(page.getByRole('alert')).toHaveText('최소 주문금액 1000 이상으로 주문해 주세요.')
   await expect(buy).toBeDisabled()
   await expect(ticket).not.toContainText('수수료')
   await ticket.getByRole('button', { name: '시장가', exact: true }).click()
@@ -841,7 +877,7 @@ test('personal receipt loads only on request and preserves native and historical
   await page.getByRole('button', { name: '삼성전자 매도 체결 상세' }).click()
   const dialog = page.getByRole('dialog', { name: '체결 상세' })
   await expect(dialog.getByLabel('체결 내역').getByText('체결가', { exact: true })).toBeVisible()
-  await expect(dialog.getByRole('heading', { name: '삼성전자 110.000000000000000001 USDT 매도' })).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: '삼성전자 매도' })).toBeVisible()
   await expect(dialog.getByLabel('체결 내역').getByTitle(detail.notional).first()).toHaveText('110.000000000000000001 USDT')
   await expect(dialog.getByText('1주', { exact: true }).first()).toBeVisible()
   await expect(dialog).not.toContainText('quoted_contract_unit')
@@ -853,8 +889,9 @@ test('personal receipt loads only on request and preserves native and historical
   await expect(dialog).toContainText('환율 손익'); await expect(dialog.getByTitle('10010')).toBeVisible()
   await expect(dialog).toContainText('upbit-usdt-krw')
   await expect(dialog.getByRole('table', { includeHidden: true })).toBeHidden()
-  await expect(dialog.getByRole('combobox', { name: '체결 건' })).toHaveValue(receiptId)
-  await dialog.getByRole('combobox', { name: '체결 건' }).selectOption(earlierId)
+  const trades = dialog.getByRole('group', { name: '체결 건' })
+  await expect(trades).toContainText('2 / 2'); await expect(trades.getByRole('button', { name: '다음 체결' })).toBeDisabled()
+  await trades.getByRole('button', { name: '이전 체결' }).click(); await expect(trades).toContainText('1 / 2')
   await expect(dialog.getByText('평균 체결가', { exact: true })).toBeVisible()
   await expect(dialog.getByLabel('체결 내역').getByTitle('111.5').first()).toHaveText('111.5 USDT')
   await dialog.getByText('호가별 체결 내역', { exact: true }).click()
@@ -911,7 +948,7 @@ test('purchase receipt shows acquisition evidence without claiming realized sale
   await page.goto('/practice'); await page.getByRole('tab', { name: '주문 내역', exact: true }).click(); await page.getByRole('button', { name: '삼성전자 매수 체결 상세' }).click()
   const dialog = page.getByRole('dialog', { name: '체결 상세' })
   await expect(dialog.getByLabel('체결 내역').getByText('$110.125', { exact: true })).toBeVisible()
-  await expect(dialog.getByRole('heading', { name: '삼성전자 $110.13 매수' })).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: '삼성전자 매수' })).toBeVisible()
   await expect(dialog.getByLabel('체결 내역').getByTitle('110.125').first()).toHaveText('$110.13')
   await expect(dialog.getByText('수수료', { exact: true })).toHaveCount(0)
   await expect(dialog.getByTitle('1400.12345')).toBeHidden()
@@ -935,7 +972,7 @@ test('frozen order price filters block invalid prices and small buys but allow o
   await expect(page.getByRole('button', { name: '매수 주문', exact: true })).toBeDisabled()
   await page.getByLabel('주문가격 (USDT)', { exact: true }).fill('100')
   await page.getByLabel('수량', { exact: true }).fill('0.1')
-  await expect(page.getByRole('alert')).toContainText('최소 주문금액은 50')
+  await expect(page.getByRole('alert')).toContainText('최소 주문금액 50 이상')
   await expect(page.getByRole('button', { name: '매수 주문', exact: true })).toBeDisabled()
   await page.getByRole('button', { name: '매도', exact: true }).click()
   await expect(page.getByRole('button', { name: '매도 주문', exact: true })).toBeEnabled()
@@ -950,14 +987,14 @@ test('quantity limits follow the order method without rewriting the draft', asyn
   const f = await fixture(page, { quantities: true }); await page.goto('/practice')
   await page.getByRole('button', { name: '시장가', exact: true }).click()
   await page.getByLabel('수량', { exact: true }).fill('3')
-  await expect(page.getByRole('alert')).toContainText('시장가 최대 주문 수량은 2')
+  await expect(page.getByRole('alert')).toContainText('시장가 최대 주문 수량 2 이하')
   await expect(page.getByRole('button', { name: '매수 주문', exact: true })).toBeDisabled()
   await page.getByRole('button', { name: '지정가', exact: true }).click()
   await page.getByLabel('주문가격 (USDT)', { exact: true }).fill('100')
   await expect(page.getByRole('button', { name: '매수 주문', exact: true })).toBeEnabled()
   await expect(page.getByLabel('수량', { exact: true })).toHaveValue('3')
   await page.getByLabel('수량', { exact: true }).fill('0.4')
-  await expect(page.getByRole('alert')).toContainText('지정가 최소 주문 수량은 0.5')
+  await expect(page.getByRole('alert')).toContainText('지정가 최소 주문 수량 0.5 이상')
   await page.getByRole('button', { name: '매도', exact: true }).click()
   await expect(page.getByRole('button', { name: '매도 주문', exact: true })).toBeEnabled()
   expect(f.submitted).toHaveLength(0)
@@ -1365,20 +1402,19 @@ test('desktop activity keeps holdings and unified order history on the left and 
   await expect(activity.getByRole('tabpanel')).toHaveCount(1)
   await expect(holdings.getByTitle('98.42')).toHaveText('98원')
   await expect(holdings.getByRole('columnheader', { name: '현재가', exact: true })).toBeVisible()
-  const holdingPrice = holdings.getByText('103원', { exact: true })
+  const holdingPrice = holdings.getByRole('row', { name: /삼성전자/ }).getByRole('cell').nth(2).locator('.activity-amount')
   await expect(holdingPrice).toBeVisible()
   await expect(holdingPrice).not.toHaveAttribute('title', /./)
-  await expect(holdings.getByTitle('4.056')).toHaveText('+4.06%')
   await expect(holdings.getByRole('columnheader', { name: '평가손익(수익률)', exact: true })).toBeVisible()
-  await expect(holdings.getByRole('row', { name: /삼성전자/ }).getByRole('cell').last()).toHaveText('+50원(+4.06%)')
-  const usdLoss = holdings.getByRole('row', { name: /엔비디아/ }).getByTitle('-12.48')
-  await expect(usdLoss).toHaveText('-$12.48')
+  await expect(holdings.getByRole('row', { name: /삼성전자/ }).getByRole('cell').last()).toHaveText('+59원(+4.78%)')
+  const usdLoss = holdings.getByRole('row', { name: /엔비디아/ }).getByRole('cell').last().locator('.activity-amount').first()
+  await expect(usdLoss).toHaveText('-$96.88')
   await expect(usdLoss).toHaveAttribute('data-direction', 'down')
   const table = holdings.getByRole('table')
   await expect(table.getByRole('button')).toHaveCount(2)
-  await expect(table.getByRole('row', { name: /삼성전자/ }).getByRole('cell').nth(3)).toHaveText('1,280원')
+  await expect(table.getByRole('row', { name: /삼성전자/ }).getByRole('cell').nth(3)).toHaveText('1,289원')
   const nvidiaValue = table.getByRole('row', { name: /엔비디아/ }).getByRole('cell').nth(3)
-  await expect(nvidiaValue).toHaveText('$187.52')
+  await expect(nvidiaValue).toHaveText('103원$103.12')
   await nvidiaValue.click()
   await expect(page.locator('.terminal-quote h2')).toHaveText('엔비디아')
   await expect(page.locator('.terminal-ticket .terminal-submit')).toBeDisabled()
@@ -1400,7 +1436,10 @@ test('desktop activity keeps holdings and unified order history on the left and 
   await expect(activity.getByRole('button', { name: '주문 취소', exact: true })).toHaveCount(1)
   await expect(activity.getByRole('tabpanel')).not.toContainText('SAMSUNG-UNIT')
   const entries = activity.getByRole('tabpanel', { name: '주문 내역' }).getByRole('listitem')
-  await expect(entries.filter({ hasText: '·' })).toHaveCount(0)
+  // No '·' between order details.
+  await expect(entries).toHaveCount(4)
+  const details = await entries.allTextContents()
+  expect(details.filter(text => text.includes('·'))).toEqual([])
   const waiting = entries.filter({ hasText: '주문가' })
   const marketAmount = entries.filter({ hasText: '금액 상한 200,000원' })
   const marketSell = entries.filter({ has: page.getByRole('button', { name: '삼성전자 매도 체결 상세' }) })
@@ -1414,7 +1453,8 @@ test('desktop activity keeps holdings and unified order history on the left and 
   await expect(marketSell.getByTitle('100000.125')).toHaveText('100,000원')
   await expect(entries.filter({ hasText: '취소 3' }).locator('.activity-order-direction')).toHaveText('매도')
   expect(receiptReads).toBe(1)
-  await expect(activity.getByText('10:32:10', { exact: true })).toBeVisible()
+  await expect(activity.getByText('10:32', { exact: true }).first()).toBeVisible()
+  await expect(activity.getByText('10:32:10')).toHaveCount(0)
   await expect(activity.getByRole('button', { name: /체결 상세/ })).toHaveCount(3)
   await expect(holdings).toBeHidden()
   await expect(promo).toBeVisible()
@@ -1439,9 +1479,9 @@ test('portfolio summary shows authenticated server totals and refreshes after an
   await page.goto('/practice')
   const totals = page.getByLabel('전체 보유 평가')
   await expect(totals.locator('dt')).toHaveText(['총 평가금액', '평가손익'])
-  const remainingBuy = page.getByRole('form', { name: '개인 모의매매 주문' }).getByText(/^추가 매수 가능액/)
+  const remainingBuy = page.getByRole('form', { name: '개인 모의매매 주문' }).locator('#personal-input-hint > div').filter({ hasText: '주문 가능 금액' })
   await expect(totals.getByTitle('1905028')).toHaveText('1,905,028원')
-  await expect(remainingBuy).toHaveText('추가 매수 가능액 98,094,972원')
+  await expect(remainingBuy).toHaveText('주문 가능 금액98,094,972원')
   await expect(totals.getByTitle('88798')).toHaveText('+88,798원')
   await expect(totals.getByTitle('4.889139')).toHaveText('+4.89%')
   await expect(page.getByRole('tab', { name: '보유 종목', exact: true })).toHaveText('보유 종목')
@@ -1452,7 +1492,7 @@ test('portfolio summary shows authenticated server totals and refreshes after an
   await page.getByRole('button', { name: '매수 주문', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
   await expect(totals.getByTitle('1804550.01')).toHaveText('1,804,550원')
-  await expect(remainingBuy).toHaveText('추가 매수 가능액 97,695,449원')
+  await expect(remainingBuy).toHaveText('주문 가능 금액97,695,449원')
   await expect(totals.getByTitle('4.889139')).toHaveCount(0)
   await expect(totals.locator('dd').nth(1)).toHaveText('—')
   expect(f.submitted).toHaveLength(1)
@@ -1461,7 +1501,7 @@ test('portfolio summary shows authenticated server totals and refreshes after an
   summary = { ...summary, reservedBuyAmountKrw: '0', availableBuyAmountKrw: '98195449.99' }
   await page.getByRole('tab', { name: '주문 내역', exact: true }).click()
   await page.getByRole('button', { name: '주문 취소', exact: true }).click()
-  await expect(remainingBuy).toHaveText('추가 매수 가능액 98,195,449원')
+  await expect(remainingBuy).toHaveText('주문 가능 금액98,195,449원')
   expect(f.cancels()).toBe(1)
   await page.getByRole('tab', { name: '보유 종목', exact: true }).click()
 
@@ -1470,20 +1510,20 @@ test('portfolio summary shows authenticated server totals and refreshes after an
   await expect(totals.getByTitle('-116230')).toHaveText('-116,230원')
   await expect(totals.getByTitle('-116230')).toHaveAttribute('data-direction', 'down')
   await expect(totals.getByTitle('-6.3995')).toHaveText('-6.40%')
-  await expect(remainingBuy).toHaveText('추가 매수 가능액 98,300,000원')
+  await expect(remainingBuy).toHaveText('주문 가능 금액98,300,000원')
 
   summary = { ...summary, netProceedsKrw: '100000001', availableBuyAmountKrw: '0' }
   await page.clock.fastForward(16000)
-  await expect(remainingBuy).toHaveText('추가 매수 가능액 0원')
+  await expect(remainingBuy).toHaveText('주문 가능 금액0원')
 
   summary = { ...unavailableSummary, status: 'partial', netProceedsKrw: '1700000', availableBuyAmountKrw: null }
   await page.clock.fastForward(16000)
-  await expect(remainingBuy).toHaveText('추가 매수 가능액 —')
+  await expect(remainingBuy).toHaveText('주문 가능 금액—')
 
   summary = { ...unavailableSummary, status: 'empty', positionCount: 0, netProceedsKrw: '0', remainingBasisKrw: '0', unrealizedNetKrw: '0', reservedBuyAmountKrw: '60060000', availableBuyAmountKrw: '39940000' }
   await page.clock.fastForward(16000)
   await expect(totals.locator('dd')).toHaveText(['0원', '0원(—)'])
-  await expect(remainingBuy).toHaveText('추가 매수 가능액 39,940,000원')
+  await expect(remainingBuy).toHaveText('주문 가능 금액39,940,000원')
   await expect(page.getByRole('tab', { name: '보유 종목', exact: true })).toHaveText('보유 종목')
 })
 
@@ -1630,7 +1670,7 @@ test('personal chart draws and refreshes the average entry line only for a match
       if (text === '내 평균') {
         this.canvas.dataset.averageEntryLabel = x * this.getTransform().a > this.canvas.width * 0.75 ? 'right' : 'left'
       } else if (this.fillStyle === '#505963') {
-        this.canvas.dataset.averageEntryAxisPrice = text
+        this.canvas.dataset.averageEntryAxisPrice = text.trim()
       }
       Reflect.apply(fillText, this, arguments)
     }
@@ -1731,21 +1771,3 @@ test('USD trading header shows KRW equivalent beside price with one converted su
   expect(Math.abs(positions.primaryBottom - positions.krwBottom)).toBeLessThan(10)
 })
 
-test('a latched stop-loss shows what is still to sell, its last attempt and only a release', async ({ page }) => {
-  await fixture(page)
-  const exit = { id: 'e0000000-0000-0000-0000-000000000001', sequence: 1, clientKey: 'e0000000-0000-0000-0000-000000000002', orderId: 'c0000000-0000-0000-0000-000000000001', marketId: 'binance-samsung', currency: 'USDT', stopLoss: '95', takeProfit: null, coveredQuantity: '2', status: 'triggered', triggerKind: 'stop_loss', triggerBid: '94', triggeredAt: '2026-12-19T01:00:00Z', sellOrderId: null, submittedQuantity: null, filledQuantity: null, reason: null, lastError: null, createdAt: '2026-12-19T00:00:00Z', updatedAt: '2026-12-19T01:00:05Z', soldQuantity: '0.5', pendingQuantity: '1.5', attempts: 1, lastAttemptAt: '2026-12-19T01:00:05Z' }
-  let released = 0
-  await page.route(`${api}/me/personal-account/exit-orders**`, route => {
-    if (route.request().method() === 'POST') { released++; expect(route.request().postDataJSON()).toEqual({}); return route.fulfill({ json: { ...exit, status: 'cancelled', reason: 'USER_CANCELLED' } }) }
-    return route.fulfill({ json: { items: released ? [] : [exit], nextCursor: null } })
-  })
-  await page.goto('/practice')
-  const exits = page.getByRole('region', { name: '손절·익절' })
-  await expect(exits).toContainText('손절 발동 · 매도 대기')
-  await expect(exits).toContainText('1.5')
-  await expect(exits).toContainText('마지막 시도 10:00:05')
-  await expect(exits.getByRole('button', { name: '수정' })).toHaveCount(0)
-  await exits.getByRole('button', { name: '해제' }).click()
-  await expect(exits).toBeHidden()
-  expect(released).toBe(1)
-})

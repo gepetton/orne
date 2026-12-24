@@ -13,12 +13,11 @@ type Props<T extends Instrument> = {
   onSelect: (id: string) => void
   note?: (product: T) => string | undefined
   empty: boolean
-  futures?: boolean
   children: ReactNode
 }
 
 export function TradingInstrumentList<T extends Instrument>({
-  products, selectedId, onSelect, note, empty, futures = false, children,
+  products, selectedId, onSelect, note, empty, children,
 }: Props<T>) {
   const [scrolling, setScrolling] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -30,8 +29,8 @@ export function TradingInstrumentList<T extends Instrument>({
   }
   const rows = products.map(product => ({ product, asset: personalAsset(product) }))
   return <MarketDataProvider ids={rows.flatMap(({ asset }) => asset ? [asset.id] : [])} marketDisplay>
-    <aside className="terminal-market min-w-0 self-stretch" aria-label={futures ? '선물 거래 종목' : '거래 종목'}>
-      <div className="terminal-market-label items-center text-(--terminal-muted)"><span>{futures ? '선물 종목' : '거래 가능 종목'}</span></div>
+    <aside className="terminal-market min-w-0 self-stretch" aria-label="거래 종목">
+      <div className="terminal-market-label items-center text-(--terminal-muted)"><span>거래 가능 종목</span></div>
       <ul className="terminal-instruments" data-scrolling={scrolling} onScroll={revealScrollbar}>{rows.map(({ product, asset }) => {
         const name = asset?.name.ko ?? product.code
         const symbol = tradingSymbol(product)
@@ -45,7 +44,7 @@ export function TradingInstrumentList<T extends Instrument>({
           <span className="terminal-instrument-quote">{asset ? <LiveMarketQuote id={asset.id} compact /> : <QuoteSkeleton status="unavailable" />}</span>
         </button></li>
       })}</ul>
-      {empty && !products.length && <p className="terminal-search-empty">{futures ? '등록된 선물 상품이 없습니다.' : '등록된 거래 상품이 없습니다.'}</p>}
+      {empty && !products.length && <p className="terminal-search-empty">등록된 거래 상품이 없습니다.</p>}
       {children}
     </aside>
   </MarketDataProvider>

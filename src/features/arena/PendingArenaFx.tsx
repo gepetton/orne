@@ -25,7 +25,7 @@ export function PendingArenaFx({ member, id, refresh }: { member: string; id: st
     else if (restored.request) showToast('이전에 요청한 환전의 결과를 아직 확인하지 못했어요. 환전 결과 확인을 눌러 주세요.', 'info', 6000)
   }, [restored, member, id, showToast])
 
-  useArenaCommandConfirmed(id, pending?.body.clientKey, () => {
+  const committed = useArenaCommandConfirmed(id, pending?.body.clientKey, () => {
     if (lock.current || authStore.getSnapshot().user?.member.id !== member) return
     drop(); setPending(null); refresh()
     showToast('이전 환전이 완료되었어요.', 'info')
@@ -36,12 +36,13 @@ export function PendingArenaFx({ member, id, refresh }: { member: string; id: st
     lock.current = true
     setBusy(true)
     try {
-      await sendUntilKnown(() => memberApi(`${tradingPath(id)}/conversions`, { method: 'POST', body: pending.body }), true)
+      await sendUntilKnown(() => memberApi(`${tradingPath(id)}/conversions`, { method: 'POST', body: pending.body }), true, () => !committed(pending.body.clientKey))
       drop()
       setPending(null)
       showToast('이전 환전이 완료되었어요.', 'info')
       refresh()
     } catch (thrown) {
+      if (committed(pending.body.clientKey)) { drop(); setPending(null); refresh(); showToast('이전 환전이 완료되었어요.', 'info'); return }
       const { error: e, outcome } = orderFailure(thrown, true)
       if (outcome !== 'unknown') { drop(); setPending(null); refresh() }
       const message = fxError(e) ?? memberError(e)

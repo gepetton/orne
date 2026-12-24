@@ -6,7 +6,6 @@ import { AdminCommandProvider } from './AdminCommands'
 import { AdminRegistry } from './AdminRegistry'
 import { AdminLiveOverview, AdminLiveActivity, AdminIngestionJobs } from './AdminOperations'
 import { AdminLiveUsage } from './AdminLiveUsage'
-import { AdminFinance } from './AdminFinance'
 import { AdminLiveCompetitions } from './AdminLiveCompetitions'
 import { AdminPersonalProducts } from './AdminPersonalProducts'
 import { ReadState } from './AdminLiveUI'
@@ -19,7 +18,6 @@ const navigation = [
   { to: '/admin/sources', label: '데이터 원천', icon: 'globe' },
   { to: '/admin/usage', label: '호출량과 한도', icon: 'chart-no-axes-column-increasing' },
   { to: '/admin/competitions', label: '월간 대회', icon: 'calendar-days' },
-  { to: '/admin/finance', label: '금융 운영', icon: 'coins' },
   { to: '/admin/bots', label: '봇', icon: 'settings' },
   { to: '/admin/activity', label: '변경 이력', icon: 'clock-3' },
 ]
@@ -49,7 +47,6 @@ function AdminShell({ memberId }: { memberId: string }) {
         <Route path="/admin/sources" element={<><AdminRegistry key="policy" entities={['policy', 'usage-budget']} title="데이터 원천" /><AdminIngestionJobs /></>} />
         <Route path="/admin/usage" element={<AdminLiveUsage />} />
         <Route path="/admin/competitions" element={<AdminLiveCompetitions />} />
-        <Route path="/admin/finance" element={<AdminFinance />} />
         <Route path="/admin/bots" element={<AdminRegistry key="bot" entities={['bot']} title="봇" description="등록 상태를 활성으로 바꿔도 전략 실행과 대회 참가에는 별도 조치가 필요합니다." />} />
         <Route path="/admin/activity" element={<AdminLiveActivity />} />
         <Route path="*" element={<div className="admin-empty flex-col justify-center text-(--ad-muted)"><h1>관리 페이지를 찾을 수 없습니다</h1><Link to="/admin" className="admin-button justify-center whitespace-nowrap">운영 현황으로</Link></div>} />

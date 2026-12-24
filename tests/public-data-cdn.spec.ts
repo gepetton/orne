@@ -100,12 +100,12 @@ test('public reads use one query order and carry no member credentials', async (
   await page.evaluate(async () => {
     const { publicFetch, canonicalQuery } = await import('/src/lib/market/public-data.ts')
     if (canonicalQuery('/a?b=1&a=2&b=0') !== '/a?a=2&b=1&b=0') throw new Error('query order')
-    await publicFetch('https://api.orne.test', '/instruments/btc/bars?limit=500&interval=1m&currency=USD', { headers: { Authorization: 'Bearer member' }, credentials: 'include' })
-    await publicFetch('https://api.orne.test', '/instruments/btc/bars?currency=USD&interval=1m&limit=500')
+    await publicFetch('https://api.orne.test', '/instruments/btc/reference-bars?limit=500&interval=1m&currency=USD', { headers: { Authorization: 'Bearer member' }, credentials: 'include' })
+    await publicFetch('https://api.orne.test', '/instruments/btc/reference-bars?currency=USD&interval=1m&limit=500')
   })
   expect(requests.map(request => request.url)).toEqual([
-    `${data}/instruments/btc/bars?currency=USD&interval=1m&limit=500`,
-    `${data}/instruments/btc/bars?currency=USD&interval=1m&limit=500`,
+    `${data}/instruments/btc/reference-bars?currency=USD&interval=1m&limit=500`,
+    `${data}/instruments/btc/reference-bars?currency=USD&interval=1m&limit=500`,
   ])
   expect(requests.every(request => request.authorization === null && request.cookie === null)).toBe(true)
 })

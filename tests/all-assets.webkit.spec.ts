@@ -87,7 +87,12 @@ for (const theme of ['light', 'dark']) for (const storedLocale of ['ko', 'en']) 
       for (const width of [320, 390, 1440]) {
         await page.setViewportSize({ width, height: 844 })
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-        expect(await price.evaluate(node => node.scrollWidth <= node.clientWidth + 1), `${asset.id} ${width}px`).toBe(true)
+        // The rolling number keeps hidden slack around its digits, so compare the drawn boxes, not scrollWidth.
+        expect(await price.evaluate(node => {
+          const box = node.getBoundingClientRect()
+          const drawn = [...node.querySelectorAll('*')].map(child => child.getBoundingClientRect()).filter(rect => rect.width > 0)
+          return box.right <= document.documentElement.clientWidth + 1 && drawn.every(rect => rect.left >= box.left - 1 && rect.right <= box.right + 1)
+        }), `${asset.id} ${width}px`).toBe(true)
       }
     }
     await page.setViewportSize({ width: 390, height: 844 })

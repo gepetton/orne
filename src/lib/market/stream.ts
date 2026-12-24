@@ -1,5 +1,5 @@
 import { marketOrigin, marketRetryDelay, MarketRateLimitError } from './http'
-import { marketGet, marketBinding, referenceQuote, unavailableQuote, type LiveQuote, type ReferenceResponse } from './api'
+import { keptOnFailure, marketGet, marketBinding, referenceQuote, unavailableQuote, type LiveQuote, type ReferenceResponse } from './api'
 import { resetTabStream, setTabQuotes, tabStreamSupported, type QuoteSink } from './tab-stream'
 
 type Packet = { full?: boolean; sentAt?: string; items: (ReferenceResponse & { key: string })[] }
@@ -38,7 +38,8 @@ let live = false
 let legacy = false
 let path = ''
 
-function dispatch(quotes: Map<string, LiveQuote>) {
+function dispatch(received: Map<string, LiveQuote>) {
+  const quotes = new Map([...received].map(([key, quote]) => [key, keptOnFailure(latest.get(key), quote)]))
   for (const [key, quote] of quotes) latest.set(key, quote)
   for (const subscriber of subscribers) {
     const update: Record<string, LiveQuote> = {}
@@ -235,17 +236,18 @@ export function subscribeMarketQuotes(ids: string[], update: (quotes: Record<str
   const replacing = teardown
   teardown = false
   subscribers.add(subscriber)
+  // Keys the tab already receives get their last decoded values now. The socket sends rows only
+  // for keys a regroup adds, so a quiet key the tab already had would otherwise stay empty.
+  if (active) queueMicrotask(() => {
+    if (!subscribers.has(subscriber)) return
+    const known = Object.fromEntries([...bindings].flatMap(([key, { id }]) => {
+      const quote = connected.has(key) ? latest.get(key) : undefined
+      return quote ? [[id, quote]] : []
+    }))
+    if (Object.keys(known).length) update(known)
+  })
   if (active && [...bindings.keys()].every(key => connected.has(key))) {
-    // The tab already receives these keys. Hand over the last decoded values without reconnecting.
-    queueMicrotask(() => {
-      if (!subscribers.has(subscriber)) return
-      const known = Object.fromEntries([...bindings].flatMap(([key, { id }]) => {
-        const quote = latest.get(key)
-        return quote ? [[id, quote]] : []
-      }))
-      if (Object.keys(known).length) update(known)
-    })
-    // Drop keys only the previous screen needed.
+    // Nothing new to receive. Drop keys only the previous screen needed.
     if (replacing) schedule(false)
   } else schedule(!active)
   let stopped = false

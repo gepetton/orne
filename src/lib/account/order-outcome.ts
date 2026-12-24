@@ -13,11 +13,15 @@ export type OrderOutcome = 'rejected' | 'accepted' | 'unknown'
 
 // Answered by the site feature gate before the controller runs, so nothing was taken.
 const refusedBeforeHandling = new Set(['ORDERS_PAUSED', 'FEATURE_CLOSED'])
+// Checked only after the server has looked for an earlier request under the same key, so even a
+// resend that gets one of these was never taken.
+const refusedAfterReplay = new Set(['RESERVED_PRICE_ALREADY_REACHED', 'RESERVED_PRICE_UNAVAILABLE', 'RESERVED_ORDERS_NOT_IN_COMPETITION', 'RESERVED_ORDERS_CLOSED'])
 
 /** `resend` is true when the request is a retry of an earlier unknown outcome. */
 export function orderOutcome(error: unknown, resend: boolean): OrderOutcome {
   if (!(error instanceof MemberApiError)) return 'unknown'
   if (error.code.endsWith('_KEY_CONFLICT')) return 'accepted'
+  if (refusedAfterReplay.has(error.code)) return 'rejected'
   // The first try may still have gone through before the switch closed: keep it for later.
   if (refusedBeforeHandling.has(error.code)) return resend ? 'unknown' : 'rejected'
   return error.status >= 400 && error.status < 500 && ![401, 408, 429].includes(error.status) ? 'rejected' : 'unknown'

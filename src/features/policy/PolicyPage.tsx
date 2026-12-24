@@ -6,6 +6,8 @@ import { collectionDraft } from '../../lib/policies/collection'
 import { privacyDraft } from '../../lib/policies/privacy'
 import { privacyOperationNotice } from '../../lib/policies/privacy-operation'
 import { termsDraft } from '../../lib/policies/terms'
+import { useDocumentVersion } from '../../lib/auth/document-version'
+import { DocumentVersionNotice } from '../../shared/site/DocumentVersionNotice'
 import { isSignupDocumentPage, readSignupDocument, signupDocumentPath } from '../../lib/policies/signup-documents'
 
 import { policyPages, type PriceGuideDetails } from '../../lib/policy-content'
@@ -25,23 +27,30 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
   const query = new URLSearchParams(location.search)
   const version = query.get('version')
   const signupPage = isSignupDocumentPage(page) ? page : null
-  const selectedDocument = signupPage && readSignupDocument(signupPage, version)
   const drafts = { terms: termsDraft, privacy: privacyDraft, 'privacy-collection': collectionDraft }
   const draft = signupPage && version === null && query.get('draft') === '1' ? drafts[signupPage] : null
+  const draftDate = '2026-12-24'
+  // Without a version in the address the server says which document applies.
+  const { documents, retry } = useDocumentVersion(signupPage !== null && version === null && !draft)
+  const shownVersion = version ?? (documents.status === 'known' ? documents.version : null)
+  const selectedDocument = signupPage && shownVersion !== null ? readSignupDocument(signupPage, shownVersion) : null
   const content: typeof policyPages[string] | undefined = draft ?? (selectedDocument
     ? { ...selectedDocument.document, introduction: '', temporary: true }
     : policyPages[page])
   const isDataSources = page === 'data-sources'
   const state = location.state as { priceGuideDetails?: PriceGuideDetails } | null
   const priceDetails = isDataSources ? state?.priceGuideDetails : undefined
-  if (signupPage && !selectedDocument) return <article className={policyLayout}>
+  if (signupPage && !draft && version === null && documents.status !== 'known') return <article className={policyLayout}>
+    <h1 className={policyTitle}>{drafts[signupPage].title}</h1><DocumentVersionNotice status={documents.status} onRetry={retry} />
+  </article>
+  if (signupPage && !draft && !selectedDocument) return <article className={policyLayout}>
     <h1 className={policyTitle}>문서 버전을 찾을 수 없습니다</h1><Link to={signupDocumentPath(signupPage)}>현재 적용 문서 보기</Link>
   </article>
   if (!content) return <article className={policyLayout}><h1 className={policyTitle}>문서를 찾을 수 없습니다</h1></article>
   return <article className={policyLayout}>
     <h1 className={policyTitle}>{content.title}</h1>
     {content.temporary && selectedDocument && <PolicyParagraph kind="status">시험 운영용 임시 정책 · {selectedDocument.version}</PolicyParagraph>}
-    {draft && signupPage && <PolicyParagraph kind="status"><time dateTime="2026-11-23">2026년 11월 23일</time> 개정안 · 시행 전{' · '}<Link to={signupDocumentPath(signupPage)}>현재 적용 문서 보기</Link></PolicyParagraph>}
+    {draft && signupPage && <PolicyParagraph kind="status"><time dateTime={draftDate}>{new Date(draftDate).toLocaleDateString('ko-KR', { dateStyle: 'long', timeZone: 'UTC' })}</time> 개정안 · 시행 전{' · '}<Link to={signupDocumentPath(signupPage)}>현재 적용 문서 보기</Link></PolicyParagraph>}
     {signupPage && !draft && version === null && <PolicyParagraph kind="status"><Link to={`/${signupPage}?draft=1`}>시행 전 개정안 보기</Link></PolicyParagraph>}
     {content.temporary && <PolicyParagraph kind="status">현재 문의처 <a href={contactMailto}>{contactEmail}</a></PolicyParagraph>}
     {content.introduction && <PolicyParagraph kind="intro">{content.introduction}</PolicyParagraph>}

@@ -1,11 +1,16 @@
 import type { Session } from '@supabase/supabase-js'
 import { apiOrigin, authClient, authStorageKey } from './client'
-import { freshAccountAfterWithdrawal, type SignupConsent } from './signup-contract'
+import { memberDataPolicyVersion } from '../policies/signup-documents'
+import { previewDocuments, readDocumentVersion } from './document-version'
+import type { SignupConsent } from './signup-contract'
 
 export type LoginProvider = 'google' | 'kakao'
 export type MemberSession = { member: { id: string; createdAt: string; lastLoginAt: string }; provider: LoginProvider }
-type State = { loading: boolean; busy: boolean; user: MemberSession | null; needsSignup: boolean; needsRejoin: boolean; error: string | null }
-let state: State = { loading: true, busy: false, user: null, needsSignup: false, needsRejoin: false, error: null }
+type State = { loading: boolean; busy: boolean; user: MemberSession | null; needsSignup: boolean; needsRejoin: boolean; error: string | null
+  /** A suspended member on the login page: signed out, with the login kept only to ask for withdrawal. */
+  suspended: boolean
+}
+let state: State = { loading: true, busy: false, user: null, needsSignup: false, needsRejoin: false, suspended: false, error: null }
 const subscribers = new Set<() => void>()
 let bootstrap: Promise<void> | undefined
 let generation = 0
@@ -33,6 +38,8 @@ function message(error: unknown): string {
     if (error.message === 'SIGNUP_CONSENT_REQUIRED') return '필수 약관에 모두 동의해 주세요.'
     if (error.message === 'SIGNUP_AGE_CONFIRMATION_REQUIRED') return '가입하려면 만 14세 이상임을 확인해 주세요.'
     if (error.message === 'REJOIN_FRESH_AUTH_REQUIRED') return '다시 로그인한 뒤 가입해 주세요.'
+    if (error.message === 'ACCOUNT_ERASURE_PENDING') return '이전 계정을 정리하고 있어요. 잠시 뒤 다시 로그인해 가입해 주세요.'
+    if (error.message === 'SIGNUP_RESTRICTED_AFTER_SUSPENSION') return '이용정지 중에 탈퇴한 계정이에요. 정지 기간이 끝날 때까지 다시 가입할 수 없어요.'
     if (error.message === 'SIGNUP_DOCUMENTS_CHANGED') return '약관이 변경됐어요. 페이지를 새로고침한 뒤 다시 확인해 주세요.'
     if (error.status === 429) return '요청이 많아요. 잠시 후 다시 시도해주세요.'
     if (error.message === 'MEMBER_WITHDRAWN') return '탈퇴한 계정이에요. 재가입 절차가 필요해요.'
@@ -43,6 +50,7 @@ function message(error: unknown): string {
   return '로그인을 확인하지 못했어요. 연결 상태를 확인하고 다시 시도해주세요.'
 }
 async function apiCall(path: string, method = 'GET', token?: string, body?: unknown): Promise<unknown> {
+  if (import.meta.env.DEV && ['signup', 'rejoin', '/me/withdrawal'].includes(path) && previewDocuments()) throw new Error('Preview sends nothing')
   if (!apiOrigin) throw new Error('API configuration unavailable')
   const response = await fetch(`${apiOrigin}/api/v1${path.startsWith('/') ? path : `/auth/${path}`}`, {
     method, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
@@ -55,6 +63,9 @@ async function apiCall(path: string, method = 'GET', token?: string, body?: unkn
   }
   return response.status === 204 ? null : response.json()
 }
+/** The account is gone: withdrawn before member data was erased, or erased and unknown to the server. */
+const isWithdrawn = (error: unknown) => error instanceof AuthFailure
+  && (error.message === 'MEMBER_WITHDRAWN' || (error.status === 404 && error.message === 'MEMBER_NOT_REGISTERED'))
 function memberSession(value: unknown): MemberSession {
   const data = value as MemberSession
   if (!data?.member || typeof data.member.id !== 'string' || !['google', 'kakao'].includes(data.provider)
@@ -68,14 +79,15 @@ async function forgetLocalSession() {
   localStorage.removeItem(authStorageKey)
   localStorage.removeItem(`${authStorageKey}-code-verifier`)
 }
+const signInPage = () => ['/login', '/auth/callback'].includes(location.pathname)
 async function validate(session: Session | null, register = false) {
   const version = ++generation
-  if (!session) { update({ user: null, needsSignup: false, needsRejoin: false, loading: false }); return }
+  if (!session) { update({ user: null, needsSignup: false, needsRejoin: false, suspended: false, loading: false }); return }
   try {
     // Existing-member login is separate from explicit signup with versioned consent.
     let user = memberSession(await apiCall('me', 'GET', session.access_token))
     if (register) user = memberSession(await apiCall('session', 'POST', session.access_token))
-    if (version === generation) { update({ user, needsSignup: false, needsRejoin: false, error: null, loading: false }) }
+    if (version === generation) { update({ user, needsSignup: false, needsRejoin: false, suspended: false, error: null, loading: false }) }
   } catch (error) {
     if (version !== generation) return
     if (error instanceof AuthFailure && error.status === 404 && error.message === 'MEMBER_NOT_REGISTERED') {
@@ -83,10 +95,23 @@ async function validate(session: Session | null, register = false) {
       return
     }
     if (error instanceof AuthFailure && error.message === 'MEMBER_WITHDRAWN') {
-      update({ user: null, needsSignup: freshAccountAfterWithdrawal, needsRejoin: !freshAccountAfterWithdrawal, error: null, loading: false })
+      // With the member data documents a withdrawn member starts over; before them the old account is restored.
+      const documents = await readDocumentVersion()
+      if (version !== generation) return
+      if (documents.status === 'failed') { update({ user: null, needsSignup: false, needsRejoin: false, error: message(null), loading: false }); return }
+      const fresh = documents.status === 'unknown' || documents.version === memberDataPolicyVersion
+      update({ user: null, needsSignup: fresh, needsRejoin: !fresh, error: null, loading: false })
       return
     }
-    update({ user: null, needsSignup: false, needsRejoin: false, error: message(error), loading: false })
+    if (error instanceof AuthFailure && error.message === 'MEMBER_SUSPENDED' && signInPage()) {
+      const documents = await readDocumentVersion()
+      if (version !== generation) return
+      if (signInPage() && documents.status === 'known' && documents.version === memberDataPolicyVersion) {
+        update({ user: null, needsSignup: false, needsRejoin: false, suspended: true, error: message(error), loading: false })
+        return
+      }
+    }
+    update({ user: null, needsSignup: false, needsRejoin: false, suspended: false, error: message(error), loading: false })
     // A closed account area admits operators only; anyone else drops the provider session too.
     if (error instanceof AuthFailure && ([401, 403].includes(error.status) || error.message === 'FEATURE_CLOSED')) await forgetLocalSession()
   }
@@ -100,7 +125,7 @@ export function initializeAuth() {
     if (!authClient) { update({ loading: false }); return }
     authClient.auth.onAuthStateChange((event, session) => {
       if (!ready) return
-      if (event === 'SIGNED_OUT') { generation++; update({ user: null, needsSignup: false, needsRejoin: false, loading: false }) }
+      if (event === 'SIGNED_OUT') { generation++; update({ user: null, needsSignup: false, needsRejoin: false, suspended: false, loading: false }) }
       else if (!state.busy && (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN')) {
         // Leave the Supabase callback before making asynchronous auth calls.
         const version = generation
@@ -157,7 +182,8 @@ export async function completeSignup(consent: SignupConsent): Promise<'complete'
   } catch (error) {
     if (version !== generation) return 'failed'
     update({ error: error instanceof AuthFailure ? message(error) : '가입을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.' })
-    if (error instanceof AuthFailure && error.status === 401) { update({ busy: false }); await forgetLocalSession() }
+    // An account being erased can only come back through a new login.
+    if (error instanceof AuthFailure && (error.status === 401 || error.message === 'ACCOUNT_ERASURE_PENDING')) { update({ busy: false }); await forgetLocalSession() }
     return error instanceof AuthFailure && error.message === 'SIGNUP_DOCUMENTS_CHANGED' ? 'documents-changed' : 'failed'
   } finally { if (version === generation) update({ busy: false }) }
 }
@@ -194,31 +220,62 @@ export async function completeRejoin(): Promise<boolean> {
     if (error instanceof AuthFailure && error.status === 401) {
       await forgetLocalSession().catch(() => undefined)
       update({ busy: false, user: null, needsSignup: false, needsRejoin: false, error: '다시 로그인한 뒤 재가입을 확인해 주세요.' })
-    } else update({ error: '재가입을 완료하지 못했어요. 다시 시도하거나 문의해 주세요.' })
+    } else if (error instanceof AuthFailure && error.message === 'REJOIN_REQUIRES_SIGNUP') update({ needsSignup: true, needsRejoin: false })
+    else update({ error: '재가입을 완료하지 못했어요. 다시 시도하거나 문의해 주세요.' })
     return false
   } finally { if (version === generation) update({ busy: false }) }
 }
 
-export async function withdrawAccount(checkOnly = false): Promise<'complete' | 'unconfirmed' | 'active'> {
-  if (!authClient || state.busy || !state.user) throw new Error('AUTH_REQUIRED')
+/** The suspended member did not ask for withdrawal, or left the login page. The notice stays. */
+export async function dropSuspendedLogin() {
+  if (state.busy || !state.suspended) return
+  generation++
+  update({ suspended: false })
+  await forgetLocalSession().catch(() => undefined)
+}
+
+/** The only notices the login page shows; anything else in the navigation state is ignored. */
+export const withdrawalNotices = {
+  complete: '탈퇴가 완료됐어요.',
+  received: '탈퇴 요청을 접수했어요. 이용이 제한된 계정이라 운영자가 확인한 뒤 처리해요.',
+}
+/** `received`: a suspended member's request waits for an operator. `unavailable` and `changed`: nothing happened. */
+export type WithdrawalResult = 'complete' | 'received' | 'unavailable' | 'changed' | 'unconfirmed' | 'active'
+export async function withdrawAccount(checkOnly = false): Promise<WithdrawalResult> {
+  const { suspended } = state
+  if (!authClient || state.busy || !(state.user || suspended)) throw new Error('AUTH_REQUIRED')
   const version = ++generation
   update({ busy: true, error: null })
   try {
     const { data, error } = await authClient.auth.getSession()
     if (error || !data.session || version !== generation) throw new Error('AUTH_REQUIRED')
-    let confirmed = false
-    if (!checkOnly) {
-      try { await apiCall('/me/withdrawal', 'POST', data.session.access_token); confirmed = true }
-      catch (error) { confirmed = error instanceof AuthFailure && error.message === 'MEMBER_WITHDRAWN' }
+    let confirmed = false, received = false
+    // Asking again is safe for a suspended member, and nothing else tells whether the request arrived.
+    if (!checkOnly || suspended) {
+      try {
+        const answer = await apiCall('/me/withdrawal', 'POST', data.session.access_token) as { status?: unknown } | null
+        received = answer?.status === 'received'
+        confirmed = !received
+      } catch (error) {
+        if (error instanceof AuthFailure && error.message === 'WITHDRAWAL_UNAVAILABLE') return 'unavailable'
+        if (error instanceof AuthFailure && error.message === 'MEMBER_STATUS_CHANGED') return 'changed'
+        if (suspended && error instanceof AuthFailure && error.message === 'MEMBER_SUSPENDED') return 'unavailable'
+        if (suspended && error instanceof AuthFailure && error.status === 401) {
+          update({ busy: false, suspended: false, error: message(error) })
+          await forgetLocalSession().catch(() => undefined)
+          return 'unconfirmed'
+        }
+        confirmed = isWithdrawn(error)
+      }
     }
-    if (!confirmed) {
+    if (!confirmed && !received && !suspended) {
       try { await apiCall('me', 'GET', data.session.access_token); return 'active' }
-      catch (error) { confirmed = error instanceof AuthFailure && error.message === 'MEMBER_WITHDRAWN' }
+      catch (error) { confirmed = isWithdrawn(error) }
     }
     if (version !== generation) throw new Error('ACCOUNT_CHANGED')
-    if (!confirmed) return 'unconfirmed'
+    if (!confirmed && !received) return 'unconfirmed'
     await forgetLocalSession().catch(() => undefined)
-    update({ busy: false, user: null, needsSignup: false, needsRejoin: false, error: null })
-    return 'complete'
+    update({ busy: false, user: null, needsSignup: false, needsRejoin: false, suspended: false, error: null })
+    return received ? 'received' : 'complete'
   } finally { if (version === generation) update({ busy: false }) }
 }

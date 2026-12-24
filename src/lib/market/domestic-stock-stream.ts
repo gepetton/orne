@@ -1,9 +1,10 @@
 import { retryAfterMs } from '../retry-after'
 import { liveNumber, unavailableQuote, type LiveQuote } from './api'
 import { domesticPriceAttribution, marketTimeKst } from './domestic-stock-quotes'
+import { domesticCloseReplaced, nextDomesticCloseCheck } from './domestic-closes'
 import { domesticDailySeconds } from './domestic-stock-history-format'
 import {
-  domesticKrwSources, domesticMinutePageSize, hyperliquidDomesticSource, parseMinuteBars, validDomesticNumber,
+  domesticMinutePageSize, domesticSourceNames, domesticStockNames, parseMinuteBars, validDomesticNumber,
   validDomesticStamp, type SampledCandle,
 } from './domestic-stock-view-format'
 import { marketOrigin } from './http'
@@ -17,11 +18,15 @@ import { subscribeTabView, tabStreamSupported } from './tab-stream'
  */
 
 type DisplayPrice = {
+  sourceInstrument: string
   state: 'available' | 'delayed'; value: string; asOf: string; expiresAt: string; fxObservedAt: string
   fxSource?: 'open_exchange_rates'
   closesAt: string | null; baselineKrw: string | null; absolute: string | null; percent: string | null; basisFxSource: 'provider' | 'manual' | null
+  /** The server sent this comparison with its last display, judged by its own holiday calendar. */
+  serverKept?: true
 }
-type LastDisplay = Pick<DisplayPrice, 'value' | 'asOf' | 'fxObservedAt' | 'fxSource'> & { state: 'retained' }
+type Comparison = { closesAt: string; baselineKrw: string; absolute: string; percent: string; basisFxSource: 'provider' | 'manual' }
+type LastDisplay = Pick<DisplayPrice, 'sourceInstrument' | 'value' | 'asOf' | 'fxObservedAt' | 'fxSource'> & { state: 'retained'; comparison: Comparison | null }
 type DisplayRows = Map<string, DisplayPrice | LastDisplay | null>
 type Series = Record<string, SampledCandle[]>
 type Listener = (quotes: Record<string, LiveQuote>) => void
@@ -33,6 +38,8 @@ export const domesticSnapshotPollMs = 4_000
 const maxSnapshotBackoffMs = 30_000
 // Without the socket capability, check it again after this long (the capability is cached 5 min).
 const capabilityRecheckMs = 60_000
+// A detail view whose source changed is read again after this long; a repeat within a minute waits longer.
+const sourceRereadMs = 1_000, repeatedRereadMs = 10_000
 
 function sameBar(a: SampledCandle, b: SampledCandle) {
   return a.time === b.time && a.open === b.open && a.high === b.high && a.low === b.low && a.close === b.close
@@ -51,7 +58,7 @@ function utcInstantKey(stamp: string) {
   return seconds + fraction.padEnd(9, '0')
 }
 
-function hourlyCloseComparison(raw: unknown, price: DisplayPrice) {
+function hourlyCloseComparison(raw: unknown, price: Pick<DisplayPrice, 'asOf' | 'fxObservedAt' | 'fxSource'> & { closesAt?: string | null }): Comparison | null {
   if (price.fxSource !== 'open_exchange_rates' || !raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const { fxSource, fxPublishedAt, closesAt, baselineKrw, absolute, percent, basisFxSource } = raw as Record<string, unknown>
   if (fxSource !== price.fxSource || basisFxSource !== 'provider' || !validDomesticStamp(fxPublishedAt) ||
@@ -63,20 +70,29 @@ function hourlyCloseComparison(raw: unknown, price: DisplayPrice) {
   return { closesAt, baselineKrw, absolute, percent, basisFxSource } as const
 }
 
-function readRows(items: unknown, now: number, expected: Map<string, string>, full: boolean): DisplayRows {
+/** Optional on a last display. Anything incomplete reads as absent, so the price still shows. */
+function lastComparison(raw: object, asOf: string): Comparison | null {
+  const { closesAt, baselineKrw, absolute, percent, basisFxSource } = raw as Record<string, unknown>
+  if (!validDomesticStamp(closesAt) || Date.parse(closesAt) > Date.parse(asOf) || !validDomesticNumber(baselineKrw, true) ||
+      !validDomesticNumber(absolute) || !validDomesticNumber(percent) || (basisFxSource !== 'provider' && basisFxSource !== 'manual')) return null
+  return { closesAt, baselineKrw, absolute, percent, basisFxSource }
+}
+
+function readRows(items: unknown, now: number, expected: Set<string>, full: boolean) {
   if (!Array.isArray(items) || items.length > expected.size || (full && items.length !== expected.size)) {
     throw new Error('Invalid domestic quote packet')
   }
-  const seen: DisplayRows = new Map()
+  const seen: DisplayRows = new Map(), sources = new Map<string, string>()
   for (const item of items) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('Invalid domestic quote')
     const row: Record<string, unknown> = item
     const { instrumentId, sourceInstrument, state, value, asOf, expiresAt, fxObservedAt,
       closesAt, baselineKrw, absolute, percent, basisFxSource } = row
     if (typeof instrumentId !== 'string' || typeof sourceInstrument !== 'string' ||
-        sourceInstrument !== expected.get(instrumentId) || seen.has(instrumentId)) {
+        !expected.has(instrumentId) || !domesticSourceNames(instrumentId).includes(sourceInstrument) || seen.has(instrumentId)) {
       throw new Error('Invalid domestic instrument')
     }
+    sources.set(instrumentId, sourceInstrument)
     if (row.displayInvalidated === true) { seen.set(instrumentId, null); continue }
     if (state === 'unavailable') {
       const last = row.lastDisplay
@@ -84,9 +100,13 @@ function readRows(items: unknown, now: number, expected: Map<string, string>, fu
           && 'value' in last && validDomesticNumber(last.value, true)
           && 'asOf' in last && validDomesticStamp(last.asOf) && Date.parse(last.asOf) <= now
           && 'fxObservedAt' in last && validDomesticStamp(last.fxObservedAt) && Date.parse(last.fxObservedAt) <= now) {
-        seen.set(instrumentId, { state: 'retained', value: last.value, asOf: last.asOf, fxObservedAt: last.fxObservedAt,
-          ...('fxSource' in last && last.fxSource === 'open_exchange_rates' && { fxSource: last.fxSource }),
-        })
+        const display = { sourceInstrument, value: last.value, asOf: last.asOf, fxObservedAt: last.fxObservedAt,
+          ...('fxSource' in last && last.fxSource === 'open_exchange_rates' && { fxSource: last.fxSource }) } satisfies Partial<LastDisplay>
+        const legacy = lastComparison(last, last.asOf)
+        // Just after a close only the hourly comparison is with it, as on a live row.
+        const hourly = 'hourlyComparison' in last
+          ? hourlyCloseComparison(last.hourlyComparison, { ...display, closesAt: legacy?.closesAt }) : null
+        seen.set(instrumentId, { state: 'retained', ...display, comparison: hourly ?? legacy })
       } else seen.set(instrumentId, null)
       continue
     }
@@ -104,7 +124,7 @@ function readRows(items: unknown, now: number, expected: Map<string, string>, fu
       seen.set(instrumentId, null)
       continue
     }
-    const price = { state, value, asOf, expiresAt, fxObservedAt, fxSource } satisfies Partial<DisplayPrice>
+    const price = { sourceInstrument, state, value, asOf, expiresAt, fxObservedAt, fxSource } satisfies Partial<DisplayPrice>
     let current: DisplayPrice = { ...price, closesAt: null, baselineKrw: null, absolute: null, percent: null, basisFxSource: null }
     if ([closesAt, baselineKrw, absolute, percent, basisFxSource].some(field => field !== undefined)) {
       if (!validDomesticStamp(closesAt) || Date.parse(closesAt) > Math.min(observed, fxAt) ||
@@ -112,26 +132,35 @@ function readRows(items: unknown, now: number, expected: Map<string, string>, fu
           (basisFxSource !== 'provider' && basisFxSource !== 'manual')) throw new Error('Invalid domestic comparison')
       current = { ...price, closesAt, baselineKrw, absolute, percent, basisFxSource }
     }
-    const hourly = hyperliquidDomesticSource(instrumentId) === sourceInstrument
-      ? hourlyCloseComparison(row.hourlyComparison, current) : null
+    const hourly = hourlyCloseComparison(row.hourlyComparison, current)
     seen.set(instrumentId, hourly ? { ...current, ...hourly } : current)
   }
-  return seen
+  return { rows: seen, sources }
 }
 
-// An older API sends a brief Binance input-timing pause as `unavailable` with only the last
-// display. When that display is exactly the price already shown with a comparison, keep the
-// comparison as delayed until the price's own deadline (at most a minute after it was observed).
-// Any other value, time or FX observation clears it, as before.
-const comparisonHoldMs = 60_000
+const comparisonReplaced = (price: DisplayPrice, now: number) =>
+  !price.closesAt || (!price.serverKept && domesticCloseReplaced(price.closesAt, price.asOf, now))
+
+// The last price with a comparison, shared by the list and detail feeds so both keep the same one.
+const compared = new Map<string, DisplayPrice>()
+// When the book is quiet the API sends `unavailable` with only the last display. While that is
+// exactly the price already shown, it is still the current price, so its comparison stays for as
+// long as it does. A withdrawal, another value, time or FX observation, or a new close clears it.
 function holdComparison(next: DisplayRows, shown: DisplayRows, now: number) {
   for (const [id, row] of next) {
-    const last = shown.get(id)
-    if (row?.state !== 'retained' || !last || last.state === 'retained' || last.percent === null) continue
-    if (row.value !== last.value || row.asOf !== last.asOf || row.fxObservedAt !== last.fxObservedAt ||
-        row.fxSource !== last.fxSource) continue
-    if (now - Date.parse(last.asOf) >= comparisonHoldMs || Date.parse(last.expiresAt) <= now) continue
-    next.set(id, { ...last, state: 'delayed' })
+    if (row?.state !== 'retained') {
+      if (row && row.percent !== null) compared.set(id, row)
+      else compared.delete(id)
+      continue
+    }
+    // A comparison the server sent and then left out is withdrawn, so that row is not a source.
+    const last = [shown.get(id), compared.get(id)].find((price): price is DisplayPrice =>
+      !!price && price.state !== 'retained' && !price.serverKept && price.percent !== null && price.sourceInstrument === row.sourceInstrument && price.value === row.value && price.asOf === row.asOf
+      && price.fxObservedAt === row.fxObservedAt && price.fxSource === row.fxSource)
+    const { comparison, ...display } = row
+    const held: DisplayPrice | null = comparison ? { ...display, expiresAt: last?.expiresAt ?? row.asOf, ...comparison, state: 'delayed', serverKept: true }
+      : last ? { ...last, state: 'delayed' } : null
+    if (held && !comparisonReplaced(held, now)) next.set(id, held)
   }
 }
 
@@ -148,10 +177,12 @@ function dailyValid(bars: Series, now: number) {
 }
 
 function createFeed(instrument?: string, onEmpty?: () => void, poll = false) {
-  const expected = new Map([...domesticKrwSources].filter(([id]) => !instrument || id === instrument))
-  const detailSource = instrument ? expected.get(instrument) : undefined
+  const expected = new Set([...domesticStockNames.keys()].filter(id => !instrument || id === instrument))
   const listeners = new Set<Subscriber>()
   let rows: DisplayRows = new Map()
+  // The contract each row came from last; the bars held here are always of the same one.
+  let sources = new Map<string, string>()
+  let sourceChangedAt = 0
   let bars: Series = {}
   let dailyBars: Series = {}
   let quotes: Record<string, LiveQuote> = {}
@@ -173,18 +204,24 @@ function createFeed(instrument?: string, onEmpty?: () => void, poll = false) {
     for (const listener of listeners) listener.fallback?.(active)
   }
 
-  function publish(changed = new Set(expected.keys())) {
+  function publish(changed = new Set(expected)) {
     clearTimeout(expiry)
     if (!hasSnapshot || fallbackActive) return
     const now = Date.now()
     let nextExpiry = Infinity
     const updated: Record<string, LiveQuote> = {}
-    for (const [id, sourceInstrument] of expected) {
+    for (const id of expected) {
+      const sourceInstrument = sources.get(id)
+      if (!sourceInstrument) continue
       const row = rows.get(id)
       const current = row && row.state !== 'retained' ? row : null
       const deadline = current ? Date.parse(current.expiresAt) : 0
       if (deadline > now) nextExpiry = Math.min(nextExpiry, deadline)
-      if (!changed.has(id) && !(deadline <= now && quotes[id]?.displayExpiresAt)) continue
+      // A price past its deadline stays the last display, with its comparison until a new close.
+      const kept = current && deadline <= now && !poll && !comparisonReplaced(current, now) ? current : null
+      if (kept && !kept.serverKept) nextExpiry = Math.min(nextExpiry, nextDomesticCloseCheck(kept.asOf, now))
+      const shown = quotes[id]
+      if (!changed.has(id) && !(deadline <= now && (shown?.displayExpiresAt || (!kept && shown?.percent != null)))) continue
       const market = {
         sourceInstrument, sampledBars: bars[sourceInstrument], dailyBars: dailyBars[sourceInstrument],
         // The polled list keeps the fallback display: stored charts, no retained last price.
@@ -192,23 +229,25 @@ function createFeed(instrument?: string, onEmpty?: () => void, poll = false) {
         fxSource: row?.fxSource, fxObservedAt: row?.fxObservedAt ?? null, closesAt: current?.closesAt ?? null,
         baselineKrw: current?.baselineKrw ?? null, basisFxSource: current?.basisFxSource ?? null,
       }
+      const closeNotes: string[] = []
+      if (current?.baselineKrw && current.closesAt) {
+        closeNotes.push(`마감 기준: ${marketTimeKst(current.closesAt)} · ${liveNumber(current.baselineKrw, 0)}원`)
+        if (current.basisFxSource === 'manual') closeNotes.push('마감 기준가에는 수동 지정 환율을 적용했습니다.')
+      }
       const unavailable = { ...unavailableQuote('unavailable'), currency: 'KRW', domesticMarket: market }
       if (!row || row.state === 'retained' || deadline <= now) {
         if (poll || !row) { updated[id] = unavailable; continue }
         const { source, sourceUrl } = domesticPriceAttribution(sourceInstrument.startsWith('hyperliquid:'), row.fxSource)
         updated[id] = {
           ...unavailable, status: 'delayed', delayed: true, value: row.value, asOf: row.asOf, source, sourceUrl,
-          domesticMarket: { ...market, lastDisplayOnly: true, baselineKrw: null, closesAt: null, basisFxSource: null },
+          ...(kept && { absolute: kept.absolute, percent: kept.percent, comparison: '마감 대비', sessionCloseComparison: true, notices: closeNotes, comparisonNotices: closeNotes }),
+          domesticMarket: { ...market, lastDisplayOnly: true, ...(!kept && { baselineKrw: null, closesAt: null, basisFxSource: null }) },
         }
         continue
       }
       const hyperliquid = sourceInstrument.startsWith('hyperliquid:')
       const { formula, source, sourceUrl, timeLabel } = domesticPriceAttribution(hyperliquid, row.fxSource)
-      const notes = [formula, `${timeLabel}: ${marketTimeKst(row.fxObservedAt)}`]
-      if (row.baselineKrw && row.closesAt) {
-        notes.push(`마감 기준: ${marketTimeKst(row.closesAt)} · ${liveNumber(row.baselineKrw, 0)}원`)
-        if (row.basisFxSource === 'manual') notes.push('마감 기준가에는 수동 지정 환율을 적용했습니다.')
-      }
+      const notes = [formula, `${timeLabel}: ${marketTimeKst(row.fxObservedAt)}`, ...closeNotes]
       const delayed = row.state === 'delayed'
       updated[id] = {
         ...unavailable, status: delayed ? 'delayed' : 'single_market', delayed,
@@ -227,11 +266,15 @@ function createFeed(instrument?: string, onEmpty?: () => void, poll = false) {
     }
   }
 
+  /** False when a detail view's source changed between snapshots: nothing is applied, and the view must be read again. */
   function receivePacket(json: unknown, snapshot: boolean) {
     if (!json || typeof json !== 'object' || Array.isArray(json)) throw new Error('Invalid domestic stream packet')
     const packet = json as Record<string, unknown>
     const now = Date.now()
-    const nextRows = readRows(packet.items, now, expected, snapshot)
+    const { rows: nextRows, sources: nextSources } = readRows(packet.items, now, expected, snapshot)
+    const detailSource = instrument && (nextSources.get(instrument) ?? sources.get(instrument))
+    // A partial frame cannot replace the earlier source's bars, only a snapshot can.
+    if (!snapshot && detailSource && detailSource !== sources.get(instrument)) return false
     holdComparison(nextRows, rows, now)
     const changed = new Set(nextRows.keys())
     let nextBars = snapshot ? {} : bars
@@ -275,11 +318,21 @@ function createFeed(instrument?: string, onEmpty?: () => void, poll = false) {
     }
 
     rows = snapshot ? nextRows : new Map([...rows, ...nextRows])
+    sources = new Map([...sources, ...nextSources])
     bars = nextBars
     dailyBars = nextDays
     hasSnapshot = true
     setFallback(false)
     publish(changed)
+    return true
+  }
+
+  /** Resubscribes for a fresh snapshot of this view. */
+  function reread(delay: number) {
+    detachView?.()
+    detachView = undefined
+    clearTimeout(retry)
+    if (listeners.size) retry = setTimeout(connect, delay)
   }
 
   function attachView() {
@@ -295,16 +348,16 @@ function createFeed(instrument?: string, onEmpty?: () => void, poll = false) {
           clearTimeout(retry)
         }
         try {
-          receivePacket(data, snapshot)
-          ready = true
+          ready = receivePacket(data, snapshot)
           failures = 0
+          if (!ready) {
+            const now = Date.now()
+            reread(now - sourceChangedAt < 60_000 ? repeatedRereadMs : sourceRereadMs)
+            sourceChangedAt = now
+          }
         } catch {
-          // Resubscribe for a fresh snapshot of this view.
           ready = false
-          detachView?.()
-          detachView = undefined
-          clearTimeout(retry)
-          if (listeners.size) retry = setTimeout(connect, Math.min(30_000, 3000 * 2 ** Math.min(failures++, 4)))
+          reread(Math.min(30_000, 3000 * 2 ** Math.min(failures++, 4)))
         }
       },
       unavailable() {
@@ -418,6 +471,7 @@ function createFeed(instrument?: string, onEmpty?: () => void, poll = false) {
         viewRefused = false
         failures = 0
         rows = new Map()
+        sources = new Map()
         bars = {}
         dailyBars = {}
         quotes = {}

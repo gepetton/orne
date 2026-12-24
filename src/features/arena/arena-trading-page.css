@@ -8,16 +8,19 @@
     gap:16px;
     margin-bottom:8px;
   }
-  .arena-home-link, .arena-trade-modes button {
+  .arena-home-link {
     display:inline-flex;
     align-items:center;
     min-height:44px;
     font-size:14px;
     font-weight:600;
   }
-  .arena-trade-modes { gap:16px; margin-left:auto; }
   .arena-activity-header { display:flex; align-items:baseline; gap:24px; border-bottom:1px solid var(--terminal-line); }
   .arena-activity-header .activity-tabbar { gap:inherit; border-bottom:0; }
+  /* Same tab height as practice: 56px beside the desktop panels, 52px on a phone. */
+  .arena-activity-header .activity-tabbar [role=tab] { padding-block:17px 16px; }
+  @media (min-width:1024px) { .arena-activity-header .activity-tabbar { gap:28px; } }
+  @media (max-width:767px) { .arena-activity-header .activity-tabbar [role=tab] { padding-block:16px 12px; } }
   .arena-visibility-control { margin-inline-start:auto; }
   .arena-visibility-actions { display:inline-flex; align-items:center; font-size:13px; }
   .arena-visibility-control [role=switch] { display:inline-flex; align-items:center; gap:8px; min-height:44px; color:var(--terminal-muted); font-size:13px; white-space:nowrap; cursor:pointer; }
@@ -26,14 +29,7 @@
   @media (max-width:540px) {
     .arena-activity-header { gap:12px; }
     .arena-terminal-toolbar { flex-wrap:wrap; column-gap:10px; row-gap:0; }
-    .arena-trade-modes { gap:10px; }
   }
-  .arena-trade-modes button {
-    border-bottom:2px solid transparent;
-    color:var(--ob-text-muted);
-    cursor:pointer;
-  }
-  .arena-trade-modes button[aria-pressed=true] { color:var(--ob-text); border-color:currentColor; }
   .arena-order-column { display:flex; align-self:stretch; min-width:0; }
   .arena-order-column > .terminal-ticket { flex:1; }
 }
@@ -56,12 +52,14 @@
 }
 
 .arena-rank-share { grid-template-columns:auto max-content; gap:4px 12px; }
+.arena-performance-note { margin:-4px 0 12px; color:var(--ob-text-muted); font-size:12px; }
 .arena-rank-share h3 { margin:0; color:var(--ob-text-muted); font-size:13px; font-weight:500; }
 .arena-rank-share .asset-share-feedback { grid-column:1 / -1; min-width:0; text-align:start; }
 @media (min-width:1024px) {
   .arena-performance-row { grid-template-columns:minmax(0,1fr) 125px; align-items:start; }
   .arena-rank-share { grid-template-columns:minmax(0,1fr); gap:2px; padding-inline-start:12px; border-inline-start:1px solid var(--terminal-line); }
 }
+.mobile-account-card .arena-rank-share { margin-top:8px; }
 .arena-rank-share .detail-share-actions { gap:0; }
 .arena-rank-share .detail-share-actions .detail-share { display:inline-grid; place-items:center; width:36px; height:36px; padding:0; background:transparent; border:0; box-shadow:none; }
 .arena-rank-share .detail-social-share img { width:22px; height:22px; object-fit:contain; }

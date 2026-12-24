@@ -7,6 +7,11 @@ export const maxDomesticStockHistoryOhlcBytes = 524_288
 const method = 'hyperliquid-ecb-daily-v1'
 export const domesticDailySeconds = 86_400
 const sources = ['SAMSUNG', 'SKHYNIX', 'HYUNDAI'].map(symbol => hyperliquidDomesticSource(`binance:${symbol}USDT`))
+// One document holds one source for all three stocks, so a chart never joins bars of two contracts.
+const dailySources = new Map([
+  ['hyperliquid-krw-daily-ohlc-v2', sources],
+  ['binance-krw-daily-ohlc-v1', ['SAMSUNG', 'SKHYNIX', 'HYUNDAI'].map(symbol => `binance:${symbol}USDT`)],
+])
 export type DomesticHistoryPoint = { time: number; value: number }
 type DomesticDailyCandle = { time: number; open: number; high: number; low: number; close: number }
 
@@ -40,19 +45,20 @@ export function parseDomesticStockHistory(source: string, now: number) {
 export function parseDomesticStockHistoryOhlc(source: string, now: number) {
   if (source.length > maxDomesticStockHistoryOhlcBytes) return null
   const html = source.trim()
-  const match = /^<section data-method="hyperliquid-krw-daily-ohlc-v2" data-live-from="(\d{4}-\d{2}-\d{2})" data-provisional-day="(\d{4}-\d{2}-\d{2})"><samp data-bars="([A-Za-z0-9+/=]+)"><\/samp><\/section>$/.exec(html)
+  const match = /^<section data-method="([a-z0-9-]+)" data-live-from="(\d{4}-\d{2}-\d{2})" data-provisional-day="(\d{4}-\d{2}-\d{2})"><samp data-bars="([A-Za-z0-9+/=]+)"><\/samp><\/section>$/.exec(html)
   if (!match) return null
-  const [, liveFromDate, provisionalDate, encoded] = match
-  if (!liveFromDate || !provisionalDate || !encoded) return null
+  const [, dailyMethod, liveFromDate, provisionalDate, encoded] = match
+  const expected = dailySources.get(dailyMethod ?? '')
+  if (!expected || !liveFromDate || !provisionalDate || !encoded) return null
   const liveFrom = parseUtcDay(liveFromDate)
   const provisionalTime = parseUtcDay(provisionalDate)
   if (liveFrom === null || provisionalTime === null || liveFrom > provisionalTime || provisionalTime * 1000 > now) return null
   try {
     const data: unknown = JSON.parse(atob(encoded))
-    if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length !== sources.length) return null
+    if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length !== expected.length) return null
     const series: Record<string, DomesticDailyCandle[]> = {}
     for (const [instrument, values] of Object.entries(data)) {
-      if (!sources.includes(instrument) || !Array.isArray(values) || values.length < 1 || values.length > 1000) return null
+      if (!expected.includes(instrument) || !Array.isArray(values) || values.length < 1 || values.length > 1000) return null
       let prior = 0
       const bars: DomesticDailyCandle[] = []
       for (const entry of values) {

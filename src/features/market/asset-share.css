@@ -35,20 +35,42 @@
 .asset-share-options > button:disabled { opacity:.5; cursor:wait; }
 .asset-share-options :is(button,a):focus-visible,.detail-share-actions button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:3px; }
 
+/* Kakao card: a small bubble under the Kakao button on wider screens, a bottom sheet on phones. */
 .feature-dialog.kakao-card-dialog {
-  width:360px; max-width:calc(100vw - 32px); max-height:calc(100dvh - 40px); margin:auto;
-  padding:0; overflow:auto;
-  background:var(--ob-background); color:var(--ob-text);
+  width:320px; max-width:calc(100vw - 32px); max-height:calc(100dvh - 40px); margin:auto;
+  padding:12px; overflow:visible;
+  background:var(--ob-background); color:var(--ob-text); border:1px solid var(--ob-border); border-radius:14px;
 }
-.kakao-card-dialog > header { display:flex; align-items:center; justify-content:space-between; padding:8px 12px 8px 18px; }
-.kakao-card-dialog h2 { font-size:16px; font-weight:650; }
-.kakao-card-body { padding:0 14px 14px; }
-.kakao-card-body > img { width:100%; height:auto; display:block; border-radius:8px; }
-.kakao-card-body p { font-size:13px; color:var(--ob-text-muted); margin:12px 4px; }
+.feature-dialog.kakao-card-dialog[data-anchored] { position:fixed; inset:var(--kakao-card-top) auto auto var(--kakao-card-left); margin:0; }
+.kakao-card-dialog[data-anchored]::backdrop { background:transparent; }
+.kakao-card-dialog[data-anchored]::before {
+  content:''; position:absolute; top:-7px; left:calc(var(--kakao-card-arrow) - 6px); width:12px; height:12px;
+  background:inherit; border-left:1px solid var(--ob-border); border-top:1px solid var(--ob-border); transform:rotate(45deg);
+}
+.kakao-card-dialog > header { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.kakao-card-body { display:flex; flex-direction:column; gap:12px; }
+.kakao-card-body > img { width:100%; height:auto; display:block; border-radius:10px; }
+.kakao-card-body p { font-size:13px; color:var(--ob-text-muted); margin:0 4px; }
 .kakao-card-body button {
-  width:100%; min-height:44px; margin-top:10px; border-radius:7px; background:var(--ob-surface);
+  width:100%; min-height:44px; border-radius:10px; background:var(--ob-surface);
   border:1px solid var(--ob-border); font-size:14px; font-weight:600; cursor:pointer;
 }
+.kakao-card-body .kakao-card-send { display:flex; background:var(--orne-kakao); color:color-mix(in srgb, var(--orne-ink) 85%, transparent); border:0; }
 .kakao-card-body button:disabled { opacity:.55; cursor:wait; }
-.kakao-card-send { display:flex; }
-.kakao-card-send img { width:24px; height:24px; object-fit:contain; } }
+.kakao-card-send img { width:20px; height:20px; object-fit:contain; }
+@media (max-width:767px) {
+  .feature-dialog.kakao-card-dialog, .feature-dialog.kakao-card-dialog[data-anchored] {
+    position:fixed; inset:auto 0 0; width:100%; max-width:100%; max-height:calc(100dvh - 24px); margin:0; overflow:auto;
+    padding:10px 20px calc(24px + env(safe-area-inset-bottom)); border:0; border-radius:20px 20px 0 0;
+  }
+  .feature-dialog.kakao-card-dialog::backdrop { background:color-mix(in srgb, var(--orne-brand-graphite) 30%, transparent); }
+  .feature-dialog.kakao-card-dialog::before {
+    content:''; position:static; display:block; width:36px; height:4px; margin:0 auto 14px;
+    border:0; border-radius:2px; background:var(--ob-border); transform:none;
+  }
+  .kakao-card-body .kakao-card-send { min-height:52px; font-size:16px; }
+}
+@media (max-width:767px) and (prefers-reduced-motion:no-preference) {
+  .feature-dialog.kakao-card-dialog { animation:kakao-sheet-in .22s ease-out; }
+  @keyframes kakao-sheet-in { from { transform:translateY(100%); } }
+} }

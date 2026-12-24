@@ -133,7 +133,7 @@ export default defineConfig(({ command, mode }) => {
   if (previewHost && !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.ts\.net$/.test(previewHost)) {
     throw new Error('ORNE_MOBILE_PREVIEW_HTTPS_HOST must be an exact Tailscale DNS hostname')
   }
-  const publicMarketPaths = '^/api/v1/(site-status|indices/kospi-estimate|fx/reference-rates|macro/snapshot|macro/series/[a-z0-9-]+/observations|instruments/reference-prices|instruments/binance(%3A|:)[A-Z0-9]+/(reference-price|reference-bars|bars|candles)|competitions(/[A-Za-z0-9%:._~-]+)*)(\\?|$)'
+  const publicMarketPaths = '^/api/v1/(site-status|indices/kospi-estimate|fx/reference-rates|macro/snapshot|macro/series/[a-z0-9-]+/observations|instruments/reference-prices|instruments/binance(%3A|:)[A-Z0-9]+/(reference-price|reference-bars|candles)|competitions(/[A-Za-z0-9%:._~-]+)*)(\\?|$)'
   return {
     envDir: browserTest ? false : undefined,
     define: { 'import.meta.env.ORNE_MOBILE_PREVIEW': JSON.stringify(mobilePreview) },

@@ -96,7 +96,8 @@ test('a status without areas (older API) keeps every menu as before', async ({ p
   await expect(nav.getByRole('link', { name: '오르네 Arena' })).toBeVisible()
   await expect(page.getByRole('link', { name: '로그인' })).toBeVisible()
   await page.goto('/practice')
-  await expect(page.getByText('로그인 후 이용하세요')).toBeVisible()
+  // Guests see practice itself and are asked to log in only to trade.
+  await expect(page.getByRole('link', { name: '로그인하고 매수하기' })).toBeVisible()
 })
 
 test('admin area switch confirms a risky change with before and after values', async ({ page }) => {
@@ -174,7 +175,7 @@ test('admin kill switches pause orders or execution and are disabled against an 
   await page.route('https://api.orne.test/api/v1/admin/site-features**', async route => {
     if (route.request().method() === 'GET') return route.fulfill({ json: areas })
     const body = route.request().postDataJSON(); writes.push(body)
-    areas = { ...areas, features: { ...areas.features, execution: false }, version: 6 }
+    areas = { ...areas, features: { ...areas.features, ...body.data }, version: areas.version + 1 }
     return route.fulfill({ json: { id: 'site-features', after: areas } })
   })
   await page.goto('/admin')
@@ -191,6 +192,33 @@ test('admin kill switches pause orders or execution and are disabled against an 
   await expect(dialog).toHaveCount(0)
   await expect(execution).toHaveText('정지')
   expect(writes[0]).toMatchObject({ expectedVersion: 5, data: { execution: false }, reason: '호가 이상 확인 중' })
+
+  // The later switches stay hidden until the API sends them.
+  const reference = page.getByRole('switch', { name: '국내 종목 시세 통합' })
+  const reserved = page.getByRole('switch', { name: '신규 예약 주문' }), exits = page.getByRole('switch', { name: '신규 손절·익절 설정' })
+  await expect(reserved).toHaveCount(0)
+  await expect(exits).toHaveCount(0)
+  await expect(reference).toHaveCount(0)
+  areas = { ...areas, features: { ...areas.features, 'reserved-orders': false, 'exit-orders': true, 'domestic-reference': false } }
+  await page.reload()
+  await expect(exits).toHaveText('접수')
+  await expect(reserved).toHaveText('닫힘')
+  await reserved.click()
+  await expect(dialog.getByRole('heading')).toHaveText('신규 예약 주문 열기')
+  for (const text of ['모의매매와 Arena에서 같은 때', '2월 대회부터']) await expect(dialog.getByRole('note')).toContainText(text)
+  expect(writes).toHaveLength(1)
+  await page.getByLabel('처리 사유').fill('예약 주문 공개')
+  await page.getByRole('button', { name: '확인하고 적용' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(reserved).toHaveText('열림')
+  expect(writes[1]).toMatchObject({ expectedVersion: 6, data: { 'reserved-orders': true } })
+  await exits.click()
+  await expect(dialog.getByRole('note')).toContainText('이미 걸린 조건은 그대로 팔리고')
+  await dialog.getByRole('button', { name: '취소', exact: true }).click()
+  await expect(reference).toHaveText('닫힘')
+  await reference.click()
+  await expect(dialog.getByRole('heading')).toHaveText('국내 종목 시세 통합 열기')
+  await dialog.getByRole('button', { name: '취소', exact: true }).click()
 
   areas = { features: marketOnly, version: 3, updatedAt: '2026-12-12T01:00:00Z' }
   await page.reload()

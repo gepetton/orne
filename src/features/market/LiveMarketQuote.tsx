@@ -86,9 +86,9 @@ export function LiveMarketQuote({ id, compact = false, summary = false, fitCard 
   const direction = quote.neutral || change === null ? '' : formattedChange.startsWith('+') ? 'market-up' : formattedChange.startsWith('-') ? 'market-down' : ''
   return <span ref={row} className={isCompact ? 'market-headline-quote' : 'market-featured-quote'} data-live-quote={id} data-live-status={quote.status}>
     {missing ? <QuoteSkeleton status={quote.status} compact={summary} /> : <>
-    <span className={isCompact ? 'market-headline-value numerals' : 'market-featured-value numerals'}>{!summary && quote.currency === 'USD' && <small>$</small>}<AnimatedMarketPrice key={`${id}:${quote.currency}`} value={value} decimals={decimals} animated={animatePrice} />{!summary && quote.currency !== 'USD' && quote.currency !== 'pt' && <small>{currencyLabel(quote.currency)}</small>}</span>
+    <span className={isCompact ? 'market-headline-value numerals' : 'market-featured-value numerals'}>{!summary && quote.currency === 'USD' && <small>$</small>}<AnimatedMarketPrice key={`${id}:${quote.currency}`} value={value} decimals={decimals} animated={animatePrice} list={!showComparison} />{!summary && quote.currency !== 'USD' && quote.currency !== 'pt' && <small>{currencyLabel(quote.currency)}</small>}</span>
     {showKrw && quote.currency === 'USD' && <KrwEquivalent id={id} />}
-    {(quote.domesticMarket || quote.delayed || summary) && change === null ? null : <span className={`market-featured-change numerals ${direction}`}>
+    {(quote.domesticMarket || quote.referenceFeed || quote.delayed || summary) && change === null ? null : <span className={`market-featured-change numerals ${direction}`}>
       <span className="quote-change-prefix">{!summary && quote.absolute !== null && !quote.neutral && <span data-testid="quote-absolute">{liveChange(quote.absolute, '', decimals)}</span>}{pairedChange && '('}</span>
       {formattedChange}{pairedChange && <span className="quote-change-suffix">)</span>}
     </span>}

@@ -17,8 +17,9 @@
   font-weight:650;
   cursor:pointer;
 }
-.mobile-order-dock [data-side=buy] { background:var(--ob-market-up); }
-.mobile-order-dock [data-side=sell] { background:var(--ob-market-down); }
+/* The deep rise and fall tokens in both themes: the dark theme's light market colours leave white text under 4.5:1. */
+.mobile-order-dock [data-side=buy] { background:var(--orne-rise); }
+.mobile-order-dock [data-side=sell] { background:var(--orne-fall); }
 .mobile-order-dock button:disabled { opacity:.4; cursor:not-allowed; }
 .mobile-order-dock button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:2px; }
 #root:has(.mobile-order-dock) { padding-bottom:calc(var(--mobile-tabs-height, 0px) + 65px); }

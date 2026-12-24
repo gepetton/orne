@@ -1,0 +1,11 @@
+@layer components {
+  .reserved-current { margin-bottom:8px; color:var(--terminal-muted); font-size:12px; font-variant-numeric:tabular-nums; }
+  .reserved-prices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .reserved-fx-note { margin-top:8px; color:var(--ob-text-muted); font-size:12px; line-height:1.6; word-break:keep-all; }
+  .reserved-message { margin-block:8px 12px; padding:10px 12px; border-radius:8px; background:var(--ob-feature-well); color:var(--ob-text); font-size:13px; line-height:1.55; word-break:keep-all; overflow-wrap:anywhere; }
+  /* The box stays for screen readers and takes no room until it has something to say. */
+  .reserved-message:empty { margin:0; padding:0; }
+  .reserved-message:empty + label { margin-top:12px; }
+  .reserved-message [data-tone=error] { font-weight:600; color:var(--ob-market-up); }
+  .reserved-message [data-tone=notice] { color:var(--terminal-muted); font-size:12px; }
+}

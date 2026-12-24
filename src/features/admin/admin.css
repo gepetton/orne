@@ -141,6 +141,7 @@
   .admin-system-measurements strong { @apply text-xs font-semibold; color:var(--ad-text); }
   .admin-json { @apply text-xs p-3 mt-2; }
   .admin-review-fields > div { @apply grid grid-cols-[130px_1fr] gap-3; }
+  .admin-review-fields dt { @apply min-w-0 wrap-anywhere; }
   .admin-review-fields dd { @apply flex flex-col gap-1 break-all; }
   .admin-review-fields dd:has(> del) { @apply flex-row flex-wrap items-baseline gap-x-2; }
   .admin-review-fields del { @apply text-[13px]; color:var(--ad-muted); }
@@ -202,10 +203,8 @@
   .admin-stored-fields dt { color:var(--ad-muted); }
   .admin-stored-fields dd { @apply m-0 break-all; }
   .admin-live-metrics.admin-pending-work { @apply grid-cols-4; }
-  .admin-audit-changes { @apply mt-2 text-xs; }
+  .admin-audit-changes { @apply mt-2 min-w-72 text-xs whitespace-normal; }
   .admin-audit-changes > div { grid-template-columns:140px 1fr; }
-  .admin-empty.admin-empty-panel { @apply mt-2 rounded-xl text-center; border:1px dashed var(--ad-line); }
-  .admin-empty.admin-empty-panel b { @apply font-semibold; color:var(--ad-text); }
   @media (width < 1024px) {
     .admin-live-metrics.admin-pending-work { @apply grid-cols-2; }
   }

@@ -8,6 +8,11 @@ export function listedMetal(id: string) {
   return listedMetals.find(market => id === market.id || id === `binance:${market.symbol}USDT`)
 }
 
+/** What one quoted contract holds. Gold is listed apart from these metals but trades by the same ounce. */
+export function metalContractUnit(id: string) {
+  return id === 'binance:XAUUSDT' ? listedMetals[0].contractUnit : listedMetal(id)?.contractUnit
+}
+
 export function marketPriceDecimals(id: string, currency: string) {
   if (currency === 'KRW') return 0
   return listedMetal(id)?.decimals ?? 2

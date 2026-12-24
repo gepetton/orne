@@ -1,20 +1,27 @@
 import { marketBinding } from './api'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { aggregateCandles, type Candle, type CandleInterval } from '../candle-data'
 import { useMarketCandles } from './candles'
 import { useLiveQuote } from './state'
 
 type ObservedCandle = Candle & { firstAt: number; lastAt: number; publishedAt?: number }
 
-/** Live display samples extend stored midpoint bars, never exchange-trade candles. */
-export function useReferenceCandles(id: string, interval: CandleInterval, currency: string, historySource: 'trades' | 'reference' = 'reference', extendLive = true) {
-  const history = useMarketCandles(id, interval, currency, historySource)
+/** Live display samples extend stored converted bars, never exchange-trade candles. */
+export function useReferenceCandles(id: string, interval: CandleInterval, currency: string, extendLive = true) {
   const quote = useLiveQuote(id)
-  const key = `${id}:${interval}:${currency}`
+  const method = !extendLive || quote.pricing === undefined ? undefined : quote.pricing?.method ?? null
+  const history = useMarketCandles(id, interval, currency, method)
+  const barsMethod = history.data?.pricingMethod ?? null
+  // The price moved to another conversion than the stored bars: read the chart again, and join nothing until it matches.
+  const mixed = method !== undefined && !!history.data && method !== barsMethod
+  const { retry } = history, reread = useRef(retry)
+  useEffect(() => { reread.current = retry })
+  useEffect(() => { if (mixed) reread.current() }, [mixed])
+  const key = `${id}:${interval}:${currency}:${barsMethod ?? ''}`
   const [tail, setTail] = useState<{ key: string; bars: ObservedCandle[] }>({ key: '', bars: [] })
   const blocked = [...quote.reasons, ...(history.data?.reasons ?? [])].some(reason => /POLICY|DISABLED/.test(reason))
   const converted = currency !== marketBinding(id)?.nativeCurrency
-  const readable = history.data?.barType === (converted ? 'sampled_converted_reference' : 'observed_quote_midpoint')
+  const readable = converted && history.data?.barType === 'sampled_converted_reference'
     && (history.data.status === 'available' || history.data.reasons.every(reason => reason === 'NO_BARS_IN_RANGE'))
   const { value, asOf, delayed, status, streamPublishedAt, currency: quoteCurrency } = quote
   useEffect(() => {
@@ -23,7 +30,7 @@ export function useReferenceCandles(id: string, interval: CandleInterval, curren
     // oxlint-disable-next-line react/set-state-in-effect -- Accumulate external SSE observations into OHLC, rather than deriving from only the latest quote.
     setTail(previous => {
       if (!extendLive || blocked || !readable) return previous.key === key && !previous.bars.length ? previous : { key, bars: [] }
-      if (value === null || delayed || !['single_market', 'warning'].includes(status) || quoteCurrency !== currency
+      if (mixed || value === null || delayed || !['single_market', 'warning'].includes(status) || quoteCurrency !== currency
         || !Number.isFinite(price) || price <= 0 || !Number.isFinite(at) || at > Date.now() || Date.now() - at > 60000) return previous
       const bars = previous.key === key ? previous.bars : []
       const last = bars.at(-1)
@@ -37,7 +44,7 @@ export function useReferenceCandles(id: string, interval: CandleInterval, curren
         : [...bars, { ...point, firstAt: at, lastAt: at, publishedAt }]
       return { key, bars: next.slice(-3) }
     })
-  }, [key, extendLive, interval, currency, value, asOf, delayed, status, streamPublishedAt, quoteCurrency, readable, blocked])
+  }, [key, extendLive, interval, currency, value, asOf, delayed, status, streamPublishedAt, quoteCurrency, readable, blocked, mixed])
 
   const bars = useMemo(() => {
     if (!readable || blocked) return []

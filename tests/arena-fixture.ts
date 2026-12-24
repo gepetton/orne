@@ -1,9 +1,9 @@
 import { expect, type Page } from '@playwright/test'
 export const contestId = 'd0000000-0000-0000-0000-000000000001'
 export const arenaContest = { id: contestId, name: '11월 월간 대회', status: 'running', startsAt: '2026-11-01T00:00:00+09:00', endsAt: '2026-12-01T00:00:00+09:00', timeZone: 'Asia/Seoul', registrationOpen: true, initialCapital: '100000000', initialCurrency: 'KRW', reportingCurrency: 'KRW', tradingEnabled: true, tradingTimePolicy: 'continuous' }
-export const arenaAccount = { currency: 'KRW', initialCapital: '100000000', competitionId: contestId, participantId: 'p-1', participantStatus: 'funded', tradingEnabled: true, publicNickname: '서현', balances: [{ currency: 'KRW', availableCash: '100000000', reservedCash: '0', totalCash: '100000000', isolatedMargin: '0' }] }
+export const arenaAccount = { currency: 'KRW', initialCapital: '100000000', competitionId: contestId, participantId: 'p-1', participantStatus: 'funded', tradingEnabled: true, publicNickname: '서현', balances: [{ currency: 'KRW', availableCash: '100000000', reservedCash: '0', totalCash: '100000000' }] }
 export const arenaBuyingPower = { competitionId: contestId, reportingCurrency: 'KRW', evaluatedAt: '2026-11-28T00:00:00Z', availableKrw: '100000000', availableUsd: '0', convertedUsdKrw: '0', buyingPowerKrw: '100000000', buyingPowerStatus: 'available', buyingPowerReason: null, fxQuoteId: null, fxSourceAt: null, fxExpiresAt: null, equityKrw: '100000000', equityStatus: 'available', equityReason: null }
-export const arenaProduct = { executionInstrumentId: 'hyperliquid:xyz:SMSN', id: 'rule1', code: 'SAMSUNGUSDT', marketId: 'binance-samsung', assetId: 'samsung', instrumentId: 'binance:SAMSUNGUSDT', unit: 'contract', currency: 'USDT', quantityStep: '0.001', maxQuantity: '100', executionFeeRate: '0.0002', maxLeverage: 3, configurationComplete: true, tradingEnabled: true }
+export const arenaProduct = { id: 'rule1', code: 'SAMSUNGUSDT', marketId: 'binance-samsung', assetId: 'samsung', instrumentId: 'binance:SAMSUNGUSDT', unit: 'contract', currency: 'USDT', quantityStep: '0.001', maxQuantity: '100', executionFeeRate: '0.0002' }
 export async function arenaFixture(page: Page, options: { empty?: boolean; joined?: boolean; lost?: boolean; nickname?: string | null; readFailure?: boolean; friendsFallback?: boolean } = {}) {
   let joined = !!options.joined, joins = 0, lost = !!options.lost, visibility = false, visibilityWrites = 0, failVisibility = false, readFailure = !!options.readFailure
   const requested: string[] = []
@@ -23,10 +23,10 @@ export async function arenaFixture(page: Page, options: { empty?: boolean; joine
       if (method === 'PUT') { visibilityWrites++; expect(Object.keys(request.postDataJSON())).toEqual(['holdingsPublic']); if (failVisibility) return route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }); visibility = request.postDataJSON().holdingsPublic }
       return route.fulfill({ json: { holdingsPublic: visibility } })
     }
-    if (path.endsWith('/spot-products') || path.endsWith('/leverage-products')) return route.fulfill({ json: { items: [arenaProduct], nextCursor: null } })
+    if (path.endsWith('/spot-products')) return route.fulfill({ json: { items: [arenaProduct], nextCursor: null } })
     if (path.endsWith('/spot-positions/rule1')) return route.fulfill({ json: { ...arenaProduct, productRuleId: 'rule1', quantity: '0', reservedQuantity: '0', availableQuantity: '0' } })
-    if (['/spot-limit-orders', '/leverage-limit-orders', '/spot-exit-orders', '/leverage-exit-orders'].some(s => path.endsWith(s))) return route.fulfill({ json: [] })
-    if (['/spot-positions', '/spot-orders', '/spot-executions', '/conversions', '/leverage-orders', '/leverage-positions', '/leverage-entries'].some(s => path.endsWith(s))) return route.fulfill({ json: { items: [], nextCursor: null } })
+    if (path.endsWith('/spot-limit-orders')) return route.fulfill({ json: [] })
+    if (['/spot-positions', '/spot-orders', '/spot-executions', '/conversions'].some(s => path.endsWith(s))) return route.fulfill({ json: { items: [], nextCursor: null } })
     if (path.endsWith('/friends-leaderboard') && options.friendsFallback) return route.fallback()
     if (path.endsWith('/leaderboard') || path.endsWith('/friends-leaderboard')) {
       const second = u.searchParams.get('offset') === '10'

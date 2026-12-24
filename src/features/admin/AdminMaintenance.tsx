@@ -5,15 +5,22 @@ import { ReadState } from './AdminLiveUI'
 type SiteState = { maintenance: boolean; version: number; updatedAt: string }
 type AreaState = { features: Record<SiteFeature, boolean> & Partial<Record<KillSwitch, boolean>>; version: number; updatedAt: string | null }
 // Kill switches inside an open area (same receipt and version as the areas). Absent on an older API.
-type KillSwitch = 'practice-orders' | 'arena-orders' | 'execution'
-const killSwitches: { key: KillSwitch; label: string; note: string; on: string; off: string }[] = [
+type KillSwitch = 'practice-orders' | 'arena-orders' | 'execution' | 'reserved-orders' | 'exit-orders' | 'domestic-reference'
+// `optional`: shown only when the API sends it. `opens`: starts closed, so turning it on is a first opening, not a resume.
+const killSwitches: { key: KillSwitch; label: string; note: string; on: string; off: string; optional?: boolean; opens?: string }[] = [
   { key: 'practice-orders', label: '모의매매 신규 주문', note: '새 주문과 손절·익절 등록을 거절(503 ORDERS_PAUSED)합니다. 조회·시세·화면과 미체결 취소는 그대로입니다.', on: '접수', off: '정지' },
-  { key: 'arena-orders', label: 'Arena 신규 주문', note: '참가자와 봇의 새 주문·환전·포지션 종료를 거절합니다. 조회와 미체결 취소는 그대로입니다.', on: '접수', off: '정지' },
-  { key: 'execution', label: '서버 체결', note: '대기 지정가 매칭, 손절·익절 발동과 매도, Arena 청산, 대회 완료를 멈춥니다. 다시 켜면 그때의 호가로 다시 판단합니다.', on: '진행', off: '정지' },
+  { key: 'arena-orders', label: 'Arena 신규 주문', note: '참가자와 봇의 새 주문·환전을 거절합니다. 조회와 미체결 취소는 그대로입니다.', on: '접수', off: '정지' },
+  { key: 'execution', label: '서버 체결', note: '대기 지정가 매칭, 손절·익절 발동과 매도, 대회 완료를 멈춥니다. 다시 켜면 그때의 호가로 다시 판단합니다.', on: '진행', off: '정지' },
+  { key: 'reserved-orders', label: '신규 예약 주문', note: '닫으면 새 예약만 거절(503 RESERVED_ORDERS_CLOSED)합니다. 이미 받은 예약은 계속 감시·체결되고 취소할 수 있습니다.', on: '열림', off: '닫힘', optional: true,
+    opens: '모의매매와 Arena에서 같은 때 열립니다. Arena는 예약 주문 규칙이 있는 대회(2월 대회부터)만 받습니다. 점검 모드가 꺼져 있으면 열려 있는 영역의 회원이 바로 예약 주문을 보낼 수 있습니다.' },
+  { key: 'exit-orders', label: '신규 손절·익절 설정', note: '모의매매와 Arena의 새 손절·익절 설정과 변경만 거절(503 EXIT_ORDERS_CLOSED)합니다. 이미 걸린 조건은 그대로 팔리고 취소할 수 있습니다.', on: '접수', off: '정지', optional: true },
+  { key: 'domestic-reference', label: '국내 종목 시세 통합', note: '국내 7종목의 목록·상세·차트를 해외 종목과 같은 시세 경로로 그립니다. 닫으면 국내 전용 경로로 돌아갑니다. 주문·보유 평가 값은 그대로이고, 열린 화면은 1분 안에 바뀝니다.', on: '열림', off: '닫힘', optional: true,
+    opens: '국내 7종목의 목록·상세·차트가 해외 종목과 같은 시세 경로로 바뀝니다. 주문·보유 평가 값은 그대로이고, 열린 화면은 1분 안에 바뀝니다.' },
 ]
 function killWarning(item: typeof killSwitches[number], running: boolean) {
-  if (!running) return `${item.label}을 다시 켭니다. ${item.key === 'execution' ? '멈춘 동안 쌓인 대기 주문과 손절·익절은 지금 호가로 다시 판단합니다. 멈춘 동안의 가격으로 소급 체결하지 않습니다.' : '방문자가 바로 새 주문을 보낼 수 있습니다.'}`
-  return `${item.label}을 멈춥니다. ${item.note} 1~2초 안에 모든 서버에 반영됩니다.`
+  if (!running && item.opens) return `${item.label}을 엽니다. ${item.opens}`
+  if (!running) return `${item.label}을 다시 켭니다. ${item.key === 'execution' ? '멈춘 동안 쌓인 대기 주문과 손절·익절은 지금 호가로 다시 판단합니다. 멈춘 동안의 가격으로 소급 체결하지 않습니다.' : item.key === 'exit-orders' ? '회원이 바로 새 손절·익절을 걸거나 바꿀 수 있습니다.' : '방문자가 바로 새 주문을 보낼 수 있습니다.'}`
+  return `${item.label}을 ${item.opens ? '닫습니다' : '멈춥니다'}. ${item.note} 1~2초 안에 모든 서버에 반영됩니다.`
 }
 const areaNotes: Record<SiteFeature, string> = {
   market: '시세·지표 화면. 닫아도 시세 API·스트림·데이터 CDN은 계속 응답합니다.',
@@ -70,13 +77,13 @@ export function AdminMaintenance() {
       <h3 className="text-sm font-semibold">킬스위치</h3>
       <p className="admin-helper">영역은 열어 둔 채 주문 접수나 서버 체결만 멈춥니다. 영역 공개와 같은 영수증·버전을 씁니다.</p>
       <ul className="m-0 list-none p-0">
-        {killSwitches.map(item => {
+        {killSwitches.filter(item => !item.optional || typeof open?.features[item.key] === 'boolean').map(item => {
           const current = open?.features[item.key]
           const known = typeof current === 'boolean'
           return <li key={item.key} className="admin-site-area flex items-center justify-between gap-4 py-2">
             <div className="min-w-0"><strong className="text-[13px]">{item.label}</strong><p className="admin-helper m-0">{item.note}</p></div>
             <button type="button" role="switch" aria-label={item.label} aria-checked={current ?? false} disabled={!open || !known || locked} className="admin-maintenance-switch min-h-10 shrink-0"
-              onClick={() => { if (open && known) propose({ title: `${item.label} ${current ? '정지' : '재개'}`, path: '/admin/site-features/commands', body: { expectedVersion: open.version, data: { [item.key]: !current } }, before: { [item.key]: current }, warning: killWarning(item, current) }) }}>
+              onClick={() => { if (open && known) propose({ title: `${item.label} ${item.opens ? current ? '닫기' : '열기' : current ? '정지' : '재개'}`, path: '/admin/site-features/commands', body: { expectedVersion: open.version, data: { [item.key]: !current } }, before: { [item.key]: current }, warning: killWarning(item, current) }) }}>
               <span>{open ? known ? current ? item.on : item.off : '미지원' : '상태 미확인'}</span>
               {open && known && <span className="admin-switch-track flex items-center" aria-hidden="true"><span /></span>}
             </button>

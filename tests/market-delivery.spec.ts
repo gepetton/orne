@@ -369,6 +369,8 @@ test('a refused socket keeps REST prices and reconnects after the refusal wait',
   tabRefusal = undefined
   await expect.poll(() => tabStreams.size, { timeout: 10_000 }).toBe(1)
   expect(Date.now() - refusedAt).toBeGreaterThanOrEqual(2_000)
+  // Patch only a row this connection has delivered.
+  await expect.poll(() => tabChanges.flatMap(change => change.items ?? [])).toContain(streamKey)
   tabPatch({ value: '127.50', asOf: new Date().toISOString() })
   await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('127.50')
 })
@@ -390,33 +392,191 @@ test('a domestic view rides the tab-wide stream and falls back while it is refus
   tabStreams.forEach(stream => tabViews(stream, ['domestic-krw']))
   await expect(page.locator('[data-live-quote="demo-hyundai"] [data-price-value]').first()).toHaveAttribute('data-price-value', '61234')
 })
-test('a brief unavailable frame with the same last display keeps the domestic comparison as delayed', async ({ page }) => {
+test('a quiet domestic quote keeps its price and comparison in the list and detail until a new close', async ({ page }) => {
   tabCapability = true
+  // Wednesday 16:00 KST, half an hour after the regular close.
+  const start = Date.parse('2026-12-23T07:00:00Z')
+  await page.clock.install({ time: start })
   await page.goto('/')
   await expect.poll(() => [...tabStreams.values()].some(stream => stream.views.has('domestic-krw'))).toBe(true)
-  const now = await page.evaluate(() => Date.now())
-  const asOf = new Date(now - 1000).toISOString(), fxObservedAt = new Date(now - 600_000).toISOString()
+  const asOf = new Date(start - 1000).toISOString(), fxObservedAt = new Date(start - 600_000).toISOString()
+  const comparison = { closesAt: '2026-12-23T06:30:00+00:00', baselineKrw: '135000', absolute: '5000', percent: '3.70', basisFxSource: 'provider' }
   const naver = (state: Record<string, unknown>) => ({ instrumentId: 'binance:NAVERUSDT', sourceInstrument: 'binance:NAVERUSDT', ...state })
-  tabViewFrames.set('domestic-krw', () => ({ items: domesticItems(now, '61234').map(item => item.instrumentId !== 'binance:NAVERUSDT' ? item : naver({
-    state: 'available', value: '140000', asOf, fxObservedAt, expiresAt: new Date(now + 50_000).toISOString(),
-    closesAt: '2026-12-05T06:30:00+00:00', baselineKrw: '135000', absolute: '5000', percent: '3.70', basisFxSource: 'provider',
-  })) }))
+  const live = naver({ state: 'available', value: '140000', asOf, fxObservedAt, expiresAt: new Date(start + 50_000).toISOString(), ...comparison })
+  const items = (row: Record<string, unknown>) => domesticItems(start, '61234').map(item => item.instrumentId === 'binance:NAVERUSDT' ? row : item)
+  tabViewFrames.set('domestic-krw', () => ({ items: items(live) }))
   tabStreams.forEach(stream => tabViews(stream, ['domestic-krw']))
-  const card = page.locator('[data-live-quote="demo-naver"]').first()
+  const card = page.locator('[data-live-quote="demo-naver"]').first(), price = card.locator('[data-price-value]').first()
   await expect(card).toContainText('+3.70%')
   await expect(card).toHaveAttribute('data-live-status', 'single_market')
-  const pause = (value: string) => tabStreams.forEach(stream => tabSend(stream, 'domestic', { view: 'domestic-krw', snapshot: false, data: { items: [
-    naver({ state: 'unavailable', lastDisplay: { usage: 'display_only', value, asOf, fxObservedAt } }),
-  ] } }))
-  // The same displayed price: the comparison stays, marked delayed.
-  pause('140000')
+  // Another row carries a counter, so a frame is known to have arrived even when this one must not change.
+  // The socket may be reconnecting after a clock jump: the frame is then the next snapshot.
+  let count = 61234
+  const marker = page.locator('[data-live-quote="demo-hyundai"] [data-price-value]').first()
+  const send = async (row: Record<string, unknown>) => {
+    const value = String(++count)
+    const at = await page.evaluate(() => Date.now())
+    tabViewFrames.set('domestic-krw', () => ({ items: domesticItems(at, value).map(item => item.instrumentId === 'binance:NAVERUSDT' ? naver(row) : item) }))
+    tabStreams.forEach(stream => tabViews(stream, ['domestic-krw']))
+    await expect(async () => {
+      await page.clock.runFor(1000)
+      await expect(marker).toHaveAttribute('data-price-value', value, { timeout: 300 })
+    }).toPass({ timeout: 15_000 })
+  }
+  const quiet = (value: string, more = {}) => ({ state: 'unavailable', lastDisplay: { usage: 'display_only', value, asOf, fxObservedAt, ...more } })
+  await send(quiet('140000'))
   await expect(card).toHaveAttribute('data-live-status', 'delayed')
   await expect(card).toContainText('+3.70%')
-  await expect(card.locator('[data-price-value]').first()).toHaveAttribute('data-price-value', '140000')
-  // A different last display never inherits the old comparison.
-  pause('139000')
-  await expect(card.locator('[data-price-value]').first()).toHaveAttribute('data-price-value', '139000')
+  // Past the deadline by the timer alone, and with another quiet frame long after.
+  await page.clock.fastForward(3_600_000)
+  await expect(card).toContainText('+3.70%')
+  await send(quiet('140000'))
+  await expect(card).toContainText('+3.70%')
+  await expect(price).toHaveAttribute('data-price-value', '140000')
+  // The detail page opens its own view, which only ever sees the last display.
+  tabViewFrames.set('domestic-krw:binance:NAVERUSDT', () => ({ items: [naver(quiet('140000'))], bars: { 'binance:NAVERUSDT': [] } }))
+  await card.click()
+  await expect(page.getByTestId('quote-change')).toContainText('+3.70%')
+  await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('140,000원')
+  tabViewFrames.set('domestic-krw', () => ({ items: items(naver(quiet('140000'))) }))
+  await page.goBack()
+  await expect(card).toContainText('+3.70%')
+  // 20:00 KST: the next close replaces the basis, without any packet.
+  await page.clock.fastForward(3 * 3_600_000)
   await expect(card).not.toContainText('%')
+  await expect(price).toHaveAttribute('data-price-value', '140000')
+  await send(quiet('140000'))
+  await expect(card).not.toContainText('%')
+  // The server's own comparison is used when it sends one; another price never inherits it.
+  await send(quiet('140000', { ...comparison, closesAt: '2026-12-23T11:00:00Z' }))
+  await expect(card).not.toContainText('%')
+  const later = new Date(start + 4.2 * 3_600_000).toISOString()
+  await page.clock.fastForward(900_000)
+  await send(quiet('141000', { asOf: later, ...comparison, closesAt: '2026-12-23T11:00:00Z', percent: '1.25' }))
+  await expect(card).toContainText('+1.25%')
+  await send(quiet('139000', { asOf: later }))
+  await expect(price).toHaveAttribute('data-price-value', '139000')
+  await expect(card).not.toContainText('%')
+  await send({ state: 'unavailable', displayInvalidated: true })
+  await expect(card.locator('[data-price-value="139000"]')).toHaveCount(0)
+})
+test('on a holiday a short pause after the usual closes keeps the comparison, and the server\'s own stays longer', async ({ page }) => {
+  tabCapability = true
+  // Christmas, a Friday: the basis is still the eve's 20:00 close.
+  const at = (kst: string) => Date.parse(`2026-12-25T${kst}+09:00`), iso = (ms: number) => new Date(ms).toISOString()
+  const comparison = { closesAt: '2026-12-24T11:00:00Z', baselineKrw: '135000', absolute: '5000', percent: '3.70', basisFxSource: 'provider' }
+  await page.clock.install({ time: at('15:31:00') })
+  await page.goto('/')
+  await expect.poll(() => [...tabStreams.values()].some(stream => stream.views.has('domestic-krw'))).toBe(true)
+  const card = page.locator('[data-live-quote="demo-naver"]').first()
+  const marker = page.locator('[data-live-quote="demo-hyundai"] [data-price-value]').first()
+  let count = 61234
+  const send = async (row: Record<string, unknown>) => {
+    const value = String(++count), now = await page.evaluate(() => Date.now())
+    tabViewFrames.set('domestic-krw', () => ({ items: domesticItems(now, value).map(item => item.instrumentId === 'binance:NAVERUSDT'
+      ? { instrumentId: item.instrumentId, sourceInstrument: item.sourceInstrument, ...row } : item) }))
+    tabStreams.forEach(stream => tabViews(stream, ['domestic-krw']))
+    await expect(async () => {
+      await page.clock.runFor(1000)
+      await expect(marker).toHaveAttribute('data-price-value', value, { timeout: 300 })
+    }).toPass({ timeout: 15_000 })
+  }
+  let last: Record<string, unknown> = {}
+  const pause = async (value: string) => {
+    const now = await page.evaluate(() => Date.now()), seen = { value, asOf: iso(now - 20_000), fxObservedAt: iso(now - 60_000) }
+    last = { usage: 'display_only', ...seen }
+    await send({ state: 'available', ...seen, expiresAt: iso(now + 30_000), ...comparison })
+    await expect(card).toHaveAttribute('data-live-status', 'single_market')
+    await send({ state: 'unavailable', lastDisplay: last })
+    await expect(card).toHaveAttribute('data-live-status', 'delayed')
+    await expect(card).toContainText('+3.70%')
+    // Past the price's own deadline, still a short pause.
+    await page.clock.fastForward(120_000)
+    await expect(card).toContainText('+3.70%')
+  }
+  await pause('140000')
+  // Longer than five minutes without a word from the server: the page cannot know it is a holiday.
+  await page.clock.fastForward(240_000)
+  await expect(card).not.toContainText('%')
+  // The server can.
+  await send({ state: 'unavailable', lastDisplay: { ...last, ...comparison } })
+  await expect(card).toContainText('+3.70%')
+  await page.clock.fastForward(at('20:01:00') - await page.evaluate(() => Date.now()))
+  await expect(card).toContainText('+3.70%')
+  await pause('141000')
+})
+test('a comparison the server sent with a last display clears when the same display comes without it', async ({ page }) => {
+  tabCapability = true
+  // Wednesday 19:50 KST, then past the 20:00 close.
+  const start = Date.parse('2026-12-23T10:50:00Z')
+  await page.clock.install({ time: start })
+  const comparison = { closesAt: '2026-12-23T06:30:00Z', baselineKrw: '135000', absolute: '5000', percent: '3.70', basisFxSource: 'provider' }
+  const seen = { value: '140000', asOf: '2026-12-23T10:40:00Z', fxObservedAt: '2026-12-23T10:39:00Z' }
+  const frame = (now: number, row: Record<string, unknown>) => () => ({ items: domesticItems(now, '61234').map(item => item.instrumentId === 'binance:NAVERUSDT'
+    ? { instrumentId: item.instrumentId, sourceInstrument: item.sourceInstrument, ...row } : item) })
+  // Seen live first, so the page remembers the comparison too.
+  tabViewFrames.set('domestic-krw', frame(start, { state: 'available', ...seen, expiresAt: '2026-12-23T10:40:50Z', ...comparison }))
+  await page.goto('/')
+  const card = page.locator('[data-live-quote="demo-naver"]').first()
+  await expect(card).toContainText('+3.70%')
+  const send = (now: number, more: Record<string, unknown>) => {
+    tabViewFrames.set('domestic-krw', frame(now, { state: 'unavailable', lastDisplay: { usage: 'display_only', ...seen, ...more } }))
+    tabStreams.forEach(stream => tabViews(stream, ['domestic-krw']))
+  }
+  send(start, comparison)
+  await page.clock.fastForward(20 * 60_000)
+  await expect(card).toContainText('+3.70%')
+  send(start + 20 * 60_000, {})
+  await expect(card).not.toContainText('%')
+  await expect(card.locator('[data-price-value]').first()).toHaveAttribute('data-price-value', '140000')
+})
+test('a last display right after a close shows its hourly comparison, and ignores a malformed one', async ({ page }) => {
+  tabCapability = true
+  // Wednesday 15:40 KST: the five fields still compare with the evening before.
+  const start = Date.parse('2026-12-23T06:40:00Z')
+  await page.clock.install({ time: start })
+  const hour = '2026-12-23T06:00:00Z', close = '2026-12-23T06:30:00Z'
+  const legacy = { closesAt: '2026-12-22T11:00:00Z', baselineKrw: '60000', absolute: '1500', percent: '2.50', basisFxSource: 'provider' }
+  const hourly = { fxSource: 'open_exchange_rates', fxPublishedAt: hour, closesAt: close, baselineKrw: '61000', absolute: '500', percent: '0.82', basisFxSource: 'provider' }
+  const last = (more: Record<string, unknown>) => ({ usage: 'display_only', value: '61500', asOf: '2026-12-23T06:38:00Z', fxObservedAt: hour, fxSource: 'open_exchange_rates', ...legacy, ...more })
+  const samples = [
+    ['binance:SAMSUNGUSDT', last({ hourlyComparison: hourly })],
+    // Another publication than the price's own rate: the server's five fields stand.
+    ['binance:SKHYNIXUSDT', last({ hourlyComparison: { ...hourly, fxPublishedAt: '2026-12-23T05:00:00Z' } })],
+    ['binance:HYUNDAIUSDT', last({ closesAt: close, percent: '1.23', hourlyComparison: 'broken' })],
+    // Whatever the source, the comparison is read when the server sends it.
+    ['binance:NAVERUSDT', last({ closesAt: close, percent: '1.11', hourlyComparison: hourly })],
+  ] as const
+  tabViewFrames.set('domestic-krw', () => ({ items: domesticItems(start, '61234').map(item => {
+    const sample = samples.find(([id]) => id === item.instrumentId)
+    return sample ? { instrumentId: item.instrumentId, sourceInstrument: item.sourceInstrument, state: 'unavailable', lastDisplay: sample[1] } : item
+  }) }))
+  await page.goto('/')
+  const card = (id: string) => page.locator(`[data-live-quote="demo-${id}"]`).first()
+  await expect(card('smsn-usdc')).toContainText('+0.82%')
+  await expect(card('hyundai')).toContainText('+1.23%')
+  await expect(card('naver')).toContainText('+0.82%')
+  await expect(card('sk-hynix')).toContainText('+2.50%')
+})
+test('a kept domestic comparison ends at a weekday close, and holds through a weekend or a holiday', async ({ page }) => {
+  await page.goto('/about')
+  const result = await page.evaluate(async () => {
+    const { domesticCloseReplaced: replaced, nextDomesticCloseCheck } = await import(/* @vite-ignore */ '/src/lib/market/domestic-closes.ts' as string)
+    const at = (kst: string) => Date.parse(kst + '+09:00'), iso = (kst: string) => new Date(at(kst)).toISOString()
+    return {
+      before: replaced(iso('2026-12-22T20:00'), iso('2026-12-23T15:20'), at('2026-12-23T15:29')),
+      regular: replaced(iso('2026-12-22T20:00'), iso('2026-12-23T15:29'), at('2026-12-23T15:34')),
+      brief: replaced(iso('2026-12-22T20:00'), iso('2026-12-23T15:29'), at('2026-12-23T15:33')),
+      after: replaced(iso('2026-12-23T15:30'), iso('2026-12-23T19:50'), at('2026-12-23T20:00')),
+      weekend: replaced(iso('2026-12-18T20:00'), iso('2026-12-18T21:00'), at('2026-12-21T15:29')),
+      // Christmas: still compared with the eve's close well after 15:30.
+      holiday: replaced(iso('2026-12-24T20:00'), iso('2026-12-25T17:10'), at('2026-12-25T19:00')),
+      // A trading day whose comparison has not moved to the new close yet.
+      waiting: replaced(iso('2026-12-22T20:00'), iso('2026-12-23T16:20'), at('2026-12-23T16:30')),
+      next: new Date(nextDomesticCloseCheck(iso('2026-12-18T19:00'), at('2026-12-18T20:00'))).toISOString() === iso('2026-12-21T15:30'),
+    }
+  })
+  expect(result).toEqual({ before: false, regular: true, brief: false, after: true, weekend: false, holiday: false, waiting: true, next: true })
 })
 test('a down domestic stream polls the JSON snapshot every few seconds, backs off on failure, and stops on recovery', async ({ page }) => {
   test.setTimeout(60_000)
@@ -803,7 +963,9 @@ test('USD detail chart follows the socket price while preserving stored OHLC and
     await expect(chart).toHaveAttribute('data-volume', 'true')
     await expect(chart.locator('.candle-volume-note')).toContainText('거래량 12')
     const canvas = await chart.locator('canvas').first().elementHandle()
-    value = '118'; sourceAt = new Date(now).toISOString(); pushQuotes()
+    // Publish on the page's paused clock: the runner's wall clock would make this frame newer than the
+    // next ones whenever the test starts after half past the minute, and the chart rightly drops older frames.
+    value = '118'; sourceAt = new Date(now).toISOString(); pushQuotes(false, sourceAt)
     await expect(ohlc.nth(3)).toHaveText('118.00')
     await expect(ohlc.nth(1)).toHaveText('135.00')
     await expect(ohlc.nth(2)).toHaveText('118.00')

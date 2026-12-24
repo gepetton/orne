@@ -2,13 +2,17 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { contactEmail, contactMailto } from '../../lib/contact'
 import { usePreferences } from '../../lib/preferences-context'
+import { WithdrawalDialog } from '../account/WithdrawalDialog'
 import { signupAgeConfirmationRequired } from './signup/agreements'
 import './login-page.css'
 
-export function LoginPage({ onSignIn, busy = false, error = null, notice }: { onSignIn: (provider: 'kakao' | 'google') => void; busy?: boolean; error?: string | null; notice?: string }) {
+export function LoginPage({ onSignIn, busy = false, error = null, notice, onLeaveSuspended }: { onSignIn: (provider: 'kakao' | 'google') => void; busy?: boolean; error?: string | null; notice?: string
+  /** Given for a suspended member who may ask for withdrawal; called when they do not go on. */
+  onLeaveSuspended?: () => void }) {
   const { theme } = usePreferences()
   const [pendingProvider, setPendingProvider] = useState<'kakao' | 'google' | null>(null)
   const [ageConfirmed, setAgeConfirmed] = useState(false)
+  const [withdrawing, setWithdrawing] = useState(false)
   const canSignIn = !busy && (!signupAgeConfirmationRequired || ageConfirmed)
   const isPending = (provider: 'kakao' | 'google') => busy && pendingProvider === provider
   const signIn = (provider: 'kakao' | 'google') => { if (canSignIn) { setPendingProvider(provider); onSignIn(provider) } }
@@ -43,9 +47,11 @@ export function LoginPage({ onSignIn, busy = false, error = null, notice }: { on
       </div>
       {notice && <p role="status" className="mt-4 text-sm">{notice}</p>}
       {error && <p role="alert" className="mt-4 text-sm">{error}</p>}
+      {onLeaveSuspended && <button type="button" className="mt-2 inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline" onClick={() => setWithdrawing(true)}>탈퇴 요청하기</button>}
       <Link to="/" className="login-browse mt-5 inline-flex min-h-11 items-center text-sm font-medium">로그인 없이 둘러보기</Link>
     </div>
     </main>
+    {onLeaveSuspended && withdrawing && <WithdrawalDialog suspended onClose={() => { setWithdrawing(false); onLeaveSuspended() }} />}
     <footer className="login-footer p-[20px_28px_24px] text-center">
       <nav aria-label="정책 및 문의"><Link to="/terms">이용약관</Link><Link to="/privacy">개인정보 처리방침</Link><a href={contactMailto} title={contactEmail}>문의</a></nav>
       <small>© {new Date().getFullYear()} 오르네</small>

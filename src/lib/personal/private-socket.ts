@@ -20,8 +20,8 @@ import { apiOrigin, authClient } from '../auth/client'
 import { authStore } from '../auth/session'
 import { MemberApiError } from '../account/api'
 
-export type PrivateNotice = 'live' | 'down' | 'resync' | 'order' | 'fill' | 'position' | 'financial' | 'exit' | 'command'
-/** `data` is the committed record a notice carries, such as the practice order of an `order` or `fill` notice. */
+export type PrivateNotice = 'live' | 'down' | 'resync' | 'order' | 'fill' | 'position' | 'financial' | 'command'
+/** `data` is the committed record a notice carries, such as the practice order of an `order` or `fill` notice; for `command` it is the request's `{ clientKey }`. */
 type Listener = (notice: PrivateNotice, data?: unknown) => void
 export type OrderScope = 'personal' | 'arena'
 type Reply = { resolve: (value: Record<string, unknown>) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
@@ -32,7 +32,7 @@ const orderSetting: string = import.meta.env.VITE_SOCKET_ORDERS?.trim() || 'on'
 const replyTimeoutMs = 10_000
 // Refusals before the order ran (feature off, socket not signed in): REST is safe to use instead.
 const restFallbackCodes = new Set(['PRIVATE_CHANNEL_DISABLED', 'SOCKET_ORDERS_DISABLED', 'UNSUPPORTED_ORDER_SCOPE', 'UNSUPPORTED_ORDER_KIND', 'AUTH_REQUIRED', 'INVALID_MESSAGE'])
-const noticeEvents = new Set<PrivateNotice>(['order', 'fill', 'position', 'financial', 'exit', 'command'])
+const noticeEvents = new Set<PrivateNotice>(['order', 'fill', 'position', 'financial', 'command'])
 const orderCapability: Record<OrderScope, string> = { personal: 'socketOrders', arena: 'arenaSocketOrders' }
 
 // Topics the open screens want, and the ones the server acknowledged on the current socket.
@@ -161,7 +161,10 @@ function connect() {
       return
     }
     if (event === 'resync') { (topic ? [topic] : [...subscribed]).forEach(t => { if (subscribed.has(t)) emit(t, 'resync') }); return }
-    if (topic && subscribed.has(topic) && noticeEvents.has(event)) emit(topic, event, frame.data)
+    if (topic && subscribed.has(topic) && noticeEvents.has(event)) {
+      // A command notice has no record: the server puts the request's key on the frame itself.
+      emit(topic, event, event === 'command' ? { clientKey: frame.clientKey } : frame.data)
+    }
   }
   ws.onclose = () => {
     if (socket !== ws) return

@@ -22,7 +22,7 @@ import { EmptyState, Icon } from './shared/ui/ui'
 import { HomeOverview, MarketCategoryPage } from './features/market/HomeOverview'
 import { AssetDetail } from './features/market/AssetDetail'
 import { useAuth } from './lib/auth/use-auth'
-import { logout, safeLoginReturn, savedLoginReturn, startLogin } from './lib/auth/session'
+import { logout, safeLoginReturn, savedLoginReturn, startLogin, dropSuspendedLogin, withdrawalNotices } from './lib/auth/session'
 import { SignupPage } from './features/auth/SignupPage'
 import { LoginPage } from './features/auth/LoginPage'
 import { HeaderProfileMenu } from './features/account/HeaderProfileMenu'
@@ -35,6 +35,7 @@ import { FeatureLoginGate } from './shared/ui/FeatureLoginGate'
 import { MyPage } from './features/account/MyPage'
 import { MemberOverview } from './features/account/MemberOverview'
 import { RejoinPage } from './features/auth/RejoinPage'
+import { WithdrawalDialog } from './features/account/WithdrawalDialog'
 import { AccountPage } from './features/account/AccountPage'
 import { FriendsPage } from './features/friends/FriendsPage'
 import { FriendRequestBadge } from './features/friends/FriendRequestBadge'
@@ -63,7 +64,7 @@ const pageTitles: Record<string, string> = {
   '/admin': '관리자', '/admin/members': '관리자 - 회원',
   '/admin/catalog': '관리자 - 종목·지표', '/admin/sources': '관리자 - 데이터 원천',
   '/admin/competitions': '관리자 - 월간 대회', '/admin/bots': '관리자 - 봇',
-  '/admin/activity': '관리자 - 변경 이력', '/admin/finance': '관리자 - 금융 운영', '/admin/usage': '관리자 - 호출량·한도',
+  '/admin/activity': '관리자 - 변경 이력', '/admin/usage': '관리자 - 호출량·한도',
 }
 
 const scrollPositions = new Map<string, number>()
@@ -123,7 +124,7 @@ function Header({ signedIn, onSignOut, features, authPending = false, loginGate 
       className="app-header inset-x-0 top-0 z-30 flex items-center py-0"
     >
       <Link to="/" className="brand" aria-label="ORNE">
-        <span className="app-brand-lockup"><img src="/assets/brand/on-family/orne_symbol_color_1024.png" alt="" width="28" height="28" /><span>오르네</span></span>
+        <span className="app-brand-lockup"><img src="/assets/brand/on-family/orne_symbol_color_128.webp" alt="" width="28" height="28" /><span>오르네</span></span>
       </Link>
       <nav className="app-primary-nav items-stretch" aria-label="서비스 메뉴">
         {features.market && <Link to="/" className={location.pathname === '/' || location.pathname.startsWith('/markets') ? 'active' : undefined} aria-current={location.pathname === '/' || location.pathname.startsWith('/markets') ? 'page' : undefined}><Icon name="chart-no-axes-combined" className="mobile-tab-icon" />마켓</Link>}
@@ -242,6 +243,8 @@ export default function App() {
   // While login is closed, the sign-in pages stay reachable only on the administrator's way in
   // (/admin sends visitors to /login with an /admin return); the API admits allowlisted operators only.
   const signInPage = pathname === '/login' || pathname === '/auth/callback'
+  // The kept login serves the withdrawal request on the sign-in page and nothing else.
+  useEffect(() => { if (auth.suspended && !signInPage) void dropSuspendedLogin() }, [auth.suspended, signInPage])
   const loginDestination = pathname === '/auth/callback' ? savedLoginReturn() : loginReturn
   const area: SiteFeature | null = featureForPath(pathname) ?? (signInPage && !loginDestination.startsWith('/admin') ? 'account' : null)
   const closedArea = area && !features[area] ? area : null
@@ -264,6 +267,7 @@ export default function App() {
   const marketDetailId = /^\/markets\/([^/]+)\/?$/.exec(pathname)?.[1]
   const showDomesticFxCredit = /^\/(?:practice|competitions\/trade)\/?$/.test(pathname) || Boolean(marketDetailId && domesticMarketInstrument(marketDetailId)) || /^\/markets\/category\/(?:domestic|stocks)\/?$/.test(pathname)
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return <><ScrollMemory /><ErrorBoundary key={pathname} homeLink><Suspense fallback={null}><AdminApp /></Suspense></ErrorBoundary></>
+  if (import.meta.env.DEV && pathname === '/preview/withdrawal') return <WithdrawalDialog preview suspended={new URLSearchParams(search).has('suspended')} onClose={() => navigate('/')} />
   if (pathname === '/signup' && !closedArea) {
     const preview = import.meta.env.DEV && new URLSearchParams(search).get('preview') === '1'
     if (!preview && signedIn) return <Navigate to={savedLoginReturn()} replace />
@@ -275,7 +279,7 @@ export default function App() {
     if (auth.needsRejoin) return <ErrorBoundary key={pathname} homeLink><RejoinPage busy={auth.busy} error={auth.error} onCancel={signOut} /></ErrorBoundary>
     if (auth.needsSignup) return <Navigate to="/signup" replace />
     const destination = loginDestination
-    return signedIn ? <Navigate to={destination} replace /> : <><ScrollMemory /><ErrorBoundary key={pathname} homeLink><LoginPage onSignIn={provider => { void startLogin(provider, destination) }} busy={auth.busy} error={auth.error} notice={navigationState?.notice === '탈퇴가 완료됐어요.' ? navigationState.notice : undefined} /></ErrorBoundary></>
+    return signedIn ? <Navigate to={destination} replace /> : <><ScrollMemory /><ErrorBoundary key={pathname} homeLink><LoginPage onSignIn={provider => { void startLogin(provider, destination) }} busy={auth.busy} error={auth.error} onLeaveSuspended={auth.suspended ? () => { void dropSuspendedLogin() } : undefined} notice={Object.values(withdrawalNotices).find(notice => notice === navigationState?.notice)} /></ErrorBoundary></>
   }
   if (['/landing', '/landing/', '/landing2', '/landing2/'].includes(pathname)) {
     return <Navigate to={`/about${search}${hash}`} replace />

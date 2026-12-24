@@ -26,8 +26,11 @@ export async function readFiveMinuteBars(id: string, currency: string, to: strin
     .sort((a, b) => a.time - b.time)
 }
 
-export function useMarketCandles(id: string, interval: CandleInterval, currency: string, source: 'trades' | 'reference' = 'trades') {
-  const key = `${id}:${interval}:${currency}:${source}`
+/** `method`: how the live price is converted. Bars converted another way are read again in full, never merged. */
+export function useMarketCandles(id: string, interval: CandleInterval, currency: string, method?: string | null) {
+  const wantedMethod = useRef(method)
+  useEffect(() => { wantedMethod.current = method }, [method])
+  const key = `${id}:${interval}:${currency}`
   const calendarPeriod = interval === '1w' || interval === '1M' || interval === '1y'
   const [state, setState] = useState<CandleState>({ key: '', loadingMore: false })
   const actions = useRef<{ key: string; more: () => void; retry: () => void } | null>(null)
@@ -46,7 +49,7 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
       // Converted bars end the window on the next minute: viewers in one minute send one URL and share
       // the data CDN and the API read cache. A bound after now still includes the open bucket.
       const to = converted ? Math.ceil(now / 60_000) * 60_000 : now
-      const days = calendarPeriod ? 3650 : source === 'reference' ? (retentionSupported ? 90 : 31) : minutes === null ? 3650 : retentionSupported
+      const days = calendarPeriod ? 3650 : minutes === null ? 3650 : retentionSupported
         ? (minutes < 5 ? 90 : minutes < 60 ? 365 : 730) : (minutes < 60 ? 31 : 366)
       return { from: new Date(to - days * 86400000).toISOString(), to: new Date(to).toISOString() }
     }
@@ -71,26 +74,30 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
         const { response, after, window } = await readHistoryPage(async () => {
           const fullWindow = windowAt(Date.now())
           const existing = snapshot.data?.items ?? []
-          const delta = !older && existing.length > 0 && Date.now() - lastFull < 300000 && (source !== 'reference' || snapshot.data?.incremental === true)
+          const converts = wantedMethod.current === undefined || !snapshot.data || snapshot.data.pricingMethod === wantedMethod.current
+          const delta = !older && converts && existing.length > 0 && Date.now() - lastFull < 300000
           const latest = existing.slice(-2)[0]?.openTime
           const after = delta && latest && Date.parse(latest) >= Date.parse(fullWindow.from) ? latest : undefined
           const window = older ? historyWindow : fullWindow
-          const query = new URLSearchParams({ interval: apiInterval(interval), limit: '500', ...(converted || source === 'reference' ? { currency } : {}), ...window, ...(before ? { before } : {}), ...(after ? { after } : {}) })
-          const response = await marketGet<unknown>(`/instruments/${encodeURIComponent(instrumentId)}/${converted ? 'reference-bars' : source === 'reference' ? 'bars' : 'candles'}?${query}`, controller.signal)
+          const query = new URLSearchParams({ interval: apiInterval(interval), limit: '500', ...(converted ? { currency } : {}), ...window, ...(before ? { before } : {}), ...(after ? { after } : {}) })
+          const response = await marketGet<unknown>(`/instruments/${encodeURIComponent(instrumentId)}/${converted ? 'reference-bars' : 'candles'}?${query}`, controller.signal)
           return { response, after, window }
         }, controller.signal)
         if (controller.signal.aborted) return
         const data = readCandleReply(response)
-        if (source === 'reference' && data.barType !== (converted ? 'sampled_converted_reference' : 'observed_quote_midpoint')) {
-          publish({ data: undefined, error: '참고가격 이력을 확인할 수 없습니다.' }); return
-        }
-        const upgraded = !retentionSupported && data.retention?.policy === 'market-history-v1' && (source !== 'reference' || data.incremental === true)
+        const upgraded = !retentionSupported && data.retention?.policy === 'market-history-v1'
         if (upgraded) retentionSupported = true
         const blocked = data.reasons.some(reason => /POLICY|DISABLED/.test(reason))
         if (after && data.nextBefore && !blocked) {
           lastFull = 0; paged = false;
           return
         }
+        const replaced = !blocked && !!snapshot.data && snapshot.data.pricingMethod !== data.pricingMethod
+        if (replaced && (older || after)) {
+          lastFull = 0; paged = false; reloadExpanded = true
+          return
+        }
+        if (replaced) paged = false
         if (blocked) {
           paged = false
           publish({ data: { ...data, items: [], nextBefore: null }, error: '현재 이 차트 데이터를 제공할 수 없습니다.', historyError: undefined })
@@ -108,7 +115,7 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
           if (!paged) Object.assign(historyWindow, window)
           publish({ ...historyWindow })
         }
-        if (upgraded && !calendarPeriod && (minutes !== null || source === 'reference') && !blocked) { lastFull = 0; paged = false; reloadExpanded = true }
+        if (upgraded && !calendarPeriod && minutes !== null && !blocked) { lastFull = 0; paged = false; reloadExpanded = true }
       } catch (error) {
         if (!controller.signal.aborted && error instanceof Error && error.message === 'API_404') {
           paged = false; publish({ data: undefined, error: '현재 이 차트 데이터를 제공할 수 없습니다.', historyError: undefined })
@@ -121,7 +128,7 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
         running = false
         if (!controller.signal.aborted) {
           if (older) publish({ loadingMore: false })
-          const refreshMs = calendarPeriod ? 60000 : source === 'reference' || currency !== nativeCurrency ? 5000 : 15000
+          const refreshMs = calendarPeriod ? 60000 : converted ? 5000 : 15000
           timer = setTimeout(() => { void load() }, reloadExpanded ? 0 : refreshMs)
           reloadExpanded = false
         }
@@ -132,20 +139,18 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
     document.addEventListener('visibilitychange', visibility)
     void load()
     return () => { controller.abort(); clearTimeout(timer); actions.current = null; document.removeEventListener('visibilitychange', visibility) }
-  }, [id, interval, currency, key, source, calendarPeriod])
+  }, [id, interval, currency, key, calendarPeriod])
   const current = state.key === key ? state : undefined
   const data = current?.data
   const bars = data?.items ?? noBars
   const retention = data?.retention?.policy === 'market-history-v1' ? data.retention : undefined
   const guidance = retention?.days ? retentionGuidance[retention.days] : undefined
   const retentionNotice = !retention ? undefined
-    : source === 'reference' && calendarPeriod ? '주·월·년봉은 각 기간에 저장된 참고가격 관측만 반영합니다.'
-    : source === 'reference' ? '참고가격 차트는 최근 90일의 저장된 호가 관측으로 구성합니다. 수집하지 못한 구간은 비워 둡니다.'
     : guidance && `현재 주기는 최근 ${guidance.period}까지 조회할 수 있습니다. 이전 구간은 ${guidance.nextInterval} 이상을 선택하세요.`
   const cutoff = Date.parse(retention?.retainedFrom ?? '')
   const oldest = Date.parse(data?.items[0]?.openTime ?? '')
   // The server cutoff is midnight UTC and the rolling query can start later on that day.
-  const retentionLimitHint = source === 'trades' && guidance && data?.nextBefore === null
+  const retentionLimitHint = guidance && data?.nextBefore === null
     && oldest >= cutoff && oldest < cutoff + 86_400_000
     ? `${guidance.period} 이전을 보려면 ${guidance.nextInterval} 이상을 선택하세요.` : undefined
   return { bars, retentionNotice, retentionLimitHint, loading: !current, error: current?.error, data, retry: () => { if (actions.current?.key === key) actions.current.retry() },

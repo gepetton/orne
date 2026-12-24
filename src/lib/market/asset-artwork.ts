@@ -1,34 +1,56 @@
-export const brands: Record<string, string> = {
-  SMSN: 'samsung', NVDA: 'nvidia', BTC: 'bitcoin', OPENAI: 'openai', ANTHROPIC: 'anthropic',
-  '005380': 'hyundai', '035420': 'naver', AAPL: 'apple', TSLA: 'tesla', AMZN: 'amazon',
-  ETH: 'ethereum', SOL: 'solana', XRP: 'ripple', SPACEX: 'spacex',
+// Companies and crypto show their name or ticker on a circle in the company's representative color,
+// so no third-party logo artwork is bundled, hotlinked or drawn into shared images.
+export type TickerMark = { label: string; secondLine?: string; background: string; color?: string }
+export const tickerMarks: Record<string, TickerMark> = {
+  SMSN: { label: '삼성', secondLine: '전자', background: '#1428a0' },
+  '000660': { label: '하이닉스', background: '#ea002c' },
+  '005380': { label: '현대', secondLine: '자동차', background: '#002c5f' },
+  '035420': { label: 'NAVER', background: '#03c75a' },
+  LGELECTRONICS: { label: 'LG', secondLine: '전자', background: '#a50034' },
+  HANMI: { label: '한미', secondLine: '반도체', background: '#00479d' },
+  SAMSUNGEM: { label: '삼성', secondLine: '전기', background: '#1428a0' },
+  NVDA: { label: 'NVDA', background: '#76b900', color: '#0b1a00' },
+  AAPL: { label: 'AAPL', background: '#1d1d1f' },
+  TSLA: { label: 'TSLA', background: '#e31937' },
+  MSFT: { label: 'MSFT', background: '#0078d4' },
+  AMZN: { label: 'AMZN', background: '#ff9900', color: '#232f3e' },
+  BTC: { label: 'BTC', background: '#f7931a' },
+  ETH: { label: 'ETH', background: '#627eea' },
+  SOL: { label: 'SOL', background: '#9945ff' },
+  XRP: { label: 'XRP', background: '#23292f' },
+  ANTHROPIC: { label: 'ANT', background: '#d97757' },
+  OPENAI: { label: 'Open', secondLine: 'AI', background: '#000000' },
+  SPACEX: { label: 'SPCX', background: '#005288' },
 }
 
-// Pin the user-selected official artwork instead of allowing CDN substitutions.
-export const officialLogos: Record<string, string> = {
-  SMSN: 'samsung-blue.svg', BTC: 'bitcoin.svg',
-  LGELECTRONICS: 'lg-electronics-official.png', HANMI: 'hanmi-official.png',
-  SAMSUNGEM: 'samsung-electro-mechanics-official.svg',
-  ANTHROPIC: 'claude-official.svg', AMZN: 'amazon-wordmark-official.png',
-  ETH: 'ethereum-official.svg', SOL: 'solana-official.png', XRP: 'xrp-official.svg',
+// Font size for one badge line as a share of the circle: Hangul is about a full em wide,
+// capitals and digits about two thirds, so each line spans nearly the full width of the circle.
+// Line sizes for a mark of one or two lines.
+export function markSizes(mark: TickerMark) {
+  const lineMax = mark.secondLine ? 34 : 46
+  return { first: markLineSize(mark.label, lineMax), second: markLineSize(mark.secondLine ?? '', lineMax) }
+}
+
+export function markLineSize(text: string, max: number) {
+  const width = Array.from(text).reduce((sum, char) => sum + (/[\u3131-\uD7A3]/.test(char) ? 1 : /[A-Z0-9]/.test(char) ? .68 : .56), 0)
+  return Math.min(max, 94 / Math.max(width, 1))
 }
 
 export const etfMarks: Record<string, { label: string; secondLine?: string; background: string; color?: string }> = {
   KORU: { background: '#0064ab', label: '3x' },
   SOXL: { background: '#f79a23', color: '#1b252d', label: '3x' }, SOXS: { background: '#833637', label: '인버스', secondLine: '3x' },
   QQQ: { background: '#01398a', label: '나스닥', secondLine: '100' },
+  TQQQ: { background: '#0b7a6f', label: '3x' }, SQQQ: { background: '#4b2f6b', label: '인버스', secondLine: '3x' },
   SPY: { background: '#243e31', label: 'S&P', secondLine: '500' },
   KODEX200: { background: '#1455ff', label: '코스피', secondLine: '200' },
 }
 
 export const commodityIcons = new Map([
-  ['oil-barrel', 'oil-barrel.png'], ['gold-bars', 'gold-bars.png'], ['natural-gas', 'natural-gas.png'],
-  ['silver-ingot', 'silver-ingot.webp'], ['copper-coil', 'copper-coil.webp'], ['agriculture', 'agriculture.png'],
+  ['oil-barrel', 'oil-barrel.webp'], ['gold-bars', 'gold-bars.webp'], ['natural-gas', 'natural-gas.webp'],
+  ['silver-ingot', 'silver-ingot.webp'], ['copper-coil', 'copper-coil.webp'], ['agriculture', 'agriculture.webp'],
 ])
 
 export function marketIconPath(key: string) {
   const commodity = commodityIcons.get(key)
-  if (commodity) return `/assets/commodity-icons/${commodity}`
-  const file = officialLogos[key]
-  return file ? `/assets/market-icons/${file}` : undefined
+  return commodity ? `/assets/commodity-icons/${commodity}` : undefined
 }

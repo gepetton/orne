@@ -8,14 +8,18 @@ export type Competition = {
   id: string; name: string; status: string; timeZone: string; startsAt: string; endsAt: string
   registrationOpen: boolean; initialCurrency: string; initialCapital: string
   reportingCurrency: string; tradingEnabled: boolean; tradingTimePolicy: string
+  /** Fixed per contest; absent on servers and contests without reserved orders. */
+  reservedOrders?: boolean
 }
 export type Participation = Pick<Competition, 'id' | 'name' | 'status' | 'startsAt' | 'endsAt' | 'timeZone'> & { participantId: string; participantStatus: string }
-export type Balance = { currency: string; amountScale?: number; availableCash: string; reservedCash: string; totalCash: string; isolatedMargin: string }
+export type Balance = { currency: string; amountScale?: number; availableCash: string; reservedCash: string; totalCash: string }
 export type Account = { currency: string | null; initialCapital: string | null; competitionId: string; participantId: string; participantStatus: string; tradingEnabled: boolean; publicNickname: string | null; balances: Balance[] }
 export type Rank = { equityKrw?: string | null; participantId: string; kind: string; rank: number | null; returnPercent: string | null; valuationStatus: string; nickname: string | null }
 export type OwnRank = Rank & { equityKrw: string | null; totalPnl: string | null; reason: string | null }
-export type Board = { items: Rank[]; mine?: OwnRank | null; eligibleCount: number; evaluatedCount: number; nextOffset: number | null; status: string; reason: string | null; provisional: boolean; evaluatedAt: string | null }
-export type Product = OrderPriceFilters & { id: string; code: string; marketId: string; assetId: string; assetCategory?: string | null; instrumentId: string; currency: string; unit: string; quantityStep: string; maxQuantity: string; executionFeeRate: string; maxLeverage?: number; tradingEnabled?: boolean }
+export type Board = { items: Rank[]; mine?: OwnRank | null; eligibleCount: number; evaluatedCount: number; nextOffset: number | null; status: string; reason: string | null; provisional: boolean; evaluatedAt: string | null
+  /** Someone's value used a pre-halt price (who is never sent); an ended contest waits on a halted price. */
+  haltedQuoteAt?: string | null; pendingReason?: string | null }
+export type Product = OrderPriceFilters & { id: string; code: string; marketId: string; assetId: string; assetCategory?: string | null; instrumentId: string; currency: string; unit: string; quantityStep: string; maxQuantity: string; executionFeeRate: string; tradingEnabled?: boolean }
 export type Visibility = { holdingsPublic: boolean }
 export const competitionPath = (id: string) => `/competitions/${encodeURIComponent(id)}`
 export const accountPath = (id: string) => `/me${competitionPath(id)}/account`
@@ -63,6 +67,6 @@ export function competitionPeriod(startsAt: string | null, endsAt: string | null
     const through = year.format(start) === year.format(lastDay) ? monthDay : date
     return date.format(start) === date.format(lastDay) ? date.format(start) : `${date.format(start)} ~ ${through.format(lastDay)}`
   }
-  return `${arenaDate(startsAt, timeZone)} 시작 · ${arenaDate(endsAt, timeZone)} 종료`
+  return `${arenaDate(startsAt, timeZone)} 시작, ${arenaDate(endsAt, timeZone)} 종료`
 }
 export const competitionStatus = (status: string) => ({ registration: '참가 접수', running: '진행 중', finished: '종료' }[status] || status)

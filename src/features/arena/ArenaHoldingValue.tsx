@@ -1,49 +1,45 @@
 import { useContext, useMemo, type ReactNode } from 'react'
-import Decimal from 'decimal.js'
-import { HoldingChartContext } from '../../lib/arena/live-equity'
-import { formatTradeUnitPrice } from '../../lib/trading-format'
-import { withCurrency } from '../../lib/currency'
+import type Decimal from 'decimal.js'
+import { arenaHolding, followedArena, type AccountValuation, type HaltedLeg, type Holding } from '../../lib/arena/live-equity'
 import { MarketDataProvider } from '../../lib/market/context'
-import { MarketContext, useLiveQuote } from '../../lib/market/state'
-import { CompactAmount } from '../../shared/trading/HoldingAmount'
+import { domesticMarketInstrument } from '../../lib/market/domestic-stock-quotes'
+import { MarketContext } from '../../lib/market/state'
+import { holdingQuoteId } from '../../lib/personal/live-holdings'
+import { HoldingChartContext, LivePricesProvider, useLivePrice } from '../../lib/trading/use-live-prices'
+import { HoldingCells, MobileHoldingPrice, MobileHoldingValue, type HoldingAmounts } from '../../shared/trading/HoldingValues'
 
-type Props = {
-  instrumentId: string; selected: boolean; currency: string; quantity: string; settlementPrice?: string | null
-  priceTick?: string | null; cost?: Decimal; capital?: Decimal | null; short?: boolean; showPositionSize?: boolean
+export type ArenaHoldingProps = {
+  snapshot?: AccountValuation; rule: string; instrumentId: string; currency: string; quantity: string
+  priceTick?: string | null; cost?: Decimal; average?: string | null; halted?: HaltedLeg
 }
 
-const Money = Decimal.clone({ precision: 80 })
-
-export function ArenaHoldingQuotes({ ids, selectedId, children }: { ids: string[]; selectedId?: string; children: ReactNode }) {
+/**
+ * Holdings are worth the price orders fill at, as in practice. A domestic stock shows another price
+ * on its chart, so only instruments with a single price share the chart's connection.
+ */
+export function ArenaHoldingQuotes({ rows, selectedId, snapshot, children }: {
+  rows: Holding[]; selectedId?: string; snapshot?: AccountValuation; children: ReactNode
+}) {
   const chart = useContext(MarketContext)
-  const context = useMemo(() => ({ id: selectedId, store: chart }), [selectedId, chart])
+  const shared = selectedId && !domesticMarketInstrument(selectedId) ? selectedId : undefined
+  const context = useMemo(() => ({ id: shared, store: chart }), [shared, chart])
+  const followed = followedArena(snapshot, rows)
+  const ids = followed.map(item => item.id.replace('|KRW', ''))
   return <HoldingChartContext.Provider value={context}>
-    <MarketDataProvider ids={ids.filter(id => id !== selectedId)} marketDisplay>{children}</MarketDataProvider>
+    <MarketDataProvider ids={ids.filter(id => id !== shared)} includeKrw>
+      <LivePricesProvider items={followed}>{children}</LivePricesProvider>
+    </MarketDataProvider>
   </HoldingChartContext.Provider>
 }
 
-export function ArenaHoldingValue(props: Props) {
-  const chart = useContext(HoldingChartContext)?.store
-  return props.selected && chart
-    ? <MarketContext.Provider value={chart}><ValueCells {...props} /></MarketContext.Provider>
-    : <ValueCells {...props} />
+function useAmounts({ snapshot, rule, instrumentId, currency, quantity, cost, halted, priceTick }: ArenaHoldingProps): HoldingAmounts {
+  const live = useLivePrice(holdingQuoteId({ instrumentId, currency }))
+  const valued = arenaHolding(snapshot, rule, quantity, currency, live)
+  const pnl = valued && cost?.gt(0) ? valued.proceeds.minus(cost) : null
+  return { currency, price: halted ? halted.price : live.price?.toFixed(), priceTick, proceeds: valued?.proceeds.toFixed(), krw: valued?.krw?.toFixed(),
+    pnl: pnl?.toFixed(), percent: pnl && cost ? pnl.div(cost).mul(100).toFixed() : null }
 }
 
-function ValueCells({ instrumentId, currency, priceTick, quantity, cost, capital = cost, short, showPositionSize, settlementPrice }: Props) {
-  const quote = useLiveQuote(instrumentId)
-  const price = settlementPrice === undefined ? quote.value : settlementPrice
-  const priceCurrency = settlementPrice === undefined ? quote.currency : currency
-  const notional = price == null ? null : new Money(price).mul(quantity)
-  const pnl = notional != null && priceCurrency === currency && cost?.gt(0)
-    ? notional.minus(cost).mul(short ? -1 : 1) : null
-  const rate = pnl && capital?.gt(0) ? pnl.div(capital).mul(100).toFixed() : null
-  const tick = priceCurrency === currency ? priceTick : null
-  const amount = price == null ? '—' : withCurrency(formatTradeUnitPrice(price, priceCurrency, tick, instrumentId), priceCurrency)
-  return <>
-    <td>{amount}</td>
-    {showPositionSize && <td><CompactAmount value={notional?.abs().toFixed()} unit={priceCurrency} showRawValue={false} /></td>}
-    <td><CompactAmount value={pnl?.toFixed()} unit={currency} profit showRawValue={false} />
-      {rate != null && <small><CompactAmount value={rate} unit="%" showRawValue={false} /></small>}
-    </td>
-  </>
-}
+export function ArenaHoldingCells(props: ArenaHoldingProps) { return <HoldingCells average={props.average} {...useAmounts(props)} /> }
+export function ArenaMobileHoldingValue(props: ArenaHoldingProps) { return <MobileHoldingValue {...useAmounts(props)} /> }
+export function ArenaMobileHoldingPrice(props: ArenaHoldingProps) { return <MobileHoldingPrice {...useAmounts(props)} /> }

@@ -114,8 +114,8 @@ async function sampleArena(page: Page) {
   await page.route(`${api}/**`, route => {
     const path = new URL(route.request().url()).pathname
     const end = (name: string) => path.endsWith('/' + name)
-    if (end('spot-products') || end('leverage-products')) return route.fulfill({ json: { items: [nvidia], nextCursor: null } })
-    if (end('account')) return route.fulfill({ json: { ...arenaAccount, balances: [{ currency: 'KRW', availableCash: '76400000', reservedCash: '0', totalCash: '76400000', isolatedMargin: '0' }] } })
+    if (end('spot-products')) return route.fulfill({ json: { items: [nvidia], nextCursor: null } })
+    if (end('account')) return route.fulfill({ json: { ...arenaAccount, balances: [{ currency: 'KRW', availableCash: '76400000', reservedCash: '0', totalCash: '76400000' }] } })
     if (end('buying-power')) return route.fulfill({ json: { ...arenaBuyingPower, evaluatedAt: ago(5), availableKrw: '76400000', buyingPowerKrw: '76400000', equityKrw: '103410000' } })
     if (end('spot-positions')) return route.fulfill({ json: { items: [{ ...nvidia, productRuleId: nvidia.id, quantity: '120', reservedQuantity: '0', availableQuantity: '120' }], nextCursor: null } })
     if (end('spot-positions/rule1')) return route.fulfill({ json: { ...nvidia, productRuleId: nvidia.id, quantity: '120', reservedQuantity: '0', availableQuantity: '120' } })

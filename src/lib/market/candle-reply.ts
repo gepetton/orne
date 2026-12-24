@@ -15,6 +15,8 @@ export interface CandleReply {
   barType: string
   incremental: boolean
   nextBefore: string | null
+  /** How the bars were converted, as on the price row; `null` is the earlier Upbit conversion. */
+  pricingMethod: string | null
   retention?: { policy: string; days: number | null; retainedFrom: string | null }
   items: CandleSample[]
 }
@@ -69,6 +71,7 @@ export function readCandleReply(raw: unknown): CandleReply {
   const retention = raw.retention
   return {
     status: raw.status, reasons: raw.reasons, barType: raw.barType, incremental: raw.incremental === true,
+    pricingMethod: record(raw.pricing) && typeof raw.pricing.method === 'string' ? raw.pricing.method : null,
     nextBefore: blocked ? null : timestamp(raw.nextBefore) ?? null, items,
     retention: record(retention) && retention.policy === 'market-history-v1' ? {
       policy: retention.policy, days: typeof retention.days === 'number' ? retention.days : null,

@@ -3,6 +3,9 @@ import { memberFixtures } from './member-fixture'
 import { arenaFixture, contestId } from './arena-fixture'
 import { test, expect, type Page } from '@playwright/test'
 const signupPolicy = JSON.parse(readFileSync('src/data/signup-policy.json', 'utf8'))
+const memberDataPolicy = JSON.parse(readFileSync('src/data/signup-policy-member-data-v4.json', 'utf8'))
+/** The server names the document it registers members with; without a name it is the trial one. */
+const serverDocuments = (page: Page, documentVersion?: string) => page.route(`${API}/providers`, route => route.fulfill({ json: { enabled: true, providers: ['google', 'kakao'], documentVersion } }))
 const API = 'https://api.orne.test/api/v1/auth'
 const AUTH = 'https://auth.orne.test/auth/v1'
 const member = { id: 'a0000000-0000-0000-0000-000000000001', createdAt: '2026-10-29T00:00:00Z', lastLoginAt: '2026-10-29T01:00:00Z' }
@@ -29,7 +32,7 @@ async function oauth(page: Page, provider = 'google') {
   await page.getByRole('button', { name: provider === 'google' ? 'Google로 로그인' : '카카오 로그인', exact: true }).click()
   await page.waitForURL(`${AUTH}/authorize**`)
 }
-test('existing member callback refreshes session once, restores it, and logs out', async ({ page }) => {
+test('existing member callback refreshes session once, restores it, and logs out', { tag: '@smoke' }, async ({ page }) => {
   await fixtures(page)
   let registrations = 0, logouts = 0
   page.on('request', req => { if (req.url() === `${API}/session`) registrations++; if (req.url() === `${API}/logout`) logouts++ })
@@ -215,7 +218,9 @@ test('new Google member explicitly consents, registers and returns to trading', 
     await route.fulfill({ json: { member, provider: 'google' } })
   })
   await page.goto(`/competitions?contest=${contestId}`)
-  await page.locator('.feature-login-gate').getByRole('link', { name: '로그인', exact: true }).click()
+  // The Arena main page opens to guests; joining is what asks for login.
+  await expect(page.locator('.feature-login-gate')).toHaveCount(0)
+  await page.getByRole('link', { name: '참가하기', exact: true }).click()
   await expect(page).toHaveURL(/\/login$/)
   if (ageRequired) {
     await expect(page.getByRole('button', { name: 'Google로 로그인', exact: true })).toBeDisabled()
@@ -360,7 +365,7 @@ test('my page opens actual leaderboard and account as separate destinations', as
   await page.goto('/me')
   await page.getByRole('link', { name: '내 계좌', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/competitions/trade\\?contest=${contestId}$`))
-  await expect(page.getByRole('navigation', { name: '매매 방식' })).toBeVisible()
+  await expect(page.getByRole('form', { name: '대회 주문' })).toBeVisible()
 })
 
 test('my page shows live friends and never invents past competition results', async ({ page }) => {
@@ -538,7 +543,7 @@ test('friends leaderboard keeps global rank, uses real competition and handles u
   await page.goto('/me')
   await expect(page.locator('.my-friends-panel')).toContainText('42위')
   await page.locator('.my-friends-panel').getByRole('link', { name: '친구 순위 보기' }).click()
-  await expect(page.getByRole('heading', { name: '11월 월간 대회', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '11월 월간 모의매매대회', exact: true })).toBeVisible()
   await expect(page.locator('.leaderboard tbody tr')).toContainText('42느린복리+12.34%')
   await expect(page.getByRole('columnheader', { name: '평가금액' })).toBeVisible()
   await expect(page.locator('.leaderboard tbody tr td').nth(3)).toHaveText('—')
@@ -553,7 +558,9 @@ test('friends leaderboard keeps global rank, uses real competition and handles u
 test('Arena participation returns from login to explicit nickname consent without auto-enrollment', async ({ page }) => {
   await fixtures(page)
   await page.goto(`/competitions?contest=${contestId}`)
-  await page.locator('.feature-login-gate').getByRole('link', { name: '로그인', exact: true }).click()
+  // The Arena main page opens to guests; joining is what asks for login.
+  await expect(page.locator('.feature-login-gate')).toHaveCount(0)
+  await page.getByRole('link', { name: '참가하기', exact: true }).click()
   await expect(page).toHaveURL(/\/login$/)
   await page.getByRole('button', { name: 'Google로 로그인', exact: true }).click()
   await page.waitForURL(`${AUTH}/authorize**`)
@@ -563,7 +570,7 @@ test('Arena participation returns from login to explicit nickname consent withou
   await expect(page.getByRole('button', { name: '공개에 동의하고 참가하기' })).toBeEnabled()
   await page.getByRole('button', { name: '공개에 동의하고 참가하기' }).click()
   await page.getByRole('link', { name: '거래하기', exact: true }).click()
-  await expect(page.getByRole('navigation', { name: '매매 방식' })).toBeVisible()
+  await expect(page.getByRole('form', { name: '대회 주문' })).toBeVisible()
 })
 
 test('Arena tabs retain the selected competition and show frozen rules', async ({ page }) => {
@@ -628,6 +635,7 @@ test('Kakao callback does not show a Google or duplicate provider spinner while 
 })
 
 test('policy pages link to the exact terms and privacy notice used at signup', async ({ page }) => {
+  await serverDocuments(page)
   for (const document of ['terms', 'privacy']) {
     await page.goto('/' + document)
     await expect(page.getByText(`시험 운영용 임시 정책 · ${signupPolicy.version}`, { exact: true })).toBeVisible()
@@ -639,9 +647,9 @@ test('policy pages link to the exact terms and privacy notice used at signup', a
     await page.getByRole('link', { name: '시행 전 개정안 보기' }).click()
     await expect(page.getByText('개정안 · 시행 전', { exact: false })).toBeVisible()
     if (document === 'privacy') await expect(page.getByText('일본 도쿄(ap-northeast-1)', { exact: false })).toBeVisible()
-    await expect(page.locator('.policy-status time')).toHaveAttribute('datetime', '2026-11-23')
+    await expect(page.locator('.policy-status time')).toHaveAttribute('datetime', '2026-12-24')
     const current = page.getByRole('link', { name: '현재 적용 문서 보기' })
-    await expect(current).toHaveAttribute('href', `/${document}?version=${signupPolicy.version}`)
+    await expect(current).toHaveAttribute('href', `/${document}`)
     await current.click()
     await expect(page.getByText(`시험 운영용 임시 정책 · ${signupPolicy.version}`, { exact: true })).toBeVisible()
     for (const section of signupPolicy.documents[document].sections) {
@@ -661,7 +669,7 @@ test('policy pages link to the exact terms and privacy notice used at signup', a
   await expect(page.getByText('개정안 · 시행 전', { exact: false })).toBeVisible()
   await expect(page.getByText('개인 모의매매', { exact: true })).toBeVisible()
   await page.getByRole('link', { name: '현재 적용 문서 보기' }).click()
-  await expect(page).toHaveURL(`/privacy-collection?version=${signupPolicy.version}`)
+  await expect(page).toHaveURL('/privacy-collection')
   await expect(page.getByText(`시험 운영용 임시 정책 · ${signupPolicy.version}`, { exact: true })).toBeVisible()
   for (const section of signupPolicy.documents.collection.sections) {
     for (const paragraph of section.paragraphs) {
@@ -690,7 +698,7 @@ test('Arena account loads actual order ticket without automatically submitting o
   const orders: string[] = []
   page.on('request', request => { if (request.method() === 'POST' && /orders/.test(request.url())) orders.push(request.url()) })
   await page.goto('/competitions/trade')
-  await expect(page.getByRole('form', { name: '대회 일반매매 주문' })).toBeVisible()
+  await expect(page.getByRole('form', { name: '대회 주문' })).toBeVisible()
   await expect(page.getByRole('button', { name: '매수 주문', exact: true })).toBeVisible()
   expect(orders).toEqual([])
 })
@@ -748,7 +756,6 @@ test('uncertain withdrawal verifies membership without posting withdrawal twice'
 })
 
 test('withdrawn member must explicitly rejoin after OAuth, never sign up or auto restore', async ({ page }) => {
-  test.skip(process.env.VITE_SIGNUP_FRESH_ACCOUNT_AFTER_WITHDRAWAL === 'true', 'Exercises the trial restore workflow')
   await fixtures(page)
   let restored=false, rejoins=0, signups=0
   await page.route(`${API}/me`, route=>route.fulfill(restored ? { json:{member,provider:'google'} } : { status:403,json:{code:'MEMBER_WITHDRAWN'} }))
@@ -769,15 +776,15 @@ test('withdrawn member must explicitly rejoin after OAuth, never sign up or auto
 })
 
 test('withdrawn member registers a fresh account only after renewed signup consent', async ({ page }) => {
-  test.skip(process.env.VITE_SIGNUP_FRESH_ACCOUNT_AFTER_WITHDRAWAL !== 'true', 'Requires fresh account registration')
   await fixtures(page)
+  await serverDocuments(page, memberDataPolicy.version)
   const ageRequired = process.env.VITE_SIGNUP_AGE_CONFIRMATION_REQUIRED === 'true'
   const fresh = { ...member, id: '52c2af1d-5ed4-4bad-9c58-687ba9378c3b' }
   let signups = 0, restores = 0
   await page.route(`${API}/me`, route => route.fulfill(signups > 0 ? { json: { member: fresh, provider: 'google' } } : { status: 403, json: { code: 'MEMBER_WITHDRAWN' } }))
   await page.route(`${API}/rejoin`, route => { restores++; return route.fulfill({ status: 500 }) })
   await page.route(`${API}/signup`, route => {
-    expect(route.request().postDataJSON()).toEqual({ documentVersion: signupPolicy.version, termsAccepted: true, collectionAccepted: true, ...(ageRequired ? { ageConfirmed: true } : {}) })
+    expect(route.request().postDataJSON()).toEqual({ documentVersion: memberDataPolicy.version, termsAccepted: true, collectionAccepted: true, ...(ageRequired ? { ageConfirmed: true } : {}) })
     signups++
     return route.fulfill({ json: { member: fresh, provider: 'google' } })
   })
@@ -795,7 +802,6 @@ test('withdrawn member registers a fresh account only after renewed signup conse
 })
 
 test('rejoin with an old credential requires a new login and discards the old session', async ({ page }) => {
-  test.skip(process.env.VITE_SIGNUP_FRESH_ACCOUNT_AFTER_WITHDRAWAL === 'true', 'Exercises the trial restore workflow')
   await fixtures(page)
   await page.route(`${API}/me`, route=>route.fulfill({status:403,json:{code:'MEMBER_WITHDRAWN'}}))
   await page.route(`${API}/rejoin`, route=>route.fulfill({status:401,json:{code:'REJOIN_FRESH_AUTH_REQUIRED'}}))
@@ -805,4 +811,169 @@ test('rejoin with an old credential requires a new login and discards the old se
   await expect(page.getByRole('button',{name:'Google로 로그인',exact:true})).toBeEnabled()
   await expect(page.getByRole('alert')).toHaveText('다시 로그인한 뒤 재가입을 확인해 주세요.')
   expect(await page.evaluate(()=>localStorage.getItem('orne:auth:v1'))).toBeNull()
+})
+
+test('the documents follow the version the server names, and nothing shows before it is known', async ({ page }) => {
+  await fixtures(page)
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  await page.route(`${API}/providers`, async route => { await gate; await route.fulfill({ json: { enabled: true, providers: [], documentVersion: memberDataPolicy.version } }) })
+  await page.goto('/privacy')
+  await expect(page.getByRole('status', { name: '안내를 불러오는 중' })).toBeVisible()
+  await expect(page.getByText(signupPolicy.version, { exact: false })).toHaveCount(0)
+  release()
+  await expect(page.getByText(`시험 운영용 임시 정책 · ${memberDataPolicy.version}`, { exact: true })).toBeVisible()
+  await expect(page.getByText(memberDataPolicy.documents.privacy.sections[1].paragraphs[0], { exact: true })).toBeVisible()
+  await page.goto(`/privacy-collection?version=${signupPolicy.version}`)
+  await expect(page.getByText(`시험 운영용 임시 정책 · ${signupPolicy.version}`, { exact: true })).toBeVisible()
+  await serverDocuments(page, 'some-later-version')
+  await page.goto('/terms')
+  await expect(page.getByRole('alert')).toContainText('새 버전')
+  await page.route(`${API}/providers`, route => route.fulfill({ status: 503, json: {} }))
+  await page.goto('/terms')
+  await expect(page.getByRole('alert')).toContainText('불러오지 못했어요')
+  await serverDocuments(page)
+  await page.getByRole('button', { name: '다시 시도' }).click()
+  await expect(page.getByText(`시험 운영용 임시 정책 · ${signupPolicy.version}`, { exact: true })).toBeVisible()
+})
+
+test('signup shows the member data points before consent and explains why it is refused', async ({ page }) => {
+  await fixtures(page)
+  await serverDocuments(page, memberDataPolicy.version)
+  await page.route(`${API}/me`, route => route.fulfill({ status: 404, json: { code: 'MEMBER_NOT_REGISTERED' } }))
+  let code = 'SIGNUP_RESTRICTED_AFTER_SUSPENSION'
+  const versions: string[] = []
+  await page.route(`${API}/signup`, route => { versions.push(route.request().postDataJSON().documentVersion); return route.fulfill({ status: code === 'ACCOUNT_ERASURE_PENDING' ? 409 : 403, json: { code } }) })
+  await oauth(page); await page.goto('/auth/callback?code=test-code')
+  const points = page.getByRole('region', { name: '동의하기 전에 확인해 주세요' })
+  for (const text of ['같은 대회 재참가 방지', '이용정지 중 탈퇴한 회원의 재가입 제한', '접속 기록 3개월', '동의를 거부할 권리']) await expect(points.getByText(text, { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: '개인정보 수집·이용 안내 읽기' })).toHaveAttribute('href', `/privacy-collection?version=${memberDataPolicy.version}`)
+  await page.getByRole('checkbox', { name: '아래 항목에 모두 동의해요' }).check()
+  if (process.env.VITE_SIGNUP_AGE_CONFIRMATION_REQUIRED === 'true') await page.getByRole('checkbox', { name: '만 14세 이상입니다' }).check()
+  await page.getByRole('button', { name: '동의하고 가입하기' }).click()
+  await expect(page.getByRole('alert')).toContainText('정지 기간이 끝날 때까지 다시 가입할 수 없어요')
+  code = 'ACCOUNT_ERASURE_PENDING'
+  await page.getByRole('button', { name: '동의하고 가입하기' }).click()
+  // Only a new login can start over, so the old one is dropped.
+  await expect(page).toHaveURL(/\/login$/)
+  await expect(page.getByRole('alert')).toContainText('다시 로그인해 가입해 주세요')
+  expect(await page.evaluate(() => localStorage.getItem('orne:auth:v1'))).toBeNull()
+  expect(versions).toEqual([memberDataPolicy.version, memberDataPolicy.version])
+})
+
+test('an unknown document version blocks signup and asks for a refresh', async ({ page }) => {
+  await fixtures(page)
+  await serverDocuments(page, 'some-later-version')
+  await page.route(`${API}/me`, route => route.fulfill({ status: 404, json: { code: 'MEMBER_NOT_REGISTERED' } }))
+  await oauth(page); await page.goto('/auth/callback?code=test-code')
+  await expect(page.getByRole('button', { name: '새로고침', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '동의하고 가입하기' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '가입하지 않고 나가기', exact: true })).toBeEnabled()
+})
+
+test('withdrawal states the member data terms and reports each answer', async ({ page }) => {
+  await fixtures(page)
+  await serverDocuments(page, memberDataPolicy.version)
+  let answer: { status: number; json?: object } = { status: 503, json: { code: 'WITHDRAWAL_UNAVAILABLE' } }
+  await page.route('**/api/v1/me/withdrawal', route => route.fulfill(answer))
+  await page.addInitScript(data => localStorage.setItem('orne:auth:v1', JSON.stringify(data)), session())
+  const open = async () => {
+    await page.goto('/me/account'); await page.getByRole('button', { name: '탈퇴 안내 보기' }).click()
+    await expect(page.getByText('바로 지워지고 되돌릴 수 없어요')).toBeVisible()
+    await expect(page.getByText('그 대회에는 다시 참가할 수 없어요', { exact: false })).toBeVisible()
+    await expect(page.getByText('거래 기록은 보존돼요')).toHaveCount(0)
+    await page.getByRole('checkbox', { name: '탈퇴 처리와 기록 보존 내용을 확인했어요' }).check()
+    await page.getByRole('button', { name: '확인 단계로' }).click(); await page.getByLabel('확인 문구').fill('탈퇴')
+  }
+  const submit = page.getByRole('button', { name: '탈퇴하기', exact: true })
+  await open(); await submit.click()
+  await expect(page.getByRole('alert')).toContainText('계정은 그대로예요')
+  answer = { status: 409, json: { code: 'MEMBER_STATUS_CHANGED' } }
+  await submit.click()
+  await expect(page.getByRole('alert')).toContainText('새로고침한 뒤 다시 시도')
+  await expect(submit).toBeDisabled()
+  await expect(page.getByRole('button', { name: '새로고침', exact: true })).toBeVisible()
+  answer = { status: 202, json: { status: 'received' } }
+  await open(); await submit.click()
+  await expect(page).toHaveURL('/login')
+  await expect(page.getByRole('status')).toContainText('탈퇴 요청을 접수했어요')
+})
+
+test('a suspended member can only ask for withdrawal, and the login goes with the request or without it', async ({ page }) => {
+  await fixtures(page)
+  await serverDocuments(page, memberDataPolicy.version)
+  await page.route(`${API}/me`, route => route.fulfill({ status: 403, json: { code: 'MEMBER_SUSPENDED' } }))
+  const answers = [503, 202], requests: string[] = []
+  await page.route('**/api/v1/me/withdrawal', route => {
+    requests.push(route.request().headers().authorization)
+    const status = answers.shift()
+    return route.fulfill(status === 202 ? { status, json: { status: 'received' } } : { status, json: { code: 'TEMPORARY_FAILURE' } })
+  })
+  const stored = () => page.evaluate(() => localStorage.getItem('orne:auth:v1'))
+  const ask = page.getByRole('button', { name: '탈퇴 요청하기', exact: true })
+  const login = async () => { await oauth(page); await page.goto('/auth/callback?code=test-code'); await expect(page.getByRole('alert')).toContainText('이용이 제한된 계정이에요') }
+  await login()
+  await ask.click()
+  await expect(page.getByText('남은 정지 기간(최대 1년) 동안에는 다시 가입할 수 없어요', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: '취소', exact: true }).click()
+  await expect(ask).toHaveCount(0)
+  await expect.poll(stored).toBeNull()
+  // Leaving the login page drops it too, and no member screen opens.
+  await login()
+  await expect(ask).toBeVisible()
+  await page.getByRole('link', { name: '로그인 없이 둘러보기' }).click()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('button', { name: '프로필 메뉴', exact: true })).toHaveCount(0)
+  await expect.poll(stored).toBeNull()
+  expect(requests).toEqual([])
+  await login()
+  await ask.click()
+  await page.getByRole('checkbox', { name: '탈퇴 처리와 기록 보존 내용을 확인했어요' }).check()
+  await page.getByRole('button', { name: '확인 단계로' }).click(); await page.getByLabel('확인 문구').fill('탈퇴')
+  await page.getByRole('button', { name: '탈퇴하기', exact: true }).click()
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('접수됐는지 확인하지 못했어요')
+  await page.getByRole('button', { name: '다시 요청하기' }).click()
+  await expect(page).toHaveURL('/login')
+  await expect(page.getByRole('status')).toContainText('탈퇴 요청을 접수했어요')
+  await expect.poll(stored).toBeNull()
+  expect(requests).toHaveLength(2)
+  expect(requests[0]).toMatch(/^Bearer /)
+  // With the trial documents nothing changes: no request, and the login is dropped at once.
+  await serverDocuments(page)
+  await login()
+  await expect(ask).toHaveCount(0)
+  await expect.poll(stored).toBeNull()
+})
+
+test('a lost withdrawal answer is settled by the account being unknown', async ({ page }) => {
+  await fixtures(page)
+  await serverDocuments(page, memberDataPolicy.version)
+  let submitted = false
+  await page.route(`${API}/me`, route => route.fulfill(submitted ? { status: 404, json: { code: 'MEMBER_NOT_REGISTERED' } } : { json: { member, provider: 'google' } }))
+  await page.route('**/api/v1/me/withdrawal', route => { submitted = true; return route.abort('failed') })
+  await page.addInitScript(data => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('orne:auth:v1', JSON.stringify(data)) } }, session())
+  await page.goto('/me/account'); await page.getByRole('button', { name: '탈퇴 안내 보기' }).click()
+  await page.getByRole('checkbox', { name: '탈퇴 처리와 기록 보존 내용을 확인했어요' }).check()
+  await page.getByRole('button', { name: '확인 단계로' }).click(); await page.getByLabel('확인 문구').fill('탈퇴')
+  await page.getByRole('button', { name: '탈퇴하기', exact: true }).click()
+  await expect(page).toHaveURL('/login'); await expect(page.getByRole('status')).toHaveText('탈퇴가 완료됐어요.')
+})
+
+test('previewed documents send no signup or withdrawal request', async ({ page }) => {
+  await fixtures(page)
+  const posts: string[] = []
+  page.on('request', request => { if (/\/(signup|withdrawal)$/.test(request.url()) && request.method() === 'POST') posts.push(request.url()) })
+  await page.goto('/signup?preview=1&documents=v4')
+  await expect(page.getByText('접속 기록 3개월', { exact: true })).toBeVisible()
+  await page.addInitScript(data => localStorage.setItem('orne:auth:v1', JSON.stringify(data)), session())
+  for (const path of ['/preview/withdrawal?documents=v4', '/me/account?documents=v4']) {
+    await page.goto(path)
+    if (path.startsWith('/me')) await page.getByRole('button', { name: '탈퇴 안내 보기' }).click()
+    await expect(page.getByText('바로 지워지고 되돌릴 수 없어요')).toBeVisible()
+    await page.getByRole('checkbox', { name: '탈퇴 처리와 기록 보존 내용을 확인했어요' }).check()
+    await page.getByRole('button', { name: '확인 단계로' }).click(); await page.getByLabel('확인 문구').fill('탈퇴')
+    await page.getByRole('button', { name: '탈퇴하기', exact: true }).click()
+    await expect(page.getByRole('alert')).toBeVisible()
+  }
+  expect(posts).toEqual([])
 })

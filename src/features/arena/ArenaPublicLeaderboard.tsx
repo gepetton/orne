@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { arenaNumber, arenaPercent, competitionHref, competitionPath, type Board, type Competition, type Rank } from '../../lib/arena/api'
 import { useArenaRead } from '../../lib/arena/use-arena'
 import { ArenaPublicInvestments } from './ArenaPublicInvestments'
+import { haltedRankNote, haltedSettlementNote } from '../../lib/trading/halt'
 
 const evaluationClock = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -46,7 +47,9 @@ export function ArenaPublicLeaderboard({ competition, signedIn, friends = false,
   const range = count === 1 ? `${first}번째` : `${first}–${last}명`
   return <>
     {head(board?.evaluatedAt)}
-    {board?.status !== 'available' && <p role="status" className="leaderboard-caption">일부 평가가 완료되지 않았어요. 확인되지 않은 순위·수익률은 표시하지 않습니다.</p>}
+    {board?.pendingReason === 'MARKET_HALTED' ? <p role="status" className="leaderboard-caption">{haltedSettlementNote}</p>
+      : board?.status !== 'available' && <p role="status" className="leaderboard-caption">일부 평가가 완료되지 않았어요. 확인되지 않은 순위와 수익률은 표시하지 않습니다.</p>}
+    {board?.haltedQuoteAt && board.pendingReason !== 'MARKET_HALTED' && <p className="leaderboard-caption">{haltedRankNote}</p>}
     <div className="arena-ranking-table overflow-x-auto"><table className="feature-table leaderboard [font-variant-numeric:tabular-nums]"><caption className="sr-only">{competition.name} {friends ? '친구 ' : kind === 'bot' ? 'AI ' : ''}순위</caption><thead><tr><th scope="col">순위</th><th scope="col">닉네임</th><th scope="col">수익률</th><th scope="col">평가금액</th><th scope="col">보유 종목</th></tr></thead>
       <tbody>{board?.items.map(row => <tr key={row.participantId} className="interactive-data-row" data-podium={row.rank != null && row.rank <= 3 ? '' : undefined} data-mine={mineId && row.participantId === mineId ? '' : undefined} onClick={openParticipant}><td>{row.rank ?? '평가 대기'}</td><td>{row.nickname || (row.kind === 'bot' ? 'AI 참가자' : '닉네임 비공개')}{row.kind === 'bot' && <span className="feature-tag">AI</span>}{mineId && row.participantId === mineId && <span className="feature-tag arena-mine-tag">나</span>}</td><td className={`arena-return ${row.returnPercent != null && Number(row.returnPercent) > 0 ? 'feature-up' : row.returnPercent != null && Number(row.returnPercent) < 0 ? 'feature-down' : ''}`}>{arenaPercent(row.returnPercent)}</td><td>{row.equityKrw == null ? '—' : `${arenaNumber(row.equityKrw, 0)}원`}</td><td><button data-participant-trigger className="feature-text-link" aria-haspopup="dialog" aria-label={`${row.nickname || (row.kind === 'bot' ? 'AI 참가자' : '참가자')} 보유 종목 보기`} onClick={event => { participantTrigger.current = event.currentTarget; setSelected(row) }}>보기</button></td></tr>)}</tbody>
     </table></div>

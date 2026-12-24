@@ -1,6 +1,6 @@
 import { requiredFixture } from './required-fixture'
 import { expect, test } from './market-browser-fixture'
-import { domesticKrwSources } from '../src/lib/market/domestic-stock-view-format'
+import { domesticSourceNames, domesticStockNames } from '../src/lib/market/domestic-stock-view-format'
 import { controlDomesticKrwStream } from './domestic-stock-fixture'
 
 test('a sparse Hyundai quote commits its consumer only', async ({ page }) => {
@@ -12,8 +12,8 @@ test('a sparse Hyundai quote commits its consumer only', async ({ page }) => {
   await page.goto('/')
   await expect.poll(stream.requests).toEqual([''])
   const now = await page.evaluate(() => Date.now())
-  const items = [...domesticKrwSources].map(([instrumentId, sourceInstrument]) => ({
-    instrumentId, sourceInstrument, state: 'available', value: '1000',
+  const items = [...domesticStockNames.keys()].map(instrumentId => ({
+    instrumentId, sourceInstrument: domesticSourceNames(instrumentId)[0], state: 'available', value: '1000',
     asOf: new Date(now - 1000).toISOString(), fxObservedAt: new Date(now - 1000).toISOString(),
     expiresAt: new Date(now + 30000).toISOString(),
   }))

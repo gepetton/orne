@@ -1,12 +1,31 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { ShareSnapshot } from '../../lib/asset-share'
 import { renderKakaoCard } from '../../lib/kakao-card'
 import { hasQuoteCard, readMarketCover, sendKakao, uploadKakaoCard } from '../../lib/kakao-share'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
 
-export function KakaoCardDialog({ snapshot, onClose }: {
-  snapshot: Exclude<ShareSnapshot, { kind: 'performance' }>; onClose: () => void
+export function KakaoCardDialog({ snapshot, anchor, onClose }: {
+  snapshot: Exclude<ShareSnapshot, { kind: 'performance' }>; anchor?: RefObject<HTMLElement | null>; onClose: () => void
 }) {
+  const body = useRef<HTMLDivElement>(null)
+  // On wider screens the card opens as a small bubble under the Kakao button; phones show it as a bottom sheet in CSS.
+  useLayoutEffect(() => {
+    const dialog = body.current?.closest('dialog')
+    const target = anchor?.current
+    if (!dialog || !target) return
+    const place = () => {
+      const button = target.getBoundingClientRect(), width = Math.min(320, window.innerWidth - 32)
+      const left = Math.max(16, Math.min(button.right - width, window.innerWidth - 16 - width))
+      dialog.dataset.anchored = ''
+      dialog.style.setProperty('--kakao-card-top', `${button.bottom + 10}px`)
+      dialog.style.setProperty('--kakao-card-left', `${left}px`)
+      dialog.style.setProperty('--kakao-card-arrow', `${button.left + button.width / 2 - left}px`)
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true) }
+  }, [anchor])
   const [preview, setPreview] = useState('')
   const [uploaded, setUploaded] = useState('')
   const [error, setError] = useState('')
@@ -48,7 +67,7 @@ export function KakaoCardDialog({ snapshot, onClose }: {
     }
   }
   return <FeatureDialog title="카카오톡 공유" className="kakao-card-dialog" onClose={onClose}>
-    <div className="kakao-card-body" aria-busy={!uploaded && !error}>
+    <div ref={body} className="kakao-card-body" aria-busy={!uploaded && !error}>
       {preview && <img src={preview} alt={hasQuoteCard(snapshot) ? `${snapshot.name} 추정가 ${snapshot.price} ${snapshot.cardChange}` : `${snapshot.name} 종목 표지`} />}
       {error && <p role="alert">{error}</p>}
       {error && !uploaded ? <button onClick={() => {

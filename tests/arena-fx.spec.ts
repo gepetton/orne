@@ -11,7 +11,7 @@ async function fxFixture(page: Page, options: { lost?: boolean; unavailable?: bo
     const r = route.request(), u = new URL(r.url()), p = u.pathname, method = r.method()
     if (!p.includes(`/me/competitions/${contestId}/`)) return route.fallback()
     if (p.endsWith('/spot-products')) return route.fulfill({ json: { items: [{ ...arenaProduct, currency: 'USD' }], nextCursor: null } })
-    if (p.endsWith('/account')) return route.fulfill({ json: { ...arenaAccount, balances: [ { currency: 'KRW', availableCash: '100000', reservedCash: '0', isolatedMargin: '0', amountScale: 0 }, { currency: 'USD', availableCash: '10', reservedCash: '0', isolatedMargin: '0', amountScale: 6 } ] } })
+    if (p.endsWith('/account')) return route.fulfill({ json: { ...arenaAccount, balances: [ { currency: 'KRW', availableCash: '100000', reservedCash: '0', amountScale: 0 }, { currency: 'USD', availableCash: '10', reservedCash: '0', amountScale: 6 } ] } })
     if (p.endsWith('/fx-quotes')) {
       quoteReads.push(p)
       return route.fulfill({ status: 404, json: { code: 'CURRENT_FX_QUOTE_UNAVAILABLE' } })
@@ -44,7 +44,7 @@ async function fxFixture(page: Page, options: { lost?: boolean; unavailable?: bo
     return route.fallback()
   })
   await page.goto(`/competitions/trade?contest=${contestId}`)
-  await expect(page.getByRole('form', { name: '대회 일반매매 주문' })).toBeVisible()
+  await expect(page.getByRole('form', { name: '대회 주문' })).toBeVisible()
   return { posted, orderBodies, previews, manualReads, quoteReads }
 }
 async function openAuto(page: Page) {
@@ -53,16 +53,13 @@ async function openAuto(page: Page) {
   await expect(page.getByRole('dialog')).toBeVisible()
 }
 
-test('the trading workspace omits manual conversion and balance history in both modes', async ({ page }) => {
+test('the trading workspace omits manual conversion and balance history', async ({ page }) => {
   const f = await fxFixture(page)
-  for (const mode of ['일반 매매', '선물 매매']) {
-    await page.getByRole('navigation', { name: '매매 방식' }).getByRole('button', { name: mode }).click()
-    await expect(page.getByRole('form', { name: mode === '일반 매매' ? '대회 일반매매 주문' : '대회 선물 주문' })).toBeVisible()
-    for (const removed of ['대회 계좌 관리', '통화별 잔액', '잔액 변동 내역', '환전하기', '환전 내역']) {
-      await expect(page.getByText(removed, { exact: true })).toHaveCount(0)
-    }
-    await expect(page.getByRole('button', { name: '환전 결과 확인' })).toHaveCount(0)
+  await expect(page.getByRole('form', { name: '대회 주문' })).toBeVisible()
+  for (const removed of ['대회 계좌 관리', '통화별 잔액', '잔액 변동 내역', '환전하기', '환전 내역']) {
+    await expect(page.getByText(removed, { exact: true })).toHaveCount(0)
   }
+  await expect(page.getByRole('button', { name: '환전 결과 확인' })).toHaveCount(0)
   expect(f.manualReads).toEqual([])
   expect(f.quoteReads).toEqual([])
   expect(f.posted).toEqual([])
@@ -91,7 +88,7 @@ test('missing auto FX quote leaves the order unsubmitted', async ({ page }) => {
   const options = { unavailable: true }
   const f = await fxFixture(page, options)
   await openAuto(page)
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('사용할 수 있는 환율 견적이 없습니다')
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('사용할 수 있는 환율 견적이 없어요')
   await expect(page.getByRole('button', { name: '주문', exact: true })).toBeDisabled()
   expect(f.orderBodies).toEqual([])
   options.unavailable = false
@@ -114,7 +111,7 @@ test('confirming an order authorizes the shown KRW cap and preserves the body on
   await expect(page.getByRole('button', { name: '매수 주문 다시 보내기' })).toBeVisible({ timeout: 10_000 })
   await page.reload(); await page.getByRole('button', { name: '매수 주문 다시 보내기' }).click()
   await expect(page.getByRole('button', { name: '매수 주문 다시 보내기' })).toHaveCount(0)
-  await expect(page.getByRole('form', { name: '대회 일반매매 주문' })).not.toContainText('자동환전 1490 KRW 출금')
+  await expect(page.getByRole('form', { name: '대회 주문' })).not.toContainText('자동환전 1490 KRW 출금')
   expect(f.orderBodies).toHaveLength(4); expect(new Set(f.orderBodies.map(body => JSON.stringify(body))).size).toBe(1); expect(f.orderBodies[0].autoFx).toEqual({ quoteId: 'quote1', maxDebitAmount: '1500' })
   expect(f.posted).toEqual([]); expect(f.previews).toHaveLength(1); expect(f.previews[0].clientKey).toBe(f.orderBodies[0].clientKey)
 })
@@ -161,7 +158,8 @@ test('a USD limit buy uses the reservation preview and confirms its exact KRW ca
   await page.getByRole('button', { name: '매수 주문', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('원화 최대 출금액1,500원')
-  await expect(dialog.getByTitle('11.123456789')).toHaveText('$11.12')
+  await expect(dialog.locator('strong')).toHaveAttribute('title', '11.123456789')
+  await expect(dialog.locator('strong')).toHaveText('$11.12')
   await expect(dialog.getByTitle('11.047')).toHaveText('$11.05')
   await expect(dialog).not.toContainText('예상 체결')
   expect(f.orderBodies).toHaveLength(0)
