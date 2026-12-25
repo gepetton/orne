@@ -1,3 +1,5 @@
+import { chatParagraphs, chatScopeParagraphs, refusalParagraphs } from './chat-text'
+
 export const collectionDraft = {
   title: '개인정보 수집·이용 안내',
   introduction: '회원가입과 회원 기능을 이용하면서 어떤 정보를 어떤 목적으로 처리하는지 안내합니다.',
@@ -5,6 +7,7 @@ export const collectionDraft = {
   sections: [
     {
       title: '회원가입에 필요한 정보',
+      paragraphs: chatScopeParagraphs('collection'),
       facts: [
         { label: '목적', value: '회원 식별 및 인증, 계정 상태와 접근 권한 관리, 가입 처리, 가입 당시의 동의 내용 확인' },
         { label: '항목', value: '서비스 회원 식별자, 외부 인증 식별자와 로그인 제공자, 계정 상태, 가입·로그인·탈퇴 시각, 동의 여부·문서 버전·동의 시각' },
@@ -22,6 +25,10 @@ export const collectionDraft = {
       paragraphs: ['회원가입 자체로 개인 모의주문이 생성되거나 Arena에 참가하지 않습니다. 대회 참가, 공개 설정과 외부 공유는 각 기능에서 별도로 선택합니다.'],
     },
     {
+      title: '채팅',
+      paragraphs: chatParagraphs('collection'),
+    },
+    {
       title: '보유 및 이용 기간',
       facts: [
         { label: '회원 정보, 친구와 동의 기록', value: '탈퇴할 때까지 보관합니다. 인증 시스템의 계정을 바로 지우지 못하면 5일 이내에 삭제합니다.' },
@@ -34,7 +41,7 @@ export const collectionDraft = {
     },
     {
       title: '동의 거부 권리와 영향',
-      paragraphs: ['회원가입에 필요한 정보의 수집·이용에 동의하지 않을 수 있습니다. 필수 항목에 동의하지 않으면 가입과 회원 기능 이용이 제한되며 공개 마켓은 회원가입 없이 이용할 수 있습니다.'],
+      paragraphs: refusalParagraphs,
       sources: [{ label: '개인정보 처리방침 개정안', href: '/privacy?draft=1' }, { label: '개인정보 보호법 제15조', href: 'https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1029334879' }],
     },
   ],

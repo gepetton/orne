@@ -647,7 +647,10 @@ test('policy pages link to the exact terms and privacy notice used at signup', a
     await page.getByRole('link', { name: '시행 전 개정안 보기' }).click()
     await expect(page.getByText('개정안 · 시행 전', { exact: false })).toBeVisible()
     if (document === 'privacy') await expect(page.getByText('일본 도쿄(ap-northeast-1)', { exact: false })).toBeVisible()
-    await expect(page.locator('.policy-status time')).toHaveAttribute('datetime', '2026-12-24')
+    await expect(page.locator('.policy-status time')).toHaveAttribute('datetime', '2026-12-25')
+    for (const paragraph of memberDataPolicy.documents[document].sections.find((section: { title: string }) => section.title === '채팅').paragraphs) {
+      await expect(page.getByText(paragraph, { exact: true }).first()).toBeVisible()
+    }
     const current = page.getByRole('link', { name: '현재 적용 문서 보기' })
     await expect(current).toHaveAttribute('href', `/${document}`)
     await current.click()
