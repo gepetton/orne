@@ -14,6 +14,11 @@ export async function memberFixtures(page: Page) {
       expect(req.headers().authorization).toBeUndefined()
       return route.fulfill({ json: { value: null, absoluteChange: null, percentChange: null, currency: 'USDT', status: 'unavailable', reasons: [], items: [], nextBefore: null } })
     }
+    // The market home reads the news without a login; closed, as on a server without it.
+    if (path === '/news') {
+      expect(req.headers().authorization).toBeUndefined()
+      return route.fulfill({ status: 503, json: {} })
+    }
     expect(req.headers().authorization).toMatch(/^Bearer /)
     if (failure && method !== 'GET') return route.fulfill({ status: 503, json: { code: 'TEMPORARY_FAILURE' } })
     if (path === '/me/profile') {
