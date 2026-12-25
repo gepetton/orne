@@ -15,18 +15,18 @@
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --ob-background: #111412;
-  --ob-surface: #1A201A;
-  --ob-surface-subtle: #20271F;
-  --ob-text: #F0F3E9;
-  --ob-text-muted: #ADB7A6;
-  --ob-border: #30392E;
+  --ob-background: #0B0D10;
+  --ob-surface: #14171B;
+  --ob-surface-subtle: #1C2025;
+  --ob-text: #F2F4F5;
+  --ob-text-muted: #9BA5AE;
+  --ob-border: #262B31;
   --ob-accent: #D6EE84;
-  --ob-accent-text: #111412;
+  --ob-accent-text: #0B0D10;
   --ob-positive: #D6EE84;
   --ob-negative: #EC9B87;
   --ob-focus: #D6EE84;
-  --ob-selection: #303B23;
+  --ob-selection: #1C2025;
   color-scheme: dark;
 }
 :root { --ob-font-sans:"Geist Sans","Pretendard",sans-serif; --ob-font-mono:"Geist Mono",monospace; --ob-radius-card:16px; --ob-radius-button:10px; --ob-touch:44px; }

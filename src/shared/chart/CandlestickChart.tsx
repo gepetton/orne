@@ -143,7 +143,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
     if (!canvas.current) return
     const instance = createChart(canvas.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: dark ? '#17191d' : '#ffffff' }, textColor: dark ? '#a9afb8' : '#727985', fontFamily: chartFontFamily, fontSize: chartFontSize, attributionLogo: true, panes: { separatorColor: dark ? '#35383f' : '#e6e9ed', enableResize: true } },
+      layout: { background: { type: ColorType.Solid, color: dark ? '#0b0d10' : '#ffffff' }, textColor: dark ? '#a9afb8' : '#727985', fontFamily: chartFontFamily, fontSize: chartFontSize, attributionLogo: true, panes: { separatorColor: dark ? '#262b31' : '#e6e9ed', enableResize: true } },
       grid: { vertLines: { color: dark ? '#ffffff06' : '#18233605' }, horzLines: { color: dark ? '#ffffff0a' : '#1823360a' } },
       crosshair: { mode: CrosshairMode.Normal },
       // The left-scale renderer right-aligns ticks and price tags. On phones its cell
@@ -265,7 +265,7 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
       lineWidth: 1,
       lineStyle: LineStyle.Dashed,
       title: '내 평균',
-      axisLabelColor: theme === 'dark' ? '#35383f' : '#edf0f3',
+      axisLabelColor: theme === 'dark' ? '#262b31' : '#edf0f3',
       axisLabelTextColor: theme === 'dark' ? '#d9dde3' : '#505963',
     })
     return () => { if (candleSeries.current === candle) candle.removePriceLine(line) }

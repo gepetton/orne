@@ -17,18 +17,18 @@
       "selection": "#EFF3E6"
     },
     "dark": {
-      "background": "#111412",
-      "surface": "#1A201A",
-      "surfaceSubtle": "#20271F",
-      "text": "#F0F3E9",
-      "textMuted": "#ADB7A6",
-      "border": "#30392E",
+      "background": "#0B0D10",
+      "surface": "#14171B",
+      "surfaceSubtle": "#1C2025",
+      "text": "#F2F4F5",
+      "textMuted": "#9BA5AE",
+      "border": "#262B31",
       "accent": "#D6EE84",
-      "accentText": "#111412",
+      "accentText": "#0B0D10",
       "positive": "#D6EE84",
       "negative": "#EC9B87",
       "focus": "#D6EE84",
-      "selection": "#303B23"
+      "selection": "#1C2025"
     }
   },
   "font": {

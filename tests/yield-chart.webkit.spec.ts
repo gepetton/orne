@@ -69,7 +69,7 @@ test('observation ranges, deduplicated history paging, fullscreen and theme', as
   await expect(chart).not.toHaveClass(/is-expanded/)
   await page.evaluate(() => localStorage.setItem('orne:theme', 'dark')); await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(chart).toHaveCSS('background-color', 'rgb(23, 25, 29)')
+  await expect(chart).toHaveCSS('background-color', 'rgb(11, 13, 16)')
   await expect(chart.locator('canvas').first()).toBeVisible()
 })
 

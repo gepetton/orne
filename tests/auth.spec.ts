@@ -471,7 +471,7 @@ for (const width of [390, 1440]) {
     expect(codeReads).toEqual([])
     for (const [theme, surface, ink] of [
       ['light', 'rgb(244, 246, 248)', 'rgb(27, 37, 45)'],
-      ['dark', 'rgb(27, 41, 51)', 'rgb(229, 236, 241)'],
+      ['dark', 'rgb(28, 32, 37)', 'rgb(242, 244, 245)'],
     ] as const) {
       await page.evaluate(value => { document.documentElement.dataset.theme = value }, theme)
       await expect(page.locator('.friends-identity')).toHaveCSS('background-color', surface)

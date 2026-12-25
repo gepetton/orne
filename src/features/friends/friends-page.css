@@ -11,10 +11,10 @@
     --ob-focus: var(--orne-brand-steel);
   }
   [data-theme='dark'] .friends-page {
-    --ob-surface: var(--orne-surface-dark);
+    --ob-surface: var(--orne-dark-page);
     --ob-surface-subtle: var(--orne-accent-94);
-    --ob-text: var(--orne-border-05);
-    --ob-text-muted: var(--orne-accent-41);
+    --ob-text: var(--orne-dark-text);
+    --ob-text-muted: var(--orne-dark-text-muted);
     --ob-border: var(--orne-border-31);
     --ob-focus: var(--orne-accent-33);
   }

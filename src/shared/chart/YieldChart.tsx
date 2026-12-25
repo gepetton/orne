@@ -57,7 +57,7 @@ export default function YieldChart({ asset, live }: { asset: DetailAsset; live?:
     if (!canvas.current) return
     const instance = createChart(canvas.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: dark ? '#17191d' : '#ffffff' },
+      layout: { background: { type: ColorType.Solid, color: dark ? '#0b0d10' : '#ffffff' },
         textColor: dark ? '#a9afb8' : '#727985', fontFamily: 'inherit', fontSize: 11, attributionLogo: true },
       grid: { vertLines: { color: dark ? '#ffffff06' : '#18233605' }, horzLines: { color: dark ? '#ffffff0a' : '#1823360a' } },
       crosshair: { mode: CrosshairMode.Normal },

@@ -36,6 +36,10 @@
 .app-header[data-login-gate='true'] a:focus-visible { outline-color:var(--orne-paper); }
 [data-theme='dark'] .app-header::after { background:var(--orne-surface-42); box-shadow:0 3px 10px color-mix(in srgb, var(--orne-ink) 16%, transparent); }
 @media (prefers-reduced-motion:reduce) { .app-header::after { transition:none; } }
+/* On a PC the dark header has the colour of a card. */
+@media (min-width:768px) {
+  [data-theme='dark'] .app-header { --header-ink:var(--orne-dark-card); --ob-text:var(--orne-paper); --ob-text-muted:var(--orne-accent-36); }
+}
 body:has(.app-header) { --ob-header: 64px; }
 .app-header .brand { width: auto; flex-shrink: 0; }
 .app-header .app-brand-lockup { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
@@ -105,9 +109,9 @@ body:has(.app-header) { --ob-header: 64px; }
 .header-profile-dropdown a > span { color:var(--orne-text-35); }
 .header-profile-exit { padding-top:6px;border-top:1px solid var(--orne-border-02); }
 .header-profile-exit button { color:var(--ob-negative); }
-[data-theme='dark'] .header-profile-dropdown { background:var(--orne-brand-graphite);color:var(--orne-border-05); }
+[data-theme='dark'] .header-profile-dropdown { background:var(--orne-dark-raised);color:var(--orne-border-05); }
 [data-theme='dark'] .header-profile-dropdown :is(a,button):hover { background:var(--orne-surface-40); }
-[data-theme='dark'] :is(.header-profile-identity,.header-profile-exit) { border-color:var(--orne-border-29); }
+[data-theme='dark'] :is(.header-profile-identity,.header-profile-exit) { border-color:var(--orne-border-27); }
 }
 /* A visible ring belongs to the header trigger, not the avatar inside the menu. */
 @keyframes profile-menu-enter { from { opacity:0;transform:translateY(-4px); } to { opacity:1;transform:translateY(0); } }

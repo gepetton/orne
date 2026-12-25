@@ -19,7 +19,7 @@
   .arena-workspace .arena-my-standing dt { font-size:12px; color:var(--orne-text-61); }
   .arena-workspace .arena-my-standing dd { margin-top:4px; text-align:left; font-size:20px; line-height:1.35; font-weight:700; letter-spacing:-.3px; }
   [data-theme='dark'] .arena-my-standing { background:var(--orne-accent-94); }
-  [data-theme='dark'] .arena-workspace .arena-my-standing dt { color:var(--orne-accent-41); }
+  [data-theme='dark'] .arena-workspace .arena-my-standing dt { color:var(--orne-dark-text-muted); }
   .arena-workspace .arena-feature-banner p { font-size:13px; }
   .arena-workspace .arena-banner-facts { gap:14px; margin-top:14px; font-size:13px; font-weight:550; color:var(--orne-text-05); }
   .arena-workspace .arena-banner-facts span+span { padding-left:14px; }
@@ -97,15 +97,15 @@
   [data-theme='dark'] .arena-board-filter button,
   [data-theme='dark'] .arena-ranking-table .leaderboard th,
   [data-theme='dark'] .arena-ranking-table .leaderboard td:first-child,
-  [data-theme='dark'] .arena-workspace .arena-disclosure { color:var(--orne-accent-41); }
+  [data-theme='dark'] .arena-workspace .arena-disclosure { color:var(--orne-dark-text-muted); }
   [data-theme='dark'] .arena-board-filter button:is(:hover, [aria-pressed=true]),
   [data-theme='dark'] .arena-board-meta .arena-board-meta-strong,
   [data-theme='dark'] .arena-ranking-table .leaderboard td:nth-child(4),
-  [data-theme='dark'] .arena-ranking-table .leaderboard tr:is([data-podium], [data-mine]) td:first-child { color:var(--orne-border-05); }
+  [data-theme='dark'] .arena-ranking-table .leaderboard tr:is([data-podium], [data-mine]) td:first-child { color:var(--orne-dark-text); }
   [data-theme='dark'] .arena-ranking-table .leaderboard tr[data-mine] > td { background:var(--orne-accent-94); }
   [data-theme='dark'] .feature-page .arena-ranking-table .leaderboard .feature-tag:not(.arena-mine-tag) { background:transparent; box-shadow:inset 0 0 0 1px var(--orne-border-31); }
-  [data-theme='dark'] .arena-workspace .feature-text-link { color:color-mix(in srgb, var(--orne-brand-steel) 50%, var(--orne-border-05)); }
-  [data-theme='dark'] .feature-page .arena-ranking-table .leaderboard .arena-mine-tag { background:var(--orne-border-05); color:var(--orne-surface-dark); }
+  [data-theme='dark'] .arena-workspace .feature-text-link { color:color-mix(in srgb, var(--orne-brand-steel) 50%, var(--orne-dark-text)); }
+  [data-theme='dark'] .feature-page .arena-ranking-table .leaderboard .arena-mine-tag { background:var(--orne-dark-text); color:var(--orne-dark-page); }
   @media (max-width: 640px) {
     .arena-workspace .arena-feature-banner { flex-direction:column; align-items:stretch; gap:16px; padding:20px; }
     .arena-workspace .arena-feature-banner img { top:0; right:0; width:120px; height:112px; opacity:.7; mask-image:linear-gradient(90deg,transparent,black 55%),linear-gradient(black 60%,transparent); mask-composite:intersect; }

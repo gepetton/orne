@@ -42,7 +42,7 @@ export function SignupPage({ preview = false, busy = false, error, onCancel }: {
   const eligible = !signupAgeConfirmationRequired || ageConfirmed
   useEffect(() => { if (allRef.current) allRef.current.indeterminate = terms !== collection }, [terms, collection, documentVersion])
   return <div className="signup-shell grid-rows-[auto_1fr_auto] [background:var(--signup-paper)]">
-    <a className="skip-link fixed z-100 bg-accent" href="#signup-main">본문으로 건너뛰기</a>
+    <a className="skip-link fixed z-100 bg-accent text-accent-foreground" href="#signup-main">본문으로 건너뛰기</a>
     <header className="signup-header justify-between">
       <Link to="/" aria-label="오르네 홈"><img src="/assets/brand/on-family/orne_symbol_color_1024.png" width="32" height="32" alt="" /><img src={`/assets/brand/logo-${theme}.svg`} width="86" height="34" alt="오르네" /></Link>
     </header>

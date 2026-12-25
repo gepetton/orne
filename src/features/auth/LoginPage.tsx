@@ -18,7 +18,7 @@ export function LoginPage({ onSignIn, busy = false, error = null, notice, onLeav
   const signIn = (provider: 'kakao' | 'google') => { if (canSignIn) { setPendingProvider(provider); onSignIn(provider) } }
 
   return <div className="login-shell grid-rows-[1fr_auto]">
-    <a className="skip-link fixed z-100 bg-accent" href="#login-main">본문으로 건너뛰기</a>
+    <a className="skip-link fixed z-100 bg-accent text-accent-foreground" href="#login-main">본문으로 건너뛰기</a>
     <main id="login-main" className="login-page flex items-center justify-center" aria-labelledby="login-title">
     <div className="w-full max-w-[360px] text-center">
       <h1 id="login-title" className="m-0">
