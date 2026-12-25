@@ -1,5 +1,5 @@
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
-import { arenaSession } from './arena-fixture'
+import { arenaFixture, arenaSession, contestId } from './arena-fixture'
 
 const api = 'https://api.orne.test/api/v1'
 type Line = Record<string, unknown>
@@ -82,7 +82,7 @@ test('a gap is filled, repeats are ignored, a removed line leaves and another pa
   s.push(125, 126, [{ id: 'm120', seq: 120, change: 126, status: 'removed' }])
   await expect.poll(() => texts(page)).toEqual(['따라 한 이름', '바로 이어진 글', '빠졌던 글', '나중 글'])
 
-  await page.getByRole('link', { name: '모의매매' }).first().click()
+  await page.getByRole('link', { name: '서비스 소개' }).first().click()
   await expect(page.locator('.chat-column')).toHaveCount(0)
   await expect.poll(() => s.frames.map(frame => frame.type)).toContain('chat.unsubscribe')
 })
@@ -136,4 +136,106 @@ test('lines of blocked members stay hidden, and blocking hides them at once', as
   await page.getByRole('button', { name: '차단하기' }).click()
   await expect(page.locator('.chat-message')).toHaveCount(0)
   expect(s.blocks).toEqual(['/me/chat/blocks/whale'])
+})
+
+test('folding the chat stops it and keeps the draft, folding the news stops it, and a reload keeps both folded', async ({ page }) => {
+  const s = await server(page, { member: true })
+  let newsReads = 0
+  await page.route(`${api}/site-status`, route => route.fulfill({ json: { maintenance: false, features: { chat: true, news: true }, capabilities: { chat: 1, news: 1 } } }))
+  await page.route(`${api}/news?**`, route => { newsReads++; return route.fulfill({ json: { items: [{ id: 'a', kind: 'disclosure', source: { id: 'dart' }, title: '공시 제목', publisher: 'DART', url: 'https://example.com/a', publishedOn: '2026-12-24', seenAt: '2026-12-24T01:15:00Z' }] } }) })
+  await openChat(page)
+  const news = page.getByRole('complementary', { name: '뉴스' }), chat = page.getByRole('complementary', { name: '채팅' })
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const boardWidth = () => page.locator('.market-board-main').evaluate(board => board.getBoundingClientRect().width)
+  await expect(news).toContainText('공시 제목')
+  const before = await boardWidth()
+  await page.getByRole('textbox', { name: '메시지' }).fill('쓰던 글')
+
+  await button('채팅 접기').click()
+  await expect(chat).toHaveCount(0)
+  await expect(button('채팅 열기')).toBeFocused()
+  await expect.poll(() => s.frames.at(-1)?.type).toBe('chat.unsubscribe')
+  await button('뉴스 접기').click()
+  await expect(news).toHaveCount(0)
+  await expect(button('뉴스 열기')).toBeFocused()
+  await expect(page.locator('.market-board-promotions')).toBeVisible()
+  expect(await boardWidth()).toBeGreaterThan(before + 300)
+
+  await button('채팅 열기').click()
+  await expect(button('채팅 접기')).toBeFocused()
+  await expect(page.getByRole('textbox', { name: '메시지' })).toHaveValue('쓰던 글')
+  await button('채팅 접기').click()
+
+  const asked = { chat: s.reads.length, frames: s.frames.filter(frame => frame.type === 'chat.subscribe').length, news: newsReads }
+  await page.reload()
+  await expect(button('채팅 열기')).toBeVisible()
+  await expect(button('뉴스 열기')).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(page.locator('.chat-column')).toHaveCount(0)
+  expect({ chat: s.reads.length, frames: s.frames.filter(frame => frame.type === 'chat.subscribe').length, news: newsReads }).toEqual(asked)
+  await button('뉴스 열기').click()
+  await expect(news).toContainText('공시 제목')
+  await expect(button('뉴스 접기')).toBeFocused()
+})
+
+test('the chat stands beside practice from the start, the ticket moves only by folding, and the draft follows to another page', async ({ page }) => {
+  const s = await server(page, { member: true })
+  await page.goto('/practice')
+  const chat = page.getByRole('complementary', { name: '채팅' }), ticket = page.locator('.terminal-ticket'), input = page.getByRole('textbox', { name: '메시지' })
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const edges = (target: typeof chat) => target.evaluate(box => { const { left, right, width } = box.getBoundingClientRect(); return { left, right, width } })
+  const place = () => edges(ticket)
+  await expect(chat.locator('.chat-message')).toHaveCount(2)
+  await expect(ticket).toBeVisible()
+  const beside = await place()
+  expect(beside.right).toBeLessThanOrEqual((await edges(chat)).left)
+  expect((await edges(page.locator('.terminal-analysis'))).width).toBeGreaterThanOrEqual(520)
+
+  await input.fill('쓰던 글')
+  s.push(121, 122, [line(122, '새로 온 글')])
+  await expect.poll(() => texts(page)).toContain('새로 온 글')
+  await expect(input).toBeFocused()
+  expect(await place()).toEqual(beside)
+  await page.getByRole('link', { name: '마켓', exact: true }).first().click()
+  await expect(page.locator('.market-board')).toBeVisible()
+  await expect(input).toHaveValue('쓰던 글')
+  await input.press('Enter')
+  await expect(page.locator('.chat-message[data-mine]')).toHaveCount(1)
+  expect(s.posts).toHaveLength(1)
+
+  await page.goto('/practice')
+  await expect(ticket).toBeVisible()
+  await button('채팅 접기').click()
+  await expect(button('채팅 열기')).toBeFocused()
+  expect((await place()).left).toBeGreaterThan(beside.left)
+  await button('채팅 열기').click()
+  await expect.poll(place).toEqual(beside)
+
+  // The Arena has the same place for it.
+  await arenaFixture(page, { joined: true })
+  await page.goto(`/competitions/trade?contest=${contestId}`)
+  await expect(chat.locator('.chat-message')).not.toHaveCount(0)
+  await expect.poll(place).toEqual(beside)
+
+  // Short of room the chat starts folded and opens over the chart, beside the ticket.
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(chat).toHaveCount(0)
+  const narrow = await place()
+  await button('채팅 열기').click()
+  expect((await edges(chat)).right).toBeLessThanOrEqual(narrow.left + 1)
+  expect(await place()).toEqual(narrow)
+})
+
+test('practice and the Arena have no chat while it is closed', async ({ page }) => {
+  const s = await server(page, { member: true, open: false })
+  await arenaFixture(page)
+  for (const path of ['/practice', '/competitions']) {
+    await page.goto(path)
+    await expect(page.locator('.feature-page')).toBeVisible()
+    await expect.poll(() => s.state.statusReads).toBeGreaterThan(0)
+    await page.waitForTimeout(800)
+    await expect(page.locator('.chat-column, [data-side-fold]')).toHaveCount(0)
+    expect(await page.locator('.feature-page').evaluate(box => box.getBoundingClientRect().width)).toBe(1200)
+  }
+  expect(s.reads).toEqual([])
 })

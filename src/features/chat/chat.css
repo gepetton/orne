@@ -17,7 +17,7 @@
   --chat-hover: var(--orne-accent-94);
 }
 .chat-room { display:flex; flex:1; flex-direction:column; min-height:0; }
-.chat-room :is(button,a,textarea,.chat-list):focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:-2px; }
+.chat-room :is(button,a,.chat-list):focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:-2px; }
 .chat-list-area { position:relative; display:flex; flex:1; min-height:0; }
 .chat-list { display:flex; flex:1; flex-direction:column; min-width:0; overflow:hidden auto; padding:8px 16px 14px; overscroll-behavior:contain; overflow-anchor:none; }
 .chat-list > ol { margin-top:auto; }
@@ -91,13 +91,26 @@
 .chat-header button { display:grid; place-items:center; width:44px; height:44px; border-radius:8px; color:var(--ob-text-muted); cursor:pointer; }
 .chat-header button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:-2px; }
 
-/* Beside the market on a PC. */
-.chat-column { min-width:0; }
-.chat-column-box { position:sticky; top:calc(var(--ob-header) + 16px); display:flex; flex-direction:column; height:calc(100dvh - var(--ob-header) - 32px); overflow:hidden; border:1px solid var(--ob-border); border-radius:var(--radius-card); }
-/* On the board it stands at the edge of the window; market-board.css has its place. */
-.market-board > .chat-column { border-left:1px solid var(--board-line); background:var(--board-panel); }
-.market-board .chat-column-box { position:static; display:flex; flex-direction:column; height:100%; border:0; border-radius:0; background:none; }
-[data-theme='dark'] .market-board :is(.chat-room, .chat-header) { --chat-bubble:var(--orne-border-31); --chat-hover:var(--board-hover); }
+/* In a column beside the page. */
+[data-theme='dark'] .chat-column :is(.chat-room, .chat-header) { --chat-bubble:var(--orne-border-31); --chat-hover:var(--board-hover); }
+
+/* On a laptop the column is narrow, so its lines are set a step smaller. */
+@media (max-width:1536px) {
+  .chat-column .chat-message { padding-top:3px; }
+  .chat-column .chat-message[data-opens] { padding-top:9px; }
+  .chat-column .chat-day + .chat-message[data-opens] { padding-top:3px; }
+  .chat-column .chat-name { margin-bottom:3px; line-height:16px; }
+  .chat-column .chat-bubble { padding:6px 10px; border-radius:12px; font-size:13px; line-height:19px; }
+  .chat-column .chat-more { height:31px; }
+  .chat-column .chat-side time { padding-bottom:1px; }
+}
+
+/* Beside practice and the Arena. The page stays where it is while the chat fits in its margin; short of room the list of instruments gives way first, then the chart. */
+body:has(.trade-chat[data-docked]) { --rail-right:286px; }
+@media (min-width:1537px) { body:has(.trade-chat[data-docked]) { --rail-right:clamp(302px, 50vw - 626px, 400px); } }
+body:has(.trade-chat[data-docked]) #main-content > .feature-page { max-width:min(1200px, 100% - var(--rail-right) + 12px); margin-right:max((100% - 1200px) / 2, var(--rail-right) - 12px); }
+body:has(.trade-chat[data-docked]) .site-footer { --footer-end:max((100% - 1200px) / 2, var(--rail-right) + 16px); padding-inline:max(28px, 100% - 1200px - var(--footer-end)) var(--footer-end); }
+body:has(.trade-chat[data-docked]) .trading-terminal-page .terminal-workspace { grid-template-columns:minmax(228px, 260px) minmax(min(520px, 100% - 532px), 1fr) 304px; }
 
 /* One line above the market on a phone, and the screen it opens. */
 .chat-strip { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; margin-bottom:8px; padding:0 8px 0 12px; border-radius:10px; background:var(--chat-bubble); font-size:13px; text-align:left; cursor:pointer; }

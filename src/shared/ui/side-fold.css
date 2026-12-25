@@ -1,0 +1,13 @@
+@layer feature-components {
+/* The colours of what stands beside a page: the news and the chat of the market, the chat of practice and the Arena. */
+:is(.market-board, .trade-chat) {
+  --board-panel: var(--ob-feature-card);
+  --board-line: var(--orne-border-03);
+  --board-hover: var(--orne-surface-04);
+  --board-steel: var(--orne-brand-steel);
+}
+[data-theme='light'] :is(.market-board, .trade-chat) { --ob-text:var(--orne-surface-dark); --ob-text-muted:var(--orne-accent-59); --ob-market-up:var(--orne-rise-02); --ob-market-down:var(--orne-fall-02); }
+[data-theme='dark'] :is(.market-board, .trade-chat) { --board-line:var(--orne-border-31); --board-hover:color-mix(in srgb, var(--orne-paper) 5%, transparent); --board-steel:var(--orne-accent-41); }
+/* The round button of a folded chat stands clear of the last line of the page. */
+body:has([data-side-fold='chat'][aria-expanded='false']) .site-footer { padding-bottom:64px; }
+}

@@ -5,6 +5,7 @@ import { useSiteAreas } from '../../lib/site/use-site-features'
 
 /** `open`: the room is shown at all. `writable`: member features, which writing needs, are open too. */
 export type ChatAccess = { open: boolean; writable: boolean }
+const unknown = { open: false, writable: false, known: false }
 const closed: ChatAccess = { open: false, writable: false }
 // After the server ended the room its status can still read open for a moment.
 const endedMs = 5_000
@@ -44,9 +45,11 @@ function subscribe(listener: () => void) {
 }
 const idle = () => () => {}
 
-export function useChatAccess(enabled = true): ChatAccess {
+/** `known` stays false until the first answer. */
+export function useChatAccess(enabled = true): ChatAccess & { known: boolean } {
   const value = useSyncExternalStore(enabled ? subscribe : idle, () => access)
   const { chat, features } = useSiteAreas()
-  if (!enabled) return closed
-  return value ?? (chat ? { open: true, writable: features.account } : closed)
+  if (!enabled) return unknown
+  if (value) return { ...value, known: true }
+  return chat === undefined ? unknown : { open: chat, writable: chat && features.account, known: true }
 }

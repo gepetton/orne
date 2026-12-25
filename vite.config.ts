@@ -124,6 +124,20 @@ function privateMarketViews(env: Record<string, string>, development: boolean, m
   }
 }
 
+/** An API address no rule above serves would otherwise come back as the page itself, with a 200. */
+const unknownApiPaths: Plugin = {
+  name: 'unknown-api-paths',
+  configureServer(server) {
+    // After the proxy; by then the page fallback has already rewritten `url`.
+    return () => {
+      server.middlewares.use((req, res, next) => {
+        if (!req.originalUrl?.startsWith('/api/')) return next()
+        res.writeHead(404, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end('{"code":"NOT_SERVED_IN_DEVELOPMENT"}')
+      })
+    }
+  },
+}
+
 export default defineConfig(({ command, mode }) => {
   const browserTest = mode === 'browser-test'
   const env = browserTest ? {} : loadEnv(mode, process.cwd(), ['ORNE_MARKET_FX_VIEW_', 'ORNE_DOMESTIC_STOCK_VIEW_URL', 'VITE_API_BASE_URL'])
@@ -133,7 +147,7 @@ export default defineConfig(({ command, mode }) => {
   if (previewHost && !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.ts\.net$/.test(previewHost)) {
     throw new Error('ORNE_MOBILE_PREVIEW_HTTPS_HOST must be an exact Tailscale DNS hostname')
   }
-  const publicMarketPaths = '^/api/v1/(site-status|indices/kospi-estimate|fx/reference-rates|macro/snapshot|macro/series/[a-z0-9-]+/observations|instruments/reference-prices|instruments/binance(%3A|:)[A-Z0-9]+/(reference-price|reference-bars|candles)|competitions(/[A-Za-z0-9%:._~-]+)*)(\\?|$)'
+  const publicMarketPaths = '^/api/v1/(site-status|indices/kospi-estimate|fx/reference-rates|macro/snapshot|macro/series/[a-z0-9-]+/observations|market-display/day-lines|market-display/domestic-krw/quotes|news(/[0-9a-f-]{36})?|instruments|instruments/reference-prices|instruments/(binance|bitget)(%3A|:)[A-Z0-9]+/(reference-price|reference-bars|candles)|competitions(/[A-Za-z0-9%:._~-]+)*)(\\?|$)'
   return {
     envDir: browserTest ? false : undefined,
     define: { 'import.meta.env.ORNE_MOBILE_PREVIEW': JSON.stringify(mobilePreview) },
@@ -160,7 +174,7 @@ export default defineConfig(({ command, mode }) => {
           },
         },
       },
-      react(), tailwindcss(), !browserTest && privateMarketViews(env, development, mobilePreview, previewHost),
+      react(), tailwindcss(), !browserTest && privateMarketViews(env, development, mobilePreview, previewHost), development && unknownApiPaths,
     ],
     server: {
       host: '127.0.0.1', port: 5174, strictPort: true,

@@ -57,7 +57,7 @@ function useChatMe(memberId: string | null) {
 }
 
 /** The live room while the component that calls this is on screen. Mount it only while the chat is open and visible. */
-export function useChat(): ChatRoomProps {
+export function useChat(): Omit<ChatRoomProps, 'draft'> {
   const auth = useAuth()
   const memberId = auth.user?.member.id ?? null
   const { writable } = useChatAccess()

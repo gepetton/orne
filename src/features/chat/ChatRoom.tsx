@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useToast } from '../../shared/ui/Toast'
 import { ChatComposer } from './ChatComposer'
+import type { ChatDraft } from './chat-draft'
 import { ChatIcon } from './ChatIcon'
 import { ChatBlockDialog, ChatMessageMenu, ChatReportDialog } from './ChatMessageActions'
 import { priceMove, type ChatMessage, type ChatSendResult, type ChatWriter, type ReportReason, type ReportTarget } from './chat-types'
@@ -29,6 +30,8 @@ export type ChatRoomProps = {
   /** The reader's own public number, which is unknown until the first line is posted. */
   authorId: string | null
   writer: ChatWriter
+  /** Keeps what is being written while the room is off the screen. */
+  draft?: ChatDraft
   hasOlder: boolean
   onOlder: () => Promise<void>
   onSend: (text: string, progress: (notice: string) => void) => Promise<ChatSendResult>
@@ -40,7 +43,7 @@ export type ChatRoomProps = {
 }
 
 /** The conversation itself. Where it sits on the page is up to the parent, which gives it a height. */
-export function ChatRoom({ messages, status, signedIn, authorId, writer, hasOlder, onOlder, onSend, onRemove, onReport, onBlock, onUnblock }: ChatRoomProps) {
+export function ChatRoom({ messages, status, signedIn, authorId, writer, draft, hasOlder, onOlder, onSend, onRemove, onReport, onBlock, onUnblock }: ChatRoomProps) {
   const [showToast] = useToast()
   const list = useRef<HTMLDivElement>(null)
   // The newest line when the reader scrolled up; null while the end is in view.
@@ -124,7 +127,7 @@ export function ChatRoom({ messages, status, signedIn, authorId, writer, hasOlde
       <button type="button" onClick={() => { void onUnblock(blocked).then(failure => { if (failure) showToast(failure); else setBlocked(null) }) }}>차단 해제</button>
       <button type="button" onClick={() => setBlocked(null)}>닫기</button>
     </p>}
-    <ChatComposer writer={writer} onSend={onSend} />
+    <ChatComposer writer={writer} draft={draft} onSend={onSend} />
     {menu && <ChatMessageMenu key={menu.message.id} anchor={menu.anchor} mine={menu.message.sender.id === authorId} onClose={() => setMenu(null)}
       onRemove={() => { void onRemove(menu.message).then(failure => { if (failure) showToast(failure) }) }}
       onReport={kind => setReporting({ kind, message: menu.message })}

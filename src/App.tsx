@@ -38,6 +38,7 @@ import { MemberOverview } from './features/account/MemberOverview'
 import { RejoinPage } from './features/auth/RejoinPage'
 import { WithdrawalDialog } from './features/account/WithdrawalDialog'
 import { AccountPage } from './features/account/AccountPage'
+import { TradeChat } from './features/chat/TradeChat'
 import { FriendsPage } from './features/friends/FriendsPage'
 import { FriendRequestBadge } from './features/friends/FriendRequestBadge'
 import { FriendsProvider } from './features/friends/FriendsProvider'
@@ -124,7 +125,7 @@ function Header({ signedIn, onSignOut, features, authPending = false, loginGate 
       data-mobile-tabs={mobileTabs < 2 ? 'hidden' : undefined}
       data-hide-mobile-header={/^\/(?:markets\/[^/]+|practice|competitions(?:\/trade)?)\/?$/.test(location.pathname)}
       data-scrolled={scrolled}
-      className="app-header inset-x-0 top-0 z-30 flex items-center py-0"
+      className="app-header inset-x-0 top-0 z-30 flex items-center py-0 md:dark:bg-(--header-ink) md:dark:text-foreground md:dark:after:hidden md:dark:[&>*>a:focus-visible]:outline-(--orne-paper)"
     >
       <Link to="/" className="brand" aria-label="ORNE">
         <span className="app-brand-lockup"><img src="/assets/brand/on-family/orne_symbol_color_128.webp" alt="" width="28" height="28" /><span>오르네</span></span>
@@ -132,7 +133,7 @@ function Header({ signedIn, onSignOut, features, authPending = false, loginGate 
       <nav className="app-primary-nav items-stretch" aria-label="서비스 메뉴">
         {features.market && <Link to="/" className={location.pathname === '/' || location.pathname.startsWith('/markets') ? 'active' : undefined} aria-current={location.pathname === '/' || location.pathname.startsWith('/markets') ? 'page' : undefined}><Icon name="chart-no-axes-combined" className="mobile-tab-icon" />마켓</Link>}
         {features.practice && <NavLink to="/practice"><Icon name="coins" className="mobile-tab-icon" />모의매매</NavLink>}
-        {features.arena && <NavLink to="/competitions" className="arena-nav" aria-label="오르네 Arena"><span className="relative"><img className="arena-nav-crown pointer-events-none absolute [transform:rotate(-12deg)]" src="/assets/icons/crown.svg" alt="" width="13" height="13" /><span className="arena-nav-word">Arena</span></span></NavLink>}
+        {features.arena && <NavLink to="/competitions" className="arena-nav md:dark:text-(--orne-text-11)" aria-label="오르네 Arena"><span className="relative"><img className="arena-nav-crown pointer-events-none absolute [transform:rotate(-12deg)]" src="/assets/icons/crown.svg" alt="" width="13" height="13" /><span className="arena-nav-word">Arena</span></span></NavLink>}
         {features.account && <Link to="/me/overview" className="mobile-account-tab" aria-current={accountTabActive ? 'page' : undefined}>
           <span className="relative">
             <Icon name="user-round" className="mobile-tab-icon" />
@@ -144,7 +145,7 @@ function Header({ signedIn, onSignOut, features, authPending = false, loginGate 
       <div className="header-controls items-center">
         <Link className="header-about" to="/about">서비스 소개</Link>
         <ThemeSwitch />
-        {!features.account ? null : authPending ? <span aria-hidden="true" className="h-[34px] w-[34px] rounded-full bg-line/60" /> : signedIn ? <HeaderProfileMenu key={location.key} onSignOut={onSignOut} /> : <Link className="header-login min-h-11" to="/login" state={{ returnTo: location.pathname + location.search + location.hash }}>로그인</Link>}
+        {!features.account ? null : authPending ? <span aria-hidden="true" className="h-[34px] w-[34px] rounded-full bg-line/60 md:dark:bg-(--orne-dark-line)" /> : signedIn ? <HeaderProfileMenu key={location.key} onSignOut={onSignOut} /> : <Link className="header-login min-h-11 md:dark:bg-(--orne-paper) md:dark:text-(--orne-dark-card) md:dark:hover:bg-(--orne-surface-12)" to="/login" state={{ returnTo: location.pathname + location.search + location.hash }}>로그인</Link>}
       </div>
     </header>
   </>
@@ -302,11 +303,12 @@ export default function App() {
     return <><ScrollMemory /><main id="main-content" className="main-content min-h-screen px-7 py-6"><ErrorBoundary key={pathname} homeLink><PolicyPage page={standalonePolicy} /></ErrorBoundary></main></>
   }
   const loginGateVisible = !closedArea && (!signedIn || auth.loading) && /^\/(competitions\/trade|calendar(?:\/[^/]+)?)\/?$/.test(pathname)
+  const chatBeside = !closedArea && !loginGateVisible && /^\/(practice|competitions(?:\/trade)?)\/?$/.test(pathname)
   return (
     <MemberProfileProvider key={auth.user?.member.id || 'signed-out'} memberId={auth.user?.member.id || null}>
     <FriendsProvider key={auth.user?.member.id || 'signed-out'} memberId={auth.user?.member.id || null}>
       <ScrollMemory />
-      <a className="skip-link fixed z-100 bg-accent" href="#main-content" inert={loginGateVisible} aria-hidden={loginGateVisible || undefined}>
+      <a className="skip-link fixed z-100 bg-accent text-accent-foreground" href="#main-content" inert={loginGateVisible} aria-hidden={loginGateVisible || undefined}>
         {t('skipContent')}
       </a>
       <Header signedIn={signedIn} authPending={auth.loading} features={features} loginGate={loginGateVisible} onSignOut={() => { void signOut() }} />
@@ -345,6 +347,7 @@ export default function App() {
           </Routes>}
         </Suspense>
         </ErrorBoundary>
+        {chatBeside && <TradeChat ticket={!/^\/competitions\/?$/.test(pathname)} />}
       </main>
       <SiteFooter inert={loginGateVisible} homeFx={pathname === '/' && !closedArea} domesticFx={showDomesticFxCredit && !closedArea}>
         <Link className="mobile-about-link" to="/about">서비스 소개</Link>

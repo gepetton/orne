@@ -1,12 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ChatIcon } from './ChatIcon'
+import type { ChatDraft } from './chat-draft'
 import { chatLineLimit, chatTextLimit, type ChatSendResult, type ChatWriter } from './chat-types'
 
 /** A refused line stays in the box. `onSend` can report progress while it tries again. */
-export function ChatComposer({ writer, onSend }: { writer: ChatWriter; onSend: (text: string, progress: (notice: string) => void) => Promise<ChatSendResult> }) {
+export function ChatComposer({ writer, draft, onSend }: { writer: ChatWriter; draft?: ChatDraft; onSend: (text: string, progress: (notice: string) => void) => Promise<ChatSendResult> }) {
   const location = useLocation()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => draft?.read() ?? '')
   const [refusal, setRefusal] = useState('')
   const [waitSeconds, setWaitSeconds] = useState(0)
   const [sending, setSending] = useState(false)
@@ -45,7 +46,10 @@ export function ChatComposer({ writer, onSend }: { writer: ChatWriter; onSend: (
     setSending(false)
     setRefusal(result.posted ? '' : result.message)
     setWaitSeconds(Math.ceil((result.waitMs ?? 0) / 1000))
-    if (result.posted) setText('')
+    if (result.posted) {
+      setText('')
+      draft?.write('')
+    }
     input.current?.focus()
   }
   return <form className="chat-composer" onSubmit={event => { event.preventDefault(); void send() }}>
@@ -53,7 +57,7 @@ export function ChatComposer({ writer, onSend }: { writer: ChatWriter; onSend: (
     <div className="chat-composer-box">
       <textarea ref={input} rows={1} value={text} placeholder="메시지 쓰기" aria-label="메시지" readOnly={sending} aria-describedby={notice ? noticeId : undefined}
         aria-invalid={tooLong || tooManyLines || undefined}
-        onChange={event => { setText(event.target.value); setRefusal('') }}
+        onChange={event => { setText(event.target.value); draft?.write(event.target.value); setRefusal('') }}
         onKeyDown={event => {
           // Enter also confirms a Korean syllable still being composed, and is a line break on a touch keyboard.
           if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || window.matchMedia('(pointer: coarse)').matches) return

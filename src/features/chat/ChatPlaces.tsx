@@ -46,8 +46,3 @@ export function ChatStrip({ latest, unseen, onOpen }: { latest?: ChatMessage; un
     {unseen && <i />}<Icon name="chevron-right" />
   </button>
 }
-
-/** Beside the market on a PC. It follows the page inside the market's own height, so it never meets the footer. */
-export function ChatColumn({ children }: { children: ReactNode }) {
-  return <aside className="chat-column" aria-label="채팅"><div className="chat-column-box"><header className="chat-header"><h2>채팅</h2></header>{children}</div></aside>
-}

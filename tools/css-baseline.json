@@ -10,7 +10,7 @@
   "src/features/arena/participant-popover.css": 21,
   "src/features/auth/login-page.css": 24,
   "src/features/auth/signup/signup.css": 51,
-  "src/features/chat/chat.css": 188,
+  "src/features/chat/chat.css": 179,
   "src/features/friends/friends-page.css": 2,
   "src/features/market/asset-detail.css": 17,
   "src/features/market/asset-share.css": 25,

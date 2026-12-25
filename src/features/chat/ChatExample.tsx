@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import type { ChatDraft } from './chat-draft'
 import { ChatRoom } from './ChatRoom'
 import { exampleFew, exampleMemberId, exampleMessages, exampleOlder } from './chat-example'
 import { chatRefusal } from './chat-messages'
@@ -16,14 +17,14 @@ const writers: Record<string, ChatWriter> = {
   restricted: closed('CHAT_RESTRICTED', '2026-12-27T06:00:00Z'), suspended: closed('MEMBER_SUSPENDED'), locked: closed('CHAT_ROOM_LOCKED'),
 }
 
-export default function ChatExample() {
+export default function ChatExample({ draft }: { draft?: ChatDraft }) {
   const params = new URLSearchParams(useLocation().search)
   const talk = params.get('talk'), writer = writers[params.get('write') ?? ''] ?? { state: 'open' }
   const [messages, setMessages] = useState(talk === 'empty' ? [] : talk === 'few' ? exampleFew : exampleMessages)
   const [older, setOlder] = useState(talk === null)
   const [blocked, setBlocked] = useState<string[]>([])
   const guest = writer.state === 'guest'
-  return <ChatRoom status="ready" messages={messages.filter(message => !blocked.includes(message.sender.id))} writer={writer}
+  return <ChatRoom draft={draft} status="ready" messages={messages.filter(message => !blocked.includes(message.sender.id))} writer={writer}
     signedIn={!guest} authorId={guest ? null : exampleMemberId}
     hasOlder={older} onOlder={async () => { setOlder(false); setMessages(list => [...exampleOlder, ...list]) }}
     onSend={async text => {
