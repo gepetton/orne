@@ -1,22 +1,21 @@
 import { useSyncExternalStore } from 'react'
 import { marketBinding } from '../../lib/market/api'
 import { MarketRateLimitError, marketGet } from '../../lib/market/http'
+import { watchSiteStatus } from '../../lib/site/shared-status'
 import { boardAssetIds } from './board-groups'
 
 /** `publishedOn` is the day it came out. `publishedAt` is its time when that is known; `seenAt` is when we first had the line. */
 export type NewsItem = { id: string; kind: string; source?: string; title: string; publisher: string; url: string; publishedOn: string; seenAt: string; publishedAt?: string | null; assetId?: string | null }
 type News = { open: boolean; items: readonly NewsItem[] }
 
-const lifetimeMs = 60_000, checkMs = 15_000
-// A server without news is asked again now and then, not every minute by every page.
-const closedMs = 10 * 60_000
+// Coming back to the market soon does not read the lines again.
+const rejoinMs = 50_000
 const openKey = 'orne:news-open'
 const wasOpen = () => { try { return localStorage.getItem(openKey) === '1' } catch { return false } }
 // The last visit's answer keeps the column's place until the first reply, so the page is laid out once.
 let news: News = { open: wasOpen(), items: [] }
-let nextAt = 0
+let readAt = -Infinity
 let reading = false
-let timer: ReturnType<typeof setInterval> | undefined
 const listeners = new Set<() => void>()
 
 // The server calls an asset by its symbol, except these.
@@ -60,35 +59,37 @@ function publish(next: News) {
   try { if (next.open) localStorage.setItem(openKey, '1'); else localStorage.removeItem(openKey) } catch { /* Only the first layout depends on it. */ }
   listeners.forEach(listener => listener())
 }
-async function check() {
-  if (reading || document.hidden || Date.now() < nextAt) return
+/** The operator's switch, on a server that has news at all. */
+function newsOpen(status: unknown) {
+  const { features, capabilities } = (status ?? {}) as { features?: Record<string, unknown> | null; capabilities?: Record<string, unknown> | null }
+  return features?.news === true && capabilities?.news === 1
+}
+// A failure keeps the lines there are; without any there is nothing to show.
+const failed = () => { if (!news.items.length) publish({ open: false, items: [] }) }
+/** Every answer about the site brings the lines along, so both are read once a minute. */
+async function read(status: unknown) {
+  if (!newsOpen(status)) { publish({ open: false, items: [] }); return }
+  if (reading || Date.now() - readAt < rejoinMs) return
   reading = true
+  readAt = Date.now()
   try {
     const items = readNews(await marketGet<unknown>('/news?limit=30', new AbortController().signal))
-    nextAt = Date.now() + lifetimeMs
     publish({ open: true, items })
   } catch (error) {
     // A refusal that says when to come back is a busy server, not a closed one.
-    const closed = error instanceof Error && !(error instanceof MarketRateLimitError) && /^API_(403|404|410|503)$/.test(error.message)
-    nextAt = Date.now() + (closed ? closedMs : lifetimeMs)
-    // Another failure keeps the lines there are; without any there is nothing to show.
-    if (closed || !news.items.length) publish({ open: false, items: [] })
+    if (error instanceof Error && !(error instanceof MarketRateLimitError) && /^API_(403|404|410|503)$/.test(error.message)) publish({ open: false, items: [] })
+    else failed()
   } finally { reading = false }
 }
-const onCheck = () => { void check() }
+let leave: (() => void) | undefined
 function subscribe(listener: () => void) {
   listeners.add(listener)
-  onCheck()
-  if (timer === undefined) {
-    timer = setInterval(onCheck, checkMs)
-    document.addEventListener('visibilitychange', onCheck)
-  }
+  leave ??= watchSiteStatus({ status: status => { void read(status) }, failed })
   return () => {
     listeners.delete(listener)
     if (listeners.size) return
-    clearInterval(timer)
-    timer = undefined
-    document.removeEventListener('visibilitychange', onCheck)
+    leave?.()
+    leave = undefined
   }
 }
 

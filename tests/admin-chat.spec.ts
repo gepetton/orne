@@ -15,7 +15,7 @@ async function overview(page: Page, features: Record<string, boolean>) {
 
 test('chat commands carry one command id and no version, a lost answer repeats the same one, and a report is only text', async ({ page }) => {
   await adminSession(page)
-  await overview(page, { chat: false, 'domestic-reference': false })
+  await overview(page, { chat: false, news: false, 'domestic-reference': false })
   const writes: { path: string; body: Record<string, unknown> }[] = []
   const room = { id: 'main', locked: false, slowSeconds: 5 }
   await page.route(`${admin}/chat**`, route => route.fulfill({ json: { rooms: [room], bots: [], terms: ['금지말'], restrictions: [] } }))
@@ -40,6 +40,11 @@ test('chat commands carry one command id and no version, a lost answer repeats t
   await apply()
   await expect(dialog).toHaveCount(0)
   expect(switches[0]).toMatchObject({ expectedVersion: 7, data: { chat: true } })
+  await page.getByRole('switch', { name: '뉴스', exact: true }).click()
+  await expect(dialog.getByRole('note')).toContainText('뉴스를 엽니다')
+  await apply()
+  await expect(dialog).toHaveCount(0)
+  expect(switches[1]).toMatchObject({ expectedVersion: 7, data: { news: true } })
 
   await page.getByRole('navigation', { name: '관리자 메뉴' }).getByRole('link', { name: '채팅' }).click()
   const row = page.getByRole('table', { name: '처리할 신고 목록' }).getByRole('row').nth(1)

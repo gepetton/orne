@@ -5,7 +5,7 @@ import { ReadState } from './AdminLiveUI'
 type SiteState = { maintenance: boolean; version: number; updatedAt: string }
 type AreaState = { features: Record<SiteFeature, boolean> & Partial<Record<KillSwitch, boolean>>; version: number; updatedAt: string | null }
 // Kill switches inside an open area (same receipt and version as the areas). Absent on an older API.
-type KillSwitch = 'practice-orders' | 'arena-orders' | 'execution' | 'reserved-orders' | 'exit-orders' | 'domestic-reference' | 'chat'
+type KillSwitch = 'practice-orders' | 'arena-orders' | 'execution' | 'reserved-orders' | 'exit-orders' | 'domestic-reference' | 'chat' | 'news'
 // `optional`: shown only when the API sends it. `opens`: starts closed, so turning it on is a first opening, not a resume.
 const killSwitches: { key: KillSwitch; label: string; note: string; on: string; off: string; optional?: boolean; opens?: string }[] = [
   { key: 'practice-orders', label: '모의매매 신규 주문', note: '새 주문과 손절·익절 등록을 거절(503 ORDERS_PAUSED)합니다. 조회·시세·화면과 미체결 취소는 그대로입니다.', on: '접수', off: '정지' },
@@ -18,11 +18,15 @@ const killSwitches: { key: KillSwitch; label: string; note: string; on: string; 
     opens: '국내 7종목의 목록·상세·차트가 해외 종목과 같은 시세 경로로 바뀝니다. 주문·보유 평가 값은 그대로이고, 열린 화면은 1분 안에 바뀝니다.' },
   { key: 'chat', label: '채팅', note: '채팅 읽기와 쓰기를 닫습니다. 다른 화면과 거래, 채팅 관리는 그대로입니다.', on: '열림', off: '닫힘', optional: true,
     opens: '방문자 누구나 채팅을 읽고, 로그인·회원 기능이 열려 있으면 회원이 바로 글을 쓸 수 있습니다.' },
+  { key: 'news', label: '뉴스', note: '마켓 첫 화면의 뉴스 칸(공시, 연준 발표)을 보이거나 숨깁니다. 수집은 계속됩니다.', on: '열림', off: '닫힘', optional: true,
+    opens: '방문자 누구나 마켓 첫 화면에서 뉴스 칸을 봅니다. 열린 화면은 1분 남짓 안에 바뀝니다.' },
 ]
+/** The label with its object particle, which depends on whether the last syllable ends in a consonant. */
+const objectOf = (label: string) => `${label}${(label.charCodeAt(label.length - 1) - 0xac00) % 28 ? '을' : '를'}`
 function killWarning(item: typeof killSwitches[number], running: boolean) {
-  if (!running && item.opens) return `${item.label}을 엽니다. ${item.opens}`
-  if (!running) return `${item.label}을 다시 켭니다. ${item.key === 'execution' ? '멈춘 동안 쌓인 대기 주문과 손절·익절은 지금 호가로 다시 판단합니다. 멈춘 동안의 가격으로 소급 체결하지 않습니다.' : item.key === 'exit-orders' ? '회원이 바로 새 손절·익절을 걸거나 바꿀 수 있습니다.' : '방문자가 바로 새 주문을 보낼 수 있습니다.'}`
-  return `${item.label}을 ${item.opens ? '닫습니다' : '멈춥니다'}. ${item.note} 1~2초 안에 모든 서버에 반영됩니다.`
+  if (!running && item.opens) return `${objectOf(item.label)} 엽니다. ${item.opens}`
+  if (!running) return `${objectOf(item.label)} 다시 켭니다. ${item.key === 'execution' ? '멈춘 동안 쌓인 대기 주문과 손절·익절은 지금 호가로 다시 판단합니다. 멈춘 동안의 가격으로 소급 체결하지 않습니다.' : item.key === 'exit-orders' ? '회원이 바로 새 손절·익절을 걸거나 바꿀 수 있습니다.' : '방문자가 바로 새 주문을 보낼 수 있습니다.'}`
+  return `${objectOf(item.label)} ${item.opens ? '닫습니다' : '멈춥니다'}. ${item.note} 1~2초 안에 모든 서버에 반영됩니다.`
 }
 const areaNotes: Record<SiteFeature, string> = {
   market: '시세·지표 화면. 닫아도 시세 API·스트림·데이터 CDN은 계속 응답합니다.',
