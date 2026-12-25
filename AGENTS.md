@@ -6,7 +6,7 @@ React와 TypeScript를 사용하며 Vite로 빌드한다. 화면과 관련 CSS�
 
 ## 스타일
 
-레이아웃과 요소는 JSX의 Tailwind 유틸리티를 우선하고 반복되는 구성은 React 컴포넌트로 재사용한다. 문맥·상태에 따라 달라지는 CSS는 기존 선택자 범위와 계층을 유지한다. 유틸리티보다 앞서는 별도 계층을 추가하지 않는다. 색은 토큰을 사용하고 `npm run style:fix`와 `npm run style:check`로 확인한다.
+레이아웃과 요소는 JSX의 Tailwind 유틸리티를 우선하고 반복되는 구성은 React 컴포넌트로 재사용한다. 문맥·상태에 따라 달라지는 CSS는 기존 선택자 범위와 계층을 유지한다. 유틸리티보다 앞서는 별도 계층을 추가하지 않는다. 색은 토큰을 사용하고 `npm run style:fix`와 `npm run style:check`로 확인한다. 유틸리티로 바꿀 수 있는 선언이 간단한 선택자에 새로 생기면 `style:check`가 막으니 JSX로 옮기고, 꼭 CSS여야 하면 그 줄 위에 `/* css-only: 이유 */`를 적는다.
 
 ## 개발과 검증
 

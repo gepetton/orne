@@ -14,7 +14,8 @@
     "test:auth": "playwright test --config tests/config/auth.config.ts",
     "test:browser": "node tools/test-browser.mjs",
     "style:check": "node tools/check-styles.mjs",
-    "style:fix": "node tools/check-styles.mjs --write"
+    "style:fix": "node tools/check-styles.mjs --write",
+    "style:baseline": "node tools/check-styles.mjs --baseline"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",
