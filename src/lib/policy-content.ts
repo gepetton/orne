@@ -115,6 +115,21 @@ export const policyPages: Record<string, { title: string; introduction: string; 
         ],
       },
       {
+        title: '뉴스와 공시',
+        facts: [
+          { label: '국내 공시', value: '금융감독원 전자공시시스템(DART)에서 가져옵니다.' },
+          { label: '미국 공시', value: '미국 증권거래위원회(SEC)의 EDGAR에서 가져옵니다.' },
+          { label: '연준 발표', value: '미국 연방준비제도이사회에서 가져옵니다.' },
+          { label: '제목', value: '오르네가 짧게 다듬었습니다. 정확한 내용은 원문에서 확인해 주세요.' },
+        ],
+        paragraphs: ['오르네는 세 기관의 제휴나 보증을 받지 않습니다.'],
+        sources: [
+          { label: '금융감독원 전자공시시스템(DART)', href: 'https://dart.fss.or.kr/' },
+          { label: 'SEC EDGAR', href: 'https://www.sec.gov/edgar' },
+          { label: '미국 연방준비제도이사회 보도자료', href: 'https://www.federalreserve.gov/newsevents/pressreleases.htm' },
+        ],
+      },
+      {
         title: '차트와 모의체결',
         facts: [
           { label: '가격봉', value: '각 구간에 저장한 추정가 표본의 첫값·최댓값·최솟값·마지막 값을 시가·고가·저가·종가로 표시합니다. 표본 사이에 발생한 모든 가격 변화를 담지는 않습니다. 수집된 표본이 없는 구간은 비워 둡니다.' },
