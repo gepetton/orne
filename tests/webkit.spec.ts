@@ -25,6 +25,8 @@ test('home navigation reaches trading, Arena and policy pages at mobile and desk
     await expect(page.locator('.feature-login-gate')).toHaveCount(0)
     await menu.getByRole('link', { name: '마켓', exact: true }).tap()
     await expect(page).toHaveURL('/')
+    // The footer moves down once the market is drawn.
+    await expect(page.locator('[data-market-card]').first()).toBeVisible()
     await page.getByRole('contentinfo').getByRole('link', { name: '개인정보 처리방침' }).tap()
     await expect(page).toHaveURL('/privacy')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)

@@ -406,7 +406,7 @@ test('a quiet domestic quote keeps its price and comparison in the list and deta
   const items = (row: Record<string, unknown>) => domesticItems(start, '61234').map(item => item.instrumentId === 'binance:NAVERUSDT' ? row : item)
   tabViewFrames.set('domestic-krw', () => ({ items: items(live) }))
   tabStreams.forEach(stream => tabViews(stream, ['domestic-krw']))
-  const card = page.locator('[data-live-quote="demo-naver"]').first(), price = card.locator('[data-price-value]').first()
+  const card = page.locator('.market-board-main [data-live-quote="demo-naver"]').first(), price = card.locator('[data-price-value]').first()
   await expect(card).toContainText('+3.70%')
   await expect(card).toHaveAttribute('data-live-status', 'single_market')
   // Another row carries a counter, so a frame is known to have arrived even when this one must not change.
@@ -783,7 +783,7 @@ test('home retains signed amount and percentage with fixed daily comparison', as
 test('home retains an observed price for aging-only responses, but clears policy revocation', async ({ page }) => {
   streamKey = 'binance:CLUSDT|USD'
   await page.goto('/')
-  const quote = page.locator('[data-live-quote="wti-spot"]')
+  const quote = page.locator('.market-board-main [data-live-quote="wti-spot"]')
   await expect(quote.locator('[data-price-value]')).toHaveAttribute('data-price-value', '123.45')
   value = null; reason = 'STALE_INPUT'; delayed = null; pushQuotes()
   await expect(quote).toHaveAttribute('data-live-status', 'delayed')
@@ -821,7 +821,7 @@ test('a complete snapshot survives skew without mixing a different display price
 test('home retains complete zero change on aging, but a changed basis discards the old comparison', async ({ page }) => {
   change = { absolute: '0', percent: '0' }
   await page.goto('/')
-  const row = page.locator('[data-live-quote="wti-spot"]')
+  const row = page.locator('.market-board-main [data-live-quote="wti-spot"]')
   await expect(row.locator('.market-featured-change')).toHaveText('0.00(0.00%)')
   value = null; reason = 'AGING_INPUT'; pushQuotes()
   await expect(row).toHaveAttribute('data-live-status', 'delayed')
@@ -926,7 +926,7 @@ test('first delayed USD snapshot includes server change on entry and reload', as
 test('home uses a new complete display bundle and clears an explicitly revoked comparison', async ({ page }) => {
   value = '130'; change = { absolute: '5', percent: '4' }
   await page.goto('/')
-  const row = page.locator('[data-live-quote="wti-spot"]')
+  const row = page.locator('.market-board-main [data-live-quote="wti-spot"]')
   await expect(row.locator('.market-featured-change')).toHaveText('+5.00(+4.00%)')
   value = null; reason = 'INPUT_TIME_SKEW'; delayed = delayedBundle('USD', true); pushQuotes()
   await expect(row.locator('[data-price-value]')).toHaveAttribute('data-price-value', '120')
