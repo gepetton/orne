@@ -2,6 +2,7 @@ import Decimal from 'decimal.js'
 import { preIpo } from '../home-overview'
 import { marketBinding } from '../market/api'
 import { listedEquities } from '../market/listed-equities'
+import { isBitgetInstrument } from '../market/bitget-equities'
 import { metalContractUnit } from '../market/listed-metals'
 import { markets } from '../market-data'
 import { personalAsset, personalQuantityUnit } from '../personal/api'
@@ -34,6 +35,7 @@ const futuresOnlyWon = new Set(['hyperliquid:xyz:SMSN', 'hyperliquid:xyz:SKHX', 
 
 /** The server refuses spot orders for the rules that only priced futures; whole-unit metals are spot. */
 export function isArenaOpeningProduct(product: ArenaProduct) {
+  if (isBitgetInstrument(product.instrumentId)) return false
   if (arenaSpotMetalSize(product)) {
     return (product.assetCategory == null || product.assetCategory === 'commodity') && new Decimal(product.quantityStep).eq(1)
   }

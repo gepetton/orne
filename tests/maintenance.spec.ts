@@ -98,6 +98,13 @@ test('routing HTTP returns 503 for all service paths and keeps admin and auth re
   }
   expect((await request.head(`${origin}/`)).status()).toBe(503)
 })
+test('the font stylesheet and its fonts load during maintenance and nothing else under tokens does', async ({ request }) => {
+  const css = readFileSync('public/tokens/fonts.css', 'utf8')
+  const fonts = [...css.matchAll(/url\('([^']+)'\)/g)].map(match => new URL(requiredFixture(match[1]), `${origin}/tokens/fonts.css`).pathname)
+  expect(fonts.length).toBeGreaterThan(0)
+  for (const path of ['/tokens/fonts.css', '/tokens/tokens.css', ...fonts]) expect((await request.get(origin + path)).status(), path).toBe(200)
+  for (const path of ['/tokens/', '/tokens/design-tokens.json', '/tokens/fonts.css/x', '/tokens/x/fonts.css', '/x/tokens/fonts.css']) expect((await request.get(origin + path)).status(), path).toBe(503)
+})
 test('routing HTTP observes maintenance changes on expiry and never reuses an expired open state on failure', async ({ request }) => {
   enabled = false; failure = false
   expect((await request.get(`${origin}/practice`)).status()).toBe(200)

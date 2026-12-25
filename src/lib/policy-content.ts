@@ -1,4 +1,5 @@
 import { disclaimer } from './policies/disclaimer'
+import { bitgetSource, bitgetSourceUrl } from './market/bitget-equities'
 type SourceLink = { label: string; href: string }
 type Section = {
   title: string
@@ -13,6 +14,12 @@ export const priceGuideSummary = [
   '화면의 추정가는 선물 호가와 환율 등을 바탕으로 계산한 참고값이며, 실제 거래가격과 다를 수 있어요.',
   '시세가 지연되거나 누락될 수 있어요. 거래 전에는 이용하는 거래기관의 가격을 확인해 주세요.',
 ]
+/** Added to the first section of the data sources only while the server lists these stocks. */
+export const withBitgetSource = (section: Section, names: string[]): Section => ({
+  ...section,
+  facts: [...section.facts ?? [], { label: names.join('·'), value: `${bitgetSource} 호가 중간값에 Binance 현물 USDT/USD와 Open Exchange Rates의 시간당 USD/KRW를 곱합니다. 과거 차트는 Bitget 체결 봉에 그날의 두 환율을 적용합니다.` }],
+  sources: [...section.sources ?? [], { label: bitgetSource, href: bitgetSourceUrl }],
+})
 export const policyPages: Record<string, { title: string; introduction: string; draft?: boolean; temporary?: boolean; sections: Section[] }> = {
   disclaimer,
   'data-sources': {
@@ -22,12 +29,10 @@ export const policyPages: Record<string, { title: string; introduction: string; 
       {
         title: '종목 추정가와 통화 환산',
         facts: [
-          { label: '원본 가격', value: '선물 계약의 최우선 매수·매도 호가를 평균합니다. 삼성전자·SK하이닉스·현대차의 마켓 추정가에는 Hyperliquid trade[XYZ]의 무기한선물을 사용합니다. 그 외 주식·ETF, 원자재, 가상자산에는 Binance USD-M Futures의 무기한선물을 사용합니다.' },
-          { label: '삼성전자·SK하이닉스·현대차', value: 'Hyperliquid 선물 호가 중간값에 Binance 현물 USDC/USD와 Open Exchange Rates의 시간당 USD/KRW를 곱해 원화 추정가를 계산합니다. 시장가 주문은 매수 시 매도호가, 매도 시 매수호가를 적용하므로 차트 가격과 체결가는 다를 수 있습니다.' },
-          { label: '네이버·LG전자·한미반도체·삼성전기', value: 'Binance 선물 호가 중간값에 현물 USDT/USD와 Exchangerate.dev의 USD/KRW를 곱합니다. Exchangerate.dev 환율을 사용할 수 없으면 표시용 추정가에 Open Exchange Rates의 시간당 USD/KRW를 적용합니다.' },
+          { label: '원본 가격', value: '선물 계약의 최우선 매수·매도 호가를 평균합니다. 국내 주식 외의 종목에는 Binance USD-M Futures의 무기한선물을 사용합니다.' },
+          { label: '국내 주식', value: '선물 호가 중간값을 원화로 환산합니다. 지금 적용하는 거래소와 환율은 종목 화면의 가격 안내에서 이 페이지를 열면 맨 위에 표시합니다.' },
           { label: '시간당 환율의 기준 시각', value: '가격 안내에 표시하는 Open Exchange Rates 환율 시각은 제공사가 환율을 게시한 시각입니다.' },
-          { label: '삼성전자·SK하이닉스·현대차 과거 차트', value: '2026년 11월 24일(UTC)까지의 일봉은 Hyperliquid 일봉에 같은 날 ECB 기준환율과 한국시간 21시의 Binance USDC/USD를 적용했습니다. 11월 25일(UTC)부터는 원화로 환산해 관측한 분봉을 일봉으로 집계합니다. 전환일 수집은 한국시간 13시 25분에 시작했습니다. 주·월·년봉은 UTC 날짜 경계로 일봉을 묶습니다. 일부 과거 분봉에는 일별 환율을 적용했습니다.' },
-          { label: '그 외 국내 주식 과거 차트', value: '분봉은 수집 당시의 원화 추정가를 집계합니다. 과거 일·주·월·년봉에는 당시 Binance 선물 호가와 업비트 USDT/KRW 호가로 환산한 이력을 사용합니다.' },
+          { label: '국내 주식 과거 차트', value: '분봉은 수집 당시의 원화 추정가를 집계합니다. 과거 구간에는 당시의 선물 가격과 환율로 환산한 이력을 사용합니다.' },
           { label: '달러 추정가', value: '계약 호가 중간값 × Binance 현물시장의 테더 1개당 미국 달러 호가 중간값입니다. 테더(USDT)의 실제 환산율을 사용하므로 달러와 일대일로 고정되지 않습니다.' },
           { label: '달러 옆의 원화 금액', value: '같은 계약 호가를 업비트의 원화 환율로 따로 계산합니다. 두 환율의 관측 시각과 시장이 달라 일별 달러 기준환율로 환산한 결과와 차이가 날 수 있습니다.' },
           { label: '계약 단위', value: '표시값은 추종 계약 한 단위의 금액입니다. 기초 주식 한 주의 체결가, ETF의 순자산가치, 원자재 현물 인도가격과 차이가 날 수 있습니다. 개인 모의매매의 ‘주’는 주식·ETF의 모의 보유 수량을 세는 단위입니다. 주식의 의결권·배당권은 부여되지 않습니다.' },
@@ -74,7 +79,7 @@ export const policyPages: Record<string, { title: string; introduction: string; 
           { label: '표시 환율', value: 'Exchangerate.dev에서 제공하는 미국 달러 1달러당 원화 시장 참고환율입니다. 시세는 15분 지연되며, 마켓 홈을 보고 있는 동안 15분 간격으로 확인합니다.' },
           { label: '등락률', value: '해당 시세를 직전 뉴욕 마감(평일 오후 5시) 직전 1분 안에 관측한 같은 원천의 환율과 비교합니다. 주말에 보이는 금요일 시세는 목요일 마감과 비교합니다. 비교할 마감값이 없으면 환율만 표시합니다.' },
           { label: '주말과 결측', value: '주말에는 마지막 시장 관측 시각을 한국시간으로 표시합니다. 제공처가 값을 보내지 않거나 오래된 값으로 표시하면 화면에는 대시(—)가 표시됩니다.' },
-          { label: '사용 범위', value: '이 환율은 마켓 홈의 USD/KRW와 국내 주식 네 종목의 현재가 산출에 사용합니다. 모의 주문·환전은 각 거래의 견적을 따릅니다.' },
+          { label: '사용 범위', value: '이 환율은 마켓 홈의 USD/KRW에 사용합니다. 모의 주문·환전은 각 거래의 견적을 따릅니다.' },
         ],
         sources: [
           { label: 'Rates by Exchangerate.dev', href: 'https://exchangerate.dev' },
@@ -114,7 +119,7 @@ export const policyPages: Record<string, { title: string; introduction: string; 
         facts: [
           { label: '가격봉', value: '각 구간에 저장한 추정가 표본의 첫값·최댓값·최솟값·마지막 값을 시가·고가·저가·종가로 표시합니다. 표본 사이에 발생한 모든 가격 변화를 담지는 않습니다. 수집된 표본이 없는 구간은 비워 둡니다.' },
           { label: '차트 시간', value: '화면은 한국 표준시(KST)로 표시합니다. 집계 경계는 UTC 기준 월요일, 매월 1일, 매년 1월 1일입니다. 주·월·년봉에는 해당 기간에 수집한 값만 들어갑니다. 환산 120분봉은 제공하지 않습니다.' },
-          { label: '거래량', value: '가격봉 아래의 거래량은 가격 산출에 사용한 거래소(Binance 또는 Hyperliquid)에서 같은 시간대에 체결된 원본 선물 계약의 수량입니다. 기초 주식의 거래량이나 원화·달러 거래대금과 단위가 다릅니다. 원천 수량이 없는 구간은 비워 둡니다.' },
+          { label: '거래량', value: '가격봉 아래의 거래량은 가격 산출에 사용한 거래소에서 같은 시간대에 체결된 원본 선물 계약의 수량입니다. 기초 주식의 거래량이나 원화·달러 거래대금과 단위가 다릅니다. 원천 수량이 없는 구간은 비워 둡니다.' },
           { label: '지연 표시', value: '호가나 환율 수신이 늦으면 화면에 마지막으로 확인한 가격이 남을 수 있습니다. 같은 시점의 비교값을 확인할 수 있을 때만 등락을 함께 표시합니다. 이 가격을 새 차트 표본이나 주문 체결가로 쓰지 않습니다.' },
           { label: '모의 주문 가격', value: '개인 모의매매와 Arena에서 매수 주문은 최신 매도 호가, 매도 주문은 최신 매수 호가를 기준으로 평가합니다. 지정가격, 호가 잔량, 환산율과 수수료에 따라 체결 수량이나 최종 손익이 달라질 수 있습니다.' },
         ],

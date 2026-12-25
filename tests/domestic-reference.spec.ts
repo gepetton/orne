@@ -53,6 +53,35 @@ test('a row reads as one of four states by its fields, never by its reasons', as
   })
 })
 
+test('a row the server could not read keeps the price before it, which ages as usual', async ({ page }) => {
+  await controlDomesticKrwStream(page)
+  await page.goto('/')
+  const now = Date.now(), reason = 'CONVERSION_ROUTE_UNAVAILABLE'
+  const failed = upbit(now, '1', { ...empty, reasons: [reason] })
+  const cases: Record<string, [Row | null, Row]> = {
+    fresh: [normal(now - 1000), failed], late: [normal(now - 299_000), failed], old: [normal(now - 301_000), failed], last: [last(now - 3_600_000), failed],
+    first: [null, failed], withdrawn: [none(now), failed], earlier: [upbit(now - 1000, '184000'), failed],
+    otherReason: [normal(now - 1000), { ...failed, reasons: ['STALE_INPUT'] }], twoReasons: [normal(now - 1000), { ...failed, reasons: [reason, 'STALE_INPUT'] }],
+    withPricing: [normal(now - 1000), { ...failed, pricing: pricing() }],
+  }
+  const read = await page.evaluate(async ({ cases, now }) => {
+    const load = (path: string) => import(/* @vite-ignore */ path)
+    const { referenceQuote, marketBinding, keptOnFailure } = await load('/src/lib/market/api.ts')
+    Date.now = () => now
+    const quote = (row: unknown) => referenceQuote(marketBinding('demo-smsn-usdc'), row)
+    return Object.fromEntries(Object.entries(cases).map(([name, [before, next]]) => {
+      const once = keptOnFailure(before ? quote(before) : undefined, quote(next)), q = keptOnFailure(once, quote(next))
+      return [name, [q.value, q.percent, q.status, q.lastValue ?? false, q.asOf]]
+    }))
+  }, { cases, now })
+  const value = '182453.8', gone = [null, null, 'unavailable', false, null]
+  expect(read).toEqual({
+    fresh: [value, '0.67', 'delayed', false, iso(now - 1000)], late: [value, '0.67', 'delayed', false, iso(now - 299_000)],
+    old: [value, '0.67', 'delayed', true, iso(now - 301_000)], last: [value, '0.67', 'delayed', true, iso(now - 3_600_000)],
+    first: gone, withdrawn: gone, earlier: gone, otherReason: gone, twoReasons: gone, withPricing: gone,
+  })
+})
+
 test('the limit price is filled from a normal or delayed row only, and a holding keeps the last price received', async ({ page }) => {
   const f = await fixture(page, { fill: 'full' })
   const samsung = { marketId: 'binance-samsung', instrumentId: 'binance:SAMSUNGUSDT', currency: 'KRW', unit: 'contract' }

@@ -40,7 +40,9 @@ import { AccountPage } from './features/account/AccountPage'
 import { FriendsPage } from './features/friends/FriendsPage'
 import { FriendRequestBadge } from './features/friends/FriendRequestBadge'
 import { FriendsProvider } from './features/friends/FriendsProvider'
-import { marketPageAssets } from './lib/detail-assets'
+import { marketAsset, marketPageAssets } from './lib/detail-assets'
+import { bitgetEquity } from './lib/market/bitget-equities'
+import { useServedEquities } from './lib/market/served-equities'
 import { isSummaryOnlyMarket } from './lib/market/api'
 import { usePreferences } from './lib/preferences-context'
 import { featureForPath, type SiteFeature, type SiteFeatures } from './lib/site/site-features'
@@ -147,9 +149,12 @@ function Header({ signedIn, onSignOut, features, authPending = false, loginGate 
 }
 function MarketsPage() {
   const { id } = useParams()
+  const bitget = bitgetEquity(id)
+  const served = useServedEquities(bitget !== undefined)
   if (!id) return <HomeOverview />
   if (isSummaryOnlyMarket(id)) return <Navigate to="/" replace />
-  const chosen = marketPageAssets.find((asset) => asset.id === id)
+  if (bitget && !served.known) return null
+  const chosen = bitget && !served.equities.includes(bitget) ? undefined : marketAsset(id)
   if (!chosen) return <NotFound />
   return <AssetDetail key={chosen.id} asset={chosen} />
 }
@@ -229,12 +234,14 @@ export default function App() {
   const { t } = usePreferences()
   const { pathname, search, hash, state: navigationState } = useLocation()
   const navigate = useNavigate()
+  const bitget = bitgetEquity(/^\/markets\/([^/]+)\/?$/.exec(pathname)?.[1])
+  const servedEquities = useServedEquities(bitget !== undefined).equities
   useEffect(() => {
     const path = pathname.replace(/\/$/, '') || '/'
-    const asset = marketPageAssets.find(item => `/markets/${item.id}` === path)
+    const asset = [...marketPageAssets, ...servedEquities].find(item => `/markets/${item.id}` === path)
     const title = (path.startsWith('/calendar/') ? '경제 일정' : undefined) ?? asset?.name.ko ?? pageTitles[path] ?? (path.startsWith('/markets/category/') ? '마켓' : '')
     document.title = path === '/about' ? '오르네 소개' : title ? `${title} | 오르네` : '오르네'
-  }, [pathname])
+  }, [pathname, servedEquities])
   const auth = useAuth()
   const { features, ready: areasReady } = useSiteAreas()
   const signedIn = auth.user !== null

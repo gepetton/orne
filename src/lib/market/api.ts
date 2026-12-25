@@ -1,4 +1,5 @@
 import { listedEquities } from './listed-equities'
+import { bitgetEquity, bitgetInstrument, bitgetSource, bitgetSourceUrl, isBitgetInstrument } from './bitget-equities'
 import { listedMetals } from './listed-metals'
 export { marketPriceDecimals } from './listed-metals'
 import Decimal from 'decimal.js'
@@ -25,6 +26,8 @@ const symbols: Record<string, string> = {
 const contractSymbols = new Set([...Object.values(symbols), 'IWM', 'ANTHROPIC'])
 const domesticSymbols = new Set(['SAMSUNG', 'SKHYNIX', 'HYUNDAI', 'NAVER', ...listedEquities.filter(asset => asset.category === 'koreanStocks').map(asset => asset.symbol)])
 export function marketBinding(id: string) {
+  const bitget = bitgetEquity(id)
+  if (bitget) return { instrumentId: bitgetInstrument(bitget), symbol: `${bitget.symbol}/USDT`, nativeCurrency: 'USDT', currency: 'KRW' }
   const contract = /^binance:([A-Z0-9]+)USDT$/.exec(id)?.[1]
   const symbol = contract && contractSymbols.has(contract) ? contract : symbols[id]
   if (!symbol) return null
@@ -62,9 +65,12 @@ export const oxrPricingMethod = 'usdt_usd_oxr_v1'
 const delayedLifetimeMs = 300_000
 /** A delayed value nobody has renewed for 300 seconds is the last value. Only rows with `pricing` have that state. */
 export const pastDelay = (quote: LiveQuote) => !!quote.pricing && !!quote.delayed && !quote.lastValue && quote.asOf !== null && Date.now() - Date.parse(quote.asOf) >= delayedLifetimeMs
-/** Only a server row withdraws a price that carries `pricing`; a failed read leaves it on screen as delayed. */
+/** The server could not read the row: no value, no `pricing` and this one reason. */
+const unanswered = (quote: LiveQuote) => quote.pricing === null && quote.status === 'unavailable'
+  && quote.reasons.length === 1 && quote.reasons[0] === 'CONVERSION_ROUTE_UNAVAILABLE'
+/** Only a server row withdraws a price that carries `pricing`; a failed read, here or on the server, leaves it on screen as delayed. */
 export function keptOnFailure(last: LiveQuote | undefined, next: LiveQuote): LiveQuote {
-  if (!last?.pricing || last.value === null || next.value !== null || next.pricing !== undefined) return next
+  if (!last?.pricing || last.value === null || next.value !== null || (next.pricing !== undefined && !unanswered(next))) return next
   const kept: LiveQuote = { ...last, status: 'delayed', delayed: true, displayExpiresAt: undefined }
   return pastDelay(kept) ? { ...kept, lastValue: true } : kept
 }
@@ -128,14 +134,16 @@ export function referenceQuote(binding: NonNullable<ReturnType<typeof marketBind
     ...(recovered ? ['과거봉 복원 기준: 당시 체결봉 종가를 사용하므로 직접 수집한 호가 중간값과 차이가 있을 수 있습니다. 현재 환율로 과거 기준가를 환산하지 않습니다.'] : []),
   ]
   const oxr = pricing?.method === oxrPricingMethod
+  const bitget = isBitgetInstrument(binding.instrumentId)
   const conversionNotice = !pricing ? ['Upbit USDT/KRW 호가로 환산한 계약 단위 참고가격입니다.']
     : oxr ? ['USDT/USD 호가와 Open Exchange Rates 달러 환율로 환산한 계약 단위 참고가격입니다.'] : []
   const quote: LiveQuote = { ...unavailableQuote(data.status), value: last ? last.value : delayed ? d.value : data.value, absolute: change?.absolute ?? null, percent: change?.percent ?? null, currency: data.currency, reasons: data.reasons, asOf: last ? last.asOf : delayed ? d.asOf : data.asOf, symbol: binding.symbol,
       pricing: pricing && { method: pricing.method ?? '', fxPublishedAt: (last ? last.fxPublishedAt : pricing.fxPublishedAt) ?? null, closesAt: change?.closesAt ?? null, baseline: change?.baselineValue ?? null },
       displayComparisonProvided, comparisonIdentity, comparisonTimeZone, comparisonDay: comparisonDay(comparisonTimeZone), sessionCloseComparison: sessionClose,
       ...(delayed ? { delayed: true, displayExpiresAt: d.expiresAt, status: 'delayed' } : {}),
+      ...(bitget ? { referenceFeed: true as const } : {}),
       ...(last ? { delayed: true, lastValue: true as const, status: 'delayed' } : {}),
-      source: pricing ? `Binance 선물${oxr ? ' · USDT/USD · Open Exchange Rates' : ''}` : binding.currency === 'KRW' ? 'Binance USD-M Futures · Upbit' : 'Binance USD-M Futures', sourceUrl: 'https://www.binance.com/en/futures', comparison: (delayed || last) && !change ? '마지막 정상값' : comparison,
+      source: bitget ? `${bitgetSource}${oxr ? ' · Binance USDT/USD · Open Exchange Rates' : ''}` : pricing ? `Binance 선물${oxr ? ' · USDT/USD · Open Exchange Rates' : ''}` : binding.currency === 'KRW' ? 'Binance USD-M Futures · Upbit' : 'Binance USD-M Futures', sourceUrl: bitget ? bitgetSourceUrl : 'https://www.binance.com/en/futures', comparison: (delayed || last) && !change ? '마지막 정상값' : comparison,
       comparisonUnavailable: sessionClose ? (basis?.reason === 'SESSION_CALENDAR_UNAVAILABLE' ? '거래일 달력 확인 필요' : '마감 비교 기준 미확보') : '일일 비교 기준 미확보',
       comparisonNotices,
       notices: [...comparisonNotices, '무기한선물 계약 호가 기반 참고가격이며 실제 주식·현물 가격이 아닙니다.', ...(binding.currency === 'KRW' ? conversionNotice : ['USDT/USD 환율로 환산한 달러 참고가격입니다. 원본 계약의 주문·체결 통화와 표시 통화는 다를 수 있습니다.'])] }

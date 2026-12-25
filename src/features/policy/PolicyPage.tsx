@@ -10,7 +10,8 @@ import { useDocumentVersion } from '../../lib/auth/document-version'
 import { DocumentVersionNotice } from '../../shared/site/DocumentVersionNotice'
 import { isSignupDocumentPage, readSignupDocument, signupDocumentPath } from '../../lib/policies/signup-documents'
 
-import { policyPages, type PriceGuideDetails } from '../../lib/policy-content'
+import { policyPages, withBitgetSource, type PriceGuideDetails } from '../../lib/policy-content'
+import { useServedEquities } from '../../lib/market/served-equities'
 
 const policyLayout = 'policy-page mx-auto mt-8 mb-15 max-w-180 [@media(max-width:640px)]:mt-6'
 const policyTitle = 'mb-5 text-[28px] leading-tight font-[650] tracking-[-.8px] [@media(max-width:640px)]:text-[25px]'
@@ -29,7 +30,7 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
   const signupPage = isSignupDocumentPage(page) ? page : null
   const drafts = { terms: termsDraft, privacy: privacyDraft, 'privacy-collection': collectionDraft }
   const draft = signupPage && version === null && query.get('draft') === '1' ? drafts[signupPage] : null
-  const draftDate = '2026-12-24'
+  const draftDate = '2026-12-25'
   // Without a version in the address the server says which document applies.
   const { documents, retry } = useDocumentVersion(signupPage !== null && version === null && !draft)
   const shownVersion = version ?? (documents.status === 'known' ? documents.version : null)
@@ -38,6 +39,7 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
     ? { ...selectedDocument.document, introduction: '', temporary: true }
     : policyPages[page])
   const isDataSources = page === 'data-sources'
+  const { equities } = useServedEquities(isDataSources)
   const state = location.state as { priceGuideDetails?: PriceGuideDetails } | null
   const priceDetails = isDataSources ? state?.priceGuideDetails : undefined
   if (signupPage && !draft && version === null && documents.status !== 'known') return <article className={policyLayout}>
@@ -62,7 +64,8 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
         : priceDetails.source}</PolicyParagraph>}
       {priceDetails.notes.map(note => <PolicyParagraph key={note}>{note}</PolicyParagraph>)}
     </section>}
-    {content.sections.map(section => <section key={section.title}>
+    {content.sections.map((section, index) => isDataSources && index === 0 && equities.length
+      ? withBitgetSource(section, equities.map(asset => asset.name.ko)) : section).map(section => <section key={section.title}>
       <h2 className={policyHeading}>{section.title}</h2>
       {section.facts?.length ? <dl className="policy-facts">
         {section.facts.map(fact => <div key={fact.label}>

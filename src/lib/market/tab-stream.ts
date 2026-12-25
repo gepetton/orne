@@ -20,6 +20,15 @@ export type ViewSink = {
   down: () => void
   disabled: () => void
 }
+/**
+ * The chat room shares the socket. Its frames are JSON text without the display sequence, and its
+ * consumer owns their meaning; `open` runs after every hello with the way to send on that connection.
+ */
+export type ChatSink = {
+  open: (send: (frame: Record<string, unknown>) => void) => void
+  frame: (type: string, frame: Record<string, unknown>) => void
+  down: () => void
+}
 
 const format = 1
 // Rows of removed keys stay for a later re-add. The server keeps at most 64 for 60 seconds.
@@ -65,6 +74,7 @@ type Reply = { ok: boolean; code?: string; retryAfter?: number }
 let quoteSink: QuoteSink | undefined
 let quoteKeys = new Set<string>()
 const views = new Map<string, ViewSink>()
+let chat: ChatSink | undefined
 let connection: AbortController | undefined
 let connectionId: string | undefined
 let socket: WebSocket | undefined
@@ -82,7 +92,7 @@ let lastEvent = 0
 let watchdog: ReturnType<typeof setInterval> | undefined
 let listening = false
 
-function wanted() { return quoteKeys.size > 0 || views.size > 0 }
+function wanted() { return quoteKeys.size > 0 || views.size > 0 || chat !== undefined }
 
 function remember(key: string, row: TabRow) {
   rows.delete(key)
@@ -138,6 +148,7 @@ function receive(type: string, packet: unknown) {
     connectionId = event.id
     failures = 0
     scheduleChange()
+    openChat()
   } else if (type === 'quotes') receiveQuotes(event)
   else if (type === 'domestic') {
     // A view added by a change can deliver its first frame before the change's response arrives.
@@ -148,6 +159,12 @@ function receive(type: string, packet: unknown) {
     else throw new Error('INVALID_TAB_EVENT')
   }
   // status is advisory here: the site gate keeps its own check.
+}
+
+function openChat() {
+  const ws = socket
+  if (!ws || !connectionId) return
+  chat?.open(frame => { if (socket === ws) try { ws.send(JSON.stringify({ v: socketFormat, ...frame })) } catch { /* The close handler reports it. */ } })
 }
 
 async function connect() {
@@ -173,6 +190,7 @@ async function connect() {
       // Consumers read REST snapshots until the next connection delivers rows.
       quoteSink?.down()
       for (const sink of [...views.values()]) sink.down()
+      chat?.down()
       if (wanted() && !document.hidden) {
         // hello resets the count, so only consecutive failures back off further.
         const backoff = Math.min(30_000, 3000 * 2 ** Math.min(failures++, 3)) + Math.random() * 500
@@ -221,12 +239,13 @@ function openSocket(controller: AbortController): Promise<void> {
           const wait = typeof retryAfter === 'number' && retryAfter > 0 ? retryAfter : undefined
           if (typeof re === 'string') {
             const pending = replies.get(re)
-            if (pending?.ws !== ws) return
+            if (pending?.ws !== ws) { if (type === 'error') chat?.frame(type, frame as Record<string, unknown>); return }
             replies.delete(re)
             pending.settle({ ok: type !== 'error', code: typeof code === 'string' ? code : undefined, retryAfter: wait })
           } else if (type === 'error') refusalWait = wait
           return
         }
+        if (type.startsWith('chat.')) { chat?.frame(type, frame as Record<string, unknown>); return }
         // Frames of one connection arrive in order; a gap means a broken relay, so start over.
         const next = (frame as { seq?: unknown }).seq
         if (next !== seq + 1) throw new Error('TAB_SEQUENCE_GAP')
@@ -280,6 +299,7 @@ function restart() {
   close()
   quoteSink?.down()
   for (const sink of [...views.values()]) sink.down()
+  chat?.down()
   void connect()
 }
 
@@ -392,6 +412,18 @@ export function subscribeTabView(view: string, sink: ViewSink) {
   return () => {
     if (views.get(view) !== sink) return
     views.delete(view)
+    demandChanged()
+  }
+}
+
+/** One chat consumer per tab; the last one wins. */
+export function subscribeTabChat(sink: ChatSink) {
+  chat = sink
+  if (connectionId) queueMicrotask(() => { if (chat === sink) openChat() })
+  demandChanged()
+  return () => {
+    if (chat !== sink) return
+    chat = undefined
     demandChanged()
   }
 }

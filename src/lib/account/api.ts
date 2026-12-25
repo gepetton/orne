@@ -1,10 +1,13 @@
 import { apiOrigin, authClient } from '../auth/client'
 import { authStore } from '../auth/session'
+import { retryAfterMs } from '../retry-after'
 
 export class MemberApiError extends Error {
   status: number
   code: string
-  constructor(status: number, code: string) { super(code); this.status = status; this.code = code }
+  /** How long the server asked to wait, when it said so. */
+  retryMs: number | undefined
+  constructor(status: number, code: string, retryMs?: number) { super(code); this.status = status; this.code = code; this.retryMs = retryMs }
 }
 export function memberError(error: unknown): string {
   if (error instanceof MemberApiError) {
@@ -37,7 +40,7 @@ export async function memberApi<T>(path: string, options: { method?: string; bod
   if (memberId !== authStore.getSnapshot().user?.member.id) throw new MemberApiError(401, 'ACCOUNT_CHANGED')
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}))
-    throw new MemberApiError(response.status, typeof problem.code === 'string' ? problem.code : 'API_ERROR')
+    throw new MemberApiError(response.status, typeof problem.code === 'string' ? problem.code : 'API_ERROR', retryAfterMs(response.headers.get('Retry-After')))
   }
   return response.status === 204 ? undefined as T : response.json() as Promise<T>
 }

@@ -1322,9 +1322,8 @@ test('domestic detail switches FX attribution and its timestamp with the display
   const context = page.getByRole('region', { name: 'SK하이닉스 가격 기준' })
   await expect(context.getByRole('link', { name: /Open Exchange Rates · 시간당/ })).toHaveAttribute('href', 'https://openexchangerates.org/')
   await expect(context).toContainText('환율 게시')
-  await expect(page.getByText('삼성전자·SK하이닉스·현대차 과거 차트', { exact: true })).toBeVisible()
+  await expect(page.getByText('국내 주식 과거 차트', { exact: true })).toBeVisible()
   await expect(page.getByText(/Arena 선물/)).toHaveCount(0)
-  await expect(page.getByText(/Exchangerate.dev 환율을 사용할 수 없으면 표시용 추정가에/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Open Exchange Rates 시간당 USD/KRW', exact: true })).toBeVisible()
 })
 
@@ -1418,7 +1417,7 @@ test('domestic detail shows the market formula and close source, and keeps store
   await page.getByRole('button', { name: '가격 안내', exact: true }).click()
   const guide = page.getByRole('region', { name: '국내 주식 가격 근거' })
   await expect(guide).toContainText('Exchangerate.dev')
-  await expect(guide).toContainText('과거 차트는 당시 업비트 USDT/KRW 호가로 환산한 원화 이력을 표시합니다.')
+  await expect(guide).not.toContainText('업비트')
   await expect(guide).toContainText('수동')
   stock = { value: '164500' }
   await page.clock.fastForward(20100)

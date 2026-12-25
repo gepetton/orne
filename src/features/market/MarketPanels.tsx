@@ -11,25 +11,31 @@ import type { TextKey } from '../../lib/preferences-context'
 import { Icon, SaveButton } from '../../shared/ui/ui'
 import { useLiveQuote } from '../../lib/market/state'
 import { HomeAssetIcon } from './HomeAssetIcon'
-import { marketPageAssets } from '../../lib/detail-assets'
+import { marketAsset } from '../../lib/detail-assets'
+import { bitgetEquity } from '../../lib/market/bitget-equities'
 
 export function AssetCardGrid({ children, singleColumn = false, market = false }: { children: ReactNode; singleColumn?: boolean; market?: boolean }) {
   return <div className={`home-asset-grid grid grid-cols-1 gap-2.5 md:gap-3 ${singleColumn ? '' : 'xl:grid-cols-2'} ${market ? 'market-grid' : ''}`} data-testid={market ? 'market-grid' : undefined}>{children}</div>
 }
 
+/** A stock the server can add or withdraw reads its own quote, so the list around it keeps the prices it has. */
+export function ServedQuote({ id, children }: { id: string; children: ReactNode }) {
+  return bitgetEquity(id) ? <MarketDataProvider marketDisplay lazy ids={[id]}>{children}</MarketDataProvider> : children
+}
+
 export function MarketGrid({ markets, singleColumn = false }: { singleColumn?: boolean; markets: Pick<Market, 'id' | 'name' | 'symbol'>[] }) {
   const { t, locale } = usePreferences()
-  return <MarketDataProvider marketDisplay lazy ids={markets.map(market => market.id)}><AssetCardGrid market singleColumn={singleColumn}>
+  return <MarketDataProvider marketDisplay lazy ids={markets.map(market => market.id).filter(id => !bitgetEquity(id))}><AssetCardGrid market singleColumn={singleColumn}>
     {markets.map(market => {
-      const asset = marketPageAssets.find(asset => asset.id === market.id)
+      const asset = marketAsset(market.id)
       if (!asset) return null
-      return <ErrorBoundary key={market.id} message={`${market.name[locale]} 시세를 표시할 수 없습니다.`}><article className="ob-card market-card home-asset-card relative min-w-0" data-market={market.id}>
+      return <ServedQuote key={market.id} id={market.id}><ErrorBoundary message={`${market.name[locale]} 시세를 표시할 수 없습니다.`}><article className="ob-card market-card home-asset-card relative min-w-0" data-market={market.id}>
         <Link to={`/markets/${market.id}`} className="home-asset-link grid min-w-0 items-center" aria-label={`${market.name[locale]} · ${t('mobileDetail')}`}>
           <HomeAssetIcon symbol={asset.icon} label={market.name[locale]} /><div className="home-asset-identity block min-w-0"><h3 className="market-name">{market.name[locale]}</h3><span className="home-card-ticker block truncate text-[10px] leading-4 tracking-[-.2px] whitespace-nowrap text-muted">{marketBinding(market.id)?.symbol ?? market.symbol}</span></div>
           <div className="home-asset-quote block min-w-0 text-right"><LiveMarketQuote id={market.id} /></div><Icon name="chevron-right" className="home-card-chevron" />
         </Link>
         <SaveButton market={market} />
-      </article></ErrorBoundary>
+      </article></ErrorBoundary></ServedQuote>
     })}
   </AssetCardGrid></MarketDataProvider>
 }
