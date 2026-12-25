@@ -5,7 +5,7 @@ import { ReadState } from './AdminLiveUI'
 type SiteState = { maintenance: boolean; version: number; updatedAt: string }
 type AreaState = { features: Record<SiteFeature, boolean> & Partial<Record<KillSwitch, boolean>>; version: number; updatedAt: string | null }
 // Kill switches inside an open area (same receipt and version as the areas). Absent on an older API.
-type KillSwitch = 'practice-orders' | 'arena-orders' | 'execution' | 'reserved-orders' | 'exit-orders' | 'domestic-reference'
+type KillSwitch = 'practice-orders' | 'arena-orders' | 'execution' | 'reserved-orders' | 'exit-orders' | 'domestic-reference' | 'chat'
 // `optional`: shown only when the API sends it. `opens`: starts closed, so turning it on is a first opening, not a resume.
 const killSwitches: { key: KillSwitch; label: string; note: string; on: string; off: string; optional?: boolean; opens?: string }[] = [
   { key: 'practice-orders', label: '모의매매 신규 주문', note: '새 주문과 손절·익절 등록을 거절(503 ORDERS_PAUSED)합니다. 조회·시세·화면과 미체결 취소는 그대로입니다.', on: '접수', off: '정지' },
@@ -16,6 +16,8 @@ const killSwitches: { key: KillSwitch; label: string; note: string; on: string; 
   { key: 'exit-orders', label: '신규 손절·익절 설정', note: '모의매매와 Arena의 새 손절·익절 설정과 변경만 거절(503 EXIT_ORDERS_CLOSED)합니다. 이미 걸린 조건은 그대로 팔리고 취소할 수 있습니다.', on: '접수', off: '정지', optional: true },
   { key: 'domestic-reference', label: '국내 종목 시세 통합', note: '국내 7종목의 목록·상세·차트를 해외 종목과 같은 시세 경로로 그립니다. 닫으면 국내 전용 경로로 돌아갑니다. 주문·보유 평가 값은 그대로이고, 열린 화면은 1분 안에 바뀝니다.', on: '열림', off: '닫힘', optional: true,
     opens: '국내 7종목의 목록·상세·차트가 해외 종목과 같은 시세 경로로 바뀝니다. 주문·보유 평가 값은 그대로이고, 열린 화면은 1분 안에 바뀝니다.' },
+  { key: 'chat', label: '채팅', note: '채팅 읽기와 쓰기를 닫습니다. 다른 화면과 거래, 채팅 관리는 그대로입니다.', on: '열림', off: '닫힘', optional: true,
+    opens: '방문자 누구나 채팅을 읽고, 로그인·회원 기능이 열려 있으면 회원이 바로 글을 쓸 수 있습니다.' },
 ]
 function killWarning(item: typeof killSwitches[number], running: boolean) {
   if (!running && item.opens) return `${item.label}을 엽니다. ${item.opens}`

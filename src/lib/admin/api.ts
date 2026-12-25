@@ -25,6 +25,8 @@ const messages: Record<string, string> = {
   MONTHLY_PUBLICATION_AUTOMATIC: '이미 승인된 대회입니다. 정한 시각에 서버가 공개합니다.',
   MONTHLY_ALREADY_APPROVED: '이미 승인된 대회라 이름과 설정을 바꿀 수 없습니다.',
   MONTHLY_INITIAL_CAPITAL_MUST_BE_100M_KRW: '월간 대회 시작금은 1억 원(100000000)으로만 만들 수 있습니다. 원화 시작금을 확인하세요.',
+  CHAT_MESSAGE_HELD: '가려진 글입니다. 다시 보이기나 글 삭제로 처리하세요.',
+  CHAT_MESSAGE_DELETED: '이미 삭제된 글입니다.',
   FINAL_VALUATION_REQUIRED: '종료 평가 방식이 등록되지 않았습니다. 고정 종목 목록부터 등록하세요.',
   EXIT_RULE_REQUIRED: '손절·익절 규칙이 등록되지 않았습니다. 종목 목록을 다시 등록해 주세요.',
 }

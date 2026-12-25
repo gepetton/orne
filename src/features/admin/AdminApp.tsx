@@ -8,6 +8,8 @@ import { AdminLiveOverview, AdminLiveActivity, AdminIngestionJobs } from './Admi
 import { AdminLiveUsage } from './AdminLiveUsage'
 import { AdminLiveCompetitions } from './AdminLiveCompetitions'
 import { AdminPersonalProducts } from './AdminPersonalProducts'
+import { AdminLiveChat } from './AdminLiveChat'
+import { chatAbsent } from '../../lib/admin/chat'
 import { ReadState } from './AdminLiveUI'
 import '../../shared/ui/feature-layout.css'
 import './admin.css'
@@ -19,9 +21,13 @@ const navigation = [
   { to: '/admin/usage', label: '호출량과 한도', icon: 'chart-no-axes-column-increasing' },
   { to: '/admin/competitions', label: '월간 대회', icon: 'calendar-days' },
   { to: '/admin/bots', label: '봇', icon: 'settings' },
+  { to: '/admin/chat', label: '채팅', icon: 'user-round' },
   { to: '/admin/activity', label: '변경 이력', icon: 'clock-3' },
 ]
 function AdminShell({ memberId }: { memberId: string }) {
+  // The chat menu waits for an API that has it.
+  const chat = useAdminRead('/chat')
+  const menu = navigation.filter(n => n.to !== '/admin/chat' || (!chat.loading && !chatAbsent(chat.error)))
   return <div className="admin-shell min-h-screen text-(--ad-text) [background:var(--ad-canvas)]"><AdminCommandProvider memberId={memberId}>
     <a href="#admin-main" className="admin-skip fixed z-[80]">본문으로 이동</a>
     <aside className="admin-sidebar [background:var(--ad-canvas)]">
@@ -30,7 +36,7 @@ function AdminShell({ memberId }: { memberId: string }) {
         <strong>오르네 관리</strong>
       </Link>
       <nav aria-label="관리자 메뉴">
-        {navigation.map(n => <NavLink key={n.to} to={n.to} end={n.to === '/admin'}>
+        {menu.map(n => <NavLink key={n.to} to={n.to} end={n.to === '/admin'}>
           <Icon name={n.icon} /><span>{n.label}</span>
         </NavLink>)}
       </nav>
@@ -48,6 +54,7 @@ function AdminShell({ memberId }: { memberId: string }) {
         <Route path="/admin/usage" element={<AdminLiveUsage />} />
         <Route path="/admin/competitions" element={<AdminLiveCompetitions />} />
         <Route path="/admin/bots" element={<AdminRegistry key="bot" entities={['bot']} title="봇" description="등록 상태를 활성으로 바꿔도 전략 실행과 대회 참가에는 별도 조치가 필요합니다." />} />
+        <Route path="/admin/chat" element={<AdminLiveChat />} />
         <Route path="/admin/activity" element={<AdminLiveActivity />} />
         <Route path="*" element={<div className="admin-empty flex-col justify-center text-(--ad-muted)"><h1>관리 페이지를 찾을 수 없습니다</h1><Link to="/admin" className="admin-button justify-center whitespace-nowrap">운영 현황으로</Link></div>} />
       </Routes>

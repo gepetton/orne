@@ -29,8 +29,9 @@ export function PagedTable<T>({ path, cursorParam = 'after', columns, rowKey, la
   const { revision } = useAdminCommands()
   const [cursors, setCursors] = useState<(string | number)[]>([])
   const cursor = cursors.at(-1)
-  const read = useAdminRead<AdminPage<T>>(`${path}${path.includes('?') ? '&' : '?'}limit=20${cursor === undefined ? '' : `&${cursorParam}=${encodeURIComponent(cursor)}`}`, revision)
-  const nextCursor = read.data?.nextCursor
+  const read = useAdminRead<AdminPage<T> & { next?: string | null }>(`${path}${path.includes('?') ? '&' : '?'}limit=20${cursor === undefined ? '' : `&${cursorParam}=${encodeURIComponent(cursor)}`}`, revision)
+  // The chat reports call it `next`.
+  const nextCursor = read.data?.nextCursor ?? read.data?.next ?? null
   return <div><ReadState read={read} />{read.data && <>
     <DataTable items={read.data.items} columns={columns} label={label} rowKey={rowKey} />
     <div className="admin-table-footer justify-between text-(--ad-muted)">
@@ -38,7 +39,7 @@ export function PagedTable<T>({ path, cursorParam = 'after', columns, rowKey, la
       <div className="admin-table-controls flex flex-wrap items-center gap-2">
         <button className="admin-text-button whitespace-nowrap" onClick={read.retry}>새로고침</button>
         <button className="admin-button justify-center whitespace-nowrap" disabled={!cursors.length} onClick={() => setCursors(v => v.slice(0, -1))}>이전 페이지</button>
-        <button className="admin-button justify-center whitespace-nowrap" disabled={read.data.nextCursor === null} onClick={() => { if (nextCursor != null) setCursors(v => [...v, nextCursor]) }}>다음 페이지</button>
+        <button className="admin-button justify-center whitespace-nowrap" disabled={nextCursor === null} onClick={() => { if (nextCursor !== null) setCursors(v => [...v, nextCursor]) }}>다음 페이지</button>
       </div>
     </div>
   </>}</div>

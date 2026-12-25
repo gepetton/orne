@@ -7,7 +7,7 @@ const provider = f('provider', '제공처')
 const names = [f('name_ko', '한국어 이름'), f('name_en', '영문 이름')]
 const unit = f('unit', '단위'), policy = f('policy_id', '원천 정책 ID')
 const permissions = ['unknown', 'allowed', 'conditional', 'disallowed']
-export const entityNames: Record<string, string> = { member: '회원', asset: '자산', instrument: '계약', market: '시장', macro: '경제지표', policy: '원천 정책', 'usage-budget': '호출 예산', bot: '봇' }
+export const entityNames: Record<string, string> = { member: '회원', asset: '자산', instrument: '계약', market: '시장', macro: '경제지표', policy: '원천 정책', 'usage-budget': '호출 예산', bot: '봇', chat: '채팅' }
 export type RegistryEntity = keyof typeof registryFields
 export const registryFields = {
   member: [options('status', '계정 상태', ['active', 'suspended'])],
@@ -19,7 +19,7 @@ export const registryFields = {
   'usage-budget': [provider, f('scope', '수집 범위'), options('period', '예산 기간 (UTC)', ['month', 'day', 'hour', 'minute']), options('unit', '집계 단위', ['requests', 'weight']), f('limit_value', '요청 한도', { type: 'integer' }), f('warning_percent', '주의 기준 (%)', { type: 'integer', initial: '80' }), f('enforce', '한도 도달 시 요청 차단', { type: 'boolean', initial: false }), enabled],
   bot: [f('code', '봇 코드'), f('display_name', '표시 이름'), options('status', '봇 상태', ['disabled', 'active'])],
 } satisfies Record<string, Field[]>
-export function fieldLabel(key: string) { return ({ maintenance: '사이트 점검', market: '마켓 공개', practice: '모의매매 공개', arena: 'Arena 공개', account: '로그인·회원 기능 공개', 'reserved-orders': '신규 예약 주문', 'exit-orders': '신규 손절·익절 설정', 'domestic-reference': '국내 종목 시세 통합', publishAt: '공개 시각 (KST)', fingerprint: '확인한 내용의 지문', sourceRuleId: '원본 일반매매 규칙 ID', expectedActiveProductId: '확인한 현재 개인매매 상품 ID' } as Record<string, string>)[key] ?? Object.values(registryFields).flat().find(field => field.key === key)?.label ?? key }
+export function fieldLabel(key: string) { return ({ maintenance: '사이트 점검', market: '마켓 공개', practice: '모의매매 공개', arena: 'Arena 공개', account: '로그인·회원 기능 공개', 'reserved-orders': '신규 예약 주문', 'exit-orders': '신규 손절·익절 설정', 'domestic-reference': '국내 종목 시세 통합', chat: '채팅 공개', publishAt: '공개 시각 (KST)', fingerprint: '확인한 내용의 지문', sourceRuleId: '원본 일반매매 규칙 ID', expectedActiveProductId: '확인한 현재 개인매매 상품 ID' } as Record<string, string>)[key] ?? Object.values(registryFields).flat().find(field => field.key === key)?.label ?? key }
 export const stateLabels: Record<string, string> = { active: '활성', disabled: '비활성', suspended: '정지', withdrawn: '탈퇴', allowed: '허용', conditional: '조건부', unknown: '미확인', disallowed: '금지', pending: '대기', running: '실행 중', succeeded: '성공', failed: '실패', draft: '초안', registration: '참가 접수', finished: '종료', cancelled: '취소', completed: '종료' }
 // Display-only Korean names for server codes. Unknown codes fall back to the raw code so nothing is hidden.
 Object.assign(stateLabels, { idle: '대기 중', awaiting_first_tick: '첫 실행 대기', policy_blocked: '정책 차단', stopped: '중지', connecting: '연결 중', receiving: '수신 중', gap: '수신 공백', degraded: '부분 실패', scheduled: '예정', expired: '만료' })
@@ -47,6 +47,7 @@ export const auditActionLabels: Record<string, string> = {
   create: '등록', update: '수정', enable: '활성화', disable: '비활성화', rename: '이름 변경', publish: '공개', start: '시작', cancel: '취소', complete: '종료 처리',
   'create-monthly': '월간 대회 초안 생성', 'configure-spot': '일반매매 상품 등록', 'configure-monthly-lineup': '월간 고정 종목 등록', 'approve-monthly': '월간 대회 승인', 'configure-perpetual': '선물 상품 등록', install: '개인매매 상품 등록', settle: '펀딩 정산', seal: '펀딩 증거 구성 확정',
   'site-maintenance': '사이트 점검 변경', 'site-features': '공개 영역 변경',
+  'chat-hold-message': '채팅 글 가리기', 'chat-restore-message': '채팅 글 다시 보이기', 'chat-delete-message': '채팅 글 삭제', 'chat-close-case': '채팅 신고 처리', 'chat-restrict-author': '채팅 정지', 'chat-lift-author': '채팅 정지 해제', 'chat-set-room': '채팅방 설정', 'chat-set-term': '채팅 금지어 변경', 'chat-save-bot': '채팅 봇 설정',
   'import-regular': '일반 펀딩 원자료 등록', 'import-special': '특별 펀딩 원자료 등록', announce: '배당 일정 등록', revise: '배당 일정 정정', 'close-funding': '펀딩 발동 청산', 'close-price': '가격 발동 청산', acknowledge: '알림 확인',
 }
 // Names of stored change-history values. The futures and funding ones only describe records made before futures were removed.
@@ -62,5 +63,5 @@ const auditFieldLabels: Record<string, string> = {
 export function auditFieldLabel(key: string) { return auditFieldLabels[key] ?? fieldLabel(key) }
 const optionKeys = new Set([...Object.values(registryFields).flat().filter(field => field.options).map(field => field.key), 'origin', 'kind', 'period', 'unit'])
 // Translates a value only where the field holds a fixed code, so free text such as names is never rewritten.
-export function fieldValue(key: string, value: unknown) { if (key === 'publishAt' && typeof value === 'string') return adminTime(value); return optionKeys.has(key) && typeof value === 'string' ? optionLabel(value) : value }
+export function fieldValue(key: string, value: unknown) { if ((key === 'publishAt' || key === 'until') && typeof value === 'string') return adminTime(value); return optionKeys.has(key) && typeof value === 'string' ? optionLabel(value) : value }
 export function contestStatusLabel(status: string) { return status === 'running' ? '진행 중' : stateLabels[status] ?? status }

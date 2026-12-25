@@ -1,4 +1,5 @@
 import { AdminMaintenance } from './AdminMaintenance'
+import { AdminChatBacklog } from './AdminLiveChat'
 import { AdminSystemUsage, type SystemUsage } from './AdminSystemUsage'
 import { useState } from 'react'
 import { adminAmount, adminTime, adminValue, useAdminRead } from '../../lib/admin/api'
@@ -17,6 +18,7 @@ export function AdminLiveOverview() {
   const entities: Record<string, string> = { member: '회원', asset: '자산', instrument: '계약', venue_market: '시장', macro_series: '경제지표', bot: '봇' }
   const status = workers.data
   return <><PageHeading title="운영 현황"><button className="admin-button justify-center whitespace-nowrap" onClick={() => { overview.retry(); workers.retry(); systemUsage.retry() }}>현황 새로고침</button></PageHeading>
+    <AdminChatBacklog />
     <AdminMaintenance />
     <AdminSystemUsage read={systemUsage} />
     <section className="admin-live-section">
