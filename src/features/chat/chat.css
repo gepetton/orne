@@ -94,6 +94,10 @@
 /* Beside the market on a PC. */
 .chat-column { min-width:0; }
 .chat-column-box { position:sticky; top:calc(var(--ob-header) + 16px); display:flex; flex-direction:column; height:calc(100dvh - var(--ob-header) - 32px); overflow:hidden; border:1px solid var(--ob-border); border-radius:var(--radius-card); }
+/* On the board it stands at the edge of the window; market-board.css has its place. */
+.market-board > .chat-column { border-left:1px solid var(--board-line); background:var(--board-panel); }
+.market-board .chat-column-box { position:static; display:flex; flex-direction:column; height:100%; border:0; border-radius:0; background:none; }
+[data-theme='dark'] .market-board :is(.chat-room, .chat-header) { --chat-bubble:var(--orne-border-31); --chat-hover:var(--board-hover); }
 
 /* One line above the market on a phone, and the screen it opens. */
 .chat-strip { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; margin-bottom:8px; padding:0 8px 0 12px; border-radius:10px; background:var(--chat-bubble); font-size:13px; text-align:left; cursor:pointer; }

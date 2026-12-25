@@ -24,7 +24,7 @@ function useExampleLine(id: string, wanted: boolean) {
   return line
 }
 /** The last 24 hours. It says nothing about the change beside it, which counts from another time, so it has no colour. */
-function DayLine({ id, width, height, filled = false }: { id: string; width: number; height: number; filled?: boolean }) {
+function DayLine({ id, width, height, filled = false, className = '' }: { id: string; width: number; height: number; filled?: boolean; className?: string }) {
   const served = useDayLine(id)
   const example = useExampleLine(id, served.length === 0)
   const values = served.length ? served : example
@@ -34,12 +34,12 @@ function DayLine({ id, width, height, filled = false }: { id: string; width: num
   const right = filled ? 0 : 4
   const at = known.map(({ value, index }) => ({ x: index / (values.length - 1) * (width - right), y: span ? height - 3 - (value - low) / span * (height - 6) : height / 2 }))
   const first = at[0], final = at.at(-1)
-  if (!first || !final || at.length < 6) return <span className="market-day-line" style={{ width, height }} />
+  if (!first || !final || at.length < 6) return <span className={`flex-none ${className}`} style={{ width, height }} />
   const points = at.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
-  return <svg className="market-day-line" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-    {filled && <polygon points={`${first.x},${height} ${points} ${final.x},${height}`} />}
+  return <svg className={`flex-none fill-none stroke-(--board-steel) stroke-[1.5] [stroke-linecap:round] [stroke-linejoin:round] ${className}`} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+    {filled && <polygon className="fill-(--board-steel)/12 stroke-none" points={`${first.x},${height} ${points} ${final.x},${height}`} />}
     <polyline points={points} />
-    {!filled && <circle cx={final.x} cy={final.y} r="2" />}
+    {!filled && <circle className="fill-(--board-steel) stroke-none" cx={final.x} cy={final.y} r="2" />}
   </svg>
 }
 
@@ -60,9 +60,9 @@ function AssetLink(props: { asset: MarketAssetIdentity; className: string; child
   const { locale } = usePreferences()
   return <ErrorBoundary message={`${props.asset.name[locale]} 시세를 표시할 수 없습니다.`}><ServedQuote id={props.asset.id}><AssetLinkBody {...props} /></ServedQuote></ErrorBoundary>
 }
-function Name({ asset }: { asset: MarketAssetIdentity }) {
+function Name({ asset, weight = 'font-medium' }: { asset: MarketAssetIdentity; weight?: string }) {
   const { locale } = usePreferences()
-  return <span className="market-board-name" title={asset.name[locale]}>{asset.name[locale]}{asset.id === 'openai-pre-ipo' && <small>IPO 예정</small>}</span>
+  return <span className={`market-board-name min-w-0 truncate text-[14px]/5 ${weight}`} title={asset.name[locale]}>{asset.name[locale]}{asset.id === 'openai-pre-ipo' && <small className="ml-[5px] text-[13px] font-normal text-muted">IPO 예정</small>}</span>
 }
 
 const minuteMs = 60_000
@@ -98,13 +98,14 @@ function useMover(assets: MarketAssetIdentity[], stores: Stores, card: RefObject
   return assets.find(asset => asset.id === id)
 }
 
+const title = 'text-[14px]/5 font-bold tracking-[-.01em]'
 type Part = { id: BoardGroup; assets: MarketAssetIdentity[] }
 const titles: Record<BoardGroup, { ko: string; en: string }> = {
   domestic: { ko: '국내주식', en: 'Korean stocks' }, overseas: { ko: '해외주식', en: 'US stocks' }, etf: { ko: 'ETF', en: 'ETFs' },
   commodities: { ko: '원자재', en: 'Commodities' }, crypto: { ko: '가상자산', en: 'Crypto' },
 }
 function Card({ id, children, card }: { id: BoardGroup; children: ReactNode; card?: RefObject<HTMLElement | null> }) {
-  return <section ref={card} className="market-board-card" aria-labelledby={`market-board-${id}`} data-home-section={id}>{children}</section>
+  return <section ref={card} className="flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-(--board-panel)" aria-labelledby={`market-board-${id}`} data-home-section={id}>{children}</section>
 }
 /** A list under the asset that moved most, which then leaves the list. Until that is known the first asset stands there. */
 function ListCard({ id, assets, columns = 1 }: Part & { columns?: 1 | 2 }) {
@@ -115,15 +116,17 @@ function ListCard({ id, assets, columns = 1 }: Part & { columns?: 1 | 2 }) {
   const lead = mover ?? assets[0]
   if (!lead) return null
   return <CardStores value={stores}><Card id={id} card={card}>
-    <div className="market-lead">
-      <h2 id={`market-board-${id}`}>{titles[id][locale]}{mover && <small>{locale === 'ko' ? '변동 1위' : 'Biggest move'}</small>}</h2>
-      <AssetLink key={lead.id} asset={lead} className="market-lead-link">
-        <span className="market-lead-name"><HomeAssetIcon symbol={lead.icon} size={24} /><Name asset={lead} /></span>
+    <div className="market-lead relative flex-none bg-(--card-head) [--ob-text-muted:var(--card-head-soft)]">
+      {/* The heading lies over the link. */}
+      <h2 id={`market-board-${id}`} className={`pointer-events-none absolute top-2 left-3.5 z-1 ${title}`}>{titles[id][locale]}{mover && <small className="ml-1 text-[13px] font-normal text-muted">{locale === 'ko' ? '변동 1위' : 'Biggest move'}</small>}</h2>
+      <AssetLink key={lead.id} asset={lead} className="market-lead-link relative grid h-[88px] content-start px-3.5 pt-[29px] hover:bg-foreground/5">
+        <span className="flex min-w-0 items-center gap-2 leading-6"><HomeAssetIcon symbol={lead.icon} size={24} /><Name asset={lead} weight="font-semibold" /></span>
         <LiveMarketQuote id={lead.id} compact />
-        <DayLine id={lead.id} width={150} height={56} filled />
+        <DayLine id={lead.id} width={150} height={56} filled className="absolute right-0 bottom-0" />
       </AssetLink>
     </div>
-    <ul className="market-board-rows" data-columns={columns}>{assets.filter(asset => asset !== lead).map(asset => <li key={asset.id}><AssetLink asset={asset} className="market-board-row">
+    {/* The rows of a shorter list open up to reach the end of the card beside it. */}
+    <ul className={`grid flex-1 auto-rows-[minmax(var(--card-row),1fr)] py-1 ${columns === 2 ? 'grid-cols-2' : ''}`}>{assets.filter(asset => asset !== lead).map(asset => <li key={asset.id} className="grid min-w-0"><AssetLink asset={asset} className="market-board-row grid grid-cols-[24px_minmax(0,1fr)_48px_minmax(82px,auto)_minmax(52px,auto)] items-center gap-x-2 px-3.5 hover:bg-(--board-hover)">
       <HomeAssetIcon symbol={asset.icon} size={24} /><Name asset={asset} /><DayLine id={asset.id} width={48} height={20} /><LiveMarketQuote id={asset.id} compact />
     </AssetLink></li>)}</ul>
   </Card></CardStores>
@@ -137,16 +140,18 @@ function Counts({ assets, stores }: { assets: MarketAssetIdentity[]; stores: Sto
   })
   if (!counts) return null
   const [up, down] = counts.split(',')
-  return <span className="numerals"><span>{locale === 'ko' ? '상승' : 'Up'} <b>{up}</b></span><span>{locale === 'ko' ? '하락' : 'Down'} <b>{down}</b></span></span>
+  return <span className="numerals flex gap-2.5 text-[13px]/5 text-muted"><span>{locale === 'ko' ? '상승' : 'Up'} <b className="font-semibold text-foreground">{up}</b></span><span>{locale === 'ko' ? '하락' : 'Down'} <b className="font-semibold text-foreground">{down}</b></span></span>
 }
+const cellColumns = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }
 /** Short names and few of them: two lines each, side by side. */
 function CellCard({ id, assets, across }: Part & { across: 2 | 3 | 4 }) {
   const { locale } = usePreferences()
   const [stores] = useState<Stores>(() => new Map())
   return <CardStores value={stores}><Card id={id}>
-    <header className="market-board-heading"><h2 id={`market-board-${id}`}>{titles[id][locale]}</h2><Counts assets={assets} stores={stores} /></header>
-    <ul className="market-board-cells" data-across={across}>{assets.map(asset => <li key={asset.id}><AssetLink asset={asset} className="market-board-cell">
-      <span className="market-board-cell-name"><HomeAssetIcon symbol={asset.icon} size={24} /><Name asset={asset} /></span><DayLine id={asset.id} width={48} height={18} /><LiveMarketQuote id={asset.id} compact />
+    <header className="flex h-[38px] flex-none items-center justify-between bg-(--card-head) px-3.5 [--ob-text-muted:var(--card-head-soft)]"><h2 id={`market-board-${id}`} className={title}>{titles[id][locale]}</h2><Counts assets={assets} stores={stores} /></header>
+    {/* The change stands over the line, the price under the name. */}
+    <ul className={`grid flex-1 auto-rows-[minmax(48px,1fr)] gap-px bg-(--card-line) ${cellColumns[across]}`}>{assets.map(asset => <li key={asset.id} className="grid min-w-0 bg-(--board-panel)"><AssetLink asset={asset} className="market-board-cell grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[20px_20px] content-center items-center px-3.5 py-[3px] hover:bg-(--board-hover)">
+      <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5"><HomeAssetIcon symbol={asset.icon} size={24} /><Name asset={asset} /></span><DayLine id={asset.id} width={48} height={18} className="col-start-2 row-start-2 justify-self-end" /><LiveMarketQuote id={asset.id} compact />
     </AssetLink></li>)}</ul>
   </Card></CardStores>
 }
@@ -157,7 +162,8 @@ export function MarketBoardCards({ groups, columns }: { groups: BoardGroups; col
   const funds = (rows: 1 | 2 = 1) => <ListCard id="etf" assets={groups.etf} columns={rows} />
   const materials = (across: 2 | 3) => <CellCard id="commodities" assets={groups.commodities} across={across} />
   const coins = (across: 2 | 4) => <CellCard id="crypto" assets={groups.crypto} across={across} />
-  const grid = (...cards: ReactNode[]) => <div className="market-board-grid">{cards.map((card, index) => <div key={index}>{card}</div>)}</div>
+  // On three columns the first of two cards takes two.
+  const grid = (...cards: ReactNode[]) => <div className={`grid gap-3 ${columns === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>{cards.map((card, index) => <div key={index} className={`grid min-w-0 gap-3 ${columns === 3 && cards.length === 2 && index === 0 ? 'col-span-2' : ''}`}>{card}</div>)}</div>
   if (groups.domestic.length > 10) return columns === 3
     ? grid(own, <>{abroad}{materials(2)}</>, <>{funds()}{coins(2)}</>)
     : <>{grid(own, <>{abroad}{materials(2)}</>)}{funds(2)}{coins(4)}</>

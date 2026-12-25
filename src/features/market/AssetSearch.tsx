@@ -71,17 +71,17 @@ export function AssetSearch() {
       setChosen((Math.min(chosen, found.length - 1) + (event.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length)
     }
   }
-  return <div className="asset-search" role="search">
-    <Icon name="search" />
-    <input ref={input} type="text" role="combobox" aria-label="종목 검색" aria-autocomplete="list" aria-expanded={asked} aria-controls={asked ? listId : undefined} aria-activedescendant={active ? `${listId}-${active.id}` : undefined}
+  return <div className="asset-search group/search relative flex h-10 w-60 items-center gap-2 rounded-[10px] border border-transparent bg-(--search-field) pr-2.5 pl-3 text-muted transition-[border-color,background-color] duration-140 ease-[ease] focus-within:border-(--orne-brand-steel) focus-within:bg-background hover:not-focus-within:border-(--search-line) motion-reduce:transition-none max-lg:hidden" role="search">
+    <Icon name="search" className="size-[17px] flex-none" />
+    <input ref={input} className="h-full min-w-0 flex-1 border-0 bg-transparent text-[14px] text-foreground outline-none placeholder:text-muted placeholder:opacity-100" type="text" role="combobox" aria-label="종목 검색" aria-autocomplete="list" aria-expanded={asked} aria-controls={asked ? listId : undefined} aria-activedescendant={active ? `${listId}-${active.id}` : undefined}
       placeholder="종목 검색" autoComplete="off" spellCheck={false} maxLength={40} value={query}
       onChange={event => { setQuery(event.target.value); setChosen(0); setOpen(true) }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={onKeyDown} />
-    <kbd aria-hidden="true">/</kbd>
-    {asked && <div className="asset-search-results" onMouseDown={event => event.preventDefault()}>
-      <ul id={listId} role="listbox" aria-label="종목">{found.map((asset, index) => <li key={asset.id} id={`${listId}-${asset.id}`} role="option" aria-selected={asset === active} onMouseMove={() => setChosen(index)} onClick={() => go(asset.id)}>
-        <HomeAssetIcon symbol={asset.icon} size={24} /><span>{asset.name[locale]}</span>{symbolOf(asset.id) !== asset.name[locale] && <small>{symbolOf(asset.id)}</small>}
+    <kbd className="grid size-5 flex-none place-items-center rounded-[5px] border border-(--search-line) group-focus-within/search:invisible" aria-hidden="true">/</kbd>
+    {asked && <div className="absolute top-[calc(100%+6px)] right-0 w-75 rounded-xl border border-(--search-line) bg-(--ob-feature-card) p-1.5 shadow-[0_8px_24px_color-mix(in_srgb,var(--orne-ink)_14%,transparent)]" onMouseDown={event => event.preventDefault()}>
+      <ul id={listId} role="listbox" aria-label="종목">{found.map((asset, index) => <li key={asset.id} className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-[14px] text-foreground aria-selected:bg-(--search-hover) [&_.home-asset-icon]:[zoom:.7]" id={`${listId}-${asset.id}`} role="option" aria-selected={asset === active} onMouseMove={() => setChosen(index)} onClick={() => go(asset.id)}>
+        <HomeAssetIcon symbol={asset.icon} size={24} /><span className="truncate">{asset.name[locale]}</span>{symbolOf(asset.id) !== asset.name[locale] && <small className="ml-auto text-[13px] text-muted">{symbolOf(asset.id)}</small>}
       </li>)}</ul>
-      {!found.length && <p role="status">찾는 종목이 없습니다.</p>}
+      {!found.length && <p className="px-2.5 py-3 text-[14px]" role="status">찾는 종목이 없습니다.</p>}
     </div>}
   </div>
 }

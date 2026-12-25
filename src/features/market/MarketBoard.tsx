@@ -53,16 +53,16 @@ export function MarketBoard() {
   const columns = useSyncExternalStore(watchColumns, () => threeColumns[sides]?.matches ?? false) ? 3 : 2
   const groups = useBoardGroups()
   return <MarketDataProvider marketDisplay lazy ids={[...boardAssetIds, kospiEstimateId]}>
-    <div className="market-board" data-news={news || undefined} data-chat={chat || undefined}>
+    <div className="market-board pt-[calc(var(--board-top)-var(--ob-header)+12px)] text-foreground data-chat:mr-[calc(var(--rail-right)-16px)] data-news:ml-[calc(var(--rail-left)-16px)]" data-news={news || undefined} data-chat={chat || undefined}>
       <h1 className="sr-only">마켓</h1>
       <MarketTape />
-      <div className="market-board-main" data-columns={columns}>
-        <MarketSummary />
+      <div className="market-board-main mx-auto grid max-w-[1200px] content-start gap-3 [--card-row:36px] data-[columns=3]:[@media(min-height:1000px)]:[--card-row:40px]" data-columns={columns}>
+        <MarketSummary columns={columns} />
         <MarketBoardCards groups={groups} columns={columns} />
-        <div className="market-board-notice"><p>{t('marketPriceNotice')}</p><PriceGuidePopover /></div>
-        {!news && <div className="market-board-promotions"><ErrorBoundary message="마켓 소식을 표시할 수 없습니다."><MarketPromotions /></ErrorBoundary></div>}
+        <div className="flex items-center justify-between gap-3 text-[13px]/5 text-(color:--card-head-soft) [&_button]:text-[13px]"><p>{t('marketPriceNotice')}</p><PriceGuidePopover /></div>
+        {!news && <div className="market-board-promotions min-w-0"><ErrorBoundary message="마켓 소식을 표시할 수 없습니다."><MarketPromotions /></ErrorBoundary></div>}
       </div>
-      {news && <ErrorBoundary message="뉴스를 표시할 수 없습니다."><Suspense fallback={<div className="market-news" />}>{served.open ? <MarketNews items={served.items}><MarketSideBanner /></MarketNews> : NewsExample && <NewsExample><MarketSideBanner /></NewsExample>}</Suspense></ErrorBoundary>}
+      {news && <ErrorBoundary message="뉴스를 표시할 수 없습니다."><Suspense fallback={null}>{served.open ? <MarketNews items={served.items}><MarketSideBanner /></MarketNews> : NewsExample && <NewsExample><MarketSideBanner /></NewsExample>}</Suspense></ErrorBoundary>}
       {chat && <ChatColumn><ErrorBoundary message="채팅을 표시할 수 없습니다."><Suspense fallback={null}>{chatOpen ? <LiveChatRoom /> : ChatExample && <ChatExample />}</Suspense></ErrorBoundary></ChatColumn>}
     </div>
   </MarketDataProvider>
