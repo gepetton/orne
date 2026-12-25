@@ -81,7 +81,7 @@ test('member, stream, status and uncached reads always use the API host', async 
   expect(await fetchInPage(page, kept)).toEqual(kept.map(() => 200))
   expect(hits.data).toEqual([])
   expect(hits.api).toEqual(kept.map(path => path.split('?')[0]))
-  const edge = ['/instruments', '/instruments/btc/candles?interval=1m', '/competitions/current', '/competitions/c1/spot-products', '/macro/snapshot?seriesId=x', '/fx/reference-rates', '/market-display/domestic-krw/quotes']
+  const edge = ['/instruments', '/instruments/btc/candles?interval=1m', '/competitions/current', '/competitions/c1/spot-products', '/macro/snapshot?seriesId=x', '/fx/reference-rates', '/market-display/domestic-krw/quotes', '/market-display/day-lines']
   expect(await fetchInPage(page, edge)).toEqual(edge.map(() => 200))
   expect(hits.data).toEqual(edge.map(path => path.split('?')[0]))
   expect(hits.api).toHaveLength(kept.length)

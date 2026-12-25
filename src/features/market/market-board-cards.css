@@ -1,0 +1,84 @@
+@layer feature-components {
+/* The cards of the board. Their surfaces take the greys of the brand's graphite and steel; red and blue belong to changes alone. */
+.market-board { --card-head:var(--orne-border-11); --card-head-soft:var(--orne-accent-71); --card-top:var(--orne-brand-graphite); --card-line:var(--orne-border-09); --card-chip:var(--orne-paper); --card-row:36px; }
+[data-theme='dark'] .market-board { --card-head:var(--orne-border-34); --card-head-soft:var(--orne-accent-36); --card-top:var(--orne-accent-75); --card-line:var(--board-line); --card-chip:var(--orne-brand-graphite); }
+.market-board-main { display:grid; align-content:start; gap:12px; max-width:1200px; margin-inline:auto; }
+.market-board-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; }
+[data-columns='3'] > .market-board-grid { grid-template-columns:repeat(3, minmax(0,1fr)); }
+[data-columns='3'] > .market-board-grid > :first-child:nth-last-child(2) { grid-column:span 2; }
+.market-board-grid > div { display:grid; gap:12px; min-width:0; }
+.market-board-card, .market-summary > li { overflow:hidden; min-width:0; border-radius:14px; background:var(--board-panel); }
+.market-board-card { display:flex; flex-direction:column; }
+.market-board-card h2 { font-size:14px; font-weight:700; line-height:20px; letter-spacing:-.01em; }
+.market-board .market-board-card .market-featured-change { font-weight:600; }
+
+/* Four Latin letters ran over the edge of the mark. */
+.market-board .is-ticker .etf-icon-face { letter-spacing:-.04em; }
+.market-board .is-ticker .etf-icon-face:not([data-second-line])::before { font-size:calc(var(--mark-first) * .9); }
+
+/* The index, the rate and the markets. A change stands right after its price. */
+.market-summary { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; }
+[data-columns='3'] > .market-summary { grid-template-columns:repeat(3, minmax(0,1fr)); }
+.market-board .market-summary > li { display:grid; gap:0; align-content:center; min-height:64px; padding:7px 14px; background:var(--card-top); }
+/* On graphite every ink is the light one. */
+[data-theme='light'] .market-summary { --ob-text:var(--orne-paper); --ob-text-muted:var(--orne-accent-36); --ob-market-up:var(--orne-rise-01); --ob-market-down:var(--orne-fall-01); --board-hover:var(--orne-border-29); color:var(--ob-text); }
+.market-board .market-summary .market-headline-label { font-size:13px; font-weight:500; line-height:18px; color:var(--ob-text-muted); }
+.market-board .market-summary .market-headline-quote { display:flex; justify-content:flex-start; gap:8px; }
+.market-board .market-summary .market-headline-value { font-size:20px; font-weight:700; line-height:26px; letter-spacing:-.02em; }
+.market-board .market-summary .market-featured-change { font-weight:600; }
+.market-board .market-summary > .market-clocks { grid-column:span 2; grid-template-columns:auto auto minmax(0,1fr) auto; gap:4px 10px; }
+[data-columns='3'] > .market-summary > .market-clocks { grid-column:auto; }
+.market-clock { display:grid; grid-column:1 / -1; grid-template-columns:subgrid; align-items:center; white-space:nowrap; }
+.market-clock strong { padding:0 6px; border-radius:4px; font-size:13px; font-weight:600; line-height:18px; text-align:center; color:var(--ob-text-muted); background:var(--board-hover); }
+.market-clock strong[data-state='open'] { color:var(--orne-paper); background:var(--orne-accent-64); }
+.market-clock time { font-size:14px; font-weight:600; line-height:20px; }
+.market-clock :is(time > span, small) { font-size:13px; font-weight:400; line-height:18px; color:var(--ob-text-muted); }
+.market-clock small { justify-self:end; }
+
+/* The asset that moved most heads its card. The heading lies over the link. */
+.market-lead { position:relative; flex:none; background:var(--card-head); }
+.market-lead, .market-board-heading { --ob-text-muted:var(--card-head-soft); }
+.market-lead h2 { position:absolute; top:8px; left:14px; z-index:1; pointer-events:none; }
+.market-lead h2 > small { margin-left:4px; font-size:13px; font-weight:400; color:var(--ob-text-muted); }
+.market-lead-link { position:relative; display:grid; align-content:start; height:88px; padding:29px 14px 0; }
+.market-lead-link:hover { background:color-mix(in srgb, var(--ob-text) 5%, transparent); }
+.market-lead-link > .market-day-line { position:absolute; right:0; bottom:0; }
+.market-lead-name { display:flex; align-items:center; gap:8px; min-width:0; line-height:24px; }
+.market-board .market-lead-name > .market-board-name { font-weight:600; }
+.market-board .market-lead .market-headline-quote { display:flex; align-items:center; justify-content:flex-start; gap:8px; }
+.market-board .market-lead .market-headline-value { font-size:20px; font-weight:700; line-height:26px; letter-spacing:-.02em; }
+.market-lead .market-featured-change:is(.market-up, .market-down) { padding:0 6px; border-radius:4px; }
+.market-board .market-lead .market-featured-change.market-up { color:var(--card-chip); background:var(--ob-market-up); }
+.market-board .market-lead .market-featured-change.market-down { color:var(--card-chip); background:var(--ob-market-down); }
+
+/* The rows of a shorter list open up to reach the end of the card beside it. */
+.market-board-rows { display:grid; flex:1; grid-auto-rows:minmax(var(--card-row), 1fr); padding-block:4px; }
+.market-board-rows[data-columns='2'] { grid-template-columns:repeat(2, minmax(0,1fr)); }
+.market-board-rows > li, .market-board-cells > li { display:grid; min-width:0; }
+.market-board-row { display:grid; grid-template-columns:24px minmax(0,1fr) 48px minmax(82px,auto) minmax(52px,auto); align-items:center; column-gap:8px; padding:0 14px; }
+.market-board-row:hover, .market-board-cell:hover { background:var(--board-hover); }
+.market-board .home-asset-icon { zoom:.7; } /* The icon keeps its drawn size; scale it to the row. */
+.market-board-name { overflow:hidden; min-width:0; font-size:14px; font-weight:500; line-height:20px; text-overflow:ellipsis; white-space:nowrap; }
+.market-board-name > small { margin-left:5px; font-size:13px; font-weight:400; color:var(--ob-text-muted); }
+.market-board .market-board-row .market-headline-quote { grid-column:span 2; grid-template-columns:subgrid; justify-content:stretch; text-align:right; }
+.market-board-row .quote-skeleton { grid-column:1 / -1; justify-content:flex-end; }
+
+.market-board-heading { display:flex; flex:none; align-items:center; justify-content:space-between; height:38px; padding:0 14px; background:var(--card-head); }
+.market-board-heading > span { display:flex; gap:10px; font-size:13px; line-height:20px; color:var(--ob-text-muted); }
+.market-board-heading b { font-weight:600; color:var(--ob-text); }
+.market-board-cells { display:grid; flex:1; grid-template-columns:repeat(2, minmax(0,1fr)); grid-auto-rows:minmax(48px, 1fr); gap:1px; background:var(--card-line); }
+.market-board-cells[data-across='3'] { grid-template-columns:repeat(3, minmax(0,1fr)); }
+.market-board-cells[data-across='4'] { grid-template-columns:repeat(4, minmax(0,1fr)); }
+.market-board-cells > li { background:var(--board-panel); }
+/* The change stands over the line, the price under the name. */
+.market-board-cell { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:20px 20px; align-content:center; align-items:center; padding:3px 14px; }
+.market-board-cell-name { display:flex; grid-area:1 / 1; align-items:center; gap:6px; min-width:0; }
+.market-board .market-board-cell .home-asset-icon { zoom:.58; }
+.market-board-cell > .market-day-line { grid-area:2 / 2; justify-self:end; }
+.market-board .market-board-cell > .market-headline-quote { display:grid; grid-area:1 / 1 / -1 / -1; grid-template:subgrid / subgrid; justify-content:stretch; column-gap:0; }
+.market-board-cell .market-headline-value { grid-area:2 / 1; }
+.market-board-cell .market-featured-change { grid-area:1 / 2; text-align:right; }
+.market-board-cell .quote-skeleton { grid-area:2 / 1; }
+
+@media (min-height:1000px) { [data-columns='3'] { --card-row:40px; } }
+}

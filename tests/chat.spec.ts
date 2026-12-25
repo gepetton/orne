@@ -55,7 +55,7 @@ for (const [name, options] of [['the area is closed', { open: false }], ['the se
     const s = await server(page, { member: true, ...switches })
     await page.goto('/')
     await expect.poll(() => s.state.statusReads).toBeGreaterThan(0)
-    await expect(page.locator('.market-spotlight')).toBeVisible()
+    await expect(page.locator(width < 1180 ? '.market-spotlight' : '.market-board')).toBeVisible()
     await page.waitForTimeout(1500)
     await expect(page.locator('.chat-column, .chat-room, [data-chat]')).toHaveCount(0)
     expect(s.reads).toEqual([])

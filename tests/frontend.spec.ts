@@ -93,7 +93,7 @@ for (const width of [390, 1440]) for (const theme of ['light', 'dark']) for (con
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: '주요 종목' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: width < 1180 ? '주요 종목' : '국내주식' })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     await expect(page.locator('html')).toHaveAttribute('lang', 'ko')
     await expect(page.locator('[data-market-card="demo-aapl-usdc"]').getByRole('img', { name: '123.45', exact: true })).toBeVisible()
@@ -244,6 +244,6 @@ test('malformed preferences and unknown asset URLs remain usable', async ({ page
   await page.goto('/markets/unknown')
   await expect(page.getByText('페이지를 찾을 수 없습니다', { exact: true })).toBeVisible()
   await page.locator('main a[href="/"]').click()
-  await expect(page.getByRole('heading', { name: '주요 종목' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '국내주식' })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
 })

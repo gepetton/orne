@@ -181,35 +181,6 @@
   .market-featured-item .market-featured-quote > .text-muted { margin-left:auto; text-align:right; font-size:12px; }
 }
 
-/* With the chat: from 1400px it stands in the right margin and the indices and rates in the left one, around a centred
-   market; below that the market and the chat share the page's 1200px. */
-.market-redesign[data-chat] { display:grid; grid-template-columns:minmax(0,1fr) 320px; align-content:start; column-gap:28px; }
-.market-redesign[data-chat] > * { grid-column:1; min-width:0; }
-.market-redesign[data-chat] > .chat-column { grid-column:2; grid-row:1 / span 5; }
-.market-redesign[data-chat='sides'] { --market-margin:clamp(270px, 19vw, 340px); grid-template-columns:var(--market-margin) minmax(0,900px) var(--market-margin); justify-content:center; column-gap:24px; max-width:none; margin-inline:-12px; }
-.market-redesign[data-chat='sides'] > * { grid-column:2; }
-.market-redesign[data-chat='sides'] > .market-margin { grid-column:1; grid-row:1 / span 5; }
-.market-redesign[data-chat='sides'] > .chat-column { grid-column:3; }
-.market-redesign[data-chat] .market-headline-estimates { gap:8px; }
-.market-redesign[data-chat] .market-headline-estimate { gap:4px; }
-.market-redesign[data-chat] .market-headline-estimates .market-headline-value { font-size:13px; }
-.market-redesign[data-chat] :is(.market-headline-estimates, .market-side-lists) [data-home-fx-amount] { display:none; }
-.market-side-lists { display:grid; gap:24px; }
-.market-side-lists h2 { margin-bottom:12px; font-size:20px; font-weight:600; line-height:25px; letter-spacing:-.025em; }
-.market-side-lists .macro-tile-grid { display:block; }
-.market-side-lists .market-headline-quote { display:flex; align-items:baseline; justify-content:flex-end; white-space:nowrap; }
-.market-side-lists .market-featured-change { min-width:72px; font-size:12px; text-align:right; }
-.market-side-lists :is(.quote-change-prefix, .quote-change-suffix), .market-side-lists [data-home-section='rates-commodities'] .market-headline-value small { display:none; }
-.market-side-lists :is(.macro-tile, .macro-tile:first-child) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; min-height:40px; padding:4px; border-bottom:1px solid var(--market-line); }
-/* Quieter than the market and the chat. */
-.market-margin .market-side-lists { gap:18px; padding-top:8px; }
-.market-margin .market-side-lists h2 { margin-bottom:4px; padding-inline:4px; font-size:14px; line-height:20px; color:var(--ob-text-muted); }
-.market-margin .market-side-lists :is(.macro-tile, .macro-tile:first-child) { min-height:34px; padding-block:2px; border-bottom:0; font-size:13px; }
-.market-margin .macro-tile-name { font-size:13px; font-weight:400; }
-.market-margin .market-headline-value { font-size:13px; }
-.market-margin .market-featured-change { min-width:62px; }
-@media (min-height:800px) { .market-margin .market-side-lists { position:sticky; top:calc(var(--ob-header) + 16px); } }
-
 .market-featured-logo { display:contents; }
 .market-ipo-label { display:none; }
 @media (min-width:1024px) {

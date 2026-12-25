@@ -94,15 +94,15 @@ test('home uses real response currencies and preserves unavailable KOSPI', { tag
   await expect(samsung.getByRole('img', { name: '123', exact: true })).toBeVisible()
   await expect(samsung.locator('small')).toHaveText('원')
   await expect(samsung).not.toHaveAttribute('title', /./)
-  await expect(page.locator('[data-live-quote="wti-spot"]').getByRole('img', { name: '123.45', exact: true })).toBeVisible()
-  await expect(page.locator('[data-live-quote="wti-spot"] small')).toHaveText('$')
-  const headline = page.getByRole('group', { name: '코스피·환율' })
+  await expect(page.locator('[data-live-quote="wti-spot"]').last().getByRole('img', { name: '123.45', exact: true })).toBeVisible()
+  await expect(page.locator('.market-board-main [data-live-quote="wti-spot"] small')).toHaveText('$')
+  const headline = page.getByRole('list', { name: '주요 시세' })
   const kospi = headline.locator('[data-live-quote="demo-kospi"]')
   await expect(kospi).toContainText('가격 제공 준비 중')
   await expect(kospi.locator('[aria-hidden="true"]')).toHaveText('—')
   const fx = headline.locator('[data-live-quote="demo-usd-krw"]')
   await expect(fx).toBeVisible()
-  await expect.poll(() => homeFxValues(page)).toEqual(['1,345.76', '1,345.76'])
+  await expect.poll(() => homeFxValues(page)).toEqual(['1,345.76'])
   await expect(fx).not.toContainText('%')
   await expect(headline).not.toContainText('ECB')
   expect(homeReads).toBe(1)
@@ -112,7 +112,8 @@ test('home uses real response currencies and preserves unavailable KOSPI', { tag
   await expect(credit).toHaveAttribute('href', /^https:\/\/exchangerate\.dev\/?$/)
   await expect(footer.locator('.site-footer-fx')).toHaveText('Rates by Exchangerate.dev 15분 지연')
   await expect(headline.locator('[title]')).toHaveCount(0)
-  await expect(headline.getByRole('link')).toHaveCount(0)
+  // The index and the exchange rate have no page of their own.
+  for (const label of ['코스피', 'USD/KRW']) await expect(headline.getByRole('listitem').filter({ hasText: label }).getByRole('link')).toHaveCount(0)
   await expect(page.getByText('ECB daily reference. Not executable.')).not.toBeVisible()
   await expect(page.getByText('Binance USD-M Futures · 국내 계약 참고가격은', { exact: false })).not.toBeVisible()
   await page.getByRole('button', { name: '가격 안내', exact: true }).click()
@@ -157,10 +158,10 @@ test.describe('home FX market view', () => {
         return route.fulfill({ json: homeFxSample })
       })
       await page.goto('/')
-      await expect.poll(() => homeFxValues(page)).toEqual(['1,350.50', '1,350.50'])
+      await expect.poll(() => homeFxValues(page)).toEqual(['1,350.50'])
       const changes = page.locator('[data-home-fx-change]')
       if (percent) {
-        await expect(changes).toHaveText([percent, percent])
+        await expect(changes).toHaveText([percent])
         await expect(changes.first()).toHaveAttribute('title', '2026-11-20 뉴욕 17:00 마감 대비 · 11. 23. 22:59 KST 관측')
       } else {
         await expect(changes).toHaveCount(0)
@@ -170,16 +171,16 @@ test.describe('home FX market view', () => {
     })
   }
 
-  test('shows the KRW change and the close basis with one source time in both places', async ({ page }) => {
+  test('shows the KRW change and the close basis with their source time', async ({ page }) => {
     await page.clock.install({ time: new Date(currentTime) })
     await sources(page)
     await page.route(viewPath, route => route.fulfill({ contentType: 'text/html', body: view('+0.42%', currentTime, '1350.5', '+5.65') }))
     await page.goto('/')
-    await expect.poll(() => homeFxValues(page)).toEqual(['1,350.50', '1,350.50'])
-    await expect(page.locator('[data-home-fx-change]')).toHaveText(['+5.65 +0.42%', '+5.65 +0.42%'])
+    await expect.poll(() => homeFxValues(page)).toEqual(['1,350.50'])
+    await expect(page.locator('[data-home-fx-change]')).toHaveText(['+5.65 +0.42%'])
     await expect(page.locator('[data-home-fx-change]').last()).toHaveAttribute('data-baseline-date', '2026-11-20')
     expect(await page.locator('[data-home-fx]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-observed-at'))))
-      .toEqual([observedAt, observedAt])
+      .toEqual([observedAt])
     const now = Date.parse(currentTime)
     expect(parseMarketFxView(view('+0.42%', currentTime, '1350.5', '+5.65'), now)?.change).toBe('+5.65')
     expect(parseMarketFxView(view('+0.42%'), now)?.change).toBeNull()
@@ -205,7 +206,7 @@ test.describe('home FX market view', () => {
         return route.fulfill({ json: homeFxSample })
       })
       await page.goto('/')
-      await expect.poll(() => homeFxValues(page)).toEqual(['1,345.76', '1,345.76'])
+      await expect.poll(() => homeFxValues(page)).toEqual(['1,345.76'])
       await expect(page.locator('[data-home-fx-change]')).toHaveCount(0)
       const footer = page.getByRole('contentinfo')
       await expect(footer.locator('.site-footer-fx')).toHaveText('Rates by Exchangerate.dev 15분 지연')
@@ -256,20 +257,20 @@ test.describe('home FX market view', () => {
     })
     await page.goto('/')
     const change = page.locator('[data-home-fx-change]')
-    await expect(change).toHaveText(['+0.42%', '+0.42%'])
+    await expect(change).toHaveText(['+0.42%'])
     const earlyReply = page.waitForResponse(response => response.url().endsWith(viewPath) && response.status() === 204)
     await page.clock.fastForward(14 * 60_000 + 56_000)
     await earlyReply
     await expect.poll(() => viewReads).toBe(2)
-    await expect(change).toHaveText(['+0.42%', '+0.42%'])
+    await expect(change).toHaveText(['+0.42%'])
     const expiredReply = page.waitForResponse(response => response.url().endsWith(viewPath) && response.status() === 503)
     await page.clock.fastForward(5_000)
     await expiredReply
-    await expect(change).toHaveText(['+0.42%', '+0.42%'])
-    await expect.poll(() => homeFxValues(page)).toEqual(['1,350.50', '1,350.50'])
+    await expect(change).toHaveText(['+0.42%'])
+    await expect.poll(() => homeFxValues(page)).toEqual(['1,350.50'])
     await page.clock.fastForward(31_000)
-    await expect(change).toHaveText(['+0.39%', '+0.39%'])
-    await expect.poll(() => homeFxValues(page)).toEqual(['1,350.10', '1,350.10'])
+    await expect(change).toHaveText(['+0.39%'])
+    await expect.poll(() => homeFxValues(page)).toEqual(['1,350.10'])
     expect({ viewReads, providerReads }).toEqual({ viewReads: 4, providerReads: 0 })
   })
 })
@@ -287,7 +288,7 @@ test('home FX refreshes while visible, clears errors and stale rates, and keeps 
     return route.fulfill({ json: weekday })
   })
   await page.goto('/')
-  await expect.poll(() => homeFxValues(page)).toEqual(['1,345.76', '1,345.76'])
+  await expect.poll(() => homeFxValues(page)).toEqual(['1,345.76'])
   const footer = page.getByRole('contentinfo')
   await expect(footer.locator('.site-footer-fx')).toHaveText('Rates by Exchangerate.dev 15분 지연')
   await setTabVisible(page, false)
@@ -295,13 +296,13 @@ test('home FX refreshes while visible, clears errors and stale rates, and keeps 
   expect(reads).toBe(1)
   await setTabVisible(page, true)
   await expect.poll(() => reads).toBe(2)
-  const blank = ['—', '—']
+  const blank = ['—']
   await expect.poll(() => homeFxValues(page)).toEqual(blank)
   await page.clock.fastForward(15 * 60_000 + 1000)
   await expect.poll(() => reads).toBe(3)
   await expect.poll(() => homeFxValues(page)).toEqual(blank)
   await page.clock.fastForward(15 * 60_000 + 1000)
-  await expect.poll(() => homeFxValues(page)).toEqual(['1,345.76', '1,345.76'])
+  await expect.poll(() => homeFxValues(page)).toEqual(['1,345.76'])
   expect(reads).toBe(4)
 })
 
@@ -317,14 +318,14 @@ test('home FX respects provider retry-after across a visibility change', async (
   })
   await page.goto('/')
   await expect.poll(() => reads).toBe(1)
-  await expect.poll(() => homeFxValues(page)).toEqual(['—', '—'])
+  await expect.poll(() => homeFxValues(page)).toEqual(['—'])
   await setTabVisible(page, false)
   await page.clock.fastForward(16 * 60_000)
   await setTabVisible(page, true)
   await page.clock.fastForward(60_000)
   expect(reads).toBe(1)
   await page.clock.fastForward(13 * 60_000 + 1000)
-  await expect.poll(() => homeFxValues(page)).toEqual(['1,345.76', '1,345.76'])
+  await expect.poll(() => homeFxValues(page)).toEqual(['1,345.76'])
   expect(reads).toBe(2)
 })
 
@@ -339,7 +340,7 @@ test('KOSPI and FX remain readable without detail links or history requests', as
     sources: [{ attribution: 'Hyperliquid / trade.xyz' }, { attribution: '한국거래소 통계정보' }],
   } }))
   await page.goto('/')
-  const headline = page.getByRole('group', { name: '코스피·환율' })
+  const headline = page.getByRole('list', { name: '주요 시세' })
   const kospi = headline.locator('.market-headline-estimate', { hasText: '코스피' })
   await expect(kospi.locator('.market-headline-label')).toHaveText('코스피')
   await expect(kospi).not.toContainText(attributions)
@@ -415,7 +416,7 @@ for (const { id, name, contract, icon, unit, price, tick, width } of [
       changeBasis: { kind: 'utc_day_estimate' }, change: { absolute: tick, percent: '0.02' },
     } }))
     await page.goto('/')
-    const commodities = page.locator('[data-home-section="oil"]')
+    const commodities = page.locator(width < 1180 ? '[data-home-section="oil"]' : '[data-home-section="commodities"]')
     await expect(commodities.locator('[data-market-card]')).toHaveCount(6)
     const card = commodities.getByRole('link', { name: `${name} 상세 정보` })
     await expect(card).toHaveAttribute('href', `/markets/${id}`)
@@ -820,12 +821,14 @@ for (const reduced of [false, true]) test(`market price rolls by tick direction,
   await page.goto('/')
   await expect.poll(stream.connections).toBe(1)
   await stream.send('snapshot', sample())
-  const quote = page.locator('[data-live-quote="demo-smsn-usdc"]').first()
+  const quote = page.locator('.market-board-main [data-live-quote="demo-smsn-usdc"]')
   const number = quote.locator('[data-price-value]')
   const flow = quote.locator('number-flow-react')
   await expect(number).toHaveAttribute('data-price-value', '189500')
   await expect(number).not.toHaveAttribute('data-price-direction')
   expect(await flow.evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)).toBe(0)
+  // The stock leaves the head of its card once the one that moved most is known.
+  await expect(page.locator('[data-home-section="domestic"] h2')).toContainText('변동 1위')
   await page.evaluate(() => document.fonts.ready)
   const unitX = requiredFixture((await quote.locator('small').boundingBox())).x
   const refresh = () => stream.send('quotes', sample())
@@ -945,7 +948,7 @@ test('mobile market cards colour only the changed digits, only on screen and not
 })
 
 test('PC keeps rolling on screen and stays still off screen', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 844 })
+  await page.setViewportSize({ width: 1440, height: 500 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await sources(page)
   let value = 165000
@@ -1005,7 +1008,22 @@ test('desktop market cards keep long prices clear of their change amounts', asyn
   const card = page.getByRole('link', { name: 'SK하이닉스 상세 정보', exact: true })
   await expect(card.locator('[data-price-value]')).toHaveAttribute('data-price-value', '1234568')
   await expect(card.locator('.market-featured-change')).toHaveText('-34,568(-2.72%)')
-  for (const width of [1440, 1280, 1024, 1440]) {
+  for (const width of [1440, 1280, 1180]) {
+    await page.setViewportSize({ width, height: 1000 })
+    await expect.poll(() => page.locator('.market-board-row').evaluateAll(rows => rows.flatMap(row => {
+      const id = row.getAttribute('data-market-card')
+      const name = row.querySelector('.market-board-name')?.getBoundingClientRect()
+      const price = row.querySelector('.market-headline-value')?.getBoundingClientRect()
+      const change = row.querySelector('.market-featured-change')?.getBoundingClientRect()
+      if (!name || !price || !change) return [`${id}: missing layout`]
+      const issues: string[] = []
+      if (name.right > price.left) issues.push(`${id}: name overlaps price`)
+      if (price.right > change.left) issues.push(`${id}: price overlaps change`)
+      if (change.right > row.getBoundingClientRect().right) issues.push(`${id}: change outside row`)
+      return issues
+    })), `row layout at ${width}px`).toEqual([])
+  }
+  for (const width of [1179, 1024]) {
     await page.setViewportSize({ width, height: 1000 })
     await expect.poll(() => card.locator('.market-featured-value').evaluate(el => {
       const change = el.nextElementSibling
@@ -1038,6 +1056,27 @@ test('desktop market cards keep long prices clear of their change amounts', asyn
   await page.reload()
   await expect(card.locator('[data-price-value]')).toHaveAttribute('data-price-value', '123')
   await expect.poll(() => card.locator('[data-live-quote]').evaluate(el => el.style.getPropertyValue('--quote-scale'))).toBe('1')
+})
+
+test('the stock that moved most heads its card and leaves the list, once most prices are in', async ({ page }) => {
+  await sources(page)
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const stream = await controlDomesticStockStream(page)
+  const moved = (percent: string) => ({ value: '101000', comparison: { baseline: '100000', absolute: '1000', percent, source: 'provider' } } as const)
+  const none = { value: null }
+  await page.goto('/')
+  await expect.poll(stream.connections).toBe(1)
+  await stream.send('snapshot', { SAMSUNG: moved('0.50'), SKHYNIX: moved('-4.00'), HYUNDAI: none, NAVER: none, LGELECTRONICS: none, HANMI: none, SAMSUNGEM: none })
+  const card = page.locator('[data-home-section="domestic"]')
+  await expect(card.locator('[data-price-value]')).toHaveCount(2)
+  await page.waitForTimeout(1200)
+  await expect(card.getByRole('heading')).toHaveText('국내주식')
+  await expect(card.locator('.market-lead-link')).toHaveAttribute('data-market-card', 'demo-smsn-usdc')
+  await stream.send('quotes', { SAMSUNG: moved('0.50'), SKHYNIX: moved('-4.00'), HYUNDAI: moved('1.00'), NAVER: moved('2.00'), LGELECTRONICS: moved('0.10'), HANMI: moved('0.20'), SAMSUNGEM: moved('0.00') })
+  await expect(card.getByRole('heading')).toHaveText('국내주식변동 1위')
+  await expect(card.locator('.market-lead-link')).toHaveAttribute('data-market-card', 'demo-sk-hynix')
+  await expect(card.locator('[data-market-card="demo-sk-hynix"]')).toHaveCount(1)
+  await expect(card.locator('[data-market-card]')).toHaveCount(7)
 })
 
 test('a desktop card refits when its change amount arrives after the price', async ({ page }) => {

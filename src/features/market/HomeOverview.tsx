@@ -4,17 +4,16 @@ import { bitgetEquity } from '../../lib/market/bitget-equities'
 import { useServedEquities, withServed } from '../../lib/market/served-equities'
 import { listedMetals } from '../../lib/market/listed-metals'
 import { MarketDataProvider } from '../../lib/market/context'
-import { useHomeFx } from '../../lib/market/home-fx'
-import { AnimatedMarketPrice } from './AnimatedMarketPrice'
+import { HomeUsdKrw } from './HomeUsdKrw'
 import { kospiEstimateId } from '../../lib/market/kospi-estimate'
 import { isSummaryOnlyMarket } from '../../lib/market/api'
 import { LiveMarketQuote } from './LiveMarketQuote'
 import './market-overview.css'
 import { MarketPromotions } from './MarketPromotions'
 import { PriceGuidePopover } from './PriceGuidePopover'
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { indicators, preIpo } from '../../lib/home-overview'
 import type { OverviewItem } from '../../lib/home-overview'
 import type { MarketAssetIdentity } from '../../lib/detail-assets'
@@ -25,9 +24,7 @@ import { useTouchFeedback } from '../../lib/use-touch-feedback'
 import { AssetCardGrid, MarketGrid, ServedQuote } from './MarketPanels'
 import { Icon } from '../../shared/ui/ui'
 import { HomeAssetIcon } from './HomeAssetIcon'
-import { ChatColumn } from '../chat/ChatPlaces'
-import { useChatAccess } from '../chat/chat-access'
-import { loadChunk } from '../../lib/lazy-with-reload'
+import { MarketBoard } from './MarketBoard'
 import type { TextKey } from '../../lib/preferences-context'
 
 function OverviewCards({ items }: { items: OverviewItem[]; compact?: boolean }) {
@@ -68,12 +65,11 @@ function hasMarketIcon(asset: MarketAssetIdentity) {
   return Boolean(asset.category === 'koreanStocks' || asset.category === 'usStocks' || asset.category === 'commodities' || asset.market || asset.overview?.kind === 'stock' || asset.overview?.kind === 'pre-ipo' || asset.overview?.kind === 'oil' || asset.overview?.kind === 'gas')
 }
 
-// `homeRate`: the dollar rate of the home page, whose footer credits it. Other pages show the stored reference rate.
-function IndicatorTiles({ assets, inherited = false, homeRate = inherited }: { assets: MarketAssetIdentity[]; inherited?: boolean; homeRate?: boolean }) {
+function IndicatorTiles({ assets, inherited = false }: { assets: MarketAssetIdentity[]; inherited?: boolean }) {
   const { t, locale } = usePreferences()
   const content = <div className="macro-tile-grid">{assets.map(asset => {
     const isKospi = asset.id === kospiEstimateId
-    const homeFx = homeRate && asset.id === 'demo-usd-krw'
+    const homeFx = inherited && asset.id === 'demo-usd-krw'
     const name = homeFx ? 'USD/KRW' : isKospi ? kospiMarketName[locale] : asset.name[locale]
     const quote = <>
       <span className="macro-tile-identity">{hasMarketIcon(asset) && <span className="macro-tile-icon"><HomeAssetIcon symbol={asset.icon} /></span>}<span className="macro-tile-label"><span className="macro-tile-name block">{name}</span>{!isKospi && !homeFx && <span className="macro-tile-ticker">{asset.symbol}</span>}</span></span>
@@ -182,23 +178,6 @@ const spotlightGroups = [
   { section: 'crypto', title: '가상자산', assets: markets.filter(market => market.category === 'crypto').map(market => market.id) },
 ].map(group => ({ ...group, assets: group.assets.map(id => marketPageAssets.find(asset => asset.id === id)).filter(asset => asset !== undefined) }))
 
-const homeFxObservedFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-
-// The headline and the indicator tile read one shared store, so both show the same
-// rate, comparison and source time.
-function HomeUsdKrw() {
-  const { value, observedAt, change } = useHomeFx()
-  const direction = change?.percent.startsWith('+') ? 'market-up' : change?.percent.startsWith('-') ? 'market-down' : ''
-  const observed = observedAt ? `${homeFxObservedFormat.format(new Date(observedAt))} KST 관측` : ''
-  return <span className="market-headline-quote" data-home-fx="" data-live-quote="demo-usd-krw" data-observed-at={observedAt ?? undefined}>
-    <span className="market-headline-value numerals">{value === null ? '—' : <AnimatedMarketPrice value={String(value)} decimals={2} list />}</span>
-    {change && <span data-home-fx-change="" data-baseline-date={change.baselineDate} className={`market-featured-change numerals ${direction}`}
-      title={`${change.baselineDate} 뉴욕 17:00 마감 대비${observed ? ` · ${observed}` : ''}`}>
-      {change.amount && <span data-home-fx-amount="">{change.amount} </span>}{change.percent}
-    </span>}
-  </span>
-}
-
 function FeaturedMarketCard({ asset, animatePrice }: { asset: MarketAssetIdentity; animatePrice: boolean }) {
   const { locale } = usePreferences()
   const name = asset.name[locale]
@@ -219,22 +198,7 @@ function FeaturedMarketCard({ asset, animatePrice }: { asset: MarketAssetIdentit
   </ErrorBoundary>
 }
 
-/** `beside`: the market and the chat share the page. `sides`: the chat stands in the right margin, the indices and rates in the left one. */
-type ChatLayout = 'beside' | 'sides'
-
-// Of the indices only the KOSPI estimate has a value to show.
-const indexLists = [{ section: 'indices', ids: [kospiEstimateId] }, { section: 'rates-commodities', ids: ['demo-usd-krw', 'demo-jpy-krw', 'demo-eur-krw', 'demo-cny-krw'] }]
-  .map(list => ({ section: list.section, assets: list.ids.map(id => marketPageAssets.find(asset => asset.id === id)).filter(asset => asset !== undefined) }))
-function IndexLists() {
-  const { locale } = usePreferences()
-  const titles: Record<string, string> = locale === 'ko' ? { indices: '주요 지수', 'rates-commodities': '환율' } : { indices: 'Indices', 'rates-commodities': 'FX' }
-  return <div className="market-side-lists">{indexLists.map(list => <section key={list.section} data-home-section={list.section}>
-    <h2>{titles[list.section]}</h2>
-    <ErrorBoundary message={`${titles[list.section]} 정보를 표시할 수 없습니다.`}><IndicatorTiles assets={list.assets} homeRate /></ErrorBoundary>
-  </section>)}</div>
-}
-
-function MarketSpotlight({ layout }: { layout: ChatLayout | null }) {
+function MarketSpotlight() {
   const { locale } = usePreferences()
   const { equities } = useServedEquities()
   const spotlight = useRef<HTMLElement>(null)
@@ -279,13 +243,13 @@ function MarketSpotlight({ layout }: { layout: ChatLayout | null }) {
       reducedMotion.removeEventListener('change', syncMotion)
       document.removeEventListener('visibilitychange', syncMotion)
     }
-  }, [equities, layout])
+  }, [equities])
 
-  return <section ref={spotlight} className={`market-spotlight mb-9 lg:mb-0 lg:grid ${layout ? 'lg:grid-cols-2' : 'lg:grid-cols-[3fr_2fr]'} lg:grid-rows-[min-content_1fr] lg:items-start lg:gap-x-7 lg:gap-y-6 [@media(max-width:767px)]:mb-0`} aria-label="주요 종목·원자재·가상자산">
+  return <section ref={spotlight} className="market-spotlight mb-9 lg:mb-0 lg:grid lg:grid-cols-[3fr_2fr] lg:grid-rows-[min-content_1fr] lg:items-start lg:gap-x-7 lg:gap-y-6 [@media(max-width:767px)]:mb-0" aria-label="주요 종목·원자재·가상자산">
     {spotlightGroups.map((group, groupIndex) => <div key={group.title} className="market-spotlight-group lg:min-w-0" data-home-section={group.section}>
       <div className="market-spotlight-heading mb-3 flex items-center justify-between gap-4 lg:flex-wrap [@media(max-width:767px)]:has-[.market-headline-estimates]:gap-1.5">
         <h2 className="shrink-0 text-xl leading-tight font-semibold tracking-tight md:max-lg:text-2xl">{group.title}</h2>
-      {groupIndex === 0 && layout !== 'sides' && <div className="market-headline-estimates" role="group" aria-label="코스피·환율">
+      {groupIndex === 0 && <div className="market-headline-estimates" role="group" aria-label="코스피·환율">
         {[
           { id: kospiEstimateId, label: kospiMarketName[locale] },
           { id: 'demo-usd-krw', label: 'USD/KRW' },
@@ -295,7 +259,7 @@ function MarketSpotlight({ layout }: { layout: ChatLayout | null }) {
         </div>)}
       </div>}
       </div>
-      <div className={`market-featured-strip grid gap-4 lg:gap-2.5 [@media(max-width:767px)]:gap-2 ${group.section === 'stocks' ? `grid-cols-4 ${layout ? 'lg:grid-cols-2' : 'lg:grid-cols-3'} [@media(max-width:767px)]:grid-cols-2` : 'grid-cols-2'}`}>
+      <div className={`market-featured-strip grid gap-4 lg:gap-2.5 [@media(max-width:767px)]:gap-2 ${group.section === 'stocks' ? 'grid-cols-4 lg:grid-cols-3 [@media(max-width:767px)]:grid-cols-2' : 'grid-cols-2'}`}>
         {withServed(group.assets, equities).map(asset => <FeaturedMarketCard key={asset.id} asset={asset}
           animatePrice={visibleMotionAssets === null || visibleMotionAssets.has(asset.id)} />)}
       </div>
@@ -303,40 +267,20 @@ function MarketSpotlight({ layout }: { layout: ChatLayout | null }) {
   </section>
 }
 
-const LiveChatRoom = lazy(() => loadChunk('chat', () => import('../chat/LiveChatRoom')).then(module => ({ default: module.LiveChatRoom })))
-// The development server can show the column before the server opens it: ?chat=b, until ?chat=off.
-const ChatExample = import.meta.env.DEV ? lazy(() => import('../chat/ChatExample')) : null
-const chatExampleKey = 'orne:dev-chat'
-function useChatExample() {
-  const { search } = useLocation()
-  if (!ChatExample) return false
-  const asked = new URLSearchParams(search).get('chat')
-  try {
-    if (asked) sessionStorage.setItem(chatExampleKey, asked)
-    return sessionStorage.getItem(chatExampleKey) === 'b'
-  } catch { return asked === 'b' }
+const boardWidth = window.matchMedia('(min-width: 1180px)')
+function watchBoardWidth(listener: () => void) {
+  boardWidth.addEventListener('change', listener)
+  return () => boardWidth.removeEventListener('change', listener)
 }
-// The narrowest pages for four cards and the chat, and for a margin on either side.
-const besideWidth = '(min-width: 1180px)', sidesWidth = '(min-width: 1400px)'
-function watchWidth(listener: () => void) {
-  const widths = [besideWidth, sidesWidth].map(width => window.matchMedia(width))
-  for (const width of widths) width.addEventListener('change', listener)
-  return () => { for (const width of widths) width.removeEventListener('change', listener) }
-}
-function useChatLayout(): ChatLayout | null {
-  return useSyncExternalStore(watchWidth, () => window.matchMedia(sidesWidth).matches ? 'sides' : window.matchMedia(besideWidth).matches ? 'beside' : null)
-}
-
+/** A wide screen has the board. Narrower ones and phones keep the cards. */
 export function HomeOverview() {
-  return <MarketDataProvider marketDisplay lazy ids={[...spotlightGroups.flatMap(group => group.assets.map(asset => asset.id)), kospiEstimateId]}><HomeOverviewContent /></MarketDataProvider>
+  const wide = useSyncExternalStore(watchBoardWidth, () => boardWidth.matches)
+  return wide ? <MarketBoard />
+    : <MarketDataProvider marketDisplay lazy ids={[...spotlightGroups.flatMap(group => group.assets.map(asset => asset.id)), kospiEstimateId]}><HomeOverviewContent /></MarketDataProvider>
 }
 function HomeOverviewContent() {
   const { locale, t } = usePreferences()
   const touchFeedbackRef = useTouchFeedback()
-  const room = useChatLayout()
-  const example = useChatExample()
-  const chatOpen = useChatAccess(room !== null && !example).open
-  const chat = example || chatOpen ? room : null
   const [expandedSections, setExpandedSections] = useState(readExpandedSections)
   useEffect(() => {
     try { sessionStorage.setItem(expandedSectionsKey, JSON.stringify(expandedSections)) } catch { /* Expansion still works when storage is unavailable. */ }
@@ -345,7 +289,7 @@ function HomeOverviewContent() {
     setExpandedSections(current => current.includes(section) ? current.filter(item => item !== section) : [...current, section])
   }
   return (
-    <div ref={touchFeedbackRef} data-chat={chat ?? undefined} className="markets-page home-route home-tabs-page market-redesign min-w-0 [--home-spark-height:32px] [--ob-glass-edge:var(--ob-soft-glass-edge)] [--ob-glass-fill:var(--ob-soft-glass-fill)] [--ob-glass-shadow:var(--ob-soft-glass-shadow)] [--ob-glass-sheen:var(--ob-soft-glass-sheen)]">
+    <div ref={touchFeedbackRef} className="markets-page home-route home-tabs-page market-redesign min-w-0 [--home-spark-height:32px] [--ob-glass-edge:var(--ob-soft-glass-edge)] [--ob-glass-fill:var(--ob-soft-glass-fill)] [--ob-glass-shadow:var(--ob-soft-glass-shadow)] [--ob-glass-sheen:var(--ob-soft-glass-sheen)]">
       <h1 className="sr-only">마켓</h1>
       <ErrorBoundary message="마켓 소식을 표시할 수 없습니다."><MarketPromotions /></ErrorBoundary>
       <div className="home-market-status flex min-h-11 items-center justify-end gap-2 text-[12px] text-muted">
@@ -355,7 +299,7 @@ function HomeOverviewContent() {
         </p>
         <PriceGuidePopover />
       </div>
-      <ErrorBoundary message="주요 종목을 표시할 수 없습니다."><MarketSpotlight layout={chat} /></ErrorBoundary>
+      <ErrorBoundary message="주요 종목을 표시할 수 없습니다."><MarketSpotlight /></ErrorBoundary>
       <div className="market-bottom-summary">
         <div className="market-index-summary">
           <div className="home-section-heading market-summary-heading"><h2>{locale === 'ko' ? '주요 지수·환율' : 'Indices & FX'}</h2></div>
@@ -365,8 +309,6 @@ function HomeOverviewContent() {
           </div>
         </div>
       </div>
-      {chat === 'sides' && <aside className="market-margin" aria-label={locale === 'ko' ? '주요 지수와 환율' : 'Indices and FX'}><IndexLists /></aside>}
-      {chat && <ChatColumn><ErrorBoundary message="채팅을 표시할 수 없습니다."><Suspense fallback={null}>{example && ChatExample ? <ChatExample /> : <LiveChatRoom />}</Suspense></ErrorBoundary></ChatColumn>}
     </div>
   )
 }
