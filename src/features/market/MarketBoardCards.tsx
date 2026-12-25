@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import type { MarketAssetIdentity } from '../../lib/detail-assets'
+import { liveChange } from '../../lib/market/api'
 import { MarketContext, type MarketQuoteStore } from '../../lib/market/state'
 import { usePreferences } from '../../lib/preferences-context'
 import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
@@ -12,7 +13,7 @@ import { ServedQuote } from './MarketPanels'
 import './market-board-cards.css'
 
 const examples = import.meta.env.DEV && import.meta.env.MODE !== 'browser-test'
-/** Until the server has the day lines, the development server reads them asset by asset. */
+/** The development server reads the lines the server's answer leaves out, asset by asset. */
 function useExampleLine(id: string, wanted: boolean) {
   const [line, setLine] = useState<DayLinePoints>([])
   useEffect(() => {
@@ -23,11 +24,23 @@ function useExampleLine(id: string, wanted: boolean) {
   }, [id, wanted])
   return line
 }
-/** The last 24 hours. It says nothing about the change beside it, which counts from another time, so it has no colour. */
+/** The colour of the change as LiveMarketQuote prints it. A price that moves draws the line anew only when that turns. */
+function useDirectionInk(id: string) {
+  const store = useContext(MarketContext)
+  const subscribe = useCallback((listener: () => void) => store.subscribe(id, listener), [store, id])
+  return useSyncExternalStore(subscribe, () => {
+    const quote = store.get(id)
+    const change = quote.displayChange === undefined ? quote.percent : quote.displayChange
+    const sign = quote.value === null || quote.neutral || change === null ? '' : liveChange(change)[0]
+    return sign === '+' ? 'text-market-up' : sign === '-' ? 'text-market-down' : 'text-muted'
+  })
+}
+/** The last 24 hours. The change beside it may count from another time; the line takes its colour, so the two never disagree. */
 function DayLine({ id, width, height, filled = false, className = '' }: { id: string; width: number; height: number; filled?: boolean; className?: string }) {
+  const ink = useDirectionInk(id)
   const served = useDayLine(id)
-  const example = useExampleLine(id, served.length === 0)
-  const values = served.length ? served : example
+  const example = useExampleLine(id, served?.length === 0)
+  const values = served?.length ? served : example
   const known = values.flatMap((value, index) => value === null ? [] : [{ value, index }])
   const low = Math.min(...known.map(point => point.value)), span = Math.max(...known.map(point => point.value)) - low
   // The dot at the end of a small line needs room; a filled one runs to the edge of its card.
@@ -36,10 +49,10 @@ function DayLine({ id, width, height, filled = false, className = '' }: { id: st
   const first = at[0], final = at.at(-1)
   if (!first || !final || at.length < 6) return <span className={`flex-none ${className}`} style={{ width, height }} />
   const points = at.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
-  return <svg className={`flex-none fill-none stroke-(--board-steel) stroke-[1.5] [stroke-linecap:round] [stroke-linejoin:round] ${className}`} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-    {filled && <polygon className="fill-(--board-steel)/12 stroke-none" points={`${first.x},${height} ${points} ${final.x},${height}`} />}
+  return <svg className={`flex-none fill-none stroke-current stroke-[1.5] [stroke-linecap:round] [stroke-linejoin:round] ${ink} ${className}`} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+    {filled && <polygon className="fill-current/12 stroke-none" points={`${first.x},${height} ${points} ${final.x},${height}`} />}
     <polyline points={points} />
-    {!filled && <circle className="fill-(--board-steel) stroke-none" cx={final.x} cy={final.y} r="2" />}
+    {!filled && <circle className="fill-current stroke-none" cx={final.x} cy={final.y} r="2" />}
   </svg>
 }
 
@@ -105,7 +118,7 @@ const titles: Record<BoardGroup, { ko: string; en: string }> = {
   commodities: { ko: '원자재', en: 'Commodities' }, crypto: { ko: '가상자산', en: 'Crypto' },
 }
 function Card({ id, children, card }: { id: BoardGroup; children: ReactNode; card?: RefObject<HTMLElement | null> }) {
-  return <section ref={card} className="flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-(--board-panel)" aria-labelledby={`market-board-${id}`} data-home-section={id}>{children}</section>
+  return <section ref={card} className="flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-(--board-panel) outline-1 -outline-offset-1 outline-(--card-edge)" aria-labelledby={`market-board-${id}`} data-home-section={id}>{children}</section>
 }
 /** A list under the asset that moved most, which then leaves the list. Until that is known the first asset stands there. */
 function ListCard({ id, assets, columns = 1 }: Part & { columns?: 1 | 2 }) {

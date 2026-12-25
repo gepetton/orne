@@ -14,6 +14,7 @@ import { PersonalOrderTicket } from './PersonalOrderTicket'
 import { PersonalAccountCard } from './PersonalAccountCard'
 import { TradingInstrumentList } from '../../shared/trading/TradingInstrumentList'
 import { TradingSkeleton } from '../../shared/trading/TradingSkeleton'
+import { AssetNews } from '../market/AssetNews'
 import { TradingMarketAnalysis } from '../../shared/trading/TradingMarketAnalysis'
 import { MobileOrderDock, MobileOrderSheet } from '../../shared/trading/MobileOrderFlow'
 import { useMobileMarket, usePhoneLayout, type OrderSide } from '../../shared/trading/use-mobile-market'
@@ -120,6 +121,7 @@ function Workspace({ member, revision: base, refresh }: { member: string; revisi
       {(!phone || detail) && <section className="min-w-0" ref={chartPanel} tabIndex={-1} aria-label="선택한 종목 차트">
         <ErrorBoundary message="시세 분석을 표시할 수 없습니다."><TradingMarketAnalysis product={product} holding={holding} position={valuations.error ? undefined : position} onBack={detail ? mobile.close : undefined} /></ErrorBoundary>
       </section>}
+      {!phone && <AssetNews assetId={(orderAsset ?? (holding && personalAsset(holding)))?.id} />}
       {!phone && ticket}
     </div>
     {detail && <>

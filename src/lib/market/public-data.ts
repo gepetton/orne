@@ -15,6 +15,7 @@ const cdnRoutes = [
   /^\/competitions(?:\/[^/]+(?:\/(?:schedule|spot-products))?)?$/,
   /^\/market-display\/domestic-krw\/quotes$/,
   /^\/market-display\/day-lines$/,
+  /^\/news\/[\da-f-]{36}$/,
 ]
 // A slow or failing edge sends this tab back to the API host for a while.
 const cdnTimeoutMs = 5_000

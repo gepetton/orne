@@ -6,6 +6,7 @@ import { currencyLabel } from '../../lib/currency'
 import { isPersonalTradingProduct, personalAsset, sortTradingProducts } from '../../lib/personal/api'
 import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { TradingInstrumentList } from '../../shared/trading/TradingInstrumentList'
+import { AssetNews } from '../market/AssetNews'
 import { TradingMarketAnalysis } from '../../shared/trading/TradingMarketAnalysis'
 import { PersonalAccountCard } from './PersonalAccountCard'
 import { MobileOrderDock, MobileOrderSheet } from '../../shared/trading/MobileOrderFlow'
@@ -39,6 +40,7 @@ export function GuestPersonalTrading() {
       {(!phone || detail) && <section className="min-w-0" tabIndex={-1} aria-label="선택한 종목 차트">
         <ErrorBoundary message="시세 분석을 표시할 수 없습니다."><TradingMarketAnalysis product={product} onBack={detail ? mobile.close : undefined} /></ErrorBoundary>
       </section>}
+      {!phone && <AssetNews assetId={(product && personalAsset(product))?.id} />}
       {!phone && <GuestOrderTicket key={product?.marketId} product={product} />}
     </div>
     {detail && <>

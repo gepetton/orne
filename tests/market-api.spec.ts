@@ -1079,6 +1079,32 @@ test('the stock that moved most heads its card and leaves the list, once most pr
   await expect(card.locator('[data-market-card]')).toHaveCount(7)
 })
 
+test('the day lines stay through a failed read and are asked for again', async ({ page }) => {
+  await sources(page)
+  await page.clock.install()
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const line = (from: number) => Array.from({ length: 24 }, (_, index) => String(from + index % 5))
+  let reads = 0
+  await page.route('**/api/v1/market-display/day-lines', route => {
+    reads += 1
+    if (reads === 1 || reads === 3) return route.fulfill({ status: 500, json: {} })
+    const lines = { 'binance:SKHYNIXUSDT': line(100), ...(reads > 3 && { 'binance:NAVERUSDT': line(200) }) }
+    return route.fulfill({ json: { asOf: new Date().toISOString(), stepMinutes: 60, lines } })
+  })
+  await page.goto('/')
+  const drawn = page.locator('[data-home-section="domestic"] polyline')
+  await expect.poll(() => reads).toBe(1)
+  await expect(drawn).toHaveCount(0)
+  await page.clock.runFor(76_000)
+  await expect(drawn).toHaveCount(1)
+  await page.clock.runFor(76_000)
+  await expect.poll(() => reads).toBe(3)
+  await expect(drawn).toHaveCount(1)
+  await page.clock.runFor(76_000)
+  await expect(drawn).toHaveCount(2)
+  expect(reads).toBe(4)
+})
+
 test('a desktop card refits when its change amount arrives after the price', async ({ page }) => {
   await sources(page)
   await page.setViewportSize({ width: 1440, height: 1000 })

@@ -1,9 +1,10 @@
 @layer feature-components {
-/* The surfaces of the cards take the greys of the brand's graphite and steel; red and blue belong to changes alone. */
-.market-board { --card-head:var(--orne-border-11); --card-head-soft:var(--orne-accent-71); --card-top:var(--orne-brand-graphite); --card-line:var(--orne-border-09); --card-chip:var(--orne-paper); }
-[data-theme='dark'] .market-board { --card-head:var(--orne-border-34); --card-head-soft:var(--orne-accent-36); --card-top:var(--orne-accent-75); --card-line:var(--board-line); --card-chip:var(--orne-brand-graphite); }
-/* On graphite every ink is the light one. */
-[data-theme='light'] .market-summary { --ob-text:var(--orne-paper); --ob-text-muted:var(--orne-accent-36); --ob-market-up:var(--orne-rise-01); --ob-market-down:var(--orne-fall-01); --board-hover:var(--orne-border-29); }
+/* The surfaces of the cards are greys; red and blue belong to changes and their lines alone.
+   On the white page the edge of a card runs on from its head. */
+.market-board { --card-head:var(--orne-border-light); --card-head-soft:var(--orne-accent-71); --card-top:var(--orne-dark-card); --card-line:var(--orne-border-09); --card-chip:var(--orne-paper); --card-edge:var(--card-head); }
+[data-theme='dark'] .market-board { --card-head:var(--orne-dark-raised); --card-head-soft:var(--orne-accent-36); --card-line:var(--board-line); --card-chip:var(--orne-brand-graphite); --card-edge:transparent; }
+/* On the dark summary every ink is the light one. */
+[data-theme='light'] .market-summary { --ob-text:var(--orne-paper); --ob-text-muted:var(--orne-accent-36); --ob-market-up:var(--orne-rise-01); --ob-market-down:var(--orne-fall-01); --board-hover:var(--orne-dark-raised); }
 
 /* Below is only what the shared price and icon draw inside themselves; everything else is in the markup. */
 .market-board .home-asset-icon { zoom:.7; }

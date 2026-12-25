@@ -18,6 +18,7 @@ import { arenaSpotMetalSize, arenaSpotUnit, isArenaOpeningProduct, isArenaSellOn
 import { useHeldSpotProduct } from '../../lib/arena/use-held-spot-product'
 import { instrumentName, isEnergyTradingProduct, sortTradingProducts, personalAsset } from '../../lib/personal/api'
 import { ArenaOrderTicket } from './ArenaOrderTicket'
+import { AssetNews } from '../market/AssetNews'
 import { TradingMarketAnalysis } from '../../shared/trading/TradingMarketAnalysis'
 import '../../shared/trading/trading-terminal.css'
 import { HaltedHolding } from '../../shared/trading/HaltedHolding'
@@ -151,6 +152,7 @@ export function ArenaSpotWorkspace({ reservedOrders, member, competitionId: id, 
         <TradingMarketAnalysis product={product} sharedQuote onBack={detail ? mobile.close : undefined}
           position={charted && product && chartedBasis ? { ...charted, marketId: product.marketId, averageEntryPrice: averagePrice(chartedBasis) } : undefined} />
       </ErrorBoundary></section>}
+      {!phone && <AssetNews assetId={orderAsset?.id} />}
       {!phone && orders(<div className="arena-order-column flex-col">{alerts}{ticket}</div>)}
     </div>
     {detail && <>

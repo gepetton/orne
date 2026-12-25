@@ -2,7 +2,7 @@ import { marketBinding, marketGet } from '../../lib/market/api'
 import { MarketRateLimitError } from '../../lib/market/http'
 import { readCandleReply } from '../../lib/market/candle-reply'
 
-/* DEVELOPMENT ONLY. While the server lacks the day lines, the hourly closes of the last 24 hours, asset by asset, once per page view. */
+/* DEVELOPMENT ONLY. For the assets the server's answer leaves out, the hourly closes of the last 24 hours, asset by asset, once per page view. */
 const none: number[] = []
 const hourMs = 3_600_000
 const read = new Map<string, Promise<number[]>>()

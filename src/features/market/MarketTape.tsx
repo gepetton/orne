@@ -19,22 +19,22 @@ function TapeAnchor({ id }: { id: string }) {
   return <i ref={anchor} className="size-px" />
 }
 
-/** The same items twice, one after the other, make the round seamless. Only the first set is read out and reached by keyboard. */
+/** The same items twice, half a round apart: each set goes back to the right only when it has left the window, so nothing in view ever jumps. Only the first set is read out and reached by keyboard. */
 function TapeItems({ copy = false }: { copy?: boolean }) {
   const { locale } = usePreferences()
-  return <ul className={`flex flex-none ${copy ? 'motion-reduce:hidden' : ''}`} aria-hidden={copy || undefined} aria-label={copy ? undefined : '실시간 시세'}>{assets.map(asset => <li key={asset.id} className="flex flex-none items-center gap-2 text-[13px] whitespace-nowrap">
+  return <ul className={`col-start-1 row-start-1 flex animate-[market-tape_180s_linear_infinite] will-change-transform group-has-focus-visible/tape:[animation-play-state:paused] motion-reduce:animate-none ${copy ? 'motion-reduce:hidden' : '[animation-delay:-90s]'}`} aria-hidden={copy || undefined} aria-label={copy ? undefined : '실시간 시세'}>{assets.map(asset => <li key={asset.id} className="flex flex-none items-center gap-2 text-[13px] whitespace-nowrap">
     <ErrorBoundary message={`${asset.name[locale]} 시세를 표시할 수 없습니다.`}>
       <Link to={`/markets/${asset.id}`} className="flex h-full items-center gap-2 px-4 hover:bg-(--board-hover)" tabIndex={copy ? -1 : undefined}><span className="text-muted">{asset.name[locale]}</span><LiveMarketQuote id={asset.id} compact /></Link>
     </ErrorBoundary>
   </li>)}</ul>
 }
 
-/** Under the header the prices move past. They stop under the pointer. */
+/** Under the header the prices move past. They stop only while the keyboard is on one of them. */
 export function MarketTape() {
   return <div className="fixed inset-x-0 top-(--ob-header) z-20 flex h-10 border-y border-(--board-line) bg-(--board-panel)">
     <div className="group/tape relative min-w-0 flex-1 overflow-hidden motion-reduce:[scrollbar-width:none] motion-reduce:overflow-x-auto motion-reduce:overflow-y-hidden">
       <span className="invisible absolute top-0 left-0 flex" aria-hidden="true">{assets.map(asset => <TapeAnchor key={asset.id} id={asset.id} />)}</span>
-      <QuoteVisibilityContext value={undefined}><div className="flex h-full w-max animate-[market-tape_90s_linear_infinite] will-change-transform group-focus-within/tape:[animation-play-state:paused] group-hover/tape:[animation-play-state:paused] motion-reduce:animate-none"><TapeItems /><TapeItems copy /></div></QuoteVisibilityContext>
+      <QuoteVisibilityContext value={undefined}><div className="grid h-full w-max"><TapeItems /><TapeItems copy /></div></QuoteVisibilityContext>
     </div>
   </div>
 }
