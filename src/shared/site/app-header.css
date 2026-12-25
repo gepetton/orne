@@ -3,7 +3,8 @@
   --ob-header: 64px;
   position: fixed;
   height: 64px;
-  padding-inline: max(28px, calc((100vw - 1200px) / 2));
+  /* Edge to edge on every page, so the brand and the account never move between them. */
+  padding-inline: 20px;
   gap: 36px;
   background: var(--ob-background);
   border-bottom: 1px solid transparent;

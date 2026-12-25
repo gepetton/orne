@@ -1,0 +1,20 @@
+@layer feature-components {
+.asset-search { --search-field:var(--orne-surface-04); --search-line:var(--orne-border-03); --search-hover:var(--orne-surface-04); position:relative; display:flex; align-items:center; gap:8px; width:240px; height:40px; padding:0 10px 0 12px; border:1px solid transparent; border-radius:10px; color:var(--ob-text-muted); background:var(--search-field); transition:border-color 140ms, background-color 140ms; }
+[data-theme='dark'] .asset-search { --search-field:color-mix(in srgb, var(--orne-paper) 7%, transparent); --search-line:var(--orne-border-31); --search-hover:color-mix(in srgb, var(--orne-paper) 6%, transparent); }
+.asset-search:hover { border-color:var(--search-line); }
+.asset-search:focus-within { border-color:var(--orne-brand-steel); background:var(--ob-background); }
+.asset-search > svg { flex:none; width:17px; height:17px; }
+.asset-search input { flex:1; min-width:0; height:100%; border:0; outline:none; font-size:14px; color:var(--ob-text); background:none; }
+.asset-search input::placeholder { color:var(--ob-text-muted); opacity:1; }
+.asset-search kbd { display:grid; flex:none; place-items:center; width:20px; height:20px; border:1px solid var(--search-line); border-radius:5px; font:500 13px/1 inherit; }
+.asset-search:focus-within kbd { visibility:hidden; }
+.asset-search-results { position:absolute; top:calc(100% + 6px); right:0; width:300px; padding:6px; border:1px solid var(--search-line); border-radius:12px; background:var(--ob-feature-card); box-shadow:0 8px 24px color-mix(in srgb, var(--orne-ink) 14%, transparent); }
+.asset-search-results li { display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:8px; font-size:14px; color:var(--ob-text); cursor:pointer; }
+.asset-search-results li[aria-selected='true'] { background:var(--search-hover); }
+.asset-search-results .home-asset-icon { zoom:.7; }
+.asset-search-results li > span:nth-child(2) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.asset-search-results small { margin-left:auto; font-size:13px; color:var(--ob-text-muted); }
+.asset-search-results p { padding:12px 10px; font-size:14px; }
+@media (max-width:1023px) { .asset-search { display:none; } }
+@media (prefers-reduced-motion:reduce) { .asset-search { transition:none; } }
+}

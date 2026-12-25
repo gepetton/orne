@@ -27,6 +27,7 @@ import { SignupPage } from './features/auth/SignupPage'
 import { LoginPage } from './features/auth/LoginPage'
 import { HeaderProfileMenu } from './features/account/HeaderProfileMenu'
 import { domesticMarketInstrument } from './lib/market/domestic-stock-quotes'
+import { AssetSearch } from './features/market/AssetSearch'
 import { SiteFooter } from './shared/site/SiteFooter'
 import { PolicyPage } from './features/policy/PolicyPage'
 import { priceSourcesTitle } from './lib/policy-content'
@@ -141,6 +142,7 @@ function Header({ signedIn, onSignOut, features, authPending = false, loginGate 
         </Link>}
       </nav>
       <div className="header-controls items-center">
+        {features.market && !loginGate && <AssetSearch />}
         <Link className="header-about" to="/about">서비스 소개</Link>
         {!features.account ? null : authPending ? <span aria-hidden="true" className="h-[34px] w-[34px] rounded-full bg-line/60" /> : signedIn ? <HeaderProfileMenu key={location.key} onSignOut={onSignOut} /> : <Link className="header-login min-h-11" to="/login" state={{ returnTo: location.pathname + location.search + location.hash }}>로그인</Link>}
       </div>
