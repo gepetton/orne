@@ -14,7 +14,7 @@ test('five chart indicators toggle, persist and remove their panes', async ({ pa
   const originalCanvas = await chart.locator('canvas').first().elementHandle()
   const originalCount = await chart.locator('canvas').count()
   await page.locator('.candle-indicator-settings summary').click()
-  await expect(page.getByRole('switch')).toHaveCount(5)
+  await expect(page.locator('.candle-indicator-menu').getByRole('switch')).toHaveCount(5)
   await expect(page.getByRole('switch', { name: '이평선', exact: true })).toBeChecked()
   for (const name of ['EMA', '볼린저밴드', 'RSI', 'MACD']) await page.getByRole('switch', { name, exact: true }).check()
   await expect.poll(() => chart.locator('canvas').count()).toBeGreaterThan(originalCount)
