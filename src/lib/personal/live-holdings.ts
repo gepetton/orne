@@ -36,7 +36,7 @@ export function valuedHolding({ position: p, value, evidence, reporting }: Valua
 /** Said beside the server's own total when it leaves holdings out; the total added up on screen never does. */
 export const partialTotalNote = '일부 종목은 시세를 확인하지 못해 빠져 있어요.'
 
-export type PracticeTotals = Pick<ValuationSummary, 'netProceedsKrw' | 'unrealizedNetKrw' | 'netReturnPercent'>
+type PracticeTotals = Pick<ValuationSummary, 'netProceedsKrw' | 'unrealizedNetKrw' | 'netReturnPercent'>
 /**
  * Totals of the holdings on screen, from the amounts the rows show (in whole won, so they add up).
  * Null when a page is still unread or a holding has no won value: then the server's own summary and

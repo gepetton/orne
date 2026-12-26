@@ -9,27 +9,18 @@
   .personal-activity :is(button,[role=tabpanel]):focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:4px; border-radius:4px; }
   .activity-tabbar [role=tab]:hover { color:var(--orne-text-85); }
   .personal-activity [role=tabpanel] { min-height:230px; }
-  .activity-table { border-collapse:collapse; white-space:nowrap; }
-  .activity-table th { padding:18px 16px 12px; color:var(--terminal-muted); font-size:12px; font-weight:400; text-align:right; }
-  .activity-table td { padding:18px 16px; text-align:right; font-size:13px; vertical-align:middle; border-bottom:1px solid var(--terminal-line); }
-  .activity-table :is(th,td):first-child { text-align:left; padding-left:8px; }
-  .activity-table :is(th,td):last-child { padding-right:8px; }
-  .activity-table tbody tr:hover { background:color-mix(in srgb, var(--orne-text-85) 2%, transparent); }
-  .activity-table small { display:block; font-size:11px; color:var(--terminal-muted); margin-top:5px; font-weight:400; }
   .activity-asset { display:flex; align-items:center; gap:10px; min-width:170px; }
   .activity-asset strong { font-size:14px; font-weight:600; }
   .activity-asset .home-asset-icon { width:28px; height:28px; flex-shrink:0; }
   .activity-asset small { margin-top:3px; }
   /* Halted holding: a quiet badge, not a warning; the price stays at its last bid before the halt. */
   .halted-holding { display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; margin-top:4px; white-space:normal; font-size:11px; font-weight:400; color:var(--terminal-muted); }
-  .activity-summary-note { flex-basis:100%; order:3; margin:0; font-size:12px; color:var(--terminal-muted); }
   .activity-split-note { white-space:normal; word-break:keep-all; }
   .split-holding { max-width:280px; word-break:keep-all; }
   .halted-badge { padding:1px 6px; border:1px solid var(--terminal-line); border-radius:4px; color:var(--orne-text-85); font-weight:600; white-space:nowrap; }
   .activity-amount { font-weight:550; }
   .activity-amount[data-direction=up], .activity-side[data-side=BUY] { color:var(--orne-text-44); }
   .activity-amount[data-direction=down], .activity-side[data-side=SELL] { color:var(--orne-text-36); }
-  .activity-table small .activity-amount { font-weight:400; }
   .activity-action { padding:8px 12px; border:1px solid var(--terminal-line); border-radius:7px; font-size:12px; cursor:pointer; }
   .activity-action:hover { background:color-mix(in srgb, var(--orne-text-85) 4%, transparent); }
   .activity-action:disabled { cursor:wait; opacity:.5; }
@@ -39,7 +30,6 @@
   .activity-empty { min-height:195px; display:flex; align-items:center; justify-content:center; gap:9px; }
   .activity-empty strong { font-size:14px; font-weight:550; }
   .activity-empty p { font-size:12px; color:var(--terminal-muted); }
-  .activity-note { color:var(--terminal-muted); font-size:11px; line-height:1.7; margin:14px 8px 0; }
   .activity-page-control:empty { display:none; }
   .activity-page-control { margin:16px 8px; font-size:12px; }
   .activity-page-control .feature-button { margin-top:8px; }
@@ -49,28 +39,8 @@
   .activity-order-pages button { min-height:32px; padding-inline:10px; border-radius:6px; cursor:pointer; }
   .activity-order-pages button:hover:not(:disabled) { background:color-mix(in srgb, currentColor 6%, transparent); }
   .activity-order-pages button:disabled { opacity:.45; cursor:default; }
-  .activity-order-pages > span { min-width:20px; text-align:center; font-weight:600; }
   .activity-order-filter select:focus-visible, .activity-order-pages button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:2px; }
   .activity-error { padding:14px 8px 0; font-size:12px; }
-  .activity-split .activity-history { min-width:0; }
-  .activity-promo { margin-top:16px; }
-  .activity-split .activity-holdings { min-width:0; padding-top:12px; }
-  .activity-split .activity-tabbar { display:flex; align-items:center; min-height:56px; }
-  .activity-summary-header { display:flex; align-items:center; justify-content:space-between; gap:8px 16px; padding:4px 0 16px; border-bottom:1px solid var(--terminal-line); }
-  .feature-page .activity-summary { display:flex; flex-wrap:wrap; gap:8px 28px; align-items:flex-end; margin:0; }
-  .activity-summary-header .detail-share-actions { margin-inline-start:auto; }
-  .activity-summary-header > .asset-share-feedback { @apply sr-only; }
-  .feature-page .activity-summary > div { display:block; padding:0; border:0; }
-  .activity-summary dt { font-size:12px; color:var(--terminal-muted); }
-  .activity-summary dd { margin:4px 0 0; min-height:28px; display:flex; align-items:baseline; gap:4px; font-size:16px; }
-  .activity-summary > div:first-child dd { font-size:24px; font-weight:650; letter-spacing:-.02em; }
-  .activity-summary > div:first-child .activity-amount { font-weight:inherit; }
-  .activity-holding-rows tr:has(button.activity-asset) { cursor:pointer; }
-  .activity-holding-table :is(td, th) { padding-inline:8px; }
-  .activity-holding-table th { padding-block:12px 9px; }
-  .activity-holding-table td { padding-block:11px; }
-  .activity-split .activity-asset { min-width:0; }
-  .activity-split .activity-tabbar [role=tab] { align-self:stretch; padding:0; }
   .activity-records { list-style:none; padding:0; margin:0; }
   .activity-records li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--terminal-line); }
   .activity-records .activity-asset :is(strong, .activity-order-direction) { overflow-wrap:anywhere; }

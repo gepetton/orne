@@ -7,7 +7,7 @@ export const expiredFxQuote = (expiresAt: string, now = Date.now()) => !(Date.pa
 
 type FundingDecision = { autoFx?: { quoteId: string; maxDebitAmount: string }; issue?: string }
 
-export function fundingConsent(currency: string, shortfall: string, fx?: AutoFxEstimate | null): FundingDecision {
+function fundingConsent(currency: string, shortfall: string, fx?: AutoFxEstimate | null): FundingDecision {
   const missing = new Decimal(shortfall)
   if (!missing.isFinite() || missing.isNegative()) return { issue: '주문 필요 금액을 확인할 수 없어요.' }
   if (missing.isZero()) return {}

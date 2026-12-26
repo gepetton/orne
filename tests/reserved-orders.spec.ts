@@ -75,12 +75,12 @@ async function arena(page: Page, options: Options & { contest?: boolean } = {}) 
       previews.push(route.request().postDataJSON())
       return route.fulfill({ json: { productRuleId: rule.id, currency: 'KRW', cashAmount: '101', availableAmount: '100000000', shortfall: '0', estimatedFilledQuantity: '1', unfilledQuantity: '0' } })
     }
-    if (path.endsWith('/spot-order-history')) return route.fulfill({ json: { nextCursor: null, items: f.orders.map(({ id, quantity, ...order }) => ({ ...rule, ...order, orderId: id, type: 'limit', requestedQuantity: quantity })) } })
+    if (path.endsWith('/spot-order-history')) return route.fulfill({ json: { nextCursor: null, items: f.orders.map(({ id, quantity, ...order }) => ({ ...rule, productRuleId: rule.id, ...order, orderId: id, type: 'limit', requestedQuantity: quantity })) } })
     if (path.endsWith('/spot-limit-orders/order-1/cancel')) return route.fulfill({ json: f.cancel() })
     if (path.endsWith('/spot-limit-orders') && method === 'POST') { const answer = f.place(route.request().postDataJSON()); return answer ? route.fulfill(answer) : route.abort('failed') }
     return route.fallback()
   })
-  await page.goto(`/competitions/trade?contest=${contestId}`)
+  await page.goto(`/arena/trade?contest=${contestId}`)
   const form = page.getByRole('form', { name: '대회 주문' })
   await expect(form.getByRole('button', { name: '지정가', exact: true })).toBeEnabled()
   return { ...f, form, previews }
@@ -106,7 +106,7 @@ for (const place of ['practice', 'arena'] as const) {
     const read = page.waitForResponse('**/api/v1/site-status')
     const { form } = await places[place](page, { status })
     await read; await page.waitForTimeout(300)
-    await expect(form.getByRole('group', { name: '주문방법' }).getByRole('button')).toHaveText(['시장가', '지정가'])
+    await expect(form.getByRole('group', { name: '주문방법' }).getByRole('button')).toHaveText(['시장가', '지정가', '내역'])
   })
 
   for (const [side, watch, price, direction, text] of [
@@ -122,9 +122,10 @@ for (const place of ['practice', 'arena'] as const) {
     await expect.poll(() => f.posted).toEqual([{ clientKey: uuid, ...identity[place], side: side === '매수' ? 'buy' : 'sell', timeInForce: 'GTC', quantity: '1', limitPrice: price, mode: 'simulation', watchPrice: watch, watchDirection: direction }])
     // The preview asks only what the limit order needs.
     if ('previews' in f) expect(JSON.stringify(f.previews)).not.toContain('watch')
-    await page.getByRole('tab', { name: '주문 내역' }).click()
+    await page.getByRole('button', { name: '내역', exact: true }).click()
     const row = page.locator('.activity-records > li').first()
-    await expect(row).toContainText(`${side} 예약`)
+    await expect(row).toContainText(`${side} 1주`)
+    await expect(row).toContainText('예약 ')
     await expect(row).toContainText(`${text} 주문`)
     await expect(row).toContainText('감시 중')
     await row.getByRole('button', { name: '주문 취소' }).click()
@@ -138,7 +139,7 @@ for (const place of ['practice', 'arena'] as const) {
     await f.form.getByRole('button', { name: '예약', exact: true }).click()
     await f.form.getByLabel('감시 가격 (원)').fill('110')
     await f.form.getByRole('button', { name: '지정가', exact: true }).click()
-    await f.form.getByLabel('주문가격 (원)').fill('95')
+    await f.form.getByLabel('주문 가격 (원)').fill('95')
     await f.form.getByRole('button', { name: '매수 주문', exact: true }).click()
     await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
     await expect.poll(() => f.posted).toEqual([{ clientKey: uuid, ...identity[place], side: 'buy', timeInForce: 'GTC', quantity: '1', limitPrice: '95', mode: 'simulation' }])
@@ -178,6 +179,37 @@ for (const place of ['practice', 'arena'] as const) {
   })
 }
 
+for (const place of ['practice', 'arena'] as const) test(`${place} fills both reserved prices in once and waits for the watched one to change`, async ({ page }) => {
+  // Two reads of the price, each some fifteen seconds after the last.
+  test.setTimeout(75_000)
+  let reference: string | null = null
+  const options = { get reference() { return reference } }
+  const f = await places[place](page, options), watch = f.form.getByLabel('감시 가격 (원)'), order = f.form.getByLabel('주문 가격 (원)')
+  const message = f.form.locator('.reserved-message'), submit = f.form.getByRole('button', { name: '매수 예약', exact: true })
+  await f.form.getByRole('button', { name: '예약', exact: true }).click()
+  await expect(watch).toHaveValue(''); await expect(submit).toBeDisabled()
+  // A field written in before the first price stays as it is.
+  await order.fill('105')
+  reference = '100.4'
+  await expect(watch).toHaveValue('100', { timeout: 25_000 }); await expect(order).toHaveValue('105')
+  await expect(message).toBeEmpty(); await expect(submit).toBeDisabled()
+  // The market moving away neither rewrites the fields nor opens the button.
+  reference = '120'
+  await page.waitForResponse(async response => response.url().includes('/reference-prices?') && (await response.text()).includes('"120"'), { timeout: 30_000 }); await page.waitForTimeout(500)
+  await expect(watch).toHaveValue('100'); await expect(order).toHaveValue('105')
+  await expect(submit).toBeDisabled(); await expect(message).toBeEmpty()
+  await watch.fill('120'); await expect(message).toHaveText('감시 가격이 지금 가격과 같아요. 다른 가격을 입력해 주세요.'); await expect(submit).toBeDisabled()
+  await watch.fill('130'); await order.fill('131'); await expect(submit).toBeEnabled()
+  // The orders are a look aside; the prices are still there afterwards.
+  await page.getByRole('button', { name: '내역', exact: true }).click()
+  await f.form.getByRole('button', { name: '예약', exact: true }).click()
+  await expect(watch).toHaveValue('130'); await expect(order).toHaveValue('131')
+  await submit.click(); await confirm(page)
+  await expect.poll(() => f.posted.length).toBe(1)
+  expect(f.posted[0]).toMatchObject({ quantity: '1', watchPrice: '130', limitPrice: '131' })
+  await expect(watch).toHaveValue('120'); await expect(order).toHaveValue('120'); await expect(submit).toBeDisabled()
+})
+
 for (const place of ['practice', 'arena'] as const) {
   for (const [status, code, message] of [[503, 'RESERVED_ORDERS_CLOSED', '예약 주문을 새로 받지 않아요.'], [409, 'RESERVED_PRICE_ALREADY_REACHED', '이미 감시 가격에 닿았어요.']] as const) {
     test(`${place} drops an unknown reserved order once a resend answers ${code}`, async ({ page }) => {
@@ -211,14 +243,14 @@ test('an Arena contest without reserved orders hides the tab and the rule', asyn
   const { form } = await arena(page, { contest: false })
   await page.waitForTimeout(300)
   await expect(form.getByRole('button', { name: '예약', exact: true })).toHaveCount(0)
-  await page.goto(`/competitions?contest=${contestId}&view=rules`)
+  await page.goto(`/arena?contest=${contestId}&view=rules`)
   await expect(page.locator('.arena-rules')).toContainText('지정가')
   await expect(page.locator('.arena-rules dt').filter({ hasText: '예약' })).toHaveCount(0)
 })
 
 test('an Arena contest with reserved orders explains them in its rules', async ({ page }) => {
   await arena(page)
-  await page.goto(`/competitions?contest=${contestId}&view=rules`)
+  await page.goto(`/arena?contest=${contestId}&view=rules`)
   await expect(page.locator('.arena-rules dt').filter({ hasText: '예약' })).toHaveCount(1)
 })
 
@@ -228,7 +260,7 @@ test('Arena history names a reserved order that partly filled and one the contes
   f.orders.push({ ...order, id: 'a', status: 'partially_filled', filledQuantity: '4', remainingQuantity: '6', cancelledQuantity: '0' },
     { ...order, id: 'b', status: 'expired', filledQuantity: '0', remainingQuantity: '0', cancelledQuantity: '10', reserved: { ...order.reserved, triggeredAt: null, triggerPrice: null } },
     { ...order, id: 'c', status: 'expired', filledQuantity: '4', remainingQuantity: '0', cancelledQuantity: '6' })
-  await page.getByRole('tab', { name: '주문 내역' }).click()
+  await page.getByRole('button', { name: '내역', exact: true }).click()
   const rows = page.locator('.activity-records > li')
   await expect(rows.nth(0)).toContainText('부분 체결 대기 중')
   await expect(rows.nth(0)).not.toContainText('되면')
@@ -240,30 +272,28 @@ test('Arena history names a reserved order that partly filled and one the contes
   await expect(page.getByRole('dialog')).toContainText('주문 상태대회 종료')
 })
 
-test('practice warns about reserved prices only when needed, and reserves by amount', async ({ page }) => {
+test('practice warns about reserved prices only when needed', async ({ page }) => {
   const f = await practice(page)
   await f.form.getByRole('button', { name: '예약', exact: true }).click()
   const message = f.form.locator('.reserved-message')
-  await f.form.getByRole('button', { name: '금액으로', exact: true }).click()
-  await f.form.getByLabel(/^매수 금액/).fill('1000')
   await f.form.getByLabel('감시 가격 (원)').fill('110'); await f.form.getByLabel('주문 가격 (원)').fill('109')
   await expect(message).toHaveText('주문 가격이 감시 가격보다 낮아 체결되지 않을 수 있어요.')
   await f.form.getByLabel('감시 가격 (원)').fill('100')
-  await expect(message).toHaveText('감시 가격이 지금 가격과 같아요. 다른 가격을 입력해 주세요.')
+  await expect(message).toBeEmpty()
   await f.form.getByLabel('감시 가격 (원)').fill('110.5')
   await expect(message).toHaveText('감시 가격은 1 단위로 입력해 주세요.')
   await f.form.getByLabel('감시 가격 (원)').fill('110'); await f.form.getByLabel('주문 가격 (원)').fill('111')
   await expect(message).toBeEmpty()
   await f.form.getByRole('button', { name: '매수 예약', exact: true }).click()
   await expect(page.getByRole('dialog')).toContainText('110원 이상이 되면'); await confirm(page)
-  await expect.poll(() => f.posted).toEqual([{ clientKey: uuid, ...identity.practice, side: 'buy', timeInForce: 'GTC', amount: '1000', limitPrice: '111', mode: 'simulation', watchPrice: '110', watchDirection: 'at_or_above' }])
+  await expect.poll(() => f.posted).toEqual([{ clientKey: uuid, ...identity.practice, side: 'buy', timeInForce: 'GTC', quantity: '1', limitPrice: '111', mode: 'simulation', watchPrice: '110', watchDirection: 'at_or_above' }])
 })
 
 test('practice names a reserved order the operator cancelled', async ({ page }) => {
   const f = await practice(page)
   f.orders.push({ id: 'a', clientKey: 'k', productId: product.id, side: 'BUY', type: 'limit', status: 'cancelled', currency: 'KRW', quantity: '1', filledQuantity: '0', remainingQuantity: '0', cancelledQuantity: '1', limitPrice: '111', reason: 'OPERATOR_CANCELLED', createdAt: '2027-02-03T01:20:00Z', reserved: { watchPrice: '110', watchDirection: 'at_or_above', triggeredAt: null, triggerPrice: null } })
   await page.reload()
-  await page.getByRole('tab', { name: '주문 내역' }).click()
+  await page.getByRole('button', { name: '내역', exact: true }).click()
   await expect(page.locator('.activity-records > li').first()).toContainText('운영자 취소')
 })
 
@@ -276,7 +306,7 @@ test('Arena rereads orders and holdings when the server says a reserved order st
   })
   const f = await arena(page, { status: { ...opened, capabilities: { reservedOrders: 1, privateSocket: 1 } } })
   f.orders.push({ clientKey: 'k', id: 'a', side: 'BUY', currency: 'KRW', quantity: '1', limitPrice: '111', status: 'watching', filledQuantity: '0', remainingQuantity: '1', cancelledQuantity: '0', createdAt: '2027-02-03T01:20:00Z', reserved: { watchPrice: '110', watchDirection: 'at_or_above', triggeredAt: null, triggerPrice: null } })
-  await page.getByRole('tab', { name: '주문 내역' }).click()
+  await page.getByRole('button', { name: '내역', exact: true }).click()
   const row = page.locator('.activity-records > li').first()
   await expect(row).toContainText('감시 중')
   await page.waitForTimeout(1000)

@@ -13,13 +13,3 @@ export function TradingPageControl({ data, label }: { data: PageData; label?: st
     {data.next !== null && <button type="button" className="feature-button whitespace-nowrap" aria-label={label && `${label} 더 보기`} disabled={data.loading} onClick={data.more}>더 보기</button>}
   </div>
 }
-
-/** Newest orders first, five at a time. */
-export function OrderPager({ page, hasNext, disabled = false, onBack, onNext }: { page: number; hasNext: boolean; disabled?: boolean; onBack: () => void; onNext: () => void }) {
-  if (page === 1 && !hasNext) return null
-  return <nav className="activity-order-pages flex items-center justify-center gap-2 text-[12px]" aria-label="주문 내역 페이지">
-    <button type="button" disabled={page === 1} onClick={onBack}>이전</button>
-    <span aria-current="page" aria-live="polite">{page}<span className="sr-only"> 페이지</span></span>
-    <button type="button" disabled={disabled || !hasNext} onClick={onNext}>다음</button>
-  </nav>
-}

@@ -4,12 +4,11 @@ import { executionFeeLabel, moneyLabel } from '../../lib/currency'
 
 const Money = Decimal.clone({ precision: 120 })
 
-/** Under the order input: the quantity step and what can still be bought or sold. `children`: a limit of one place only. */
-export function OrderTicketFacts({ id, step, unit, side, available, exactAvailable, children }: {
-  id: string; step?: string; unit: string; side: 'buy' | 'sell'; available?: string; exactAvailable?: string; children?: ReactNode
+/** Under the order input: what can still be bought or sold. `children`: a limit of one place only. */
+export function OrderTicketFacts({ id, side, available, exactAvailable, children }: {
+  id: string; side: 'buy' | 'sell'; available?: string; exactAvailable?: string; children?: ReactNode
 }) {
   return <dl id={id} className="terminal-ticket-facts">
-    {step && <div><dt>수량 단위</dt><dd>{new Money(step).toFixed()}{unit}</dd></div>}
     {children}
     {available !== undefined && <div><dt>{side === 'sell' ? '매도 가능' : '주문 가능 금액'}</dt><dd title={exactAvailable}>{available}</dd></div>}
   </dl>

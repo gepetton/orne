@@ -7,9 +7,11 @@ import { useLivePrices } from '../../lib/trading/use-live-prices'
 import { haltedRankNote, haltedSettlementNote, haltedTotalNote } from '../../lib/trading/halt'
 import { amountLabel, useBuyingPower } from '../../lib/arena/use-buying-power'
 import { PendingArenaFx } from './PendingArenaFx'
-import { ReadError } from '../../shared/trading/TradingPageControl'
-import { useMemo, useState } from 'react'
+import { ReadError, type TradingPageControl } from '../../shared/trading/TradingPageControl'
+import { useMemo, useState, type ComponentProps, type ReactNode } from 'react'
 import { usePhoneLayout } from '../../shared/trading/use-mobile-market'
+import { AccountCard } from '../../shared/trading/AccountCard'
+import { HoldingRail } from '../../shared/trading/HoldingRail'
 import { TradingSkeleton } from '../../shared/trading/TradingSkeleton'
 import { ArenaListPollContext, arenaListPollMs, useArenaNotices } from '../../lib/arena/arena-notices'
 import { ArenaSpotWorkspace } from './ArenaSpotWorkspace'
@@ -19,14 +21,9 @@ import { useArenaRead, useCompetition } from '../../lib/arena/use-arena'
 import { ArenaAdmission } from './ArenaAdmission'
 import { PortfolioVisibility } from './PortfolioVisibility'
 import '../../shared/ui/feature-layout.css'
+import { arenaPath, arenaTradePath } from '../../lib/site/page-paths'
 import './arena-page.css'
 import './arena-trading-page.css'
-
-function fittedMetricSize(label: string, maximum: number) {
-  // Reserve a full em for each Korean glyph, and proportional space for numbers and punctuation.
-  const ems = Array.from(label).reduce((width, char) => width + (char.charCodeAt(0) > 127 ? 1 : 0.67), 0)
-  return `min(${maximum}px, calc(100cqi / ${Math.ceil(ems)}))`
-}
 
 function accountReturn(equity: string | null, account: Account) {
   const initial = account.initialCapital
@@ -39,18 +36,18 @@ export function ArenaTradingPage({ signedIn }: { signedIn: boolean }) {
   const [params] = useSearchParams()
   const id = params.get('contest')
   const query = useCompetition(id)
-  if (!signedIn) return <Navigate replace to="/login" state={{ returnTo: id ? tradeHref(id) : '/competitions/trade' }} />
-  return <div className="feature-page trading-terminal-page arena-trading-page w-full">
+  if (!signedIn) return <Navigate replace to="/login" state={{ returnTo: id ? tradeHref(id) : arenaTradePath }} />
+  return <div className="feature-page trading-terminal-page arena-trading-page relative w-full md:-mt-1.5 lg:-mt-6">
     <h1 className="sr-only">Arena 거래</h1>
     {query.competition
       ? <ArenaAccount key={`${query.competition.id}:${query.memberId}`} competition={query.competition} />
-      : <><ArenaHomeLink />{query.loading ? <TradingSkeleton label="대회 거래 준비" />
+      : <><ArenaHomeLink />{query.loading ? <TradingSkeleton label="대회 거래 준비" account="arena" />
         : query.error ? <ReadError message={query.error} onRetry={query.reload} />
         : <div className="feature-empty text-center [background:var(--ob-feature-panel)]"><h2>현재 공개된 월간 대회가 없어요.</h2></div>}</>}
   </div>
 }
 function ArenaHomeLink({ id }: { id?: string }) {
-  return <Link className="feature-button arena-home-link whitespace-nowrap" to={id ? competitionHref(id) : '/competitions?view=leaderboard'}>Arena 메인</Link>
+  return <Link className="feature-button arena-home-link whitespace-nowrap" to={id ? competitionHref(id) : `${arenaPath}?view=leaderboard`}>Arena 메인</Link>
 }
 function ArenaAccount({ competition: c }: { competition: Competition }) {
   const [revision, setRevision] = useState(0)
@@ -75,7 +72,7 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
   const snapshot = read?.valuation.status === 'available' ? read : usable ?? read
   const halted = useMemo(() => haltedLegs(snapshot), [snapshot])
   if (!query.data || !query.memberId) return <><ArenaHomeLink id={c.id} />
-    {query.loading ? <TradingSkeleton label="대회 거래 준비" />
+    {query.loading ? <TradingSkeleton label="대회 거래 준비" account="arena" />
       : query.error ? <ReadError message={query.error} onRetry={query.reload} />
       : <div className="feature-empty text-center [background:var(--ob-feature-panel)]"><h2>이 대회에 아직 참가하지 않았어요.</h2><p>닉네임 공개에 동의하고 직접 참가해 주세요.</p><ArenaAdmission competition={c} signedIn account={query} /><button className="feature-text-link" onClick={query.reload}>계좌 다시 확인</button></div>}
   </>
@@ -91,9 +88,10 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
   const evaluatedAt = board?.evaluatedAt
   const rankLabel = rank != null ? `${rank}위` : mine ? '평가 대기' : '—'
   const metrics = { snapshot, account, serverEquity: finalResult ? finalResult.equityKrw : funds.equityKrw, serverLabel: funds.equityLabel, finalPercent: finalResult?.returnPercent ?? null }
+  const shareActions = <ShareActions capture={rank != null && evaluatedAt ? () => arenaRankSnapshot(c.id, c.name, rank, evaluatedAt) : null} copyLabel="순위 문구 복사" />
   const share = <section className="arena-rank-share grid items-center [justify-content:start]" aria-labelledby="arena-rank-share-title">
     <h3 id="arena-rank-share-title">공유하기</h3>
-    <ShareActions capture={rank != null && evaluatedAt ? () => arenaRankSnapshot(c.id, c.name, rank, evaluatedAt) : null} copyLabel="순위 문구 복사" />
+    {shareActions}
   </section>
   const notes = (className: string) => <>
     {halted.size > 0 && <p className={className}>{haltedTotalNote}</p>}
@@ -112,19 +110,11 @@ function ArenaAccount({ competition: c }: { competition: Competition }) {
     </dl>
     {share}
   </section>
-  const performance = <>
-    <div className="arena-performance-row my-4 grid gap-3">
-      <dl className="arena-equity">
-        <EquityMetrics {...metrics} />
-        <div><dt>내 순위</dt><dd style={{ fontSize: fittedMetricSize(rankLabel, 18) }}>{rankLabel}</dd></div>
-      </dl>
-      {share}
-    </div>
-    {notes('arena-performance-note')}
-  </>
-  const workspace = { reservedOrders: c.reservedOrders === true, snapshot, visibilityControl: <PortfolioVisibility visibility={visibility} />, buyingPowerLabel: funds.buyingPowerLabel, performance, phoneCard, member: query.memberId, competitionId: c.id, account: tradingAccount, revision, refresh, halted }
+  const railCard = (rows: ReactNode, page: ComponentProps<typeof TradingPageControl>['data'], count: number) => <AccountRail {...metrics} count={count} available={funds.buyingPowerLabel} rank={rankLabel} page={page}
+    share={shareActions} notices={notes('pt-1.5 text-[11px] leading-[14px] break-keep text-muted dark:text-(--orne-accent-36)')} below={<PortfolioVisibility visibility={visibility} rail />}>{rows}</AccountRail>
+  const workspace = { reservedOrders: c.reservedOrders === true, snapshot, visibilityControl: <PortfolioVisibility visibility={visibility} />, buyingPowerLabel: funds.buyingPowerLabel, phoneCard, railCard, member: query.memberId, competitionId: c.id, account: tradingAccount, revision, refresh, halted }
   return <ArenaListPollContext.Provider value={listPoll}>
-    {!instrumentOpen && <header className="arena-terminal-toolbar">
+    {!instrumentOpen && <header className="arena-terminal-toolbar lg:absolute lg:top-4 lg:right-[324px] lg:z-1 lg:m-0">
       <ArenaHomeLink id={c.id} />
     </header>}
     {query.error && <ReadError message={query.error} onRetry={refresh} />}
@@ -149,20 +139,19 @@ function useEquity({ snapshot, account, serverEquity, serverLabel, finalPercent 
   return { equity, percent, percentLabel, tone }
 }
 
+/** The figures of the phone's card, over the holdings on the left. */
+function AccountRail({ children, count, page, notices, available, rank, share, below, ...props }: EquityProps & ComponentProps<typeof HoldingRail> & Pick<ComponentProps<typeof AccountCard>, 'available' | 'rank' | 'share' | 'below'> & { count: number; notices: ReactNode }) {
+  const { equity, percent, percentLabel, tone } = useEquity(props)
+  return <>
+    <AccountCard valueName="총 평가금액" value={equity} changeName="수익률" change={<span data-direction={tone?.replace('feature-', '')} title={percent ?? undefined}>{percentLabel}</span>} rank={rank} available={available} share={share} below={below}>{notices}</AccountCard>
+    {count > 0 && <HoldingRail page={page}>{children}</HoldingRail>}
+  </>
+}
+
 function PhoneEquity(props: EquityProps) {
   const { equity, percent, percentLabel, tone } = useEquity(props)
   return <>
     <p className="mobile-account-value"><span className="sr-only">현재 평가금액 </span>{equity}</p>
     <p className="mobile-account-change">수익률 <span className={tone} title={percent ?? undefined}>{percentLabel}</span></p>
-  </>
-}
-
-function EquityMetrics(props: EquityProps) {
-  const { equity, percent, percentLabel, tone } = useEquity(props)
-  return <>
-    <div><dt title={props.snapshot?.valuation.exits.length ? '현금과 보유 종목의 현재가 평가금액을 더한 금액입니다.' : undefined}>현재 평가금액</dt>
-      <dd style={equity.endsWith('원') ? { fontSize: fittedMetricSize(equity, 23), whiteSpace: 'nowrap' } : undefined}>{equity}</dd>
-    </div>
-    <div><dt>수익률</dt><dd style={{ fontSize: fittedMetricSize(percentLabel, 18) }} title={percent ?? undefined} className={tone}>{percentLabel}</dd></div>
   </>
 }

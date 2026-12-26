@@ -8,6 +8,12 @@ const priceNote = '정지 직전 가격이에요 (12월 24일 15:30 기준)'
 const totalNote = '거래가 정지된 종목은 정지 직전 가격으로 계산했어요.'
 const rankNote = '거래가 정지된 종목은 정지 직전 가격으로 계산한 순위예요.'
 
+const expectHalted = async (page: Page, width: number) => {
+  if (width !== 390) return expect(page.getByRole('region', { name: '보유 수익률' })).toContainText(`거래 정지 ${priceNote}`)
+  await expect(page.locator('.halted-badge').first()).toHaveText('거래 정지')
+  await expect(page.locator('.halted-note').first()).toHaveText(priceNote)
+}
+
 async function practice(page: Page, halted: boolean, width: number) {
   await fixture(page, { fill: 'full' })
   const position = { marketId: 'binance-samsung', instrumentId: 'binance:SAMSUNGUSDT', currency: 'USDT', unit: 'contract', quantity: '2', availableQuantity: '2', reservedQuantity: '0', averageEntryPrice: '100' }
@@ -22,18 +28,20 @@ async function practice(page: Page, halted: boolean, width: number) {
 
 for (const width of [390, 1440]) test(`practice marks a halted holding and its total only when the server says so (${width}px)`, async ({ page }) => {
   await practice(page, true, width)
-  await expect(page.locator('.halted-badge').first()).toHaveText('거래 정지')
-  await expect(page.locator('.halted-note').first()).toHaveText(priceNote)
+  await expectHalted(page, width)
   await expect(page.getByText(totalNote).first()).toBeVisible()
   await expect(page.getByText('지연', { exact: true })).toHaveCount(0)
 })
 
 test('practice without halt fields shows no badge or note', async ({ page }) => {
   await practice(page, false, 1440)
-  await expect(page.locator('.activity-holding-rows tr')).toHaveCount(1)
-  await expect(page.locator('.halted-holding')).toHaveCount(0)
+  await expect(page.locator('[aria-label="보유 수익률"] li')).toHaveCount(1)
+  await expect(page.getByText('거래 정지')).toHaveCount(0)
   await expect(page.getByText(totalNote)).toHaveCount(0)
 })
+
+/** A phone has a tab for the orders; beside the chart they are in the ticket. */
+const openOrders = (page: Page, width: number) => (width === 390 ? page.getByRole('tab', { name: '주문 내역' }) : page.getByRole('button', { name: '내역', exact: true })).click()
 
 async function arena(page: Page, fresh: boolean, width: number) {
   await arenaSession(page); await arenaFixture(page, { joined: true })
@@ -55,18 +63,17 @@ async function arena(page: Page, fresh: boolean, width: number) {
     return route.fallback()
   })
   await page.setViewportSize({ width, height: 900 })
-  await page.goto(`/competitions/trade?contest=${contestId}`)
+  await page.goto(`/arena/trade?contest=${contestId}`)
 }
 
 for (const width of [390, 1440]) test(`Arena marks the halted holding, its total and rank, and ignores removed exit fields (${width}px)`, async ({ page }) => {
   let exitReads = 0
   page.on('request', request => { if (request.url().includes('exit-orders')) exitReads++ })
   await arena(page, true, width)
-  await expect(page.locator('.halted-badge').first()).toHaveText('거래 정지')
-  await expect(page.locator('.halted-note').first()).toHaveText(priceNote)
-  await expect(page.getByText(totalNote)).toBeVisible()
+  await expectHalted(page, width)
+  await expect(page.getByText(totalNote)).toHaveCount(1)
   await expect(page.getByText(rankNote)).toBeVisible()
-  await page.getByRole('tab', { name: /주문/ }).click()
+  await openOrders(page, width)
   await expect(page.getByRole('button', { name: '주문 취소' })).toBeVisible()
   await expect(page.getByText(/손절|익절|조건 주문|조건 취소/)).toHaveCount(0)
   expect(exitReads).toBe(0)
@@ -74,8 +81,8 @@ for (const width of [390, 1440]) test(`Arena marks the halted holding, its total
 
 test('Arena without the new fields keeps the existing wording', async ({ page }) => {
   await arena(page, false, 1440)
-  await expect(page.locator('.activity-holding-rows tr')).toHaveCount(1)
-  await expect(page.locator('.halted-holding')).toHaveCount(0)
+  await expect(page.locator('[aria-label="보유 수익률"] li')).toHaveCount(1)
+  await expect(page.getByText('거래 정지')).toHaveCount(0)
   await expect(page.getByText(totalNote)).toHaveCount(0)
   await expect(page.getByText(rankNote)).toHaveCount(0)
 })
@@ -94,7 +101,7 @@ for (const width of [390, 1440]) test(`practice shows a split on the holding, th
   await page.setViewportSize({ width, height: 900 })
   await page.goto('/practice')
   await expect(page.getByText(splitLine).first()).toBeVisible()
-  await page.getByRole('tab', { name: /주문 내역/ }).click()
+  await openOrders(page, width)
   await expect(page.getByText(cancelledNote).first()).toBeVisible()
   await expect(page.getByRole('tab', { name: /체결 내역/ })).toHaveCount(0)
   await expect(page.getByText(remainderNote).first()).toBeVisible()
@@ -115,13 +122,13 @@ test('a pushed split notice and a resync read the adjustments again; a server wi
   })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/practice')
-  await expect(page.locator('.activity-holding-rows tr')).toHaveCount(1)
+  await expect(page.locator('[aria-label="보유 수익률"] li')).toHaveCount(1)
   await page.waitForTimeout(1500)
   let before = reads
   expect(before).toBeGreaterThan(0)
   push({ event: 'financial', data: { kind: 'spot_split' } })
   await expect.poll(() => reads).toBeGreaterThan(before)
-  await expect(page.getByText(splitLine)).toBeVisible()
+  await expect(page.getByText(splitLine).first()).toBeVisible()
   await page.waitForTimeout(500); before = reads
   push({ event: 'resync' })
   await expect.poll(() => reads).toBeGreaterThan(before)
@@ -130,13 +137,13 @@ test('a pushed split notice and a resync read the adjustments again; a server wi
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.reload()
-  await expect(page.locator('.activity-holding-rows tr')).toHaveCount(1)
+  await expect(page.locator('[aria-label="보유 수익률"] li')).toHaveCount(1)
   await page.waitForTimeout(1500)
   push({ event: 'resync' })
   await page.waitForTimeout(1000)
   expect(reads).toBe(1)
   expect(errors).toEqual([])
-  await expect(page.locator('.split-holding')).toHaveCount(0)
+  await expect(page.getByText(splitLine)).toHaveCount(0)
 })
 
 for (const width of [390, 1440]) test(`Arena shows the same split wording and values the halted holding from the server (${width}px)`, async ({ page }) => {
@@ -153,8 +160,8 @@ for (const width of [390, 1440]) test(`Arena shows the same split wording and va
   await page.reload()
   await expect(page.getByText(splitLine).first()).toBeVisible()
   // Cost 900 less the sold ninth is 800; the server values the holding at 1,000 whatever 100 × 2 gives.
-  await expect(page.locator(width === 390 ? '.mobile-holdings li' : '.activity-holding-rows tr').first()).toContainText('+200')
-  await page.getByRole('tab', { name: /주문/ }).click()
+  await expect(page.locator(width === 390 ? '.mobile-holdings li' : '[aria-label="보유 수익률"] li').first()).toContainText('+200')
+  await openOrders(page, width)
   await expect(page.getByText(cancelledNote).first()).toBeVisible()
   await expect(page.getByText(remainderNote).first()).toBeVisible()
   // Only the order that filled opens a trade.

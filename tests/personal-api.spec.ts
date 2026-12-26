@@ -76,7 +76,7 @@ test('phone practice home shows the account, then holdings and orders, then the 
   await page.goto('/practice')
   const account = page.getByRole('region', { name: '내 계좌' })
   const activity = page.getByRole('region', { name: '보유 및 거래 내역' })
-  const list = page.getByRole('complementary', { name: '거래 종목' })
+  const list = page.locator('.terminal-instruments')
   await expect(account).toContainText('평가손익')
   // The summary is unavailable in this fixture, so the amount stays a dash instead of a zero.
   await expect(account.locator('.mobile-account-value')).toContainText('—')
@@ -102,7 +102,7 @@ test('OpenAI remains labelled pre-IPO and can be bought in practice share units'
   const openAi = list.getByRole('button', { name: /OpenAI/ })
   await expect(openAi).toContainText('IPO 예정')
   await openAi.click()
-  await expect(page.locator('#personal-input-hint')).toContainText('수량 단위0.01주')
+  await expect(page.locator('#personal-input-hint')).not.toContainText('수량 단위')
   const ticket = page.getByRole('form', { name: '개인 모의매매 주문' })
   await ticket.getByRole('button', { name: '시장가', exact: true }).click()
   await ticket.getByRole('button', { name: '매수 주문', exact: true }).click()
@@ -126,7 +126,7 @@ test('market, practice and Arena show the same stock candle, quote and change', 
   const instrument = 'binance:SAMSUNGUSDT', source = 'hyperliquid:xyz:SMSN'
   const modes = ['market', 'practice', 'arena']
   for (const mode of modes) {
-    await page.goto(mode === 'market' ? '/markets/demo-smsn-usdc' : mode === 'practice' ? '/practice' : `/competitions/trade?contest=${contestId}`)
+    await page.goto(mode === 'market' ? '/markets/samsung-electronics' : mode === 'practice' ? '/practice' : `/arena/trade?contest=${contestId}`)
     await expect.poll(stream.requests).toContain('?' + new URLSearchParams({ instrument }))
     const now = Date.now(), time = Math.floor((now - 500) / 60000) * 60
     const row = { instrumentId: instrument, sourceInstrument: source, state: 'available', value: '170000',
@@ -180,6 +180,7 @@ test('newly listed equities use the enabled product, share quantity and chart cu
 
 test('instrument scrollbar stays transparent until scrolling and hides after idle without layout shift', async ({ page }) => {
   await fixture(page)
+  await page.route(`${api}/me/personal-account/valuation?**`, route => route.fulfill({ json: { items: [], nextCursor: null } }))
   await page.route(`${api}/me/personal-account/products?**`, route => route.fulfill({ json: { items: Array.from({ length: 26 }, (_, index) => ({ ...product, id: `scroll-${index}` })), nextCursor: null } }))
   await page.goto('/practice')
   const list = page.locator('.personal-trading-page .terminal-instruments')
@@ -188,35 +189,30 @@ test('instrument scrollbar stays transparent until scrolling and hides after idl
   await page.evaluate(() => document.fonts.ready)
   const layout = await list.evaluate(element => {
     const edge = element.getBoundingClientRect().bottom
-    const workspace = element.closest('.terminal-workspace')
-    if (!workspace) throw new Error('Missing trading workspace')
-    const divider = workspace.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(workspace).borderBottomWidth)
-    const chart = workspace.querySelector('.candle-chart')
-    if (!chart) throw new Error('Missing candle chart')
-    const chartBottom = chart.getBoundingClientRect().bottom
+    const divider = innerHeight
     const partial = Array.from(element.children, row => row.getBoundingClientRect())
       .find(row => row.top < edge && row.bottom > edge)
-    return { dividerGap: divider - edge, chartGap: divider - chartBottom, visibleFraction: partial ? (edge - partial.top) / partial.height : 0 }
+    return { dividerGap: divider - edge, visibleFraction: partial ? (edge - partial.top) / partial.height : 0 }
   })
   expect(layout.dividerGap).toBeCloseTo(8)
-  expect(layout.chartGap).toBeCloseTo(8)
-  expect(layout.visibleFraction).toBeGreaterThan(0.3)
-  expect(layout.visibleFraction).toBeLessThan(0.65)
+  // The list reaches the end of the window, and a row cut there shows that it goes on.
+  expect(layout.visibleFraction).toBeGreaterThan(0)
   const width = await list.evaluate(element => element.clientWidth)
-  await expect(list).toHaveCSS('scrollbar-color', 'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)')
+  const bar = () => list.evaluate(element => getComputedStyle(element, '::-webkit-scrollbar-thumb').backgroundColor)
+  await expect.poll(bar).toBe('rgba(0, 0, 0, 0)')
   await list.evaluate(element => { element.scrollTop = 200 })
   await expect(list).toHaveAttribute('data-scrolling', 'true')
-  await expect(list).toHaveCSS('scrollbar-color', 'rgb(152, 164, 175) rgba(0, 0, 0, 0)')
+  await expect.poll(bar).not.toBe('rgba(0, 0, 0, 0)')
   await expect(list).toHaveAttribute('data-scrolling', 'false')
-  await expect(list).toHaveCSS('scrollbar-color', 'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)')
+  await expect.poll(bar).toBe('rgba(0, 0, 0, 0)')
   expect(await list.evaluate(element => element.clientWidth)).toBe(width)
   await page.keyboard.press('Tab')
   await list.getByRole('button').last().focus()
   await expect(list).toHaveAttribute('data-scrolling', 'false')
-  await expect(list).toHaveCSS('scrollbar-color', 'rgb(152, 164, 175) rgba(0, 0, 0, 0)')
+  await expect.poll(bar).not.toBe('rgba(0, 0, 0, 0)')
 })
 
-test('order input guidance explains the quantity step and shows the minimum in the buy summary', async ({ page }) => {
+test('order input guidance shows the holding cap and the minimum in the buy summary', async ({ page }) => {
   const f = await fixture(page, { filters: true, quantities: true })
   await page.goto('/practice')
   const ticket = page.getByRole('form', { name: '개인 모의매매 주문' })
@@ -224,36 +220,20 @@ test('order input guidance explains the quantity step and shows the minimum in t
   const hint = ticket.locator('#personal-input-hint')
   const minimum = ticket.locator('.terminal-estimate #personal-minimum-order')
   const holdingCap = hint.getByText('1억 원', { exact: true })
-  const quantityStep = hint.getByText('0.01주', { exact: true })
   await expect(ticket.getByLabel('수량', { exact: true })).toHaveValue('1')
-  await expect(quantityStep).toBeVisible()
-  await expect(hint).toHaveText('수량 단위0.01주총 보유 한도1억 원주문 가능 금액—')
+  await expect(hint).toHaveText('총 보유 한도1억 원주문 가능 금액—')
   await expect(minimum.getByText('최소 주문금액', { exact: true })).toBeVisible()
   await expect(minimum.getByText('50 USDT · 수수료 별도', { exact: true })).toBeVisible()
   await expect(holdingCap).toBeVisible()
-  const stepBox = requiredFixture((await quantityStep.boundingBox()))
-  const capBox = requiredFixture((await holdingCap.boundingBox()))
-  expect(capBox.y).toBeGreaterThanOrEqual(stepBox.y + stepBox.height)
-  expect(capBox.x + capBox.width).toBeCloseTo(stepBox.x + stepBox.width)
   await expect(ticket.getByText(/매도 가능/)).toHaveCount(0)
   await expect(ticket.getByText('주문 조건', { exact: true })).toHaveCount(0)
   await ticket.getByRole('button', { name: '지정가', exact: true }).click()
   await expect(minimum).toBeVisible()
-  await ticket.getByRole('button', { name: '금액으로', exact: true }).click()
-  const remainderNote = hint.getByText('수량 단위에 따라 잔액이 남을 수 있어요.', { exact: false })
-  await expect(remainderNote).toHaveCount(0)
-  await expect(minimum).toBeVisible()
-  await expect(holdingCap).toBeVisible()
-  await ticket.getByRole('button', { name: '시장가', exact: true }).click()
-  await expect(remainderNote).toHaveCount(0)
-  await expect(ticket.getByLabel('매수 금액 (수수료 포함 · USDT)', { exact: true })).toBeVisible()
   await ticket.getByRole('button', { name: '매도', exact: true }).click()
   const availableToSell = hint.getByText('1.5주', { exact: true })
   for (const method of ['지정가', '시장가']) {
     await ticket.getByRole('button', { name: method, exact: true }).click()
     await expect(availableToSell).toBeVisible()
-    const [step, available] = await Promise.all([quantityStep.boundingBox(), availableToSell.boundingBox()])
-    expect(requiredFixture(available).y - (requiredFixture(step).y + requiredFixture(step).height)).toBeGreaterThanOrEqual(0)
   }
   await expect(minimum).toHaveCount(0)
   await expect(holdingCap).toHaveCount(0)
@@ -285,7 +265,14 @@ test('desktop order action stays at the bottom through method, side and scroll c
     const [row, button] = await Promise.all([orderAmount.boundingBox(), submit.boundingBox()])
     return requiredFixture(button).y - requiredFixture(row).y - requiredFixture(row).height
   }
-  expect(quantityLimit - orderBottom).toBeCloseTo(1)
+  // The chart and the ticket end on one line, which runs to the end of the page beside the chat.
+  const line = await workspace.evaluate(el => {
+    const below = el.querySelector(':scope > .row-start-2'), chart = el.querySelector('[aria-label="선택한 종목 차트"]'), ticket = el.querySelector('.terminal-ticket')
+    if (!below || !chart || !ticket) throw new Error('Missing trading columns')
+    const box = below.getBoundingClientRect()
+    return { y: box.top + scrollY, left: box.left - chart.getBoundingClientRect().left, right: box.right - innerWidth, width: getComputedStyle(below).borderTopWidth }
+  })
+  expect(line).toEqual({ y: expect.closeTo(orderBottom), left: expect.closeTo(0), right: expect.closeTo(0), width: '1px' })
   expect(await bottomGap()).toBeCloseTo(12)
   await expect(orderAmount.getByText('주문금액', { exact: true })).toBeVisible()
   expect(await amountGap()).toBeCloseTo(8)
@@ -293,15 +280,9 @@ test('desktop order action stays at the bottom through method, side and scroll c
   await expect(submit).toBeInViewport({ ratio: 1 })
   await market.click()
   const quantityMarket = await divider()
-  await orderForm.getByRole('button', { name: '금액으로', exact: true }).click()
-  const amountMarket = await divider()
   await limit.click()
-  const amountLimit = await divider()
-  expect({ quantityMarket, amountMarket, amountLimit }).toEqual({
-    quantityMarket: quantityLimit, amountMarket: quantityLimit, amountLimit: quantityLimit,
-  })
-  await orderForm.getByLabel('주문가격 (USDT)', { exact: true }).fill('25.01')
-  await orderForm.getByLabel('매수 금액 (수수료 포함 · USDT)', { exact: true }).fill('100')
+  expect([quantityMarket, await divider()]).toEqual([quantityLimit, quantityLimit])
+  await orderForm.getByLabel('주문 가격 (USDT)', { exact: true }).fill('25.01')
   await expect(page.getByRole('alert')).toContainText('가격은 0.05 단위')
   expect(await divider()).toBe(quantityLimit)
   // Simulate a long form so the scroll behavior also runs with short fixture values.
@@ -366,28 +347,21 @@ for (const width of [1440]) {
     await page.route(`${api}/me/personal-account/products?**`, route => route.fulfill({ json: { items: [product, nvidia], nextCursor: null } }))
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/practice')
-    const list = page.getByRole('complementary', { name: '거래 종목' })
+    const list = page.locator('.terminal-instruments')
     await list.getByRole('button', { name: /엔비디아/ }).click()
     const chart = page.getByRole('region', { name: '선택한 종목 차트' })
     await expect(chart.getByRole('heading', { name: '엔비디아' })).toBeVisible()
-    const holding = page.getByRole('button', { name: '삼성전자 차트 보기' })
-    const table = page.getByRole('tabpanel', { name: '보유 종목' }).getByRole('table')
-    await expect(table.getByRole('columnheader', { name: '평가금액', exact: true })).toBeVisible()
-    const valuation = table.getByRole('row', { name: /삼성전자/ }).getByRole('cell').nth(3)
-    await expect(valuation).toHaveText('—')
-    await valuation.click()
-    const heading = chart.getByRole('heading', { name: '삼성전자' })
-    await expect(heading).toBeInViewport()
-    await expect(chart).toBeFocused()
-    await expect(list.getByRole('button', { name: /삼성전자/ })).toHaveAttribute('aria-pressed', 'true')
+    const holding = page.getByRole('region', { name: '보유 수익률' }).getByRole('button', { name: /삼성전자/ })
     await holding.focus()
     await holding.press('Enter')
-    await expect(heading).toBeInViewport()
+    await expect(chart.getByRole('heading', { name: '삼성전자' })).toBeInViewport()
+    await expect(holding).toHaveAttribute('aria-pressed', 'true')
+    await expect(list.getByRole('button', { name: /삼성전자/ })).toHaveAttribute('aria-pressed', 'true')
     expect(f.submitted).toHaveLength(0)
   })
 }
 
-test('holdings show the server KRW valuation above USD when available on desktop and mobile', async ({ page }) => {
+test('phone holdings show the server KRW valuation above USD when available; beside the chart they stay in dollars', async ({ page }) => {
   await fixture(page)
   const currencies = [
     { marketId: 'binance-nvda', instrumentId: 'binance:NVDAUSDT', currency: 'USD', netProceeds: '187.52', netProceedsKrw: '262528.4' },
@@ -408,26 +382,18 @@ test('holdings show the server KRW valuation above USD when available on desktop
   await expect(row('엔비디아').locator('small').first()).toHaveText('$187.52')
   await expect(row('애플').locator('strong')).toHaveText('$90.00')
   await expect(row('삼성전자').locator('strong')).toHaveText('103,000원')
-  const table = page.getByRole('tabpanel', { name: '보유 종목' }).getByRole('table')
-  const cell = (name: RegExp) => table.getByRole('row', { name }).getByRole('cell').nth(3)
-  for (const width of [1440]) {
-    await page.setViewportSize({ width, height: 800 })
-    const dual = cell(/엔비디아/)
-    await expect(dual.locator(':scope > span')).toHaveText('262,528원')
-    await expect(dual.locator('small')).toHaveText('$187.52')
-    await expect(dual.locator('small')).toHaveCSS('display', 'block')
-    await expect(cell(/애플/)).toHaveText('$90.00')
-    await expect(cell(/삼성전자/)).toHaveText('103,000원')
-  }
+  await page.setViewportSize({ width: 1440, height: 800 })
+  const rail = page.getByRole('region', { name: '보유 수익률' }).getByRole('listitem')
+  await expect(rail.filter({ hasText: '엔비디아' })).toContainText('$187.52')
+  await expect(rail.filter({ hasText: '애플' })).toContainText('$90.00')
+  await expect(rail.filter({ hasText: '삼성전자' })).toContainText('103,000원')
 })
 
 test('first visit prepares account automatically and reload reuses it without submitting orders',async({page})=>{
   const f=await fixture(page,{missing:true});await page.goto('/practice')
   await expect(page.getByRole('form',{name:'개인 모의매매 주문'})).toBeVisible();expect(f.opens()).toBe(1)
   await expect(page.locator('.terminal-quote h2')).toHaveText('삼성전자')
-  const holdings = page.getByRole('tabpanel', { name: '보유 종목' })
-  await holdings.getByRole('button', { name: /삼성전자/ }).click()
-  await expect(page.getByRole('region', { name: '선택한 종목 차트' })).toBeFocused()
+  await page.getByRole('region', { name: '보유 수익률' }).getByRole('button', { name: /삼성전자/ }).click()
   await expect(page.getByText('3,790,000')).toHaveCount(0)
   await expect(page.getByRole('heading',{name:'개인 모의매매 시작하기'})).toHaveCount(0)
   await page.reload()
@@ -462,8 +428,8 @@ test('lost market response survives reload and retries the exact idempotent requ
   await expect(retry).toBeInViewport({ ratio: 0.99 })
   await page.reload();await retry.click()
   await expect(retry).toHaveCount(0)
-  await page.getByRole('tab', { name: '주문 내역' }).click()
-  await expect(page.getByRole('tabpanel', { name: '주문 내역' }).getByText('부분 체결 잔량 취소', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '내역', exact: true }).click()
+  await expect(page.getByRole('region', { name: '내역', exact: true }).getByText('부분 체결 잔량 취소', { exact: true })).toBeVisible()
   expect(f.submitted).toHaveLength(4);expect(new Set(f.submitted.map(body => JSON.stringify(body))).size).toBe(1);expect(f.submitted[0]).toMatchObject({quantity:'1',mode:'simulation',type:'market',timeInForce:'IOC'});expect(f.orders).toHaveLength(1)
   await expect.poll(()=>page.evaluate(id=>sessionStorage.getItem(`orne:personal:pending:${id}`),member.id)).toBeNull()
 })
@@ -513,7 +479,7 @@ test('live member socket sends the order over the websocket and rereads on pushe
   expect(valuationReads).toBe(before)
   send({ v: 1, type: 'private', topic: 'personal', event: 'fill', data: { order: f.orders[0], tradeIds: [] } })
   await expect.poll(() => valuationReads).toBeGreaterThan(before)
-  await page.getByRole('tab', { name: '주문 내역', exact: true }).click()
+  await page.getByRole('button', { name: '내역', exact: true }).click()
   await expect(page.getByRole('button', { name: '삼성전자 매수 체결 상세' })).toBeVisible()
   await expect(page.getByRole('main').getByText(/손절|익절/)).toHaveCount(0)
   expect(exitReads).toBe(0)
@@ -528,8 +494,8 @@ test('stale execution FX asks the user to retry and leaves no pending order', as
   await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('환율 갱신을 기다리고 있어요. 잠시 후 다시 주문해 주세요.')
   await expect(ticket.getByLabel('수량', { exact: true })).toHaveValue('1')
-  await page.getByRole('tab', { name: '주문 내역', exact: true }).click()
-  await expect(page.getByText('주문 내역이 없습니다.', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '내역', exact: true }).click()
+  await expect(page.getByText('이 종목의 주문이 없어요.', { exact: true })).toBeVisible()
 })
 
 test('a halted instrument explains itself once and leaves no pending order', async ({ page }) => {
@@ -560,7 +526,7 @@ test('zero-fee personal orders omit fee labels from entry through submission', a
   const minimum = ticket.locator('.terminal-estimate #personal-minimum-order')
   await expect(minimum.getByText('최소 주문금액', { exact: true })).toBeVisible()
   await expect(minimum.getByText('1,000원', { exact: true })).toBeVisible()
-  await ticket.getByLabel('주문가격 (원)', { exact: true }).fill('400')
+  await ticket.getByLabel('주문 가격 (원)', { exact: true }).fill('400')
   await expect(page.getByRole('alert')).toHaveText('최소 주문금액 1000 이상으로 주문해 주세요.')
   await expect(buy).toBeDisabled()
   await expect(ticket).not.toContainText('수수료')
@@ -580,36 +546,21 @@ test('zero-fee personal orders omit fee labels from entry through submission', a
   await expect(review).not.toBeVisible()
   await expect(buy).toBeFocused()
   expect(f.submitted).toHaveLength(0)
-
-  await ticket.getByRole('button', { name: '금액으로', exact: true }).click()
-  await ticket.getByLabel('매수 금액 (원)', { exact: true }).fill('1000')
-  await expect(ticket).not.toContainText('수수료')
-  await buy.click()
-  const amountReview = page.getByRole('dialog', { name: '삼성전자 1,000원까지 시장가로 매수할까요?' })
-  await expect(amountReview).toBeVisible()
-  await expect(amountReview).not.toContainText('수수료')
-  await amountReview.getByRole('button', { name: '주문', exact: true }).click()
-  await expect(amountReview).not.toBeVisible()
-  await expect(ticket.getByRole('status')).toHaveCount(0)
-  await expect(ticket).not.toContainText('수수료')
-  await page.getByRole('tab', { name: '주문 내역' }).click()
-  await expect(page.getByRole('tabpanel', { name: '주문 내역' })).toContainText('금액 상한 1,000원')
-  expect(f.submitted).toMatchObject([{ amount: '1000', type: 'market' }])
 })
 test('limit sell honors available quantity and cancel sends an empty body',async({page})=>{
   const f=await fixture(page);await page.goto('/practice');await page.getByRole('button',{name:'매도',exact:true}).click();await page.getByRole('button',{name:'지정가',exact:true}).click()
-  const price = page.getByLabel('주문가격 (USDT)',{exact:true})
+  const price = page.getByLabel('주문 가격 (USDT)',{exact:true})
   const quantity = page.getByLabel('수량',{exact:true})
   const sell = page.getByRole('button',{name:'매도 주문',exact:true})
   await price.fill('101.123456789012345678');await quantity.fill('2');await expect(sell).toBeDisabled()
-  await quantity.fill('1.25');await sell.click()
-  const review = page.getByRole('dialog', { name: '삼성전자 1.25주를 매도할까요?' })
+  await page.getByRole('button',{name:'전량',exact:true}).click();await sell.click()
+  const review = page.getByRole('dialog', { name: '삼성전자 1.5주를 매도할까요?' })
   await expect(review.getByText('101.123456789012345678 USDT', { exact: true })).toBeVisible()
   await review.getByRole('button', { name: '취소하기', exact: true }).click()
   await expect(review).not.toBeVisible()
   await expect(sell).toBeFocused()
   await expect(price).toHaveValue('101.123456789012345678')
-  await expect(quantity).toHaveValue('1.25')
+  await expect(quantity).toHaveValue('1.5')
   expect(f.submitted).toHaveLength(0)
   await sell.click()
   await review.getByRole('button', { name: '주문', exact: true }).click()
@@ -617,10 +568,10 @@ test('limit sell honors available quantity and cancel sends an empty body',async
   const ticket = page.getByRole('form', { name: '개인 모의매매 주문' })
   await expect(ticket.getByRole('status')).toHaveCount(0)
   await expect(ticket).not.toContainText(/접수 수량|주문번호/)
-  await page.getByRole('tab',{name:'주문 내역',exact:true}).click()
-  await expect(page.getByRole('tabpanel', { name: '주문 내역' }).getByText('대기 중', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '내역', exact: true }).click()
+  await expect(page.getByRole('region', { name: '내역', exact: true }).getByText('대기 중', { exact: true })).toBeVisible()
   await page.getByRole('button',{name:'주문 취소',exact:true}).click();await expect.poll(f.cancels).toBe(1)
-  expect(f.submitted[0]).toMatchObject({side:'sell',type:'limit',timeInForce:'GTC',quantity:'1.25',limitPrice:'101.123456789012345678'})
+  expect(f.submitted[0]).toMatchObject({side:'sell',type:'limit',timeInForce:'GTC',quantity:'1.5',limitPrice:'101.123456789012345678'})
   await expect(page.getByRole('button',{name:'주문 취소',exact:true})).toHaveCount(0)
 })
 test('empty product registry never enables a fixture order',async({page})=>{
@@ -641,57 +592,48 @@ test('an unreadable pending record is dropped from the order button instead of l
   expect(f.submitted).toHaveLength(0)
 })
 
-test('amount market buy preserves fee-inclusive cap and replays exactly after a lost response',async({page})=>{
+test('a market buy replays exactly after a lost response',async({page})=>{
   const f=await fixture(page,{lost:true});await page.goto('/practice')
   await page.getByRole('button', { name: '시장가', exact: true }).click()
-  await page.getByRole('button',{name:'금액으로',exact:true}).click()
-  const cap='200.030000000000000001'
-  await page.getByLabel('매수 금액 (수수료 포함 · USDT)',{exact:true}).fill(cap)
+  await page.getByLabel('수량',{exact:true}).fill('2')
   await page.getByRole('button',{name:'매수 주문',exact:true}).click()
-  const review = page.getByRole('dialog', { name: `삼성전자 ${cap} USDT까지 시장가로 매수할까요?` })
-  await expect(review.getByText('수수료 포함 한도이며, 수량은 주문 조건에 따라 확정돼요.', { exact: true })).toBeVisible()
-  await review.getByRole('button', { name: '주문', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
   await expect(page.getByRole('button',{name:'매수 주문 다시 보내기',exact:true})).toBeVisible({ timeout: 10_000 })
   await page.reload()
-  await expect(page.getByRole('status').filter({ hasText: `이전 매수 주문(금액 상한 ${cap})` })).toBeVisible()
-  await expect(page.getByRole('form', { name: '개인 모의매매 주문' })).not.toContainText('주문번호')
+  await expect(page.getByRole('status').filter({ hasText: '이전 매수 주문(수량 2)' })).toBeVisible()
   await page.getByRole('button',{name:'매수 주문 다시 보내기',exact:true}).click()
-  await page.getByRole('tab', { name: '주문 내역' }).click()
-  await expect(page.getByRole('tabpanel', { name: '주문 내역' })).toContainText(`금액 상한 ${cap} USDT`)
   await expect(page.getByRole('button', { name: '매수 주문 다시 보내기' })).toHaveCount(0)
   expect(f.submitted).toHaveLength(4);expect(new Set(f.submitted.map(body => JSON.stringify(body))).size).toBe(1)
-  expect(f.submitted[0]).toMatchObject({amount:cap,side:'buy',type:'market',timeInForce:'IOC',mode:'simulation'})
-  expect(f.submitted[0]).not.toHaveProperty('quantity');expect(f.orders).toHaveLength(1)
+  expect(f.submitted[0]).toMatchObject({quantity:'2',side:'buy',type:'market',timeInForce:'IOC',mode:'simulation'})
+  expect(f.submitted[0]).not.toHaveProperty('amount');expect(f.orders).toHaveLength(1)
 })
 
-test('amount limit buy uses the product fee and step; selling remains quantity-only',async({page})=>{
+test('an order by amount kept from before is dropped after the history is reread and never sent',async({page})=>{
   const f=await fixture(page);await page.goto('/practice')
-  await page.getByRole('button',{name:'금액으로',exact:true}).click()
-  await page.getByRole('button',{name:'지정가',exact:true}).click()
-  await page.getByLabel('주문가격 (USDT)',{exact:true}).fill('100')
-  const amount=page.getByLabel('매수 금액 (수수료 포함 · USDT)',{exact:true})
-  const totals = page.getByRole('form', { name: '개인 모의매매 주문' }).locator('.terminal-estimate')
-  await expect(totals.getByText('예상 수량', { exact: true })).toHaveCount(0)
-  await amount.fill('0.1');await expect(page.getByRole('button',{name:'매수 주문'})).toBeDisabled()
-  await amount.fill('10002');await expect(page.getByRole('button',{name:'매수 주문'})).toBeEnabled()
-  await amount.fill('10003');await expect(page.getByRole('button',{name:'매수 주문'})).toBeDisabled()
-  await amount.fill('200.03')
-  const quantityRow = totals.locator('div:nth-last-child(2)')
-  await expect(quantityRow.locator('dt')).toHaveText('예상 수량')
-  await expect(quantityRow.locator('dd')).toHaveText('2주')
-  await expect(totals.locator('div:last-child dt')).toHaveText('주문금액')
-  await page.getByRole('button',{name:'매도',exact:true}).click()
-  await expect(page.getByLabel('수량',{exact:true})).toBeVisible();await expect(amount).toHaveCount(0)
-  await page.getByRole('button',{name:'매수',exact:true}).click()
-  await page.getByRole('button',{name:'매수 주문',exact:true}).click()
-  const review = page.getByRole('dialog', { name: '삼성전자 200.03 USDT까지 매수할까요?' })
-  await expect(review.getByText('100 USDT', { exact: true })).toBeVisible()
-  await expect(review.getByText('2주', { exact: true })).toBeVisible()
-  await page.screenshot({path:'/tmp/orne-personal-amount-review.png'})
-  await review.getByRole('button', { name: '주문', exact: true }).click()
+  await page.evaluate(([id,productId])=>sessionStorage.setItem(`orne:personal:pending:${id}`,JSON.stringify({clientKey:'old',productId,side:'buy',type:'market',timeInForce:'IOC',mode:'simulation',amount:'100000'})),[member.id,product.id]);await page.reload()
+  const form=page.getByRole('form',{name:'개인 모의매매 주문'})
+  await form.getByRole('button',{name:'주문 내역 다시 확인',exact:true}).click()
+  await expect.poll(()=>page.evaluate(id=>sessionStorage.getItem(`orne:personal:pending:${id}`),member.id)).toBeNull()
+  await expect(form.getByRole('button',{name:/다시 보내기/})).toHaveCount(0)
+  expect(f.submitted).toHaveLength(0)
+})
+
+test('the quantity takes whole units only, typed or pasted, and the request carries them',async({page})=>{
+  const f=await fixture(page);await page.goto('/practice')
+  const form=page.getByRole('form',{name:'개인 모의매매 주문'}), quantity=form.getByLabel('수량',{exact:true})
+  await form.getByRole('button',{name:'시장가',exact:true}).click()
+  await expect(quantity).toHaveAttribute('inputmode','numeric')
+  await expect(form.getByRole('button',{name:'금액으로'})).toHaveCount(0)
+  await quantity.fill('');await quantity.pressSequentially('1.2a-e')
+  await expect(quantity).toHaveValue('12')
+  for(const text of ['3.5','7주','1e3','-4']){
+    await quantity.evaluate((input:HTMLInputElement,text)=>{input.select();document.execCommand('insertText',false,text)},text)
+    await expect(quantity).toHaveValue('12')
+  }
+  await form.getByRole('button',{name:'매수 주문',exact:true}).click()
+  await page.getByRole('dialog').getByRole('button',{name:'주문',exact:true}).click()
   await expect.poll(()=>f.submitted.length).toBe(1)
-  expect(f.submitted[0]).toMatchObject({amount:'200.03',side:'buy',type:'limit',timeInForce:'GTC',limitPrice:'100'})
-  expect(f.submitted[0]).not.toHaveProperty('quantity')
+  expect(f.submitted[0]).toMatchObject({quantity:'12'});expect(f.submitted[0]).not.toHaveProperty('amount')
 })
 
 test('polling updates the selected order page without resetting drafts and pauses while hidden',async({page})=>{
@@ -703,65 +645,127 @@ test('polling updates the selected order page without resetting drafts and pause
     requests++
     const params = new URL(route.request().url()).searchParams
     expect(params.get('sort')).toBe('desc')
+    // The ticket starts with the orders of the instrument on the chart.
+    expect(params.get('productId')).toBe(product.id)
     const limit = Number(params.get('limit'))
     const after = Number(params.get('after') ?? Infinity)
-    const candidates = Array.from({ length: 6 }, (_, index) => order(6 - index, index === 5 && filled ? 'filled' : 'open')).filter(item => item.sequence < after)
+    const candidates = Array.from({ length: 12 }, (_, index) => order(12 - index, index === 11 && filled ? 'filled' : 'open')).filter(item => item.sequence < after)
     const items = candidates.slice(0, limit)
     return route.fulfill({ json: { items, nextCursor: candidates.length > limit ? items.at(-1)?.sequence : null } })
   })
   await page.goto('/practice')
-  await page.getByRole('tab',{name:'주문 내역',exact:true}).click()
+  await page.getByLabel('수량',{exact:true}).fill('12')
+  await page.getByRole('button', { name: '내역', exact: true }).click()
   const pagination = page.getByRole('navigation', { name: '주문 내역 페이지' })
-  await pagination.getByRole('button', { name: '다음' }).click()
-  await expect(pagination.locator('[aria-current=page]')).toHaveText('2 페이지')
-  await expect(page.getByRole('button',{name:'주문 취소',exact:true})).toHaveCount(1)
-  await page.getByLabel('수량',{exact:true}).fill('1.23')
-  await page.getByRole('tab',{name:'보유 종목',exact:true}).click()
+  await pagination.getByRole('button', { name: / 페이지$/ }).last().click()
+  const current = pagination.locator('[aria-current=page]'), last = String(await current.textContent())
+  expect(Number.parseInt(last)).toBeGreaterThan(1)
+  const cancels = page.getByRole('button',{name:'주문 취소',exact:true}), open = await cancels.count()
   filled=true
   await page.clock.fastForward(16000)
-  await page.getByRole('tab',{name:'주문 내역',exact:true}).click()
-  await expect(page.getByRole('tabpanel').getByRole('button', { name: /체결 상세/ })).toHaveCount(1)
-  await expect(page.getByRole('tabpanel').getByText('전량 체결', { exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button',{name:'주문 취소',exact:true})).toHaveCount(0)
-  await expect(page.getByLabel('수량',{exact:true})).toHaveValue('1.23')
-  await expect(pagination.locator('[aria-current=page]')).toHaveText('2 페이지')
+  await expect(page.getByRole('region', { name: '내역', exact: true }).getByRole('button', { name: /체결 상세/ })).toHaveCount(1)
+  await expect(page.getByRole('region', { name: '내역', exact: true }).getByText('전량 체결', { exact: true })).toHaveCount(0)
+  await expect(cancels).toHaveCount(open - 1)
+  await expect(page.getByLabel('수량',{exact:true})).toHaveValue('12')
+  await expect(current).toHaveText(last)
   filled=false
   await page.clock.fastForward(16000)
-  await expect(page.getByRole('button',{name:'주문 취소',exact:true})).toHaveCount(1)
+  await expect(cancels).toHaveCount(open)
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))})
   const prior=requests
   await page.clock.fastForward(31000);expect(requests).toBe(prior)
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'))})
   await expect.poll(()=>requests).toBeGreaterThan(prior)
+  await page.getByRole('button',{name:'매수',exact:true}).click()
+  await expect(page.getByLabel('수량',{exact:true})).toHaveValue('12')
   expect(f.submitted).toHaveLength(0)
 })
 
-test('failed order page retries only that page without duplicate rows',async({page})=>{
-  await fixture(page)
-  let fail=true
-  const order=(sequence:number)=>({id:String(sequence),sequence,productId:product.id,side:'BUY',type:'market',status:'filled',currency:'USDT',quantity:sequence===1?'2.22':sequence===6?'1.11':'1',filledQuantity:'1',remainingQuantity:'0',cancelledQuantity:'0',createdAt:'2026-11-05T10:00:00Z'})
-  await page.route(`${api}/me/personal-account/orders?**`,route=>{
-    const params = new URL(route.request().url()).searchParams
-    const limit = Number(params.get('limit'))
-    const after = Number(params.get('after') ?? Infinity)
-    if(params.has('after') && fail)return route.fulfill({status:503,json:{code:'TEMPORARY'}})
-    const candidates = Array.from({ length: 6 }, (_, index) => order(6 - index)).filter(item => item.sequence < after)
-    const items = candidates.slice(0, limit)
+/** Orders of the instrument on the chart, some of them taller, from a server that answers in pieces. */
+async function manyOrders(page: Page, length: number, fails: () => boolean = () => false) {
+  const asked: URLSearchParams[] = []
+  await page.route(`${api}/me/personal-account/orders?**`, route => {
+    const params = new URL(route.request().url()).searchParams, limit = Number(params.get('limit')), after = Number(params.get('after') ?? Infinity)
+    asked.push(params)
+    if (params.has('after') && fails()) return route.fulfill({ status: 503, json: { code: 'TEMPORARY' } })
+    const candidates = Array.from({ length }, (_, index) => length - index).filter(sequence => sequence < after)
+    const items = candidates.slice(0, limit).map(sequence => ({ id: String(sequence), sequence, productId: product.id, side: 'BUY', type: 'limit', currency: 'USDT', limitPrice: '100',
+      status: sequence % 3 ? 'open' : 'watching', reserved: sequence % 3 ? null : { watchPrice: '90', watchDirection: 'at_or_below', triggeredAt: null, triggerPrice: null },
+      quantity: String(sequence), filledQuantity: '0', remainingQuantity: String(sequence), cancelledQuantity: '0', createdAt: '2026-11-05T10:00:00Z' }))
     return route.fulfill({ json: { items, nextCursor: candidates.length > limit ? items.at(-1)?.sequence : null } })
   })
-  await page.goto('/practice');await page.getByRole('tab',{name:'주문 내역',exact:true}).click();await expect(page.getByRole('tabpanel').getByTitle('1.11',{exact:true})).toHaveCount(1)
-  const pagination = page.getByRole('navigation', { name: '주문 내역 페이지' })
-  await pagination.getByRole('button', { name: '다음' }).click()
-  await expect(page.getByRole('alert')).toBeVisible();await expect(page.getByRole('tabpanel').getByTitle('1.11',{exact:true})).toHaveCount(0)
-  fail=false
-  await page.getByRole('button',{name:'다시 불러오기',exact:true}).click()
-  await expect(page.getByRole('tabpanel').getByTitle('2.22',{exact:true})).toHaveCount(1)
-  await expect(page.getByRole('tabpanel').getByTitle('1.11',{exact:true})).toHaveCount(0)
-  await pagination.getByRole('button', { name: '이전' }).click()
-  await expect(page.getByRole('tabpanel').getByTitle('1.11',{exact:true})).toHaveCount(1)
+  await page.goto('/practice')
+  await page.getByRole('button', { name: '내역', exact: true }).click()
+  const history = page.getByRole('region', { name: '내역', exact: true }), pager = history.getByRole('navigation', { name: '주문 내역 페이지' })
+  const seen = () => history.locator('.activity-records > li').evaluateAll(rows => rows.filter(row => row.checkVisibility({ visibilityProperty: true })).map(row => Number.parseInt(String(row.textContent).replace('매수', ''))))
+  await expect(pager).toBeVisible()
+  /** What the rows of the page leave free, and the height of the first row that did not fit. */
+  const room = () => history.locator('.activity-records').evaluate(list => {
+    const rows = Array.from(list.children), shown = rows.filter(row => row.checkVisibility({ visibilityProperty: true })), last = shown.at(-1), view = list.closest('.side-scroll')
+    if (!last || !view) throw new Error('Missing rows')
+    return { free: view.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom, next: rows[rows.indexOf(last) + 1]?.getBoundingClientRect().height ?? Infinity, scroll: view.scrollHeight - view.clientHeight }
+  })
+  return { asked, history, pager, seen, room, next: pager.getByRole('button', { name: '다음' }), back: pager.getByRole('button', { name: '이전' }), current: pager.locator('[aria-current=page]') }
+}
+
+for (const height of [560, 768, 1080]) test(`order pages hold what fits and keep their first order in view from ${height}px`, async ({ page }) => {
+  await fixture(page)
+  await page.setViewportSize({ width: 1440, height })
+  const f = await manyOrders(page, 14)
+  const met: number[] = []
+  const place = async () => [await f.back.boundingBox(), await f.next.boundingBox()].map(box => box && [box.x, box.y])
+  const before = await place(), count = await f.pager.getByRole('button', { name: / 페이지$/ }).count()
+  for (let number = 1; ; number++) {
+    await expect(f.current).toHaveText(`${number} 페이지`)
+    const { free, next, scroll } = await f.room()
+    expect(free).toBeGreaterThanOrEqual(-1); expect(free).toBeLessThan(next); expect(scroll).toBe(0)
+    met.push(...await f.seen()); expect(await place()).toEqual(before)
+    if (await f.next.isDisabled()) { expect(number).toBe(count); break }
+    await f.next.click()
+  }
+  expect(met).toEqual(Array.from({ length: 14 }, (_, index) => 14 - index))
+  await f.pager.getByRole('button', { name: '2 페이지' }).click()
+  const first = (await f.seen())[0]
+  await page.setViewportSize({ width: 1440, height: height === 560 ? 1080 : 560 })
+  await expect.poll(async () => { const { free, next } = await f.room(); return free >= -1 && free < next }).toBe(true)
+  expect(await f.seen()).toContain(first)
+  await page.setViewportSize({ width: 1440, height: 330 })
+  await expect.poll(async () => (await f.seen()).length).toBe(1)
 })
 
-test('order history reads five newest orders per page with a descending cursor and the server product filter', async ({ page }) => {
+test('older orders are read on past the last page, once each, with five numbers at most', async ({ page }) => {
+  await fixture(page)
+  let fail = true
+  const f = await manyOrders(page, 70, () => fail)
+  const numbers = () => f.pager.getByRole('button', { name: / 페이지$/ }).allTextContents()
+  expect(await numbers()).toEqual([1, 2, 3, 4, 5].map(number => `${number} 페이지`))
+  await expect(f.pager).toContainText('…')
+  const met = await f.seen()
+  while (!await page.getByRole('alert').isVisible()) {
+    const shown = Number.parseInt(String(await f.current.textContent()))
+    await f.next.click()
+    await expect(f.current).toHaveText(`${shown + 1} 페이지`)
+    if (f.asked.length > 1) break
+    met.push(...await f.seen())
+  }
+  await expect(page.getByRole('alert')).toBeVisible()
+  expect(met.length).toBeGreaterThan(40)
+  await expect(f.next).toBeDisabled()
+  fail = false
+  await page.getByRole('button', { name: '다시 불러오기', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  for (;;) {
+    met.push(...await f.seen())
+    if (await f.next.isDisabled()) break
+    await f.next.click()
+  }
+  expect(met).toEqual(Array.from({ length: 70 }, (_, index) => 70 - index))
+  expect(await numbers()).toHaveLength(5)
+  await expect(f.pager).not.toContainText('…')
+  expect(new Set(f.asked.map(query => query.get('limit')))).toEqual(new Set(['50']))
+})
+
+test('phone order history shows five newest orders per page of those read at once and uses the server product filter', async ({ page }) => {
   await page.clock.install()
   await fixture(page)
   const nvda = { ...product, id: 'b0000000-0000-0000-0000-000000000002', marketId: 'binance-nvda' }
@@ -784,6 +788,7 @@ test('order history reads five newest orders per page with a descending cursor a
     return route.fulfill({ json: { items, nextCursor: candidates.length > limit ? items.at(-1)?.sequence : null } })
   })
 
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/practice')
   await page.getByRole('tab', { name: '주문 내역' }).click()
   const panel = page.getByRole('tabpanel', { name: '주문 내역' })
@@ -820,14 +825,11 @@ test('order history reads five newest orders per page with a descending cursor a
   await expect(panel.getByText('이 종목의 주문 내역이 없습니다.')).toBeVisible()
   await filter.selectOption('')
   await expect(entries.first().getByTitle('120', { exact: true })).toBeVisible()
-  const first = { limit: '5', sort: 'desc' }
+  const first = { limit: '50', sort: 'desc' }
   expect(requests).toEqual([
     first,
     first,
-    { ...first, after: '116' },
     { ...first, productId: nvda.id },
-    { ...first, productId: nvda.id, after: '113' },
-    { ...first, productId: nvda.id, after: '103' },
     { ...first, productId: soxl.id },
     first,
   ])
@@ -872,7 +874,7 @@ test('personal receipt loads only on request and preserves native and historical
     reads++; expect(route.request().headers().authorization).toMatch(/^Bearer /)
     return route.fulfill({ json: route.request().url().endsWith('/reporting') ? historicalFx : detail })
   })
-  await page.goto('/practice'); await page.getByRole('tab', { name: '주문 내역', exact: true }).click(); await expect(page.getByRole('button', { name: '삼성전자 매도 체결 상세' })).toBeVisible()
+  await page.goto('/practice'); await page.getByRole('button', { name: '내역', exact: true }).click(); await expect(page.getByRole('button', { name: '삼성전자 매도 체결 상세' })).toBeVisible()
   expect(reads).toBe(0)
   await page.getByRole('button', { name: '삼성전자 매도 체결 상세' }).click()
   const dialog = page.getByRole('dialog', { name: '체결 상세' })
@@ -913,7 +915,7 @@ test('personal FX absence and request failure never become zero or use current F
     if (mode === 'error') return route.fulfill({ status: 503, json: { code: 'TEMPORARY' } })
     return route.fulfill({ json: mode === 'available' ? historicalFx : { ...historicalFx, status: mode === 'basis' ? 'available' : 'unavailable', rate: mode === 'basis' ? '1400' : null, remainingBasisKrw: null, realizedNetKrw: null, realizedAssetPnlKrw: null, realizedFxPnlKrw: null, method: null, sourceAt: null, receivedAt: null } })
   })
-  await page.goto('/practice'); await page.getByRole('tab', { name: '주문 내역', exact: true }).click(); await page.getByRole('button', { name: '삼성전자 매도 체결 상세' }).click()
+  await page.goto('/practice'); await page.getByRole('button', { name: '내역', exact: true }).click(); await page.getByRole('button', { name: '삼성전자 매도 체결 상세' }).click()
   const dialog = page.getByRole('dialog', { name: '체결 상세' })
   const disclosure = dialog.getByText('적용 환율 및 원화 손익', { exact: true })
   const reopen = async () => {
@@ -945,7 +947,7 @@ test('purchase receipt shows acquisition evidence without claiming realized sale
   await routeOrderReceipt(page, order, [receiptId])
   const buy = { ...detail, side: 'BUY', currency: 'USD', notional: '110.125', remainingQuantity: '1.23455000', fee: '0', realizedNet: '0', realizedGross: '0', allocatedCost: '0', allocatedBuyFee: '0', fills: [{ price: '110.125', quantity: '1', notional: '110.125' }] }
   await page.route(`${api}/me/personal-account/trades/${receiptId}**`, route => route.fulfill({ json: route.request().url().endsWith('/reporting') ? { ...historicalFx, realizedNetKrw: '0', realizedAssetPnlKrw: '0', realizedFxPnlKrw: '0', rate: '1400.12345' } : buy }))
-  await page.goto('/practice'); await page.getByRole('tab', { name: '주문 내역', exact: true }).click(); await page.getByRole('button', { name: '삼성전자 매수 체결 상세' }).click()
+  await page.goto('/practice'); await page.getByRole('button', { name: '내역', exact: true }).click(); await page.getByRole('button', { name: '삼성전자 매수 체결 상세' }).click()
   const dialog = page.getByRole('dialog', { name: '체결 상세' })
   await expect(dialog.getByLabel('체결 내역').getByText('$110.125', { exact: true })).toBeVisible()
   await expect(dialog.getByRole('heading', { name: '삼성전자 매수' })).toBeVisible()
@@ -967,11 +969,10 @@ test('frozen order price filters block invalid prices and small buys but allow o
   const f = await fixture(page, { filters: true }); await page.goto('/practice')
   await page.getByRole('button', { name: '지정가', exact: true }).click()
   await page.getByLabel('수량', { exact: true }).fill('1')
-  await page.getByLabel('주문가격 (USDT)', { exact: true }).fill('100.01')
+  await page.getByLabel('주문 가격 (USDT)', { exact: true }).fill('100.01')
   await expect(page.getByRole('alert')).toContainText('0.05 단위')
   await expect(page.getByRole('button', { name: '매수 주문', exact: true })).toBeDisabled()
-  await page.getByLabel('주문가격 (USDT)', { exact: true }).fill('100')
-  await page.getByLabel('수량', { exact: true }).fill('0.1')
+  await page.getByLabel('주문 가격 (USDT)', { exact: true }).fill('25')
   await expect(page.getByRole('alert')).toContainText('최소 주문금액 50 이상')
   await expect(page.getByRole('button', { name: '매수 주문', exact: true })).toBeDisabled()
   await page.getByRole('button', { name: '매도', exact: true }).click()
@@ -980,7 +981,7 @@ test('frozen order price filters block invalid prices and small buys but allow o
   await page.getByRole('button', { name: '매도 주문', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
   await expect.poll(() => f.submitted.length).toBe(1)
-  expect(f.submitted[0]).toMatchObject({ quantity: '0.1', limitPrice: '100', side: 'sell' })
+  expect(f.submitted[0]).toMatchObject({ quantity: '1', limitPrice: '25', side: 'sell' })
 })
 
 test('quantity limits follow the order method without rewriting the draft', async ({ page }) => {
@@ -990,12 +991,12 @@ test('quantity limits follow the order method without rewriting the draft', asyn
   await expect(page.getByRole('alert')).toContainText('시장가 최대 주문 수량 2 이하')
   await expect(page.getByRole('button', { name: '매수 주문', exact: true })).toBeDisabled()
   await page.getByRole('button', { name: '지정가', exact: true }).click()
-  await page.getByLabel('주문가격 (USDT)', { exact: true }).fill('100')
+  await page.getByLabel('주문 가격 (USDT)', { exact: true }).fill('100')
   await expect(page.getByRole('button', { name: '매수 주문', exact: true })).toBeEnabled()
   await expect(page.getByLabel('수량', { exact: true })).toHaveValue('3')
-  await page.getByLabel('수량', { exact: true }).fill('0.4')
-  await expect(page.getByRole('alert')).toContainText('지정가 최소 주문 수량 0.5 이상')
   await page.getByRole('button', { name: '매도', exact: true }).click()
+  await expect(page.getByRole('button', { name: '매도 주문', exact: true })).toBeDisabled()
+  await page.getByRole('button', { name: '전량', exact: true }).click()
   await expect(page.getByRole('button', { name: '매도 주문', exact: true })).toBeEnabled()
   expect(f.submitted).toHaveLength(0)
 })
@@ -1005,15 +1006,25 @@ test('quantity shortcuts add exact amounts within the method and available sell 
   await page.goto('/practice')
   const ticket = page.getByRole('form', { name: '개인 모의매매 주문' })
   const quantity = ticket.getByLabel('수량', { exact: true })
-  const shortcuts = ticket.getByRole('group', { name: '수량 빠르게 추가' })
+  const shortcuts = ticket.getByRole('group', { name: '수량 빠르게 바꾸기' })
   const add = (increment: number) => shortcuts.getByRole('button', { name: `+${increment} 수량 더하기` })
   const increments = [1, 3, 5, 10]
+  const less = shortcuts.getByRole('button', { name: '-1 수량 빼기' })
+  await expect(shortcuts.getByRole('button')).toHaveText(['-1', '+1', '+3', '+5', '+10'])
+  await expect(less).toBeDisabled()
+  await quantity.fill('3')
+  await less.click(); await less.click()
+  await expect(quantity).toHaveValue('1'); await expect(less).toBeDisabled()
+  for (const value of ['', '0']) { await quantity.fill(value); await expect(less).toBeDisabled() }
+  // The unit stands at the end of the field, as after the quantity; its name still says it.
+  await expect(ticket.getByText('주문 가격', { exact: true })).toBeVisible()
+  await expect(ticket.locator('.terminal-quantity').filter({ has: page.getByLabel('주문 가격 (USDT)', { exact: true }) })).toHaveText('USDT')
 
-  await quantity.fill('1.01')
+  await quantity.fill('1')
   await add(3).click()
   await add(5).click()
   await add(10).click()
-  await expect(quantity).toHaveValue('19.01')
+  await expect(quantity).toHaveValue('19')
   await ticket.getByRole('button', { name: '시장가', exact: true }).click()
   await expect(add(1)).toBeDisabled()
   await quantity.fill('')
@@ -1022,14 +1033,19 @@ test('quantity shortcuts add exact amounts within the method and available sell 
   await expect(quantity).toHaveValue('2')
   await expect(add(1)).toBeDisabled()
 
-  await ticket.getByRole('button', { name: '금액으로', exact: true }).click()
-  await expect(shortcuts).toHaveCount(0)
+  const all = shortcuts.getByRole('button', { name: '전량', exact: true })
+  await expect(all).toHaveCount(0)
   await ticket.getByRole('button', { name: '매도', exact: true }).click()
-  await quantity.fill('0.5')
-  await add(1).click()
+  // Only the whole holding goes with its fraction.
+  await all.click()
   await expect(quantity).toHaveValue('1.5')
   for (const increment of increments) await expect(add(increment)).toBeDisabled()
   await expect(ticket.getByRole('button', { name: '매도 주문' })).toBeEnabled()
+  await quantity.press('End'); await quantity.press('Backspace')
+  await expect(quantity).toHaveValue('1')
+  await all.click()
+  await ticket.getByRole('button', { name: '매수', exact: true }).click()
+  await expect(quantity).toHaveValue('1')
   expect(f.submitted).toHaveLength(0)
 
   // A phone opens the instrument on its own page and the ticket in a bottom sheet.
@@ -1037,7 +1053,8 @@ test('quantity shortcuts add exact amounts within the method and available sell 
   await page.getByRole('button', { name: /SAMSUNG/ }).first().click()
   await expect(page).toHaveURL(/[?&]market=binance-samsung/)
   await page.getByRole('group', { name: '주문하기' }).getByRole('button', { name: '매도' }).click()
-  await quantity.fill('1.5')
+  await all.click()
+  await expect(quantity).toHaveValue('1.5')
   await shortcuts.scrollIntoViewIfNeeded()
   const inputBox = requiredFixture((await quantity.boundingBox()))
   const buttons = await Promise.all(increments.map(async increment => requiredFixture((await add(increment).boundingBox()))))
@@ -1048,10 +1065,9 @@ test('quantity shortcuts add exact amounts within the method and available sell 
     expect(button.x + button.width).toBeLessThanOrEqual(390)
   }
   await ticket.getByRole('button', { name: '매수', exact: true }).click()
-  await ticket.getByRole('button', { name: '수량으로', exact: true }).click()
   await ticket.getByRole('button', { name: '지정가', exact: true }).click()
   await add(3).click()
-  await expect(quantity).toHaveValue('4.5')
+  await expect(quantity).toHaveValue('4')
 })
 
 test('default limit order snapshots the selected product price only when clicked', async ({ page }) => {
@@ -1073,7 +1089,7 @@ test('default limit order snapshots the selected product price only when clicked
   await page.goto('/practice')
   const ticket = page.getByRole('form', { name: '개인 모의매매 주문' })
   const limit = ticket.getByRole('button', { name: '지정가', exact: true })
-  const price = ticket.getByLabel(/^주문가격/)
+  const price = ticket.getByLabel(/^주문 가격/)
   const currentQuote = page.locator('.terminal-current-quote')
   await expect(limit).toHaveAttribute('aria-pressed', 'true')
   await expect(currentQuote.getByRole('img', { name: '195,000', exact: true })).toBeVisible()
@@ -1175,7 +1191,7 @@ test('ETFs and domestic contracts use asset display currencies and converted obs
   for (const [symbol, name] of entries) {
     const currency = ['KODEX200', 'SAMSUNG', 'SKHYNIX'].includes(symbol) ? 'KRW' : 'USD'
     const label = currency === 'KRW' ? '원' : '$'
-    const row = page.getByRole('complementary', { name: '거래 종목' }).getByRole('button').filter({ has: page.locator('strong', { hasText: name }) })
+    const row = page.locator('.terminal-instruments').getByRole('button').filter({ has: page.locator('strong', { hasText: name }) })
     await expect(row.locator('[data-live-quote]')).toHaveAttribute('data-live-quote', `binance:${symbol}USDT`)
     await expect(row.locator('[data-price-value]')).toHaveAttribute('data-price-value', currency === 'KRW' ? '123' : '123.45')
     await expect(row.locator('.market-headline-value small')).toHaveText(label)
@@ -1202,24 +1218,16 @@ test('ETFs and domestic contracts use asset display currencies and converted obs
   expect(candleRequests.some(url => decodeURIComponent(url.pathname).endsWith('/binance:SAMSUNGUSDT/reference-bars'))).toBe(false)
   // Currency changes affect display only; order payload and native settlement units remain unchanged.
   await page.getByRole('button', { name: '지정가', exact: true }).click()
-  await expect(page.getByLabel('주문가격 (USDT)')).toBeVisible()
+  await expect(page.getByLabel('주문 가격 (USDT)')).toBeVisible()
   expect(quoteRequests.some(key => key.endsWith('|USDT'))).toBe(false)
   expect(f.submitted).toHaveLength(0)
 })
 
-test('personal trading uses the market price summary and links to detailed sources', async ({ page }) => {
+test('personal trading keeps the price notice, without a guide button', async ({ page }) => {
   const f = await fixture(page)
-  await page.goto('/')
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  const guide = page.getByRole('dialog', { name: '추정가 안내' })
-  const summary = await guide.locator('.price-guide-popover-content p').allTextContents()
-  expect(summary).toHaveLength(2)
   await page.goto('/practice')
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  await expect(guide.locator('.price-guide-popover-content p')).toHaveText(summary)
-  await guide.getByRole('link', { name: '데이터 출처와 가격 안내' }).click()
-  await expect(page.getByRole('region', { name: '삼성전자 가격 기준' })).toContainText('한국 표준시(KST)')
-  await expect(page.getByRole('heading', { name: '차트와 모의체결' })).toBeVisible()
+  await expect(page.locator('.detail-price-notice')).toContainText('참고용 추정가')
+  await expect(page.getByRole('button', { name: '가격 안내' })).toHaveCount(0)
   expect(f.submitted).toHaveLength(0)
 })
 
@@ -1278,7 +1286,6 @@ for (const onlyBitcoin of [false, true]) {
       await expect(list.locator('.terminal-instrument-heading small')).toHaveCSS('color', 'rgb(137, 148, 157)')
       await expect(page.locator('.terminal-quote h2')).toHaveText('삼성전자')
     }
-    await expect(page.getByRole('tabpanel', { name: '보유 종목', exact: true })).toBeVisible()
     expect(f.submitted).toHaveLength(0)
   })
 }
@@ -1363,7 +1370,31 @@ test('reference chart follows live price, preserves OHLC and canvas, and rejects
   await expect(chart).toHaveAttribute('data-bars','0')
 })
 
-test('desktop activity keeps holdings and unified order history on the left and Arena on the right', async ({ page }) => {
+test('many holdings stay in a short list of their own, the largest first, and the chosen one scrolls into it', async ({ page }) => {
+  await fixture(page)
+  const worth: Record<string, number> = { naver: 100, samsung: 700, aapl: 300, skhynix: 600, tsla: 200, hyundai: 500, nvda: 400 }
+  await page.route(`${api}/me/personal-account/valuation?**`, route => route.fulfill({ json: { items: Object.entries(worth).map(([name, value]) => ({
+    position: { marketId: `binance-${name}`, instrumentId: `binance:${name.toUpperCase()}USDT`, currency: 'KRW', unit: 'contract', quantity: '1', availableQuantity: '1', reservedQuantity: '0', averageEntryPrice: '100' },
+    evidence: { valuationBasis: 'pre_halt', price: String(value) }, value: { netProceeds: String(value), unrealizedNet: '0', netReturnPercent: '0' }, reporting: { netProceedsKrw: String(value) },
+  })), nextCursor: null } }))
+  await page.setViewportSize({ width: 1920, height: 1000 })
+  await page.goto('/practice')
+  const rail = page.getByRole('region', { name: '보유 수익률' }), list = rail.getByRole('list')
+  await expect(rail.getByRole('heading', { name: '보유 종목', exact: true })).toBeVisible()
+  await expect(rail.locator('li strong')).toHaveText(['삼성전자', 'SK하이닉스', '현대자동차', '엔비디아', '애플', '테슬라', 'NAVER'])
+  expect(await list.evaluate(element => element.clientHeight)).toBe(200)
+  const button = await page.locator('.terminal-submit').boundingBox()
+  worth.naver = 9000
+  await list.evaluate(element => { element.scrollTop = 0 })
+  await rail.getByRole('button', { name: /NAVER/ }).evaluate(element => (element as HTMLButtonElement).click())
+  await expect(page.locator('.terminal-quote h2')).toHaveText('NAVER')
+  expect(await list.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
+  await expect(rail.getByRole('button', { name: /NAVER/ })).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  expect((await page.locator('.terminal-submit').boundingBox())?.x).toBe(button?.x)
+})
+
+test('beside the chart the holdings stand on the left and the orders in the ticket, with nothing below but the news', async ({ page }) => {
   const f = await fixture(page)
   f.orders.push({ id: 'waiting', productId: product.id, currency: 'USD', side: 'BUY', type: 'limit', status: 'open', quantity: '10', filledQuantity: '2', remainingQuantity: '8', cancelledQuantity: '0', limitPrice: '101.123456789012345678', createdAt: '2026-11-13T01:32:10Z' }, { id: 'done', productId: product.id, currency: 'KRW', side: 'BUY', type: 'market', status: 'filled', quantity: '1', filledQuantity: '1', remainingQuantity: '0', cancelledQuantity: '0', limitPrice: null, inputAmount: '200000', createdAt: '2026-11-12T07:12:00Z' })
   const marketQuantity = { ...receiptOrder, id: 'market-quantity', currency: 'KRW', type: 'market', status: 'partially_filled', quantity: '3', filledQuantity: '2', cancelledQuantity: '1', limitPrice: null }
@@ -1391,77 +1422,51 @@ test('desktop activity keeps holdings and unified order history on the left and 
     return route.fulfill({ json: { items: keys.map(key => ({ key, value: '103.12', currency: key.split('|')[1], status: 'single_market', reasons: [], asOf: new Date().toISOString() })) } })
   })
   await page.goto('/practice')
-  const activity = page.getByRole('region', { name: '보유 및 거래 내역' })
-  const holdings = activity.getByRole('tabpanel', { name: '보유 종목', exact: true })
-  const holdingsTab = activity.getByRole('tab', { name: '보유 종목' })
-  const ordersTab = activity.getByRole('tab', { name: '주문 내역' })
-  const promo = activity.getByRole('link', { name: 'Arena 보기' })
-  await expect(promo).toHaveAttribute('href', '/competitions')
-  await expect(holdingsTab).toHaveAttribute('aria-selected', 'true')
-  await expect(activity.getByRole('tab')).toHaveText(['보유 종목', '주문 내역'])
-  await expect(activity.getByRole('tabpanel')).toHaveCount(1)
-  await expect(holdings.getByTitle('98.42')).toHaveText('98원')
-  await expect(holdings.getByRole('columnheader', { name: '현재가', exact: true })).toBeVisible()
-  const holdingPrice = holdings.getByRole('row', { name: /삼성전자/ }).getByRole('cell').nth(2).locator('.activity-amount')
-  await expect(holdingPrice).toBeVisible()
-  await expect(holdingPrice).not.toHaveAttribute('title', /./)
-  await expect(holdings.getByRole('columnheader', { name: '평가손익(수익률)', exact: true })).toBeVisible()
-  await expect(holdings.getByRole('row', { name: /삼성전자/ }).getByRole('cell').last()).toHaveText('+59원(+4.78%)')
-  const usdLoss = holdings.getByRole('row', { name: /엔비디아/ }).getByRole('cell').last().locator('.activity-amount').first()
-  await expect(usdLoss).toHaveText('-$96.88')
-  await expect(usdLoss).toHaveAttribute('data-direction', 'down')
-  const table = holdings.getByRole('table')
-  await expect(table.getByRole('button')).toHaveCount(2)
-  await expect(table.getByRole('row', { name: /삼성전자/ }).getByRole('cell').nth(3)).toHaveText('1,289원')
-  const nvidiaValue = table.getByRole('row', { name: /엔비디아/ }).getByRole('cell').nth(3)
-  await expect(nvidiaValue).toHaveText('103원$103.12')
-  await nvidiaValue.click()
+  await expect(page.getByRole('region', { name: '보유 및 거래 내역' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Arena 보기' })).toHaveCount(0)
+  // Choosing on the left leaves the page where it is.
+  const rail = page.getByRole('region', { name: '보유 수익률' })
+  await expect(rail.getByRole('listitem')).toHaveText(['삼성전자1,289원12.5주, 평균 98원+59원(+4.78%)', '엔비디아$103.121주, 평균 $200.00-$96.88(-48.44%)', /—/])
+  await rail.getByRole('button', { name: /엔비디아/ }).click()
   await expect(page.locator('.terminal-quote h2')).toHaveText('엔비디아')
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  await expect(rail.getByText('-$96.88')).toHaveAttribute('data-direction', 'down')
+  await expect(rail.getByRole('button')).toHaveCount(2)
   await expect(page.locator('.terminal-ticket .terminal-submit')).toBeDisabled()
-  await expect(table.locator('tbody tr')).toHaveCount(3)
-  await expect(holdings.getByLabel('전체 보유 평가')).toContainText('—')
-  expect(receiptReads).toBe(0)
+  await expect(page.getByRole('region', { name: '내 계좌' })).toContainText('—')
   for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 1000 })
-    const tabsBox = requiredFixture((await activity.getByRole('tablist').boundingBox()))
-    const promoBox = requiredFixture((await activity.locator('.activity-promo .arena-promo').boundingBox()))
-    expect(promoBox.x - tabsBox.x - tabsBox.width).toBeCloseTo(24)
-    expect(promoBox.y - tabsBox.y).toBeCloseTo(16)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
-  await expect(holdings.getByRole('row').filter({ hasText: 'UNKNOWN' }).getByRole('cell').last()).toHaveText('—')
-  await expect(activity.locator('.home-asset-icon').first()).toBeVisible()
-  await holdingsTab.focus(); await page.keyboard.press('ArrowRight')
-  await expect(ordersTab).toBeFocused()
+  expect(receiptReads).toBe(0)
+  const ticket = page.getByRole('form', { name: '개인 모의매매 주문' }), activity = ticket.getByRole('region', { name: '내역', exact: true })
+  await ticket.getByRole('button', { name: '내역', exact: true }).click()
+  // This holding names no product, so its orders cannot be asked for and are not said to be none.
+  await expect(activity.getByText('종목을 확인하지 못해 주문 내역을 볼 수 없어요.', { exact: true })).toBeVisible()
+  await page.locator('.terminal-instruments').getByRole('button', { name: /삼성전자/ }).click()
   await expect(activity.getByRole('button', { name: '주문 취소', exact: true })).toHaveCount(1)
-  await expect(activity.getByRole('tabpanel')).not.toContainText('SAMSUNG-UNIT')
-  const entries = activity.getByRole('tabpanel', { name: '주문 내역' }).getByRole('listitem')
+  await expect(activity).not.toContainText('SAMSUNG-UNIT')
+  const entries = activity.getByRole('listitem')
   // No '·' between order details.
   await expect(entries).toHaveCount(4)
   const details = await entries.allTextContents()
   expect(details.filter(text => text.includes('·'))).toEqual([])
-  const waiting = entries.filter({ hasText: '주문가' })
+  const waiting = entries.filter({ has: page.getByRole('button', { name: '주문 취소' }) })
   const marketAmount = entries.filter({ hasText: '금액 상한 200,000원' })
   const marketSell = entries.filter({ has: page.getByRole('button', { name: '삼성전자 매도 체결 상세' }) })
   await expect(waiting.getByTitle('101.123456789012345678')).toHaveText('$101.12')
-  await expect(waiting.locator('.activity-order-direction')).toHaveText('$1,011.23 매수')
-  await expect(marketAmount.locator('.activity-order-direction')).toHaveText('200,000원 매수')
+  await expect(waiting).toContainText('매수 10주')
+  await expect(marketAmount).toContainText('매수 1주')
   await expect(marketAmount).toContainText('시장가')
   await expect(marketAmount.getByText('주문가', { exact: true })).toHaveCount(0)
   await marketSell.scrollIntoViewIfNeeded()
-  await expect(marketSell.locator('.activity-order-direction')).toHaveText('100,000원 매도')
+  await expect(marketSell).toContainText(/매도 2주|매도 3주/)
   await expect(marketSell.getByTitle('100000.125')).toHaveText('100,000원')
-  await expect(entries.filter({ hasText: '취소 3' }).locator('.activity-order-direction')).toHaveText('매도')
+  await expect(entries.filter({ hasText: '취소 3' })).toContainText('매도 3주')
   expect(receiptReads).toBe(1)
   await expect(activity.getByText('10:32', { exact: true }).first()).toBeVisible()
   await expect(activity.getByText('10:32:10')).toHaveCount(0)
   await expect(activity.getByRole('button', { name: /체결 상세/ })).toHaveCount(3)
-  await expect(holdings).toBeHidden()
-  await expect(promo).toBeVisible()
-  await ordersTab.focus(); await page.keyboard.press('ArrowRight')
-  await expect(holdingsTab).toBeFocused()
-  await expect(table.getByText('삼성전자', { exact: true })).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(f.submitted).toHaveLength(0); expect(f.cancels()).toBe(0)
 })
 
@@ -1477,33 +1482,30 @@ test('portfolio summary shows authenticated server totals and refreshes after an
     return route.fulfill({ json: summary })
   })
   await page.goto('/practice')
-  const totals = page.getByLabel('전체 보유 평가')
-  await expect(totals.locator('dt')).toHaveText(['총 평가금액', '평가손익'])
+  const totals = page.getByRole('region', { name: '내 계좌' })
   const remainingBuy = page.getByRole('form', { name: '개인 모의매매 주문' }).locator('#personal-input-hint > div').filter({ hasText: '주문 가능 금액' })
   await expect(totals.getByTitle('1905028')).toHaveText('1,905,028원')
   await expect(remainingBuy).toHaveText('주문 가능 금액98,094,972원')
   await expect(totals.getByTitle('88798')).toHaveText('+88,798원')
   await expect(totals.getByTitle('4.889139')).toHaveText('+4.89%')
-  await expect(page.getByRole('tab', { name: '보유 종목', exact: true })).toHaveText('보유 종목')
   const initialRequests = requests
 
   summary = { ...unavailableSummary, status: 'partial', netProceedsKrw: '1804550.01', reservedBuyAmountKrw: '500000', availableBuyAmountKrw: '97695449.99' }
-  await page.getByLabel('주문가격 (USDT)', { exact: true }).fill('100')
+  await page.getByLabel('주문 가격 (USDT)', { exact: true }).fill('100')
   await page.getByRole('button', { name: '매수 주문', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
   await expect(totals.getByTitle('1804550.01')).toHaveText('1,804,550원')
   await expect(remainingBuy).toHaveText('주문 가능 금액97,695,449원')
   await expect(totals.getByTitle('4.889139')).toHaveCount(0)
-  await expect(totals.locator('dd').nth(1)).toHaveText('—')
+  await expect(totals).toContainText('평가손익—')
   expect(f.submitted).toHaveLength(1)
   expect(requests).toBeGreaterThan(initialRequests)
 
   summary = { ...summary, reservedBuyAmountKrw: '0', availableBuyAmountKrw: '98195449.99' }
-  await page.getByRole('tab', { name: '주문 내역', exact: true }).click()
+  await page.getByRole('button', { name: '내역', exact: true }).click()
   await page.getByRole('button', { name: '주문 취소', exact: true }).click()
   await expect(remainingBuy).toHaveText('주문 가능 금액98,195,449원')
   expect(f.cancels()).toBe(1)
-  await page.getByRole('tab', { name: '보유 종목', exact: true }).click()
 
   summary = { ...unavailableSummary, status: 'available', netProceedsKrw: '1700000', remainingBasisKrw: '1816230', unrealizedNetKrw: '-116230', netReturnPercent: '-6.3995', reservedBuyAmountKrw: '0', availableBuyAmountKrw: '98300000' }
   await page.clock.fastForward(16000)
@@ -1522,9 +1524,8 @@ test('portfolio summary shows authenticated server totals and refreshes after an
 
   summary = { ...unavailableSummary, status: 'empty', positionCount: 0, netProceedsKrw: '0', remainingBasisKrw: '0', unrealizedNetKrw: '0', reservedBuyAmountKrw: '60060000', availableBuyAmountKrw: '39940000' }
   await page.clock.fastForward(16000)
-  await expect(totals.locator('dd')).toHaveText(['0원', '0원(—)'])
+  await expect(totals).toContainText('보유 평가금액0원평가손익0원')
   await expect(remainingBuy).toHaveText('주문 가능 금액39,940,000원')
-  await expect(page.getByRole('tab', { name: '보유 종목', exact: true })).toHaveText('보유 종목')
 })
 
 test('activity initial errors remain retryable and empty states are distinct from loading', async ({ page }) => {
@@ -1532,15 +1533,14 @@ test('activity initial errors remain retryable and empty states are distinct fro
   let fail = true
   await page.route(`${api}/me/personal-account/valuation?**`, route => fail ? route.fulfill({ status: 503, json: { code: 'TEMPORARY' } }) : route.fulfill({ json: { items: [], nextCursor: null } }))
   await page.goto('/practice')
-  const activity = page.getByRole('region', { name: '보유 및 거래 내역' })
-  await expect(activity.getByRole('alert')).toBeVisible()
-  await expect(activity.getByText('보유 종목이 없습니다.', { exact: true })).toHaveCount(0)
+  const left = page.getByRole('complementary', { name: '거래 종목' })
+  await expect(left.getByRole('alert')).toBeVisible()
   fail = false
-  await activity.getByRole('button', { name: '다시 불러오기' }).click()
-  await expect(activity.getByText('보유 종목이 없습니다.', { exact: true })).toBeVisible()
-  await activity.getByRole('tab', { name: '주문 내역' }).click()
-  await expect(activity.getByText('주문 내역이 없습니다.', { exact: true })).toBeVisible()
-  await expect(activity.getByRole('tab', { name: '체결 내역' })).toHaveCount(0)
+  await left.getByRole('button', { name: '다시 불러오기' }).click()
+  await expect(left.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: '보유 수익률' })).toHaveCount(0)
+  await page.getByRole('button', { name: '내역', exact: true }).click()
+  await expect(page.getByText('이 종목의 주문이 없어요.', { exact: true })).toBeVisible()
 })
 
 test('personal lineup supports only stocks and ETFs, excluding metals, energy and crypto', async ({ page }) => {
@@ -1569,27 +1569,28 @@ for (const symbol of ['BTC', 'CL', 'BZ', 'NATGAS']) {
       items: [{ productId: sale.id, sellOnlyProduct: sale, position, value: null, reporting: null }], nextCursor: null,
     } }))
     await page.goto('/practice')
-    const holdings = page.getByRole('tabpanel', { name: '보유 종목' })
-    await holdings.getByRole('button', { name: /차트 보기/ }).click()
+    await page.getByRole('region', { name: '보유 수익률' }).getByRole('button').click()
     const form = page.getByRole('form', { name: '개인 모의매매 주문' })
     await expect(form.getByRole('button', { name: '매수', exact: true })).toBeDisabled()
     await form.getByRole('button', { name: market ? '시장가' : '지정가', exact: true }).click()
     const submit = form.getByRole('button', { name: '매도 주문' })
     if (!market) {
-      await form.getByLabel(/주문가격/).fill('100.01')
+      await form.getByLabel(/주문 가격/).fill('100.01')
       await expect(submit).toBeDisabled()
-      await form.getByLabel(/주문가격/).fill('100.05')
+      await form.getByLabel(/주문 가격/).fill('100.05')
     }
     const qty = form.getByLabel('수량', { exact: true })
-    for (const amount of ['0', '0.1', market ? '1.25' : '1.75']) {
+    for (const amount of ['0', '2']) {
       await qty.fill(amount)
       await expect(submit).toBeDisabled()
     }
-    await qty.fill('0.75')
+    // The market takes one at most; a limit order can sell the whole holding with its fraction.
+    const all = form.getByRole('button', { name: '전량', exact: true })
+    if (market) { await expect(all).toBeDisabled(); await qty.fill('1') } else await all.click()
     await submit.click()
     await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
     await expect.poll(() => f.submitted.length).toBe(1)
-    expect(f.submitted[0]).toMatchObject({ productId: sale.id, side: 'sell', quantity: '0.75', type: market ? 'market' : 'limit', timeInForce: market ? 'IOC' : 'GTC' })
+    expect(f.submitted[0]).toMatchObject({ productId: sale.id, side: 'sell', quantity: market ? '1' : '1.5', type: market ? 'market' : 'limit', timeInForce: market ? 'IOC' : 'GTC' })
     if (symbol === 'BTC') {
       // The first try and both quiet resends are lost; the member's retry after a reload lands.
       await expect(form.getByRole('button', { name: '매도 주문 다시 보내기', exact: true })).toBeVisible({ timeout: 10_000 })
@@ -1614,9 +1615,9 @@ test('unlisted holding without rules or available quantity cannot submit a sale'
         value: null, reporting: null }], nextCursor: null,
     } }))
     await page.goto('/practice')
-    const trigger = page.getByRole('tabpanel', { name: '보유 종목' }).getByRole('button', { name: /차트 보기/ })
+    const trigger = page.getByRole('region', { name: '보유 수익률' }).getByRole('button')
     if (state === 'absent') {
-      await expect(page.getByText('보유 종목이 없습니다.', { exact: true })).toBeVisible()
+      await expect(page.getByRole('form', { name: '개인 모의매매 주문' })).toBeVisible()
       await expect(trigger).toHaveCount(0)
     } else {
       await trigger.click()
@@ -1635,21 +1636,20 @@ test('held energy remains sell only with order cancellation and holdings intact'
   await page.route(`${api}/me/personal-account/valuation?**`, route => route.fulfill({ json: { items: [{ position: { marketId: energy.marketId, instrumentId: 'binance:CLUSDT', currency: 'USDT', unit: 'contract', quantity: '2', availableQuantity: '1.5', reservedQuantity: '0.5', averageEntryPrice: '100' }, value: null, reporting: null }], nextCursor: null } }))
   await page.goto('/practice')
   await expect(page.locator('.terminal-instruments')).not.toContainText('WTI')
-  await page.getByRole('tabpanel', { name: '보유 종목' }).getByRole('button', { name: /차트 보기/ }).click()
+  await page.getByRole('region', { name: '보유 수익률' }).getByRole('button').click()
   const form = page.getByRole('form', { name: '개인 모의매매 주문' })
   await expect(form.getByRole('button', { name: '매수', exact: true })).toBeDisabled()
   await expect(form.getByRole('button', { name: '매도', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await form.getByRole('button', { name: '지정가', exact: true }).click()
-  await form.getByLabel(/주문가격/).fill('100')
+  await form.getByLabel(/주문 가격/).fill('100')
   await form.getByRole('button', { name: '매도 주문' }).click()
   await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
   await expect.poll(() => f.submitted.length).toBe(1)
   expect(f.submitted[0]).toMatchObject({ productId: 'held-cl', side: 'sell', quantity: '1' })
-  await page.getByRole('tab', { name: '주문 내역', exact: true }).click()
+  await page.getByRole('button', { name: '내역', exact: true }).click()
   await page.getByRole('button', { name: /주문 취소/ }).click()
   await expect.poll(f.cancels).toBe(1)
-  await page.getByRole('tab', { name: '보유 종목', exact: true }).click()
-  await expect(page.getByRole('tabpanel', { name: '보유 종목', exact: true })).toContainText('WTI 원유')
+  await expect(page.getByRole('region', { name: '보유 수익률' })).toContainText('WTI 원유')
 })
 
 
@@ -1695,7 +1695,7 @@ test('personal chart draws and refreshes the average entry line only for a match
   await expect(chart.locator('canvas[data-average-entry-stroke="true"]')).toBeVisible()
   await expect(chart.locator('canvas[data-average-entry-label="right"]').first()).toBeVisible()
   await expect(chart.locator('canvas[data-average-entry-axis-price="100"]').first()).toBeVisible()
-  const instruments = page.getByRole('complementary', { name: '거래 종목' })
+  const instruments = page.locator('.terminal-instruments')
   await instruments.getByRole('button', { name: /엔비디아/ }).click()
   await expect(chart).toHaveAttribute('data-bars', '1')
   await expect(averageEntry).toHaveCount(0)
@@ -1726,7 +1726,7 @@ for (const currency of ['KRW', 'USD']) {
     await expect(page.locator('.terminal-instrument-heading small')).toHaveText(symbol)
     await expect(page.locator('.terminal-quote .detail-identity')).not.toContainText('USDT')
     await ticket.getByRole('button', { name: '지정가', exact: true }).click()
-    await ticket.getByLabel(`주문가격 (${currency === 'KRW' ? '원' : '$'})`, { exact: true }).fill('123.45')
+    await ticket.getByLabel(`주문 가격 (${currency === 'KRW' ? '원' : '$'})`, { exact: true }).fill('123.45')
     await ticket.getByLabel('수량', { exact: true }).fill('1')
     await ticket.getByRole('button', { name: '매수 주문', exact: true }).click()
     await expect(page.getByRole('dialog')).not.toContainText('USDT')
@@ -1736,12 +1736,11 @@ for (const currency of ['KRW', 'USD']) {
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.reload()
     await ticket.getByRole('button', { name: '시장가', exact: true }).click()
-    await ticket.getByRole('button', { name: '금액으로', exact: true }).click()
-    await ticket.getByLabel(`매수 금액 (수수료 포함 · ${currency === 'KRW' ? '원' : '$'})`, { exact: true }).fill('200.030000000000000001')
+    await ticket.getByLabel('수량', { exact: true }).fill('2')
     await ticket.getByRole('button', { name: '매수 주문', exact: true }).click()
     await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
     await expect.poll(() => f.submitted.length).toBe(2)
-    expect(f.submitted[1]).toMatchObject({ type: 'market', amount: '200.030000000000000001' })
+    expect(f.submitted[1]).toMatchObject({ type: 'market', quantity: '2' })
   })
 }
 
@@ -1771,3 +1770,79 @@ test('USD trading header shows KRW equivalent beside price with one converted su
   expect(Math.abs(positions.primaryBottom - positions.krwBottom)).toBeLessThan(10)
 })
 
+test('opening the orders keeps the typed amounts, and an order without an answer is sent again as it was', async ({ page }) => {
+  const f = await fixture(page, { lost: true })
+  await page.goto('/practice')
+  const form = page.getByRole('form', { name: '개인 모의매매 주문' }), history = form.getByRole('button', { name: '내역', exact: true })
+  await form.getByRole('button', { name: '지정가', exact: true }).click()
+  await form.getByLabel(/^주문 가격/).fill('91')
+  await form.getByLabel('수량', { exact: true }).fill('3')
+  await history.click()
+  await expect(form.getByLabel('수량', { exact: true })).toBeHidden()
+  await form.getByRole('button', { name: '지정가', exact: true }).click()
+  await expect(form.getByLabel(/^주문 가격/)).toHaveValue('91')
+  await expect(form.getByLabel('수량', { exact: true })).toHaveValue('3')
+  await form.getByRole('button', { name: '매수 주문', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
+  const retry = form.getByRole('button', { name: '매수 주문 다시 보내기', exact: true })
+  await expect(retry).toBeVisible({ timeout: 10_000 })
+  let answer = () => {}
+  const answered = new Promise<void>(resolve => { answer = resolve })
+  await page.route(`${api}/me/personal-account/orders`, async route => { await answered; await route.fallback() })
+  await retry.click()
+  // The orders open and close while the answer is out; the ticket still waits for the same order.
+  await history.click()
+  await expect(form.getByRole('region', { name: '내역', exact: true })).toBeVisible()
+  await form.getByRole('button', { name: '매수', exact: true }).click()
+  await expect(form.getByRole('button', { name: '주문 확인 중', exact: true })).toBeDisabled()
+  answer()
+  await expect(form.getByRole('button', { name: '매수 주문', exact: true })).toBeEnabled()
+  await expect(form.getByLabel('수량', { exact: true })).toHaveValue('3')
+  expect(new Set(f.submitted.map(body => JSON.stringify(body))).size).toBe(1)
+  expect(f.orders).toHaveLength(1)
+})
+
+test('a group of the instruments filters all pages of the list and leaves the chart and the typed order as they are', async ({ page }) => {
+  const f = await fixture(page)
+  const item = (name: string) => ({ ...product, id: name, marketId: `binance-${name}`, instrumentId: `binance:${name.toUpperCase()}USDT`, assetId: name, code: `${name.toUpperCase()}USDT` })
+  await page.route(`${api}/me/personal-account/products?**`, route => route.fulfill({ json: new URL(route.request().url()).searchParams.get('after')
+    ? { items: [item('nvda')], nextCursor: null } : { items: [product, item('soxl')], nextCursor: 'p2' } }))
+  await page.goto('/practice')
+  const form = page.getByRole('form', { name: '개인 모의매매 주문' }), names = page.locator('.terminal-instruments strong')
+  const tabs = page.getByRole('group', { name: '종목 분류' })
+  await expect(tabs.getByRole('button')).toHaveText(['전체', '국내', '미국', 'ETF'])
+  await expect(names).toHaveCount(3)
+  await form.getByRole('button', { name: '지정가', exact: true }).click()
+  await form.getByLabel(/^주문 가격/).fill('91')
+  await form.getByLabel('수량', { exact: true }).fill('3')
+  await tabs.getByRole('button', { name: '미국' }).click()
+  await expect(names).toHaveText(['엔비디아'])
+  await expect(page.locator('.terminal-quote h2')).toHaveText('삼성전자')
+  await expect(form.getByLabel(/^주문 가격/)).toHaveValue('91')
+  await expect(form.getByLabel('수량', { exact: true })).toHaveValue('3')
+  expect(f.submitted).toHaveLength(0)
+})
+
+test('the orders in the ticket follow the instrument on the chart, each time from the first page', async ({ page }) => {
+  await fixture(page)
+  const nvda = { ...product, id: 'nvda', marketId: 'binance-nvda', instrumentId: 'binance:NVDAUSDT', assetId: 'nvda', code: 'NVDAUSDT' }
+  await page.route(`${api}/me/personal-account/products?**`, route => route.fulfill({ json: { items: [product, nvda], nextCursor: null } }))
+  const asked: (string | null)[] = []
+  await page.route(`${api}/me/personal-account/orders?**`, route => {
+    const query = new URL(route.request().url()).searchParams, productId = query.get('productId')
+    asked.push(productId)
+    const items = productId !== product.id ? [] : [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(n => ({ id: `o${n}`, sequence: n, productId, currency: 'USD', side: 'BUY', type: 'limit', status: 'cancelled', reason: null, quantity: String(n), filledQuantity: '0', remainingQuantity: '0', cancelledQuantity: String(n), limitPrice: '100', createdAt: '2026-11-13T01:32:10Z' }))
+    return route.fulfill({ json: { items, nextCursor: null } })
+  })
+  await page.goto('/practice')
+  await page.getByRole('button', { name: '내역', exact: true }).click()
+  const history = page.getByRole('region', { name: '내역', exact: true }), rows = history.locator('.activity-records > li').filter({ visible: true }), list = page.locator('.terminal-instruments')
+  await expect(rows.first()).toContainText('12주')
+  await history.getByRole('button', { name: '다음' }).click()
+  await expect(rows.first()).not.toContainText('12주')
+  await list.getByRole('button', { name: /엔비디아/ }).click()
+  await expect(history).toHaveText('이 종목의 주문이 없어요.')
+  await list.getByRole('button', { name: /삼성전자/ }).click()
+  await expect(rows.first()).toContainText('12주')
+  expect(asked).not.toContain(null)
+})

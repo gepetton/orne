@@ -9,7 +9,7 @@ import { MemberApiError } from './api'
  * - `accepted`: the server already holds a request under this key (`*_KEY_CONFLICT`). Reread.
  * - `unknown`: a lost connection or a server failure. Resend the same request.
  */
-export type OrderOutcome = 'rejected' | 'accepted' | 'unknown'
+type OrderOutcome = 'rejected' | 'accepted' | 'unknown'
 
 // Answered by the site feature gate before the controller runs, so nothing was taken.
 const refusedBeforeHandling = new Set(['ORDERS_PAUSED', 'FEATURE_CLOSED'])
@@ -18,7 +18,7 @@ const refusedBeforeHandling = new Set(['ORDERS_PAUSED', 'FEATURE_CLOSED'])
 const refusedAfterReplay = new Set(['RESERVED_PRICE_ALREADY_REACHED', 'RESERVED_PRICE_UNAVAILABLE', 'RESERVED_ORDERS_NOT_IN_COMPETITION', 'RESERVED_ORDERS_CLOSED'])
 
 /** `resend` is true when the request is a retry of an earlier unknown outcome. */
-export function orderOutcome(error: unknown, resend: boolean): OrderOutcome {
+function orderOutcome(error: unknown, resend: boolean): OrderOutcome {
   if (!(error instanceof MemberApiError)) return 'unknown'
   if (error.code.endsWith('_KEY_CONFLICT')) return 'accepted'
   if (refusedAfterReplay.has(error.code)) return 'rejected'
@@ -37,7 +37,7 @@ function worthResending(error: unknown) {
 }
 
 /** A failed send with what it means; `error` is the server or network error for the message. */
-export class OrderFailure extends Error {
+class OrderFailure extends Error {
   readonly error: unknown
   readonly outcome: OrderOutcome
   constructor(cause: unknown, outcome: OrderOutcome) { super('ORDER_FAILURE'); this.error = cause; this.outcome = outcome }

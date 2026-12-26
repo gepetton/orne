@@ -3,6 +3,7 @@ import { formatSignedTradeRate, formatTradeRate } from '../trading-format'
 export { executionFeeLabel } from '../currency'
 import { memberApi, MemberApiError, memberError } from '../account/api'
 import { marketGet } from '../market/http'
+import { arenaPath, arenaTradePath } from '../site/page-paths'
 export type Page<T> = { items: T[]; nextCursor: string | null }
 export type Competition = {
   id: string; name: string; status: string; timeZone: string; startsAt: string; endsAt: string
@@ -12,10 +13,10 @@ export type Competition = {
   reservedOrders?: boolean
 }
 export type Participation = Pick<Competition, 'id' | 'name' | 'status' | 'startsAt' | 'endsAt' | 'timeZone'> & { participantId: string; participantStatus: string }
-export type Balance = { currency: string; amountScale?: number; availableCash: string; reservedCash: string; totalCash: string }
+type Balance = { currency: string; amountScale?: number; availableCash: string; reservedCash: string; totalCash: string }
 export type Account = { currency: string | null; initialCapital: string | null; competitionId: string; participantId: string; participantStatus: string; tradingEnabled: boolean; publicNickname: string | null; balances: Balance[] }
 export type Rank = { equityKrw?: string | null; participantId: string; kind: string; rank: number | null; returnPercent: string | null; valuationStatus: string; nickname: string | null }
-export type OwnRank = Rank & { equityKrw: string | null; totalPnl: string | null; reason: string | null }
+type OwnRank = Rank & { equityKrw: string | null; totalPnl: string | null; reason: string | null }
 export type Board = { items: Rank[]; mine?: OwnRank | null; eligibleCount: number; evaluatedCount: number; nextOffset: number | null; status: string; reason: string | null; provisional: boolean; evaluatedAt: string | null
   /** Someone's value used a pre-halt price (who is never sent); an ended contest waits on a halted price. */
   haltedQuoteAt?: string | null; pendingReason?: string | null }
@@ -23,8 +24,8 @@ export type Product = OrderPriceFilters & { id: string; code: string; marketId: 
 export type Visibility = { holdingsPublic: boolean }
 export const competitionPath = (id: string) => `/competitions/${encodeURIComponent(id)}`
 export const accountPath = (id: string) => `/me${competitionPath(id)}/account`
-export const tradeHref = (id: string) => `/competitions/trade?contest=${encodeURIComponent(id)}`
-export const competitionHref = (id: string) => `/competitions?contest=${encodeURIComponent(id)}`
+export const tradeHref = (id: string) => `${arenaTradePath}?contest=${encodeURIComponent(id)}`
+export const competitionHref = (id: string) => `${arenaPath}?contest=${encodeURIComponent(id)}`
 export const readAccount = async (id: string, signal?: AbortSignal): Promise<Account | null> => {
   try { return await memberApi<Account>(accountPath(id), { signal }) }
   catch (e) { if (e instanceof MemberApiError && e.status === 404) return null; throw e }

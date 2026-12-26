@@ -31,7 +31,7 @@ export type TradeReporting = {
   remainingBasisKrw: string | null; realizedNetKrw: string | null
   realizedAssetPnlKrw: string | null; realizedFxPnlKrw: string | null
 }
-export type OrderRequest = { clientKey: string; productId: string; side: 'buy' | 'sell'; type: 'market' | 'limit'; timeInForce: 'IOC' | 'GTC'; mode: 'simulation'; limitPrice?: string } & ReservedRequest & ({ quantity: string; amount?: never } | { amount: string; quantity?: never })
+export type OrderRequest = { clientKey: string; productId: string; side: 'buy' | 'sell'; type: 'market' | 'limit'; timeInForce: 'IOC' | 'GTC'; mode: 'simulation'; quantity: string; limitPrice?: string } & ReservedRequest
 export type Receipt = { order: Order; tradeIds: string[] }
 function tradingAsset(instrumentId: string) {
   const binding = marketBinding(instrumentId)
@@ -66,7 +66,7 @@ export const isEnergyTradingProduct = (product: TradingIdentity) =>
   ['cl', 'bz', 'natgas'].includes(product.assetId.toLowerCase())
   || ['binance-cl', 'binance-bz', 'binance-natgas'].includes(product.marketId)
   || ['binance:CLUSDT', 'binance:BZUSDT', 'binance:NATGASUSDT'].includes(product.instrumentId ?? '')
-export const isTradingProductVisible = (product: TradingIdentity) =>
+const isTradingProductVisible = (product: TradingIdentity) =>
   !['btc', 'iwm'].includes(product.assetId.toLowerCase())
   && !['binance-btc', 'binance-iwm'].includes(product.marketId)
   && !['binance:BTCUSDT', 'binance:IWMUSDT'].includes(product.instrumentId ?? '')
@@ -97,7 +97,8 @@ export function readPending(member: string): OrderRequest | null {
   const raw = sessionStorage.getItem(pendingKey(member))
   if (!raw) return null
   const parsed = JSON.parse(raw) as OrderRequest
-  if (!parsed.clientKey || !parsed.productId || parsed.mode !== 'simulation') throw new Error('INVALID_PENDING_ORDER')
+  // An order by amount from before they ended is not sent again: like an unreadable one it goes once the history is reread.
+  if (!parsed.clientKey || !parsed.productId || parsed.mode !== 'simulation' || typeof parsed.quantity !== 'string' || 'amount' in parsed) throw new Error('INVALID_PENDING_ORDER')
   return parsed
 }
 export function savePending(member: string, order: OrderRequest) { sessionStorage.setItem(pendingKey(member), JSON.stringify(order)) }

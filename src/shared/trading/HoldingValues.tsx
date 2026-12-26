@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { HomeAssetIcon } from '../../features/market/HomeAssetIcon'
 import { CompactAmount } from './HoldingAmount'
 import './mobile-order-flow.css'
@@ -18,37 +18,6 @@ export function HoldingQuantity({ position: p, unit, step, sellOnly }: {
 }
 export function HoldingEmpty({ children }: { children: ReactNode }) {
   return <div className="activity-empty flex-col"><strong>보유 종목이 없습니다.</strong><p>{children}</p></div>
-}
-export function HoldingTable({ children, onClick }: { children: ReactNode; onClick?: (event: MouseEvent<HTMLTableSectionElement>) => void }) {
-  return <div className="activity-table-scroll overflow-x-auto"><table className="activity-table activity-holding-table w-full">
-    <caption className="sr-only">보유 종목별 평균 매입가, 현재가, 평가금액, 평가손익과 수익률</caption>
-    <thead><tr><th scope="col">종목</th><th scope="col">내 평균</th><th scope="col">현재가</th><th scope="col">평가금액</th><th scope="col">평가손익(수익률)</th></tr></thead>
-    <tbody className="activity-holding-rows" onClick={onClick}>{children}</tbody>
-  </table></div>
-}
-/** The cells after the name, in the order of the head above. */
-export function HoldingCells({ average, currency, price, priceTick = null, proceeds, krw, pnl, percent }: HoldingAmounts & { average: Amount }) {
-  return <>
-    <td><CompactAmount value={average} unit={currency} priceTick={priceTick} /></td>
-    <td><CompactAmount value={price} unit={currency} priceTick={priceTick} showRawValue={false} /></td>
-    <td><HoldingValue currency={currency} proceeds={proceeds} krw={krw} /></td>
-    <td><HoldingProfit currency={currency} pnl={pnl} percent={percent} /></td>
-  </>
-}
-/** A dollar holding reads in won first, with the dollars under it. */
-function HoldingValue({ currency, proceeds, krw }: { currency: string; proceeds: Amount; krw: Amount }) {
-  if (currency !== 'USD' || krw == null) return <CompactAmount value={proceeds} unit={currency} showRawValue={false} />
-  return <>
-    <CompactAmount value={krw} unit="KRW" showRawValue={false} />
-    {proceeds != null && <small><CompactAmount value={proceeds} unit="USD" showRawValue={false} /></small>}
-  </>
-}
-function HoldingProfit({ currency, pnl, percent }: { currency: string; pnl: Amount; percent: Amount }) {
-  if (pnl == null) return <CompactAmount value={percent} unit="%" showRawValue={false} />
-  return <>
-    <CompactAmount value={pnl} unit={currency} profit showRawValue={false} />
-    {percent != null && <>(<CompactAmount value={percent} unit="%" showRawValue={false} />)</>}
-  </>
 }
 /** The value side of a phone holding: the value on top, then the profit. */
 export function MobileHoldingValue({ currency, proceeds, krw, pnl, percent }: HoldingAmounts) {

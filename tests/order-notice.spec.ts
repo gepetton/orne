@@ -108,7 +108,7 @@ test('Arena reports a partly filled market order once from its reply', { tag: '@
     }
     return route.fallback()
   })
-  await page.goto(`/competitions/trade?contest=${contestId}`)
+  await page.goto(`/arena/trade?contest=${contestId}`)
   const form = page.getByRole('form', { name: '대회 주문' })
   await form.getByRole('button', { name: '시장가', exact: true }).click()
   await form.getByRole('button', { name: '매수 주문', exact: true }).click()
@@ -118,20 +118,12 @@ test('Arena reports a partly filled market order once from its reply', { tag: '@
   expect(await notices()).toHaveLength(1)
 })
 
-test('switching the instrument clears the amount but keeps an order awaiting its result', async ({ page }) => {
+test('switching the instrument keeps an order awaiting its result', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const f = await fixture(page, { fill: 'full', lost: true })
   await page.route(`${api}/me/personal-account/products?**`, route => route.fulfill({ json: { items: [product, { ...product, id: 'nvda', assetId: 'NVDA', marketId: 'binance-nvda', code: 'NVDAUSDT', currency: 'USD', unit: 'share' }], nextCursor: null } }))
   await page.goto('/practice')
   const ticket = page.getByRole('form', { name: '개인 모의매매 주문' })
-  await ticket.getByRole('button', { name: '금액으로', exact: true }).click()
-  await page.locator('#personal-amount').fill('500000')
-  await page.locator('.terminal-instruments').getByRole('button', { name: /엔비디아/ }).click()
-  await expect(page.locator('#personal-amount')).toHaveValue('')
-
-  // An unknown outcome stays resendable across a switch.
-  await page.locator('.terminal-instruments').getByRole('button', { name: /삼성전자/ }).click()
-  await ticket.getByRole('button', { name: '수량으로', exact: true }).click()
   await ticket.getByRole('button', { name: '시장가', exact: true }).click()
   await ticket.getByRole('button', { name: '매수 주문', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
@@ -153,7 +145,7 @@ test('a practice limit order over the open-order cap is refused and nothing is k
   await page.getByRole('group', { name: '주문하기' }).getByRole('button', { name: '매수' }).click()
   const sheet = page.locator('.mobile-order-sheet')
   await sheet.getByRole('button', { name: '지정가', exact: true }).click()
-  await sheet.getByLabel(/주문가격/).fill('100')
+  await sheet.getByLabel(/주문 가격/).fill('100')
   await sheet.getByRole('button', { name: '매수 주문', exact: true }).click()
   await page.getByRole('dialog').last().getByRole('button', { name: '주문', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText(openLimitMessage)
@@ -177,10 +169,10 @@ test('an Arena limit order over the open-order cap is refused and nothing is kep
     if (path.endsWith('/spot-limit-orders') && request.method() === 'POST') { posts++; return route.fulfill({ status: 409, json: { code: 'OPEN_ORDER_LIMIT_REACHED' } }) }
     return route.fallback()
   })
-  await page.goto(`/competitions/trade?contest=${contestId}`)
+  await page.goto(`/arena/trade?contest=${contestId}`)
   const form = page.getByRole('form', { name: '대회 주문' })
   await form.getByRole('button', { name: '지정가', exact: true }).click()
-  await form.getByLabel(/주문가격/).fill('100')
+  await form.getByLabel(/주문 가격/).fill('100')
   await form.getByRole('button', { name: '매수 주문', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: '주문', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText(openLimitMessage)

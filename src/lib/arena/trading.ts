@@ -6,9 +6,9 @@ import { placeArenaOrder } from './arena-notices'
 import type { Reserved, ReservedRequest } from '../trading/reserved-order'
 export const tradingPath = (id: string) => `/me${competitionPath(id)}`
 export type Position = { productRuleId: string; code: string; instrumentId: string; currency: string; unit: string; quantity: string; reservedQuantity: string; availableQuantity: string }
-export type OrderBase = { clientKey: string; productRuleId: string; side: 'buy' | 'sell'; quantity: string; mode: 'simulation'; autoFx?: { quoteId: string; maxDebitAmount: string } }
-export type MarketOrder = OrderBase & { type: 'market'; timeInForce: 'IOC'; worstPrice?: string; expiresAt?: string }
-export type LimitOrder = OrderBase & ReservedRequest & { timeInForce: 'GTC'; limitPrice: string }
+type OrderBase = { clientKey: string; productRuleId: string; side: 'buy' | 'sell'; quantity: string; mode: 'simulation'; autoFx?: { quoteId: string; maxDebitAmount: string } }
+type MarketOrder = OrderBase & { type: 'market'; timeInForce: 'IOC'; worstPrice?: string; expiresAt?: string }
+type LimitOrder = OrderBase & ReservedRequest & { timeInForce: 'GTC'; limitPrice: string }
 export type PendingOrder = { kind: 'market'; body: MarketOrder } | { kind: 'limit'; body: LimitOrder }
 export type IocReceipt = { executionId?: string | null; id: string; productRuleId: string; side: string; requestedQuantity: string; filledQuantity: string; cancelledQuantity: string; currency: string; price: string; status: string; reason: string | null; createdAt: string; conversion?: { id: string; fromCurrency: string; toCurrency: string; debitedAmount: string; feeAmount: string; creditedAmount: string } | null }
 export type LimitReceipt = { reserved?: Reserved | null; cancelReason?: string | null; id: string; sequence: number; productRuleId: string; side: string; quantity: string; remainingQuantity: string; filledQuantity: string; cancelledQuantity: string; limitPrice: string; currency: string; status: string; expiresAt: string; createdAt: string; conversion?: IocReceipt['conversion'] }

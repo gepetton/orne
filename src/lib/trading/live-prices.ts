@@ -11,7 +11,7 @@ export type LivePrice = { price: Decimal | null; rate: Decimal | null }
 /** `seed`: the server's exchange rate, used only until the first won quote. */
 export type Followed = { id: string; currency: string; inWon?: boolean; seed?: string | null }
 type Quote = Pick<LiveQuote, 'value' | 'currency' | 'asOf' | 'pricing'>
-export type QuoteSource = { get: (id: string) => Quote; subscribe: (id: string, listener: () => void) => () => void }
+type QuoteSource = { get: (id: string) => Quote; subscribe: (id: string, listener: () => void) => () => void }
 
 const empty: LivePrice = { price: null, rate: null }
 

@@ -5,10 +5,11 @@ import { MarketDataProvider } from '../../lib/market/context'
 import { domesticMarketInstrument } from '../../lib/market/domestic-stock-quotes'
 import { MarketContext } from '../../lib/market/state'
 import { holdingQuoteId } from '../../lib/personal/live-holdings'
-import { HoldingChartContext, LivePricesProvider, useLivePrice } from '../../lib/trading/use-live-prices'
-import { HoldingCells, MobileHoldingPrice, MobileHoldingValue, type HoldingAmounts } from '../../shared/trading/HoldingValues'
+import { HoldingChartContext, LivePricesProvider, useLivePrice, useLivePrices } from '../../lib/trading/use-live-prices'
+import { HoldingRailRow, useHeldOrder, type HoldingRailRowProps } from '../../shared/trading/HoldingRail'
+import { MobileHoldingPrice, MobileHoldingValue, type HoldingAmounts } from '../../shared/trading/HoldingValues'
 
-export type ArenaHoldingProps = {
+type ArenaHoldingProps = {
   snapshot?: AccountValuation; rule: string; instrumentId: string; currency: string; quantity: string
   priceTick?: string | null; cost?: Decimal; average?: string | null; halted?: HaltedLeg
 }
@@ -40,6 +41,15 @@ function useAmounts({ snapshot, rule, instrumentId, currency, quantity, cost, ha
     pnl: pnl?.toFixed(), percent: pnl && cost ? pnl.div(cost).mul(100).toFixed() : null }
 }
 
-export function ArenaHoldingCells(props: ArenaHoldingProps) { return <HoldingCells average={props.average} {...useAmounts(props)} /> }
+type RailRow = { value: ArenaHoldingProps } & Omit<HoldingRailRowProps, 'amounts' | 'average' | 'halted' | 'position'>
+function ArenaHoldingRailRow({ value, ...row }: RailRow & { position: number }) {
+  return <HoldingRailRow {...row} average={value.average} halted={value.halted} amounts={useAmounts(value)} />
+}
+export function ArenaHoldingRailRows({ rows }: { rows: RailRow[] }) {
+  const price = useLivePrices()
+  const held = useHeldOrder(rows, ({ value }) => `${value.rule} ${value.quantity}`,
+    ({ value }) => arenaHolding(value.snapshot, value.rule, value.quantity, value.currency, price(holdingQuoteId(value)))?.krw?.toFixed())
+  return held.map((row, position) => <ArenaHoldingRailRow key={row.value.rule} {...row} position={position} />)
+}
 export function ArenaMobileHoldingValue(props: ArenaHoldingProps) { return <MobileHoldingValue {...useAmounts(props)} /> }
 export function ArenaMobileHoldingPrice(props: ArenaHoldingProps) { return <MobileHoldingPrice {...useAmounts(props)} /> }

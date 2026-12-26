@@ -46,14 +46,35 @@ type OrderRecordProps = {
   notes?: ReactNode
   cancelling?: boolean; cancelDisabled?: boolean; onCancel?: () => void
   onDetail?: () => void; detail?: ReactNode
+  /** In the width of the order ticket, whose list is of one instrument and does not name it. */
+  ticket?: boolean
 }
 
 /** One order in the practice and Arena lists: what was ordered on the left, its price, size and state on the right. */
-export function OrderRecord({ icon = 'market-index', name, onOpenChart, side, label, method, createdAt, currency, unit, priceTick, quantityStep, quantity, limitPrice, inputAmount, filledAmount, filledQuantity = '0', remainingQuantity = '0', cancelledQuantity = '0', status, notes, cancelling = false, cancelDisabled = false, onCancel, onDetail, detail }: OrderRecordProps) {
+export function OrderRecord({ icon = 'market-index', name, onOpenChart, side, label, method, createdAt, currency, unit, priceTick, quantityStep, quantity, limitPrice, inputAmount, filledAmount, filledQuantity = '0', remainingQuantity = '0', cancelledQuantity = '0', status, notes, cancelling = false, cancelDisabled = false, onCancel, onDetail, detail, ticket = false }: OrderRecordProps) {
   const sideName = side && (side === 'BUY' ? '매수' : '매도')
   const filled = Number(filledQuantity) > 0
   const amount = inputAmount ?? (limitPrice != null ? new Money(limitPrice).mul(quantity).toFixed() : null)
   const step = quantityStep ?? null
+  const partial = (filled && !new Money(filledQuantity).eq(quantity) || Number(cancelledQuantity) > 0) && <small>체결 <CompactAmount value={filledQuantity} quantityStep={step} unit="" /> 대기 <CompactAmount value={remainingQuantity} quantityStep={step} unit="" /> 취소 <CompactAmount value={cancelledQuantity} quantityStep={step} unit="" /></small>
+  const limit = inputAmount && <small>금액 상한 <CompactAmount value={inputAmount} unit={currency} /></small>
+  if (ticket) {
+    // Here a waiting order has a button that says 취소, so one that was cancelled says it is done.
+    return <li className="grid-cols-1! gap-1! py-2.5! text-[13px] leading-[18px]">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <span className="font-semibold">{sideName ? <span className="activity-side" data-side={side}>{sideName}</span> : label} <CompactAmount value={quantity} quantityStep={step} unit={unit} /></span>
+        {limitPrice != null ? <span><span className="activity-order-price-label">주문가 </span><CompactAmount value={limitPrice} priceTick={priceTick ?? null} unit={currency} /></span>
+          : filled && filledAmount && <span><span className="activity-order-price-label">체결 금액 </span><WhenSeen>{filledAmount}</WhenSeen></span>}
+      </div>
+      <div className="activity-record-value flex flex-wrap items-baseline justify-between gap-x-2 text-[12px]! text-(--terminal-muted) [&_small]:mt-0! [&_small]:text-[12px]!">
+        <span>{method && <>{method} </>}<RecordTime value={createdAt} /></span>
+        <span className="ml-auto flex items-baseline">{status && <span>{status === '취소' ? '취소됨' : status}</span>}
+          {onCancel && <button className="activity-action ml-1.5 inline-flex h-[26px]! min-h-0! items-center rounded-md border! border-(--orne-border-11)! px-2! font-semibold text-(--ob-text)" type="button" aria-label="주문 취소" disabled={cancelling || cancelDisabled} onClick={onCancel}>{cancelling ? '취소 중' : '취소'}</button>}
+          {detail}{filled && sideName && onDetail && <TradeDetailButton name={name} side={sideName} onClick={onDetail} />}</span>
+      </div>
+      <div className="empty:hidden [&_small]:mt-0!">{notes}{partial}{limit}</div>
+    </li>
+  }
   const heading = <><HomeAssetIcon symbol={icon} size={28} /><span><strong>{name}</strong><small>
     <span className="activity-order-direction">
       {amount != null && currency ? <><CompactAmount value={amount} unit={currency} />{' '}</> : filled && filledAmount && <WhenSeen>{filledAmount}</WhenSeen>}
@@ -70,8 +91,8 @@ export function OrderRecord({ icon = 'market-index', name, onOpenChart, side, la
       </div>
       {notes}
       {(status || onCancel) && <small>{status && <span>{status}</span>}{onCancel && <button className="activity-action" type="button" disabled={cancelling || cancelDisabled} onClick={onCancel}>{cancelling ? '취소 중' : '주문 취소'}</button>}</small>}
-      {(filled && !new Money(filledQuantity).eq(quantity) || Number(cancelledQuantity) > 0) && <small>체결 <CompactAmount value={filledQuantity} quantityStep={step} unit="" /> 대기 <CompactAmount value={remainingQuantity} quantityStep={step} unit="" /> 취소 <CompactAmount value={cancelledQuantity} quantityStep={step} unit="" /></small>}
-      {inputAmount && <small>금액 상한 <CompactAmount value={inputAmount} unit={currency} /></small>}
+      {partial}
+      {limit}
       {detail}
       {filled && sideName && onDetail && <TradeDetailButton name={name} side={sideName} onClick={onDetail} />}
     </div>

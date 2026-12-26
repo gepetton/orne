@@ -6,16 +6,17 @@ import { ArenaPublicLeaderboard } from './ArenaPublicLeaderboard'
 import { ArenaRules } from './ArenaRules'
 import { useArenaBoardFacts } from './arena-board-facts'
 import '../../shared/ui/feature-layout.css'
+import { arenaPath, arenaTradePath } from '../../lib/site/page-paths'
 import './arena-page.css'
 
 export function CompetitionsPage({ signedIn, backgroundOnly = false }: { signedIn: boolean; backgroundOnly?: boolean }) {
   const [params] = useSearchParams()
   const selected = params.get('contest')
   const query = useCompetition(selected)
-  if (!backgroundOnly && ['trade', 'portfolio'].includes(params.get('view') || '')) return <Navigate replace to={selected ? tradeHref(selected) : '/competitions/trade'} />
+  if (!backgroundOnly && ['trade', 'portfolio'].includes(params.get('view') || '')) return <Navigate replace to={selected ? tradeHref(selected) : arenaTradePath} />
   return <div className="feature-page arena-page w-full">
     <h1 className="sr-only">Arena</h1>
-    {query.loading ? null : query.error ? <div className="feature-empty text-center [background:var(--ob-feature-panel)]" role="alert"><p>{query.error}</p><button className="feature-button whitespace-nowrap" onClick={query.reload}>다시 시도</button> <Link to="/competitions">현재 대회 보기</Link></div> : query.competition ? <ArenaWorkspace key={`${query.competition.id}:${query.memberId ?? 'public'}`} competition={query.competition} signedIn={signedIn} /> : <div className="feature-empty text-center [background:var(--ob-feature-panel)]"><h2>현재 공개된 월간 대회가 없어요.</h2><p>대회가 공개되면 여기에서 참가할 수 있어요.</p></div>}
+    {query.loading ? null : query.error ? <div className="feature-empty text-center [background:var(--ob-feature-panel)]" role="alert"><p>{query.error}</p><button className="feature-button whitespace-nowrap" onClick={query.reload}>다시 시도</button> <Link to={arenaPath}>현재 대회 보기</Link></div> : query.competition ? <ArenaWorkspace key={`${query.competition.id}:${query.memberId ?? 'public'}`} competition={query.competition} signedIn={signedIn} /> : <div className="feature-empty text-center [background:var(--ob-feature-panel)]"><h2>현재 공개된 월간 대회가 없어요.</h2><p>대회가 공개되면 여기에서 참가할 수 있어요.</p></div>}
   </div>
 }
 function ArenaWorkspace({ competition: c, signedIn }: { competition: Competition; signedIn: boolean }) {

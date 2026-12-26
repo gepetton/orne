@@ -43,7 +43,7 @@ async function fxFixture(page: Page, options: { lost?: boolean; unavailable?: bo
     }
     return route.fallback()
   })
-  await page.goto(`/competitions/trade?contest=${contestId}`)
+  await page.goto(`/arena/trade?contest=${contestId}`)
   await expect(page.getByRole('form', { name: '대회 주문' })).toBeVisible()
   return { posted, orderBodies, previews, manualReads, quoteReads }
 }
@@ -154,7 +154,7 @@ test('a changed debit limit needs a fresh quote and a new confirmation', async (
 test('a USD limit buy uses the reservation preview and confirms its exact KRW cap', async ({ page }) => {
   const f = await fxFixture(page)
   await page.getByRole('button', { name: '지정가', exact: true }).click()
-  await page.getByLabel(/^주문가격/).fill('11.123456789')
+  await page.getByLabel(/^주문 가격/).fill('11.123456789')
   await page.getByRole('button', { name: '매수 주문', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('원화 최대 출금액1,500원')

@@ -20,10 +20,10 @@ import { apiOrigin, authClient } from '../auth/client'
 import { authStore } from '../auth/session'
 import { MemberApiError } from '../account/api'
 
-export type PrivateNotice = 'live' | 'down' | 'resync' | 'order' | 'fill' | 'position' | 'financial' | 'command'
+type PrivateNotice = 'live' | 'down' | 'resync' | 'order' | 'fill' | 'position' | 'financial' | 'command'
 /** `data` is the committed record a notice carries, such as the practice order of an `order` or `fill` notice; for `command` it is the request's `{ clientKey }`. */
 type Listener = (notice: PrivateNotice, data?: unknown) => void
-export type OrderScope = 'personal' | 'arena'
+type OrderScope = 'personal' | 'arena'
 type Reply = { resolve: (value: Record<string, unknown>) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
 
 const format = 1

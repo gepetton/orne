@@ -24,23 +24,24 @@ for (const width of [390, 1440]) test(`practice values a dollar holding at the p
   })
   await page.setViewportSize({ width, height: 900 })
   await page.goto('/practice')
-  const row = page.locator(width === 390 ? '.mobile-holdings li' : '.activity-holding-rows tr')
-  const total = width === 390 ? page.locator('.mobile-account-card') : page.getByLabel('전체 보유 평가')
-  await expect(row).toContainText('280,000원')
+  const row = page.locator(width === 390 ? '.mobile-holdings li' : '[aria-label="보유 수익률"] li')
+  const total = width === 390 ? page.locator('.mobile-account-card') : page.getByRole('region', { name: '내 계좌' })
+  // The phone puts won first; beside the chart a dollar holding stays in dollars.
+  if (width === 390) await expect(row).toContainText('280,000원')
   await expect(row).toContainText('$200.00')
   await expect(row).toContainText('+$20.00')
   await expect(row).toContainText(width === 390 ? '현재가 $100.00' : '$90.00')
-  await expect(row).toContainText('2주 · 예약 1주 · 매도 가능 1주 (매도 전용)')
+  await expect(row).toContainText(width === 390 ? '2주 · 예약 1주 · 매도 가능 1주 (매도 전용)' : '2주, 평균')
   await expect(total).toContainText('280,000원')
   await expect(total).toContainText('+30,000원')
-  // Nothing is wider than the screen or its table.
-  expect(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('.mobile-holdings, .activity-table-scroll')].every(element => element.scrollWidth <= element.clientWidth))).toBe(true)
+  // Nothing is wider than the screen or its list.
+  expect(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('.mobile-holdings, .terminal-market')].every(element => element.scrollWidth <= element.clientWidth))).toBe(true)
   const texts = async () => [await row.innerText(), await total.innerText()]
   const before = await texts(), first = reads
   await page.evaluate(() => {
     const seen: string[] = []
     Object.assign(window, { seen })
-    for (const element of document.querySelectorAll('.mobile-holding-value, .activity-holding-rows td, .mobile-account-value, .activity-summary dd'))
+    for (const element of document.querySelectorAll('.mobile-holding-value, [aria-label="보유 수익률"] li, .mobile-account-value, [aria-label="내 계좌"] p'))
       new MutationObserver(() => seen.push(element.textContent ?? '')).observe(element, { childList: true, subtree: true, characterData: true })
   })
   await expect.poll(() => reads, { timeout: 20000 }).toBeGreaterThan(first)
@@ -62,7 +63,7 @@ for (const width of [390, 1440]) test(`practice says holdings are left out only 
     reporting: { status: 'unavailable', rate: '1400', netProceedsKrw: null, unrealizedNetKrw: null, assetPnlKrw: null, fxPnlKrw: null, history: { remainingBasisKrw: '250000' } } }], nextCursor: null } }))
   await page.setViewportSize({ width, height: 900 })
   await page.goto('/practice')
-  const total = page.locator(width === 390 ? '.mobile-account-card' : '.activity-summary-header')
+  const total = page.locator(width === 390 ? '.mobile-account-card' : '[aria-label="내 계좌"]')
   const note = total.getByText('일부 종목은 시세를 확인하지 못해 빠져 있어요.')
   await expect(total).toContainText('280,000원')
   await expect(note).toHaveCount(0)
@@ -71,7 +72,7 @@ for (const width of [390, 1440]) test(`practice says holdings are left out only 
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await expect(total).toContainText('111,000원')
   await expect(note).toBeVisible()
-  await expect(page.locator(width === 390 ? '.mobile-holdings li' : '.activity-holding-rows tr')).toHaveCount(1)
+  await expect(page.locator(width === 390 ? '.mobile-holdings li' : '[aria-label="보유 수익률"] li:has(strong)')).toHaveCount(1)
 })
 
 for (const width of [390, 1440]) test(`Arena values holdings the same way and adds the cash (${width}px)`, async ({ page }) => {
@@ -87,14 +88,14 @@ for (const width of [390, 1440]) test(`Arena values holdings the same way and ad
     valuation: { status: 'available', reason: null, equityKrw: '1111', exits: [{ ruleId: arenaProduct.id, marketId: tsla.marketId, currency: 'USD', quantity: '2', exitPrice: '99', exitFee: '1', netProceeds: '197', kind: 'spot', exitSide: 'sell' }],
       currencies: [{ currency: 'KRW', cashBeforeExits: '99000000', fxRate: '1', fxFeeRate: '0', fxExpiresAt: null }, { currency: 'USD', cashBeforeExits: '10', fxRate: '1300', fxFeeRate: '0', fxExpiresAt: null }] } } }))
   await page.setViewportSize({ width, height: 900 })
-  await page.goto(`/competitions/trade?contest=${contestId}`)
-  const row = page.locator(width === 390 ? '.mobile-holdings li' : '.activity-holding-rows tr')
-  await expect(row).toContainText('280,000원')
-  for (const text of ['$200.00', '+$20.00', width === 390 ? '현재가 $100.00' : '$89.00', '예약 1', '매도 가능 1', '$100.00']) await expect(row).toContainText(text)
-  // Nothing is wider than the screen or its table.
-  expect(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('.mobile-holdings, .activity-table-scroll')].every(element => element.scrollWidth <= element.clientWidth))).toBe(true)
+  await page.goto(`/arena/trade?contest=${contestId}`)
+  const row = page.locator(width === 390 ? '.mobile-holdings li' : '[aria-label="보유 수익률"] li')
+  if (width === 390) await expect(row).toContainText('280,000원')
+  for (const text of ['$200.00', '+$20.00', ...(width === 390 ? ['현재가 $100.00', '예약 1', '매도 가능 1'] : ['$89.00'])]) await expect(row).toContainText(text)
+  // Nothing is wider than the screen or its list.
+  expect(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('.mobile-holdings, .terminal-market')].every(element => element.scrollWidth <= element.clientWidth))).toBe(true)
   // 99,000,000 + $10 × 1,400 + 280,000.
-  await expect(page.locator(width === 390 ? '.mobile-account-card' : '.arena-equity')).toContainText('99,294,000원')
+  await expect(page.locator(width === 390 ? '.mobile-account-card' : '[aria-label="내 계좌"]')).toContainText('99,294,000원')
 })
 
 for (const width of [390, 1440]) test(`a domestic stock is worth the price orders fill at, the same in practice and Arena, not its display price (${width}px)`, async ({ page, context }) => {
@@ -103,14 +104,14 @@ for (const width of [390, 1440]) test(`a domestic stock is worth the price order
   const quote = { url: '**/instruments/reference-prices?**', answer: (url: string) => ({ items: new URL(url).searchParams.getAll('item').map(key => ({
     key, currency: key.split('|')[1], value: '103000', status: 'single_market', reasons: [], asOf: new Date().toISOString() })) }) }
   const samsung = { marketId: 'binance-samsung', instrumentId: 'binance:SAMSUNGUSDT', currency: 'KRW', unit: 'contract' }
-  const rowOf = (target: typeof page) => target.locator(width === 390 ? '.mobile-holdings li' : '.activity-holding-rows tr')
+  const rowOf = (target: typeof page) => target.locator(width === 390 ? '.mobile-holdings li' : '[aria-label="보유 수익률"] li')
   const prepare = async (target: typeof page) => {
     await target.route(quote.url, route => route.fulfill({ json: quote.answer(route.request().url()) }))
     await mockDomesticStocks(target, display)
     await mockDomesticStockStream(target, display)
     await target.setViewportSize({ width, height: 900 })
   }
-  const amounts = ['206,000원', '+6,000원', '+3.00%', '103,000원']
+  const amounts = ['206,000원', '+6,000원', '+3.00%', ...(width === 390 ? ['103,000원'] : [])]
 
   await fixture(page, { fill: 'full' })
   await prepare(page)
@@ -134,12 +135,12 @@ for (const width of [390, 1440]) test(`a domestic stock is worth the price order
   await arena.route(`${path}/net-liquidation`, route => route.fulfill({ json: { competitionId: contestId, competitionStatus: 'running', reportingCurrency: 'KRW', evaluatedAt: new Date().toISOString(),
     valuation: { status: 'available', reason: null, equityKrw: '1111', exits: [{ ruleId: arenaProduct.id, marketId: samsung.marketId, currency: 'KRW', quantity: '2', exitPrice: '102500', exitFee: '0', netProceeds: '205000', kind: 'spot', exitSide: 'sell' }],
       currencies: [{ currency: 'KRW', cashBeforeExits: '99000000', fxRate: '1', fxFeeRate: '0', fxExpiresAt: null }] } } }))
-  await arena.goto(`/competitions/trade?contest=${contestId}`)
+  await arena.goto(`/arena/trade?contest=${contestId}`)
   // The display price has arrived, for the instrument that is held and open in the chart; a phone shows it in the list.
   const shown = arena.locator(width === 390 ? '.terminal-instrument-quote [data-price-value]' : '.terminal-current-quote [data-price-value]').first()
   await expect(shown).toHaveAttribute('data-price-value', '100000')
   for (const text of amounts) await expect(rowOf(arena)).toContainText(text)
-  await expect(arena.locator(width === 390 ? '.mobile-account-card' : '.arena-equity')).toContainText('99,206,000원')
+  await expect(arena.locator(width === 390 ? '.mobile-account-card' : '[aria-label="내 계좌"]')).toContainText('99,206,000원')
   await expect(shown).toHaveAttribute('data-price-value', '100000')
 })
 

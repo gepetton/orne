@@ -9,14 +9,14 @@ export function limitPriceError(product: OrderPriceFilters, price: string, quant
   }
   return null
 }
-export const orderPriceErrors = {
+const orderPriceErrors = {
   ORDER_QUANTITY_STEP_MISMATCH: '상품의 수량 단위에 맞게 입력해 주세요.',
   ORDER_ABOVE_MAX_QUANTITY: '현재 주문방법의 최대 수량을 초과했어요.',
   ORDER_BELOW_MIN_QUANTITY: '현재 주문방법의 최소 수량보다 작아요.',
   ORDER_PRICE_TICK_MISMATCH: '상품의 가격 단위에 맞게 지정가를 입력해 주세요.',
   // Halted instruments refuse new orders; open orders can still be cancelled. No promise of reopening.
   MARKET_HALTED: '지금은 거래가 정지된 종목이에요. 걸어 둔 주문은 취소할 수 있어요.',
-  ORDER_BELOW_MIN_NOTIONAL: '최소 주문금액보다 작아요. 주문 수량 또는 금액을 확인해 주세요.',
+  ORDER_BELOW_MIN_NOTIONAL: '최소 주문금액보다 작아요. 주문 수량과 가격을 확인해 주세요.',
   // The server caps open limit orders at 100 per account (practice) or participant (Arena); 409, nothing taken.
   OPEN_ORDER_LIMIT_REACHED: '대기 중인 지정가 주문은 100개까지 걸 수 있어요. 기존 주문을 취소한 뒤 다시 주문해 주세요.',
   RESERVED_PRICE_ALREADY_REACHED: '이미 감시 가격에 닿았어요. 감시 가격을 다시 정해 주세요.',
@@ -35,7 +35,9 @@ export function quantityError(product: QuantityProduct, quantity: string, type: 
   const q = new Exact(quantity)
   const min = type === 'market' ? product.marketMinQuantity : product.minQuantity
   const max = type === 'market' ? product.marketMaxQuantity ?? product.maxQuantity : product.maxQuantity
-  if (!q.gt(0) || !q.mod(product.quantityStep).isZero()) return `수량은 ${product.quantityStep} 단위로 입력해 주세요.`
+  // A fraction only comes from selling the whole of a holding.
+  const step = Exact.max(1, product.quantityStep)
+  if (!q.gt(0) || q.isInteger() && !q.mod(step).isZero()) return `수량은 ${step.toFixed()} 단위로 입력해 주세요.`
   if (q.gt(max)) return `${type === 'market' ? '시장가' : '지정가'} 최대 주문 수량 ${max} 이하로 입력해 주세요.`
   if (!reducing && min != null && q.lt(min)) return `${type === 'market' ? '시장가' : '지정가'} 최소 주문 수량 ${min} 이상으로 입력해 주세요.`
   return null

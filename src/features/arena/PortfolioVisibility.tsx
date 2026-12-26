@@ -2,8 +2,9 @@ import { InfoPopover } from '../../shared/ui/InfoPopover'
 import type { usePortfolioVisibility } from '../../lib/arena/use-portfolio-visibility'
 import './participant-popover.css'
 
-export function PortfolioVisibility({ visibility }: { visibility: ReturnType<typeof usePortfolioVisibility> }) {
-  return <div id="positions-visibility" className="arena-visibility-control text-right">
+/** `rail`: one line across the left column, with the switch at its end. */
+export function PortfolioVisibility({ visibility, rail = false }: { visibility: ReturnType<typeof usePortfolioVisibility>; rail?: boolean }) {
+  return <div id="positions-visibility" className={`arena-visibility-control ${rail ? '[&_.arena-visibility-actions]:flex [&_.price-guide-trigger]:min-h-9 [&_[role=switch]]:ml-auto [&_[role=switch]]:min-h-9' : 'text-right'}`}>
     <div className="arena-visibility-actions whitespace-nowrap text-(--terminal-muted)">
       <label htmlFor="positions-visibility-toggle">내 포지션 공개</label>
       <InfoPopover label="내 포지션 공개 안내" title="내 포지션 공개" hover iconOnly>

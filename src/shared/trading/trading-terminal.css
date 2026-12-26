@@ -4,12 +4,12 @@
   .arena-terminal { --terminal-line:var(--orne-border-03); --terminal-muted:var(--orne-text-39); font-variant-numeric:tabular-nums; }
   .terminal-workspace { display:grid; grid-template-columns:238px minmax(0,1fr) 304px; align-items:start; border-top:1px solid var(--terminal-line); border-bottom:1px solid var(--terminal-line); }
   .trading-terminal-page .terminal-workspace { border-top:0; }
-  .terminal-market { border-right:1px solid var(--terminal-line); padding:16px 12px 18px 0; }
+  .terminal-market { border-right:1px solid var(--terminal-line); padding:12px 12px 18px 0; }
 
   .terminal-market-label { @apply flex justify-between mt-5 mb-2 px-2 text-[10px]; }
   .terminal-market-label:first-child { margin-top:0; }
   @media (min-width:1024px) {
-    .trading-terminal-page .terminal-workspace { grid-template-columns:260px minmax(0,1fr) 304px; }
+    .trading-terminal-page .terminal-workspace { grid-template-columns:260px minmax(0,1fr) 304px; border-bottom:0; }
     .trading-terminal-page .arena-terminal .terminal-analysis { padding-block-end:8px; }
     .trading-terminal-page .arena-terminal .terminal-ticket {
       contain:size;
@@ -21,8 +21,7 @@
         flex:1 1 auto;
         min-block-size:0;
         overflow-y:auto;
-        scrollbar-width:thin;
-        scrollbar-gutter:stable;
+        margin-inline-end:calc(-1 * var(--side-gutter, 0px)); /* The bar stands outside, so the fields end where the button ends. */
       }
       & .personal-order-scroll .terminal-quantity:focus-within { outline-offset:-2px; }
       & > .terminal-submit { flex-shrink:0; margin-block-start:8px; }
@@ -30,7 +29,6 @@
       & .terminal-ticket-heading,
       & .terminal-order-sides,
       & .terminal-order-method { margin-bottom:8px; }
-      & .terminal-input-mode { margin-top:8px; }
       & .terminal-quantity-label { margin-bottom:6px; }
       & .terminal-estimate > div { padding-block:3px; }
     }
@@ -40,23 +38,13 @@
       padding-block-end:8px;
     }
     .trading-terminal-page .arena-terminal .terminal-market > .terminal-instruments {
-      flex:1 1 0;
-      min-block-size:0;
+      flex:1 0 0;
+      min-block-size:calc(var(--rows-kept, 0) * 56px);
       contain:size;
       overflow-y:auto;
       overscroll-behavior-y:contain;
-      scrollbar-width:thin;
-      scrollbar-gutter:stable;
-      scrollbar-color:transparent transparent;
-      &:is([data-scrolling=true], :has(:focus-visible), :active) { scrollbar-color:var(--orne-accent-47) transparent; }
     }
     .trading-terminal-page .arena-terminal .terminal-instruments:empty { display:none; }
-    .trading-terminal-page .arena-terminal .terminal-instruments button { min-height:66px; }
-    .trading-terminal-page .terminal-instruments::-webkit-scrollbar { width:6px; }
-    .trading-terminal-page .terminal-instruments::-webkit-scrollbar-track,
-    .trading-terminal-page .terminal-instruments::-webkit-scrollbar-corner { background:transparent; }
-    .trading-terminal-page .terminal-instruments::-webkit-scrollbar-thumb { background:transparent; border-radius:999px; }
-    .trading-terminal-page .terminal-instruments:is([data-scrolling=true], :has(:focus-visible), :active)::-webkit-scrollbar-thumb { background:var(--orne-accent-47); }
   }
   .terminal-instruments button { display:flex; align-items:center; gap:8px; width:100%; min-height:65px; padding:10px 8px; border-radius:6px; cursor:pointer; text-align:left; }
   .terminal-instruments button:hover { background:var(--orne-surface-02); }
@@ -83,10 +71,6 @@
   .terminal-order-sides button[aria-pressed=true] { background:white; box-shadow:0 1px 3px color-mix(in srgb, var(--orne-surface-52) 5.09803921569%, transparent); }
   .terminal-order-sides [data-side=buy][aria-pressed=true] { color:var(--orne-text-44); }
   .terminal-order-sides [data-side=sell][aria-pressed=true] { color:var(--orne-text-36); }
-  .terminal-input-mode { min-height:34px; padding:3px; margin-top:12px; margin-bottom:14px; }
-  .terminal-input-mode button { font-size:12px; padding:5px 0; }
-  .terminal-input-mode button[aria-pressed=true] { color:var(--ob-text); }
-  .terminal-input-mode button:focus-visible { outline:2px solid var(--orne-brand-steel); outline-offset:2px; }
   .terminal-order-method { display:flex; gap:16px; margin-bottom:16px; border-bottom:1px solid var(--terminal-line); }
   .terminal-order-method button { padding:0 0 9px; border-bottom:2px solid transparent; color:var(--terminal-muted); font-size:12px; font-weight:500; cursor:pointer; }
   .terminal-order-method button[aria-pressed=true] { border-bottom-color:var(--ob-text); color:var(--ob-text); font-weight:650; }
@@ -142,6 +126,38 @@
 
 /* Scope chart sizing to Arena; the asset detail chart keeps its existing controls and scale. */
 @layer feature-components{
+/* In a low column four instruments are enough, so the holdings above keep two and a half rows. */
+@container rail (max-height:807px) { .trading-terminal-page .arena-terminal .terminal-market > .terminal-instruments { min-block-size:calc(min(var(--rows-kept, 0), 4) * 56px); } }
+/* Beside the chart an instrument stands as a holding does: 56px, the name on the line of the price and its code on the line of the change. */
+@media (min-width:768px) {
+  .trading-terminal-page .terminal-instruments button { height:56px; min-height:0; padding-block:8px; }
+  .trading-terminal-page .terminal-instrument-name { display:grid; grid-template-columns:auto minmax(0, 1fr); column-gap:5px; }
+  .trading-terminal-page .terminal-instrument-heading strong { grid-column:1 / -1; line-height:20px; white-space:nowrap; overflow:hidden; }
+  .trading-terminal-page .terminal-instrument-name small { min-height:16px; margin-top:0; overflow:hidden; line-height:16px; text-overflow:ellipsis; white-space:nowrap; }
+  .trading-terminal-page .terminal-instruments .terminal-instrument-quote :is(.market-headline-quote, [data-quote-skeleton]) { gap:0; }
+  .trading-terminal-page .terminal-instruments .terminal-instrument-quote { min-height:36px; } /* A price without a change keeps to its line. */
+  .trading-terminal-page .terminal-instrument-quote .market-headline-value { line-height:20px; }
+  .trading-terminal-page .terminal-instrument-quote .market-featured-change { line-height:16px; }
+}
+/* The bar of the instruments shows while they scroll. */
+@media (min-width:1024px) { .trading-terminal-page .terminal-instruments:not([data-scrolling=true], :has(:focus-visible), :active) { --side-bar:transparent; } }
+/* The page fills the window up to the chat, or to its edge without one. The left column and the ticket keep their widths and the chart takes the rest. */
+@media (min-width:1024px) {
+  body:has(.trading-terminal-page .terminal-rail) { --trade-left:clamp(260px, 100vw - 1086px, 324px); --trade-gap:20px; } /* as wide as the space left of the chart */
+  body:has(.trading-terminal-page .terminal-rail) #main-content > .feature-page.trading-terminal-page {
+    --trade-start:calc(var(--trade-left) + 20px); --trade-end:calc(var(--rail-right, 0px) + var(--trade-gap) - 28px); /* the page stands 28px in already */
+    --trade-width:calc(100% - var(--trade-start) - var(--trade-end)); min-width:var(--trade-width); max-width:var(--trade-width); margin-inline:var(--trade-start) var(--trade-end);
+  }
+  /* The fixed column takes no room here: the whole page, with what it says over the chart, stands beside it. */
+  body:has(.trading-terminal-page .terminal-rail) .trading-terminal-page .terminal-workspace { grid-template-columns:0 minmax(0, 1fr) 304px; margin-left:-20px; }
+  body:has(.trading-terminal-page .terminal-rail) #root > .site-footer { --footer-start:calc(var(--trade-left) + 48px); padding-inline:var(--footer-start) max(var(--rail-right, 0px) + var(--trade-gap), 100% - var(--footer-start) - 1200px); } /* its text starts where the page does */
+}
+/* Wide: the left column stands at the very edge of the window. */
+@media (min-width:1537px) {
+  body:has(.trading-terminal-page .terminal-rail) { --trade-left:clamp(324px, 20.84vw, 400px); }
+  body:has(.trading-terminal-page .terminal-rail) #main-content > .feature-page.trading-terminal-page { --trade-start:calc(var(--trade-left) - 8px); }
+  body:has(.trading-terminal-page .terminal-rail) #root > .site-footer { --footer-start:calc(var(--trade-left) + 20px); }
+}
 .arena-terminal .candle-chart { margin-top:6px; }
 .arena-terminal .candle-canvas { height:calc(350px + var(--candle-extra-height, 0px)); }
 .arena-terminal .candle-chart:fullscreen .candle-canvas { height:calc(100dvh - 205px); }

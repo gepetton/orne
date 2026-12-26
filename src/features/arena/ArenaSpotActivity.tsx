@@ -3,7 +3,9 @@ import { CompactAmount } from '../../shared/trading/HoldingAmount'
 import { ActivityEmpty, OrderRecord } from '../../shared/trading/OrderRecord'
 import { ReservedCondition } from '../../shared/trading/ReservedCondition'
 import { unitPriceLabel } from '../../lib/currency'
-import { type ArenaHistoryOrder } from './ArenaOrderPages'
+import { type ArenaHistoryOrder, type EmptyOrders } from './ArenaOrderPages'
+import { OrderRows, type OrderPages } from '../../shared/trading/order-pages'
+import { noOrders } from '../../shared/trading/order-history-text'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
 import { hasNoRecords } from '../../lib/arena/history-display'
 import { ArenaSpotExecutionDetail } from './ArenaSpotExecutionDetail'
@@ -17,7 +19,6 @@ import { statusLabel, tradingError, tradingPath, type Execution, type ExecutionD
 import { arenaSpotUnit, isArenaOpeningProduct } from '../../lib/arena/product-universe'
 import { instrumentName, personalAsset } from '../../lib/personal/api'
 import { splitReasonNote } from '../../lib/trading/split'
-import './arena-terminal-activity.css'
 
 const reasonLabel = (reason: string) => reason === 'PRICE_PROTECTION' ? '가격 보호' : reason === 'LIQUIDITY_EXHAUSTED' ? '호가 수량 부족' : reason
 
@@ -28,7 +29,8 @@ function ExecutionAmount({ id, executionId, onRead }: { id: string; executionId:
   return data && <><CompactAmount value={data.grossAmount} unit={data.currency} />{' '}</>
 }
 
-export function SpotActivity({ history, id, revision, refresh, products, onOpenChart }: { onOpenChart: (rule: string) => void; history?: ArenaHistoryOrder[]; id: string; revision: number; refresh: () => void; products: Product[] }) {
+/** `rule` leaves the orders of one instrument, for the ticket; `empty` says what a page without one means. */
+export function SpotActivity({ history, empty, pages: orderPages, rule, ticket = false, id, revision, refresh, products, onOpenChart }: { onOpenChart?: (rule: string) => void; history?: ArenaHistoryOrder[]; empty?: EmptyOrders; pages?: OrderPages; rule?: string; ticket?: boolean; id: string; revision: number; refresh: () => void; products: Product[] }) {
   const listPoll = useArenaListPoll()
   const markets = useTradingPage<IocReceipt>(id, 'spot-orders', revision, false, listPoll, !history)
   const limits = useTradingPage<LimitReceipt>(id, 'spot-limit-orders', revision, true, listPoll, !history)
@@ -57,12 +59,13 @@ export function SpotActivity({ history, id, revision, refresh, products, onOpenC
     ...markets.items.map(order => ({ id: order.id, kind: 'market', order, executionId: order.executionId, name: name(order.productRuleId), date: order.createdAt, quantity: order.requestedQuantity, split: null })),
     ...executions.items.filter(e => !executionIds.has(e.id)).map(order => ({ id: order.id, kind: 'execution', order, executionId: order.id, name: namesByCode.get(order.code) ?? order.code, date: order.executedAt, quantity: order.quantity, split: null })),
   ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
-  const rows = history?.map(h => {
+  const code = products.find(product => product.id === rule)?.code
+  const rows = (history?.map(h => {
     const order = { id: h.orderId, productRuleId: h.productRuleId, side: h.side, status: h.status,
       filledQuantity: h.filledQuantity, cancelledQuantity: h.cancelledQuantity, currency: h.currency,
       ...(h.type === 'limit' && h.limitPrice != null ? { limitPrice: h.limitPrice, remainingQuantity: h.remainingQuantity, reserved: h.reserved } : {}) }
     return { id: h.orderId, kind: h.type, order, executionId: h.executionId, name: instrumentName(h.instrumentId), date: h.createdAt, quantity: h.requestedQuantity, split: splitReasonNote(h.reason) }
-  }) ?? legacyRows
+  }) ?? legacyRows).filter(({ order }) => !rule || ('productRuleId' in order ? order.productRuleId === rule : order.code === code))
   const selected = rows.find(row => row.id === selection?.id && row.kind === selection.kind)
   const selectedOrder = selected?.order
   const selectedProduct = selectedOrder && ('productRuleId' in selectedOrder ? products.find(p => p.id === selectedOrder.productRuleId && p.currency === selectedOrder.currency) : products.find(p => p.code === selectedOrder.code && p.currency === selectedOrder.currency))
@@ -70,9 +73,10 @@ export function SpotActivity({ history, id, revision, refresh, products, onOpenC
   const selectedAsset = selectedProduct && personalAsset(selectedProduct)
   const selectedUnit = selectedSource ? arenaSpotUnit(selectedSource) : selectedProduct ? arenaSpotUnit(selectedProduct) : ''
   const pages = [{ page: limits, label: '지정가 주문' }, { page: markets, label: '시장가 주문' }, { page: executions, label: '체결' }]
-  return <section className="min-h-36" aria-label="주문 내역" aria-busy={pages.some(({ page }) => page.loading)}>
+  const found = history ? empty : pages.some(({ page }) => page.loading || page.error) ? undefined : pages.some(({ page }) => page.next !== null) ? 'read-on' : 'none'
+  return <section className={ticket && history ? 'flex min-h-0 flex-1 flex-col' : 'min-h-36'} aria-label="주문 내역" aria-busy={pages.some(({ page }) => page.loading)}>
     {error && <p className="activity-error" role="alert">{error}</p>}
-    <ul className="activity-records">{rows.map(row => {
+    <OrderRows pages={orderPages}>{rows.map(row => {
       const o = row.order
       const product = 'productRuleId' in o ? products.find(p => p.id === o.productRuleId && p.currency === o.currency) : products.find(p => p.code === o.code && p.currency === o.currency)
       const source = history?.find(h => h.orderId === row.id && h.type === row.kind)
@@ -87,7 +91,7 @@ export function SpotActivity({ history, id, revision, refresh, products, onOpenC
       const reason = 'reason' in o && o.reason && Number(filledQuantity) === 0 ? reasonLabel(o.reason) : null
       const openDetail = () => setSelection({ id: row.id, kind: row.kind })
       return <OrderRecord key={row.kind + row.id} icon={product && personalAsset(product)?.icon} name={row.name}
-        onOpenChart={product && isArenaOpeningProduct(product) ? () => onOpenChart(product.id) : undefined}
+        onOpenChart={onOpenChart && product && isArenaOpeningProduct(product) ? () => onOpenChart(product.id) : undefined}
         side={ended ? undefined : openSide === 'BUY' || openSide === 'SELL' ? openSide : undefined} label={action(row)}
         method={ended ? undefined : reserved ? '예약' : row.kind === 'limit' ? '지정가' : row.kind === 'market' ? '시장가' : undefined}
         createdAt={row.date} currency={o.currency} unit={unit} priceTick={product?.priceTick} quantityStep={product?.quantityStep}
@@ -96,10 +100,12 @@ export function SpotActivity({ history, id, revision, refresh, products, onOpenC
         filledQuantity={filledQuantity} remainingQuantity={'remainingQuantity' in o ? o.remainingQuantity : '0'} cancelledQuantity={'cancelledQuantity' in o ? o.cancelledQuantity : '0'}
         status={status} notes={<>{'status' in o && <ReservedCondition status={o.status} reserved={reserved} currency={o.currency} priceTick={product?.priceTick} instrumentId={product?.instrumentId} />}{row.split && <small className="activity-split-note">{row.split}</small>}{reason && <small>{reason}</small>}</>}
         cancelling={busy === row.id} cancelDisabled={busy !== null} onCancel={waiting ? () => void cancel(row.id) : undefined}
-        onDetail={openDetail} detail={ended && <small><button className="activity-detail" type="button" onClick={openDetail}>상세보기</button></small>} />
-    })}</ul>
+        onDetail={openDetail} ticket={ticket} detail={ended && <small><button className="activity-detail" type="button" onClick={openDetail}>상세보기</button></small>} />
+    })}</OrderRows>
     {!history && pages.map(({ page, label }) => <TradingPageControl key={label} data={page} label={label} />)}
-    {!rows.length && pages.every(({ page }) => hasNoRecords(page)) && <ActivityEmpty title="주문 내역이 없습니다.">접수한 주문과 체결 결과를 여기에서 확인할 수 있어요.</ActivityEmpty>}
+    {!rows.length && (!rule ? pages.every(({ page }) => hasNoRecords(page)) && <ActivityEmpty title="주문 내역이 없습니다.">접수한 주문과 체결 결과를 여기에서 확인할 수 있어요.</ActivityEmpty>
+      : found === 'read-on' ? <ActivityEmpty title="여기까지는 이 종목의 주문이 없어요.">{history ? '다음' : '더 보기'}에서 이어서 볼 수 있어요.</ActivityEmpty>
+      : found && <ActivityEmpty title={noOrders} />)}
     {selected && <FeatureDialog title={selected.name + ' ' + action(selected) + ' 상세'} className="personal-receipt" onClose={() => setSelection(null)}>
       <div className="personal-receipt-body">
         {selected.executionId

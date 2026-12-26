@@ -55,8 +55,8 @@ export function useArenaCommandConfirmed(competitionId: string, clientKey: strin
 }
 
 /** REST order routes the server also takes on the socket (`order.place{scope:arena,kind}`). */
-export type ArenaPlaceKind = 'spot' | 'spot-limit'
-export type ArenaCancelKind = 'spot-limit'
+type ArenaPlaceKind = 'spot' | 'spot-limit'
+type ArenaCancelKind = 'spot-limit'
 
 /** Websocket when the member channel is signed in (same server path), REST otherwise. */
 export async function placeArenaOrder<T>(competitionId: string, kind: ArenaPlaceKind, restPath: string, order: unknown): Promise<T> {

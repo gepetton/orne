@@ -1,11 +1,11 @@
 import { memberApi, MemberApiError } from '../account/api'
 import { tradingPath } from './trading'
-export type FxMode = 'synthetic_replay' | 'market_reference'
-export type FxQuote = { id: string; mode: FxMode; fromCurrency: string; toCurrency: string; rate: string; feeRate: string; sourceAt: string; expiresAt: string }
-export type FxPreview = Omit<FxQuote, 'id'> & { quoteId: string; sourceAmount: string; feeAmount: string; debitedAmount: string; creditedAmount: string; feeMode: string }
+type FxMode = 'synthetic_replay' | 'market_reference'
+type FxQuote = { id: string; mode: FxMode; fromCurrency: string; toCurrency: string; rate: string; feeRate: string; sourceAt: string; expiresAt: string }
+type FxPreview = Omit<FxQuote, 'id'> & { quoteId: string; sourceAmount: string; feeAmount: string; debitedAmount: string; creditedAmount: string; feeMode: string }
 export type Conversion = FxPreview & { id: string; executedAt: string; endSettlement: boolean; roundingMode: string }
-export type FxCommand = { clientKey: string; quoteId: string; sourceAmount: string; mode: FxMode }
-export type PendingFx = { body: FxCommand; preview: FxPreview }
+type FxCommand = { clientKey: string; quoteId: string; sourceAmount: string; mode: FxMode }
+type PendingFx = { body: FxCommand; preview: FxPreview }
 export type AutoFxEstimate = { mode: FxMode | 'market_cross_reference'; quoteId: string; fromCurrency: string; toCurrency: string; rate: string; feeRate: string; sourceAvailable: string; requiredDebitAmount: string; feeAmount: string; creditedAmount: string; sourceAt: string; expiresAt: string; sourceSufficient: boolean }
 export const readFxQuote = (id: string, fromCurrency: string, toCurrency: string) => memberApi<FxQuote>(`${tradingPath(id)}/fx-quotes?${new URLSearchParams({ fromCurrency, toCurrency })}`)
 export const fxError = (error: unknown) => {
