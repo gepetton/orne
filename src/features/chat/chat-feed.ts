@@ -11,8 +11,10 @@ import type { ChatMessage } from './chat-types'
  * replaces the list. Frames that arrive during a read only raise `behind`, and the same read loop
  * then fetches up to it, so nothing is applied out of order. A hidden page drops the subscription.
  */
-export type ChatFeedState = { status: 'loading' | 'ready' | 'failed'; messages: ChatMessage[]; hasOlder: boolean; locked: boolean; slowSeconds: number }
-const initial: ChatFeedState = { status: 'loading', messages: [], hasOlder: false, locked: false, slowSeconds: 0 }
+export type ChatFeedState = { status: 'loading' | 'ready' | 'failed'; messages: ChatMessage[]; hasOlder: boolean; locked: boolean; slowSeconds: number
+  /** How many connections follow the room now; null while that is not known. */
+  viewers: number | null }
+const initial: ChatFeedState = { status: 'loading', messages: [], hasOlder: false, locked: false, slowSeconds: 0, viewers: null }
 
 const olderLimit = 50
 // Without a socket the room still opens from REST.
@@ -31,6 +33,7 @@ class ChatReadError extends Error {
 }
 const closedCodes = new Set(['FEATURE_CLOSED', 'CHAT_DISABLED'])
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value)
+const viewersOf = (frame: Entry) => isNumber(frame.viewers) && frame.viewers >= 0 ? frame.viewers : null
 
 function chatLine(entry: Entry): ChatMessage | null {
   const { id, seq, change, sender, text, data, at } = entry
@@ -96,6 +99,8 @@ export class ChatFeed {
     return () => { document.removeEventListener('visibilitychange', visibility); this.stop() }
   }
 
+  private watched(viewers: number | null) { if (viewers !== this.state.viewers) this.update({ viewers }) }
+
   private follow() {
     if (this.run || !apiOrigin) return
     const run = new AbortController()
@@ -111,17 +116,19 @@ export class ChatFeed {
     this.run?.abort()
     this.run = undefined
     this.working = false
+    this.watched(null)
   }
   private end() { this.stop(); this.onEnded() }
   private nextId() { return `c${++this.requests}` }
 
   private readonly sink: ChatSink = {
     open: send => { this.send = send; this.join() },
-    down: () => { this.send = undefined },
+    down: () => { this.send = undefined; this.watched(null) },
     frame: (type, frame) => {
       if (type === 'chat.ended') this.end()
       else if (type === 'chat.subscribed') {
         if (frame.re !== this.subscription) return
+        this.watched(viewersOf(frame))
         if (isNumber(frame.at)) this.behind = Math.max(this.behind, frame.at)
         if (this.mine !== null) this.check = true
         void this.pump()
@@ -130,7 +137,8 @@ export class ChatFeed {
         if (closedCodes.has(String(frame.code))) { this.end(); return }
         const run = this.run
         if (run) void pause(busyMs, run.signal).then(() => { if (!run.signal.aborted) this.join() })
-      } else if (type === 'chat.changes' && frame.room === 'main') {
+      } else if (type === 'chat.viewers' && frame.room === 'main') this.watched(viewersOf(frame))
+      else if (type === 'chat.changes' && frame.room === 'main') {
         const changes = changesOf(frame)
         if (changes) this.receive(changes)
       }

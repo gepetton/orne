@@ -57,7 +57,7 @@ function useChatMe(memberId: string | null) {
 }
 
 /** The live room while the component that calls this is on screen. Mount it only while the chat is open and visible. */
-export function useChat(): Omit<ChatRoomProps, 'draft'> {
+export function useChat(): { viewers: number | null; room: Omit<ChatRoomProps, 'draft'> } {
   const auth = useAuth()
   const memberId = auth.user?.member.id ?? null
   const { writable } = useChatAccess()
@@ -123,7 +123,7 @@ export function useChat(): Omit<ChatRoomProps, 'draft'> {
   const author = (message: ChatMessage) => encodeURIComponent(message.sender.id)
   const line = (message: ChatMessage) => `/me/chat/messages/${encodeURIComponent(message.id)}`
 
-  return {
+  return { viewers: room.viewers, room: {
     status: known ? room.status : 'loading', messages: known ? messages : [], signedIn: memberId !== null, authorId: me?.authorId ?? null, writer,
     hasOlder: room.hasOlder, onOlder: feed.older, onSend: send,
     onRemove: async message => {
@@ -149,5 +149,5 @@ export function useChat(): Omit<ChatRoomProps, 'draft'> {
       if (failure === null) { change({ hiddenAuthors: (hidden ?? []).filter(id => id !== message.sender.id) }); void refresh() }
       return failure
     },
-  }
+  } }
 }

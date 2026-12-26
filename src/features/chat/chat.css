@@ -105,12 +105,11 @@
   .chat-column .chat-side time { padding-bottom:1px; }
 }
 
-/* Beside practice and the Arena. The page stays where it is while the chat fits in its margin; short of room the list of instruments gives way first, then the chart. */
+/* Beside practice and the Arena. A page without the trading columns stays where it is while the chat fits in its margin; those are placed in trading-terminal.css. */
 body:has(.trade-chat[data-docked]) { --rail-right:286px; }
 @media (min-width:1537px) { body:has(.trade-chat[data-docked]) { --rail-right:clamp(302px, 50vw - 626px, 400px); } }
-body:has(.trade-chat[data-docked]) #main-content > .feature-page { max-width:min(1200px, 100% - var(--rail-right) + 12px); margin-right:max((100% - 1200px) / 2, var(--rail-right) - 12px); }
-body:has(.trade-chat[data-docked]) .site-footer { --footer-end:max((100% - 1200px) / 2, var(--rail-right) + 16px); padding-inline:max(28px, 100% - 1200px - var(--footer-end)) var(--footer-end); }
-body:has(.trade-chat[data-docked]) .trading-terminal-page .terminal-workspace { grid-template-columns:minmax(228px, 260px) minmax(min(520px, 100% - 532px), 1fr) 304px; }
+body:has(.trade-chat[data-docked]) #main-content > .feature-page { max-width:min(1200px, 100% - var(--rail-right)); margin-right:max((100% - 1200px) / 2, var(--rail-right)); }
+body:has(.trade-chat[data-docked]) .site-footer { --footer-end:max((100% - 1200px) / 2, var(--rail-right) + 28px); padding-inline:max(28px, 100% - 1200px - var(--footer-end)) var(--footer-end); }
 
 /* One line above the market on a phone, and the screen it opens. */
 .chat-strip { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; margin-bottom:8px; padding:0 8px 0 12px; border-radius:10px; background:var(--chat-bubble); font-size:13px; text-align:left; cursor:pointer; }

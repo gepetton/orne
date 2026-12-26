@@ -1,13 +1,28 @@
+/* The light of what is live: the market and the chat. */
+@keyframes live-dot { 50% { opacity:.3; } }
 @layer feature-components {
 /* The colours of what stands beside a page: the news and the chat of the market, the chat of practice and the Arena. */
-:is(.market-board, .trade-chat) {
+:is(.market-board, .market-sides, .trade-chat) {
   --board-panel: var(--ob-feature-card);
   --board-line: var(--orne-border-03);
   --board-hover: var(--orne-surface-04);
   --board-steel: var(--orne-brand-steel);
 }
-[data-theme='light'] :is(.market-board, .trade-chat) { --ob-text:var(--orne-surface-dark); --ob-text-muted:var(--orne-accent-59); --ob-market-up:var(--orne-rise-02); --ob-market-down:var(--orne-fall-02); }
-[data-theme='dark'] :is(.market-board, .trade-chat) { --board-line:var(--orne-border-31); --board-hover:color-mix(in srgb, var(--orne-paper) 5%, transparent); --board-steel:var(--orne-accent-41); }
+[data-theme='light'] :is(.market-board, .market-sides, .trade-chat) { --ob-text:var(--orne-surface-dark); --ob-text-muted:var(--orne-accent-59); --ob-market-up:var(--orne-rise-02); --ob-market-down:var(--orne-fall-02); }
+[data-theme='dark'] :is(.market-board, .market-sides, .trade-chat) { --board-line:var(--orne-border-31); --board-hover:color-mix(in srgb, var(--orne-paper) 5%, transparent); --board-steel:var(--orne-accent-41); }
+/* The market, the page of an asset, practice and the Arena scroll without a bar; only what stands beside them has one. */
+@media (min-width:1024px) {
+  html:has([data-market-page], .trade-chat) { scrollbar-width:none; }
+  html:has([data-market-page], .trade-chat)::-webkit-scrollbar { display:none; }
+}
+@media (hover:hover) and (pointer:fine) {
+  .side-scroll, .chat-column .chat-list { --side-bar:color-mix(in srgb, var(--orne-surface-27) 45%, transparent); --side-gutter:12px; scrollbar-gutter:stable; }
+  :is(.side-scroll, .chat-column .chat-list)::-webkit-scrollbar { width:12px; }
+  :is(.side-scroll, .chat-column .chat-list)::-webkit-scrollbar-track { background:transparent; }
+  :is(.side-scroll, .chat-column .chat-list)::-webkit-scrollbar-thumb { min-height:36px; border:solid transparent; border-width:0 4px 0 3px; border-radius:6px; background:var(--side-bar) padding-box; }
+  :is(.side-scroll, .chat-column .chat-list)::-webkit-scrollbar-thumb:is(:hover, :active) { --side-bar:color-mix(in srgb, var(--orne-surface-27) 95%, transparent); }
+  @supports not selector(::-webkit-scrollbar) { .side-scroll, .chat-column .chat-list { --side-gutter:8px; scrollbar-width:thin; scrollbar-color:var(--side-bar) transparent; } }
+}
 /* The round button of a folded chat stands clear of the last line of the page. */
 body:has([data-side-fold='chat'][aria-expanded='false']) .site-footer { padding-bottom:64px; }
 }

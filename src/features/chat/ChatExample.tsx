@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import type { ChatDraft } from './chat-draft'
 import { ChatRoom } from './ChatRoom'
@@ -17,7 +17,22 @@ const writers: Record<string, ChatWriter> = {
   restricted: closed('CHAT_RESTRICTED', '2026-12-27T06:00:00Z'), suspended: closed('MEMBER_SUSPENDED'), locked: closed('CHAT_ROOM_LOCKED'),
 }
 
-export default function ChatExample({ draft }: { draft?: ChatDraft }) {
+/** An example number that moves a little every 3 to 6 seconds. */
+function useExampleViewers(onViewers?: (viewers: number | null) => void) {
+  useEffect(() => {
+    let viewers = 128, timer: ReturnType<typeof setTimeout>
+    const next = () => {
+      onViewers?.(viewers)
+      viewers = Math.max(1, viewers + Math.floor(Math.random() * 9) - 4)
+      timer = setTimeout(next, 3000 + Math.random() * 3000)
+    }
+    next()
+    return () => { clearTimeout(timer); onViewers?.(null) }
+  }, [onViewers])
+}
+
+export default function ChatExample({ draft, onViewers }: { draft?: ChatDraft; onViewers?: (viewers: number | null) => void }) {
+  useExampleViewers(onViewers)
   const params = new URLSearchParams(useLocation().search)
   const talk = params.get('talk'), writer = writers[params.get('write') ?? ''] ?? { state: 'open' }
   const [messages, setMessages] = useState(talk === 'empty' ? [] : talk === 'few' ? exampleFew : exampleMessages)
