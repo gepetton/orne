@@ -1,4 +1,5 @@
 import Decimal from 'decimal.js'
+import { arenaPath, marketPath } from './site/page-paths'
 import { liveChange, liveNumber, marketPriceDecimals, type LiveQuote } from './market/api'
 import type { Candle, CandleInterval } from './candle-data'
 import { loadCanvasText } from './canvas-font'
@@ -16,7 +17,7 @@ export type ShareSnapshot = AssetShareSnapshot | AssetLinkSnapshot | Performance
 export const publicSite = new URL(import.meta.env.VITE_PUBLIC_SITE_URL || 'https://오르네.kr').origin
 export const shareClock = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 export function shareAssetLink(id: string, name: string, symbol: string): AssetLinkSnapshot {
-  return { kind: 'asset-link', id, name, symbol, url: new URL(`/markets/${encodeURIComponent(id)}`, publicSite).href, capturedAt: new Date().toISOString() }
+  return { kind: 'asset-link', id, name, symbol, url: new URL(marketPath(id), publicSite).href, capturedAt: new Date().toISOString() }
 }
 
 export function shareSnapshot(id: string, name: string, symbol: string, quote: LiveQuote, bars: Candle[], interval: CandleInterval, icon: string): AssetShareSnapshot {
@@ -42,7 +43,7 @@ export function practiceShareSnapshot(returnPercent: string, evaluatedAt: string
   return { kind: 'performance', id: 'practice', url: new URL('/practice', publicSite).href, label: '모의매매 보유 수익률', value: formatted, evaluatedAt, capturedAt: new Date().toISOString() }
 }
 export function arenaRankSnapshot(contestId: string, contestName: string, rank: number, evaluatedAt: string): PerformanceSnapshot {
-  const url = new URL('/competitions', publicSite)
+  const url = new URL(arenaPath, publicSite)
   url.searchParams.set('contest', contestId)
   url.searchParams.set('view', 'leaderboard')
   return { kind: 'performance', id: 'arena', label: `Arena ${contestName} 내 순위`, value: `${rank}위`, evaluatedAt,

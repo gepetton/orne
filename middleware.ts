@@ -8,10 +8,10 @@ import { isTemporaryMarketViewStatus } from './src/lib/market/domestic-stock-vie
 export const config = { runtime: 'nodejs' }
 const headers = { 'Cache-Control': 'no-store', 'Retry-After': '60' }
 const noIndex = { 'X-Robots-Tag': 'noindex, nofollow' }
-const privatePage = /^\/(?:admin|auth|login|signup|me|friends|saved|settings|practice|competitions|calendar|landing2?|maintenance\.html)(?:\/|$)/i
+const privatePage = /^\/(?:admin|auth|login|signup|me|friends|saved|settings|practice|arena|competitions|calendar|landing2?|maintenance\.html)(?:\/|$)/i
 export default async function middleware(request: Request) {
   const { pathname } = new URL(request.url)
-  if (pathname === '/robots.txt') return next()
+  if (pathname === '/robots.txt' || pathname === '/sitemap.xml') return next()
   const pageHeaders = privatePage.test(pathname) ? noIndex : undefined
   // Auth remains available, but /admin data and mutations still require server-side admin authorization.
   if (maintenanceAccessPath(pathname) || /^\/assets\/.+\.(?:js|css|png|svg|jpg|jpeg|webp|woff2?|webm|mp4)$|^\/tokens\/[a-z-]+\.css$/.test(pathname)) return next({ headers: pageHeaders })

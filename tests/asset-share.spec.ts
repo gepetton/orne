@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { arenaContest, arenaFixture, arenaSession, contestId } from './arena-fixture'
 import { quotePriceText } from './quote-price'
-const publicUrl = 'https://xn--950bq1nn2k.kr/markets/demo-aapl-usdc'
+const publicUrl = 'https://xn--950bq1nn2k.kr/markets/apple'
 const uploadedUrl = 'https://k.kakaocdn.net/dn/test/quote-card.png'
 type ShareTestWindow = Window & {
   kakaoCalls: unknown[]
@@ -66,7 +66,7 @@ async function market(page: Page, available = true) {
     return route.fulfill({ json: {} })
   })
   await mockKakao(page)
-  await page.goto('/markets/demo-aapl-usdc?tracking=private#unused')
+  await page.goto('/markets/apple?tracking=private#unused')
   await expect(page.getByRole('heading', { name: '애플', exact: true })).toBeVisible()
   if (available) await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('165,000')
 }
@@ -266,7 +266,7 @@ test('image generation failure retries', async ({ page }) => {
 test('SDK network failure exposes retry and clipboard remains usable', async ({ page }) => {
   await page.route('https://api.orne.test/**', r => r.fulfill({ status: 503, json: {} }))
   await page.route('https://t1.kakaocdn.net/**', r => r.abort())
-  await page.goto('/markets/demo-aapl-usdc')
+  await page.goto('/markets/apple')
   await page.getByRole('button', { name: '카카오톡 공유', exact: true }).click()
   await expect(page.locator('.asset-share-feedback[role="alert"]')).toContainText('불러오지 못했습니다')
   await page.getByRole('button', { name: '링크 복사', exact: true }).click()
@@ -307,7 +307,7 @@ test('Samsung shares five-minute candles from minute history and preserves daily
   await page.route('**/market-view/domestic-stock-history-ohlc', route => route.fulfill({
     contentType: 'text/html', body: `<section data-method="hyperliquid-krw-daily-ohlc-v2" data-live-from="2026-11-25" data-provisional-day="2026-11-25"><samp data-bars="${encoded}"></samp></section>`,
   }))
-  const path = '/markets/demo-smsn-usdc'
+  const path = '/markets/samsung-electronics'
   await page.goto(path)
   await expect.poll(stream.connections).toBe(1)
   const minute = Math.floor(await page.evaluate(() => Date.now()) / 300000) * 300 - 60
@@ -346,7 +346,7 @@ test('Samsung shares five-minute candles from minute history and preserves daily
   await expect(story.getByRole('img')).toHaveAttribute('alt', '삼성전자 스토리 미리보기')
   await expect(story.getByRole('link', { name: '이미지 저장' })).toBeVisible()
   expect(await page.evaluate(() => [...new Set((window as ShareTestWindow).storyText)])).toEqual([
-    '오르네', '삼성전자', 'SMSN', '오르네에서 종목 보기', 'https://오르네.kr/markets/demo-smsn-usdc',
+    '오르네', '삼성전자', 'SMSN', '오르네에서 종목 보기', 'https://오르네.kr/markets/samsung-electronics',
   ])
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: '링크 복사', exact: true }).click()
@@ -378,11 +378,11 @@ test('practice shares only the captured holdings return and a public link', asyn
     netReturnPercent,
   } }))
   await page.goto('/practice?private=account#ignored')
-  const holdings = page.getByRole('tabpanel', { name: '보유 종목', exact: true })
+  const holdings = page.getByRole('region', { name: '내 계좌' })
   const story = holdings.getByRole('button', { name: '인스타그램 스토리 공유', exact: true })
   const kakao = holdings.getByRole('button', { name: '카카오톡 공유', exact: true })
   const copy = holdings.getByRole('button', { name: '공유 문구 복사', exact: true })
-  const totals = holdings.getByLabel('전체 보유 평가')
+  const totals = holdings
   await expect(totals).toContainText('12,345,678원')
   for (const button of [story, kakao, copy]) await expect(button).toBeDisabled()
 
@@ -391,10 +391,10 @@ test('practice shares only the captured holdings return and a public link', asyn
   await expect(totals).toContainText('+12.35%')
   for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 1000 })
-    const totalBox = requiredFixture((await totals.boundingBox()))
-    const shareBox = requiredFixture((await story.boundingBox()))
-    expect(shareBox.x).toBeGreaterThan(totalBox.x + totalBox.width)
-    expect(shareBox.width).toBe(40)
+    const cardBox = requiredFixture((await totals.boundingBox()))
+    const shareBox = requiredFixture((await copy.boundingBox()))
+    expect(shareBox.x + shareBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width)
+    expect(shareBox.width).toBe(28)
   }
   expect(await page.evaluate(() => (window as unknown as { kakaoCalls: unknown[] }).kakaoCalls)).toEqual([])
   await story.click()
@@ -448,31 +448,33 @@ test('Arena shares the owner rank and public competition link on all three chann
     items: [], status: ranked ? 'available' : 'partial', evaluatedAt: '2026-11-28T00:00:00Z',
     mine: { participantId: 'p-1', rank: ranked ? 1234 : null, valuationStatus: 'available', returnPercent: '-12.34' },
   } }))
-  await page.goto(`/competitions/trade?contest=${contestId}`)
-  const rank = page.getByRole('region', { name: '공유하기' })
-  const metrics = page.locator('.arena-equity'), card = page.locator('.mobile-account-card')
+  await page.goto(`/arena/trade?contest=${contestId}`)
+  const metrics = page.getByRole('region', { name: '내 계좌' }), card = page.locator('.mobile-account-card')
+  const rank = page.locator(':is([aria-label="내 계좌"], .mobile-account-card)')
   const title = `Arena ${arenaContest.name} 내 순위 1234위`
-  const url = new URL(`/competitions?contest=${contestId}&view=leaderboard`, publicUrl).href
+  const url = new URL(`/arena?contest=${contestId}&view=leaderboard`, publicUrl).href
   for (const width of [1440, 1024, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     // A phone shows the same figures in the account card.
-    const phone = width < 768, stage = phone ? card : metrics
+    const phone = width < 768
     if (phone) for (const text of ['12,445,670,000원', '+12,345.67%', '1234위']) await expect(card).toContainText(text)
-    else await expect(metrics.locator('dd')).toHaveText(['12,445,670,000원', '+12,345.67%', '1234위'])
-    const allFit = await stage.locator(phone ? '.mobile-account-value, .mobile-account-change, dd' : 'dd').evaluateAll(values => values.every(el => {
+    else for (const text of ['12,445,670,000원', '+12,345.67%', '내 순위1234위']) await expect(metrics).toContainText(text)
+    const allFit = phone ? await card.locator('.mobile-account-value, .mobile-account-change, dd').evaluateAll(values => values.every(el => {
       const range = document.createRange()
       range.selectNodeContents(el)
       // The hidden label of the card's amount is not on screen.
       const lines = [...range.getClientRects()].filter(line => line.width > 1)
       return new Set(lines.map(line => Math.round(line.bottom / 8))).size === 1 && Math.max(...lines.map(line => line.right)) <= el.getBoundingClientRect().right + 1
     }))
+      : await metrics.locator('.truncate').evaluateAll(values => values.every(el => el.scrollWidth <= el.clientWidth))
     expect(allFit).toBe(true)
     await expect(rank.getByRole('button', { name: '카카오톡 공유' })).toBeVisible()
     await expect(rank.getByRole('button', { name: '인스타그램 스토리 공유' })).toBeVisible()
-    const stats = requiredFixture((await (phone ? card.locator('dl') : metrics).boundingBox()))
-    const share = requiredFixture((await rank.boundingBox()))
-    if (width >= 1024) expect(share.x).toBeGreaterThanOrEqual(stats.x + stats.width)
-    else expect(share.y).toBeGreaterThanOrEqual(stats.y + stats.height)
+    const share = requiredFixture((await rank.locator('.detail-share-actions').boundingBox()))
+    if (phone) {
+      const stats = requiredFixture((await card.locator('dl').boundingBox()))
+      expect(share.y).toBeGreaterThanOrEqual(stats.y + stats.height)
+    }
     expect(share.x + share.width).toBeLessThanOrEqual(width)
   }
   await rank.getByRole('button', { name: '순위 문구 복사' }).click()
@@ -513,7 +515,7 @@ test('Instagram stays hidden on every share surface while Kakao and copy remain'
     items: [], status: 'available', evaluatedAt: '2026-11-28T00:00:00Z',
     mine: { participantId: 'p-1', rank: 12, valuationStatus: 'available', returnPercent: '1.2' },
   } }))
-  await page.goto(`/competitions/trade?contest=${contestId}`)
+  await page.goto(`/arena/trade?contest=${contestId}`)
   await check('arena', '순위 문구 복사', [1440, 390, 320])
 
   await page.setViewportSize({ width: 1440, height: 900 })

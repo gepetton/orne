@@ -14,7 +14,7 @@ test('mobile guest gate hides the top header and restores it when returning to t
   // Practice and the Arena main open to guests; the Arena trading screen keeps the login gate.
   const name = '오르네 Arena'
   for (const inset of [0, 59]) {
-    await page.goto('/competitions/trade?contest=test')
+    await page.goto('/arena/trade?contest=test')
     await page.evaluate(px => document.documentElement.style.setProperty('--mobile-safe-top', px + 'px'), inset)
     {
       await expect(overlay).toBeVisible()
@@ -42,7 +42,7 @@ test('mobile guest gate hides the top header and restores it when returning to t
   }
 })
 
-for (const path of ['/calendar?date=2026-11-06&country=us#schedule', '/calendar/bea-test', '/competitions/trade?contest=test']) {
+for (const path of ['/calendar?date=2026-11-06&country=us#schedule', '/calendar/bea-test', '/arena/trade?contest=test']) {
   test(`guest gate preserves destination and blocks background interaction: ${path}`, async ({ page }) => {
     const requests: string[] = []
     const writes: string[] = []
@@ -121,7 +121,7 @@ test('guest calendar renders actual response behind the gate', async ({ page }) 
 
 test('guest Arena main shows public competition and rankings, and joining asks for login', async ({ page }) => {
   const fixture = await arenaFixture(page)
-  await page.goto('/competitions?filter=bot')
+  await page.goto('/arena?filter=bot')
   await expect(page.locator('.feature-login-gate')).toHaveCount(0)
   await expect(page.locator('.leaderboard')).toContainText('느린복리')
   await page.getByRole('button', { name: '친구', exact: true }).click()
@@ -134,8 +134,8 @@ test('guest Arena main shows public competition and rankings, and joining asks f
   }
   expect(fixture.joins()).toBe(0)
   // The legacy trade view leads to the trading screen, which still asks for login.
-  await page.goto('/competitions?view=trade')
-  await expect(page).toHaveURL(/\/competitions\/trade/)
+  await page.goto('/arena?view=trade')
+  await expect(page).toHaveURL(/\/arena\/trade/)
   await expect(page.getByRole('heading', { name: '로그인 후 이용하세요' })).toBeVisible()
 })
 
@@ -161,7 +161,9 @@ test('guest practice fetches live prices and candles without personal account qu
   await expect(page.locator('.feature-login-gate')).toHaveCount(0)
   await expect(page.locator('.terminal-current-quote [data-price-value]')).toHaveAttribute('data-price-value', '189500')
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '2')
-  await expect(page.getByRole('region', { name: '보유 및 거래 내역' })).toContainText('로그인하면 내 계좌가 보입니다')
+  await expect(page.getByRole('region', { name: '내 계좌' })).toHaveCount(0)
+  await page.getByRole('button', { name: '내역', exact: true }).click()
+  await expect(page.getByRole('form', { name: '개인 모의매매 주문' })).toContainText('로그인하면 주문 내역을 볼 수 있어요.')
   // Ordering asks for login and returns to the same instrument without submitting anything.
   await page.getByRole('button', { name: '매도', exact: true }).click()
   await page.getByRole('link', { name: '로그인하고 매도하기' }).click()

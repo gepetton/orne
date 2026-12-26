@@ -11,6 +11,7 @@ import { maxMarketFxViewBytes } from './src/lib/market/market-fx-view-format.js'
 import {
   domesticKrwHistoryPath, domesticMinuteHistoryPath, domesticMinuteQuery,
 } from './src/lib/market/domestic-stock-view-format.js'
+import { pageHtml } from './tools/page-html.js'
 import { isMarketViewPath, marketFxViewPath, marketViewRequestError, marketViewResponse, readPrivateMarketView } from './edge/market-fx-view.js'
 
 async function readLocalFxView(path: string) {
@@ -174,7 +175,7 @@ export default defineConfig(({ command, mode }) => {
           },
         },
       },
-      react(), tailwindcss(), !browserTest && privateMarketViews(env, development, mobilePreview, previewHost), development && unknownApiPaths,
+      react(), tailwindcss(), pageHtml(), !browserTest && privateMarketViews(env, development, mobilePreview, previewHost), development && unknownApiPaths,
     ],
     server: {
       host: '127.0.0.1', port: 5174, strictPort: true,

@@ -1,11 +1,12 @@
+import { movedPath } from '../site/page-paths'
 import type { Session } from '@supabase/supabase-js'
 import { apiOrigin, authClient, authStorageKey } from './client'
 import { memberDataPolicyVersion } from '../policies/signup-documents'
 import { previewDocuments, readDocumentVersion } from './document-version'
 import type { SignupConsent } from './signup-contract'
 
-export type LoginProvider = 'google' | 'kakao'
-export type MemberSession = { member: { id: string; createdAt: string; lastLoginAt: string }; provider: LoginProvider }
+type LoginProvider = 'google' | 'kakao'
+type MemberSession = { member: { id: string; createdAt: string; lastLoginAt: string }; provider: LoginProvider }
 type State = { loading: boolean; busy: boolean; user: MemberSession | null; needsSignup: boolean; needsRejoin: boolean; error: string | null
   /** A suspended member on the login page: signed out, with the login kept only to ask for withdrawal. */
   suspended: boolean
@@ -22,7 +23,9 @@ export const authStore = {
 }
 function update(patch: Partial<State>) { state = { ...state, ...patch }; subscribers.forEach(fn => fn()) }
 export function safeLoginReturn(value: unknown): string {
-  return typeof value === 'string' && /^\/(me(?:\/(?:overview|account))?|friends|practice|calendar(?:\/[^/?#\\]+)?|competitions(?:\/trade)?|admin(?:\/(?:members|catalog|sources|usage|competitions|finance|bots|activity))?)([?#]|$)/.test(value) && !value.includes('\\') ? value : '/'
+  return typeof value === 'string' && /^\/(me(?:\/(?:overview|account))?|friends|practice|calendar(?:\/[^/?#\\]+)?|(?:arena|competitions)(?:\/trade)?|admin(?:\/(?:members|catalog|sources|usage|competitions|finance|bots|activity))?)([?#]|$)/.test(value) && !value.includes('\\')
+    // A return saved before the Arena moved goes to its page of today.
+    ? value.replace(/^[^?#]+/, path => movedPath(path) ?? path) : '/'
 }
 export function savedLoginReturn(): string {
   try { return safeLoginReturn(sessionStorage.getItem(returnKey)) } catch { return '/' }
@@ -240,7 +243,7 @@ export const withdrawalNotices = {
   received: '탈퇴 요청을 접수했어요. 이용이 제한된 계정이라 운영자가 확인한 뒤 처리해요.',
 }
 /** `received`: a suspended member's request waits for an operator. `unavailable` and `changed`: nothing happened. */
-export type WithdrawalResult = 'complete' | 'received' | 'unavailable' | 'changed' | 'unconfirmed' | 'active'
+type WithdrawalResult = 'complete' | 'received' | 'unavailable' | 'changed' | 'unconfirmed' | 'active'
 export async function withdrawAccount(checkOnly = false): Promise<WithdrawalResult> {
   const { suspended } = state
   if (!authClient || state.busy || !(state.user || suspended)) throw new Error('AUTH_REQUIRED')

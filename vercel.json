@@ -3,10 +3,38 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    {"source": "/competitions", "destination": "/arena", "permanent": true},
+    {"source": "/competitions/trade", "destination": "/arena/trade", "permanent": true},
+    {"source": "/markets/demo-smsn-usdc", "destination": "/markets/samsung-electronics", "permanent": true},
+    {"source": "/markets/demo-sk-hynix", "destination": "/markets/sk-hynix", "permanent": true},
+    {"source": "/markets/demo-hyundai", "destination": "/markets/hyundai-motor", "permanent": true},
+    {"source": "/markets/demo-naver", "destination": "/markets/naver", "permanent": true},
+    {"source": "/markets/demo-nvda-usdc", "destination": "/markets/nvidia", "permanent": true},
+    {"source": "/markets/demo-aapl-usdc", "destination": "/markets/apple", "permanent": true},
+    {"source": "/markets/demo-tsla-usdc", "destination": "/markets/tesla", "permanent": true},
+    {"source": "/markets/demo-msft-usdc", "destination": "/markets/microsoft", "permanent": true},
+    {"source": "/markets/demo-amzn-usdc", "destination": "/markets/amazon", "permanent": true},
+    {"source": "/markets/openai-pre-ipo", "destination": "/markets/openai", "permanent": true},
+    {"source": "/markets/anthropic-pre-ipo", "destination": "/markets/anthropic", "permanent": true},
+    {"source": "/markets/demo-spacex-candidate", "destination": "/markets/spacex", "permanent": true},
+    {"source": "/markets/demo-soxl-usd", "destination": "/markets/soxl", "permanent": true},
+    {"source": "/markets/demo-koru-usd", "destination": "/markets/koru", "permanent": true},
+    {"source": "/markets/demo-btc-usdc", "destination": "/markets/bitcoin", "permanent": true},
+    {"source": "/markets/demo-eth-usdc", "destination": "/markets/ethereum", "permanent": true},
+    {"source": "/markets/demo-sol-usdc", "destination": "/markets/solana", "permanent": true},
+    {"source": "/markets/demo-xrp-usdc", "destination": "/markets/xrp", "permanent": true},
+    {"source": "/markets/demo-gold-usdc", "destination": "/markets/gold", "permanent": true},
+    {"source": "/markets/silver-spot", "destination": "/markets/silver", "permanent": true},
+    {"source": "/markets/copper-spot", "destination": "/markets/copper", "permanent": true},
+    {"source": "/markets/wti-spot", "destination": "/markets/wti", "permanent": true},
+    {"source": "/markets/brent-spot", "destination": "/markets/brent", "permanent": true},
+    {"source": "/markets/henry-hub-gas", "destination": "/markets/natural-gas", "permanent": true}
+  ],
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
     }
   ],
   "headers": [

@@ -39,8 +39,8 @@ test('closed addresses explain that the area is coming and never mount its scree
   const memberCalls = await publicApi(page)
   const cases: [string, string][] = [
     ['/practice', '모의매매는 준비 중이에요'],
-    ['/competitions', 'Arena는 준비 중이에요'],
-    ['/competitions/trade?contest=c1', 'Arena는 준비 중이에요'],
+    ['/arena', 'Arena는 준비 중이에요'],
+    ['/arena/trade?contest=c1', 'Arena는 준비 중이에요'],
     ['/me/overview', '로그인과 회원 기능은 준비 중이에요'],
     ['/friends', '로그인과 회원 기능은 준비 중이에요'],
     ['/calendar', '로그인과 회원 기능은 준비 중이에요'],
@@ -69,7 +69,7 @@ test('the administrator still reaches the sign-in buttons from /admin while logi
 test('maintenance still closes the whole site even when the market switch is open', async ({ page }) => {
   await siteStatus(page, { maintenance: true, unavailable: false, features: marketOnly })
   await publicApi(page)
-  for (const path of ['/', '/markets/demo-sk-hynix', '/about']) {
+  for (const path of ['/', '/markets/sk-hynix', '/about']) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: '서비스 점검 중입니다' })).toBeVisible()
     await expect(page.locator('header')).toHaveCount(0)
@@ -224,4 +224,25 @@ test('admin kill switches pause orders or execution and are disabled against an 
   await page.reload()
   await expect(page.getByRole('switch', { name: '서버 체결' })).toBeDisabled()
   await expect(page.getByRole('switch', { name: '서버 체결' })).toHaveText('미지원')
+})
+
+test('the Arena is closed or asks for login at its new addresses, also when an earlier one is opened', async ({ page }) => {
+  await publicApi(page)
+  await siteStatus(page, { maintenance: false, unavailable: false, features: marketOnly })
+  for (const [from, to] of [['/competitions?view=rules', '/arena?view=rules'], ['/competitions/trade?contest=c1#positions', '/arena/trade?contest=c1#positions'], ['/arena/trade/', '/arena/trade/']] as const) {
+    await page.goto(from)
+    await expect(page.getByRole('heading', { name: 'Arena는 준비 중이에요' })).toBeVisible()
+    await expect(page).toHaveURL(to)
+  }
+  await siteStatus(page, { maintenance: false, unavailable: false, features: { ...marketOnly, arena: true, account: true } })
+  for (const from of ['/arena/trade?contest=c1#positions', '/competitions/trade?contest=c1#positions']) {
+    await page.goto(from)
+    await expect(page.getByRole('heading', { name: '로그인 후 이용하세요' })).toBeVisible()
+    await expect(page).toHaveURL('/arena/trade?contest=c1#positions')
+  }
+  // A return saved before the addresses changed, and the ones that must still be refused.
+  expect(await page.evaluate(async values => {
+    const { safeLoginReturn } = await import('/src/lib/auth/session.ts' as string) as { safeLoginReturn: (value: string) => string }
+    return values.map(safeLoginReturn)
+  }, ['/competitions/trade?contest=c1#x', '/competitions', '/arena?view=rules', '/arena/other', '//evil.example', '/arena\\evil.example'])).toEqual(['/arena/trade?contest=c1#x', '/arena', '/arena?view=rules', '/', '/', '/'])
 })

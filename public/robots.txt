@@ -12,6 +12,7 @@ Disallow: /friends
 Disallow: /saved
 Disallow: /settings
 Disallow: /practice
+Disallow: /arena
 Disallow: /competitions
 Disallow: /calendar
 Disallow: /landing
@@ -19,3 +20,5 @@ Disallow: /maintenance.html
 Disallow: /site-status.json
 Disallow: /market-view/
 Disallow: /api/
+
+Sitemap: https://xn--950bq1nn2k.kr/sitemap.xml

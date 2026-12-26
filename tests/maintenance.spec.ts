@@ -51,7 +51,7 @@ test('concurrent visitors share the status read and rejected market-view request
   expect((await request.get(origin + '/login')).status()).toBe(200)
   expect(statusReads).toBe(0)
   enabled = false; responseDelayMs = 100
-  const paths = ['/', '/practice', '/site-status.json', '/markets/demo-sk-hynix']
+  const paths = ['/', '/practice', '/site-status.json', '/markets/sk-hynix']
   const replies = await Promise.all(Array.from({ length: 20 }, (_, i) => request.get(origin + paths[i % paths.length])))
   expect(replies.map(r => r.status())).toEqual(Array(20).fill(200))
   expect(statusReads).toBe(1)
@@ -75,20 +75,21 @@ test('crawl policy stays readable during maintenance and private routes send noi
     const robots = await request.get(origin + '/robots.txt')
     expect(robots.status()).toBe(200)
     expect(robots.headers()['content-type']).toContain('text/plain')
+    expect((await request.get(origin + '/sitemap.xml')).status()).toBe(200)
     const policy = await robots.text()
     expect(policy).toContain('Disallow: /market-view/')
     expect(policy).not.toContain('Disallow: /markets')
-    for (const path of ['/login', '/auth/callback', '/admin/catalog', '/me/overview', '/practice', '/competitions/trade', '/calendar', '/site-status.json']) {
+    for (const path of ['/login', '/auth/callback', '/admin/catalog', '/me/overview', '/practice', '/arena/trade', '/calendar', '/site-status.json']) {
       expect((await request.head(origin + path)).headers()['x-robots-tag']).toContain('noindex')
     }
-    for (const path of ['/', '/markets/demo-sk-hynix', '/privacy', '/about']) {
+    for (const path of ['/', '/markets/sk-hynix', '/privacy', '/about']) {
       expect((await request.head(origin + path)).headers()['x-robots-tag']).toBeUndefined()
     }
   }
 })
 test('routing HTTP returns 503 for all service paths and keeps admin and auth reachable', async ({ request }) => {
   enabled = true; failure = false
-  for (const path of ['/', '/practice', '/competitions/trade', '/calendar', '/about', '/index.html', '/admin-fake', '/assets/fake.html', '/disclaimer/private']) {
+  for (const path of ['/', '/practice', '/arena/trade', '/calendar', '/about', '/index.html', '/admin-fake', '/assets/fake.html', '/disclaimer/private']) {
     const response = await request.get(`${origin}${path}`)
     expect(response.status()).toBe(503); expect(response.headers()['cache-control']).toBe('no-store')
     expect(await response.text()).toContain('서비스 점검 중입니다'); expect(await response.text()).not.toContain('<script')

@@ -17,7 +17,7 @@ export default defineConfig({
         'arena-api.spec.ts', 'arena-trading.spec.ts', 'arena-fx.spec.ts', 'arena-spot-only.spec.ts',
         'asset-share.spec.ts', 'auth.spec.ts', 'calendar-api.spec.ts', 'feature-login-gate.spec.ts',
         'maintenance.spec.ts', 'site-features.spec.ts', 'market-api.spec.ts', 'market-delivery.spec.ts', 'personal-api.spec.ts', 'public-data-cdn.spec.ts',
-        'stream-measure.spec.ts', 'order-notice.spec.ts', 'reserved-orders.spec.ts', 'server-fields.spec.ts', 'live-prices.spec.ts', 'domestic-reference.spec.ts', 'bitget-equities.spec.ts', 'chat.spec.ts',
+        'stream-measure.spec.ts', 'order-notice.spec.ts', 'reserved-orders.spec.ts', 'server-fields.spec.ts', 'live-prices.spec.ts', 'domestic-reference.spec.ts', 'bitget-equities.spec.ts', 'chat.spec.ts', 'page-html.spec.ts',
       ],
       use: { browserName: 'chromium' },
     },

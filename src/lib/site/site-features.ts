@@ -20,8 +20,8 @@ export function parseSiteFeatures(value: unknown): SiteFeatures {
 export function featureForPath(path: string): SiteFeature | null {
   const normalized = path.replace(/\/+$/, '') || '/'
   if (/^\/practice$/.test(normalized)) return 'practice'
-  if (/^\/competitions(?:\/trade)?$/.test(normalized)) return 'arena'
+  if (/^\/(?:arena|competitions)(?:\/trade)?$/.test(normalized)) return 'arena'
   if (/^\/(?:me(?:\/(?:overview|account))?|friends|signup|calendar(?:\/[^/]+)?)$/.test(normalized)) return 'account'
-  if (/^\/(?:markets(?:\/.*)?|macro)?$/.test(normalized)) return 'market'
+  if (/^\/(?:markets(?:\/.*)?)?$/.test(normalized)) return 'market'
   return null
 }
