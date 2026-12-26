@@ -5,8 +5,8 @@ import { readNews, type NewsItem } from './market-news'
 export type FilingRow = { label: string; value: string }
 type Row = FilingRow
 type Block = { type: 'row' } & Row | { type: 'group'; label: string; rows: Row[] } | { type: 'table'; head: string[]; rows: string[][] } | { type: 'text'; text: string }
-/** What a company filed, in its own words. Every value stays the text the server sent. */
-export type Filing = { item: NewsItem; highlights: Row[]; blocks: Block[]; truncated: boolean }
+/** What a company filed, in its own words. Every value stays the text the server sent. `bare`: the server has the line and no text of it. */
+export type Filing = { item: NewsItem; bare?: boolean; highlights: Row[]; blocks: Block[]; truncated: boolean }
 
 type Entry = Record<string, unknown>
 const entries = (value: unknown): Entry[] => Array.isArray(value) ? value.filter(entry => typeof entry === 'object' && entry !== null) : []
@@ -20,9 +20,10 @@ function blockOf(entry: Entry): Block[] {
   if (entry.type === 'table') return [{ type: 'table', head: words(entry.head), rows: Array.isArray(entry.rows) ? entry.rows.map(words) : [] }]
   return entry.type === 'text' && word(entry.text) ? [{ type: 'text', text: word(entry.text) }] : []
 }
-export function readFiling(reply: unknown): Filing {
+function readFiling(reply: unknown): Filing {
   const [item] = readNews({ items: [reply] })
   const body = (reply as { body?: Entry | null } | null)?.body
+  if (item && !item.hasBody && !body) return { item, bare: true, highlights: [], blocks: [], truncated: false }
   if (!item || !body) throw new Error('FILING_REPLY_INVALID')
   const filing = { item, highlights: rowsOf(body.highlights), blocks: entries(body.blocks).flatMap(blockOf), truncated: body.truncated === true }
   if (!filing.highlights.length && !filing.blocks.length) throw new Error('FILING_EMPTY')
@@ -55,11 +56,11 @@ async function load(id: string, signal: AbortSignal) {
     throw error
   }
 }
-/** Undefined while it is read, null when it could not be. */
-export function useFiling(id: string): Filing | null | undefined {
-  const [filing, setFiling] = useState<Filing | null | undefined>(() => kept.get(id))
+/** Undefined while it is read, null when it could not be. Without an id nothing is asked for. */
+export function useFiling(id: string | undefined): Filing | null | undefined {
+  const [filing, setFiling] = useState<Filing | null | undefined>(() => id === undefined ? undefined : kept.get(id))
   useEffect(() => {
-    if (kept.has(id)) return
+    if (id === undefined || kept.has(id)) return
     const leaving = new AbortController()
     load(id, leaving.signal).then(read => { kept.set(id, read); if (!leaving.signal.aborted) setFiling(read) }, () => { if (!leaving.signal.aborted) setFiling(null) })
     return () => leaving.abort()
