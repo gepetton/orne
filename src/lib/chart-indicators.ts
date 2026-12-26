@@ -10,7 +10,7 @@ export const chartIndicators = [
   { id: 'macd', label: 'MACD', detail: '12 / 26 · 시그널 9', minimum: 34 },
 ] as const
 export type ChartIndicator = typeof chartIndicators[number]['id']
-export const indicatorStorageKey = 'orne:chart-indicators'
+const indicatorStorageKey = 'orne:chart-indicators'
 
 export function readChartIndicators(): ChartIndicator[] {
   try {

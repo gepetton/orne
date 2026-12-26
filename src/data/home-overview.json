@@ -1,7 +1,4 @@
 {
-  "demo": true,
-  "basis": "Synthetic UI examples only. No live quotes or observed dates. Source links describe series or announced contracts, not these values.",
-  "sampleUsdtToUsd": "1.0002",
   "indicators": [
     {
       "id": "wti-spot",
@@ -9,25 +6,7 @@
       "name": {
         "ko": "WTI 원유",
         "en": "WTI crude"
-      },
-      "value": "78.40",
-      "previous": "76.80",
-      "history": [
-        76.8,
-        77.1,
-        76.9,
-        77.3,
-        77.1,
-        77.8,
-        77.5,
-        78.0,
-        77.7,
-        78.1,
-        78.2,
-        78.4
-      ],
-      "source": "EIA",
-      "url": "https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm"
+      }
     },
     {
       "id": "brent-spot",
@@ -35,25 +14,7 @@
       "name": {
         "ko": "브렌트 원유",
         "en": "Brent crude"
-      },
-      "value": "81.25",
-      "previous": "80.10",
-      "history": [
-        80.1,
-        80.4,
-        80.3,
-        80.6,
-        80.2,
-        80.7,
-        80.9,
-        80.8,
-        81.1,
-        80.95,
-        81.3,
-        81.25
-      ],
-      "source": "EIA",
-      "url": "https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm"
+      }
     },
     {
       "id": "henry-hub-gas",
@@ -62,151 +23,7 @@
       "name": {
         "ko": "천연가스",
         "en": "Natural gas"
-      },
-      "value": "3.12",
-      "previous": "3.04",
-      "history": [
-        3.04,
-        3.06,
-        3.03,
-        3.07,
-        3.05,
-        3.08,
-        3.09,
-        3.07,
-        3.1,
-        3.09,
-        3.11,
-        3.12
-      ],
-      "source": "EIA",
-      "url": "https://www.eia.gov/dnav/ng/hist/rngwhhdD.htm"
-    },
-    {
-      "id": "us-treasury-10y",
-      "kind": "yield",
-      "name": {
-        "ko": "미국 국채 10년",
-        "en": "US Treasury 10Y"
-      },
-      "value": "4.12",
-      "previous": "4.16",
-      "history": [
-        4.16,
-        4.18,
-        4.17,
-        4.14,
-        4.15,
-        4.13,
-        4.14,
-        4.12,
-        4.1,
-        4.13,
-        4.11,
-        4.12
-      ],
-      "source": "U.S. Treasury",
-      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"
-    },
-    {
-      "id": "us-treasury-2y",
-      "kind": "yield",
-      "name": {
-        "ko": "미국 국채 2년",
-        "en": "US Treasury 2Y"
-      },
-      "value": "3.78",
-      "previous": "3.81",
-      "history": [
-        3.81,
-        3.83,
-        3.82,
-        3.8,
-        3.81,
-        3.79,
-        3.8,
-        3.77,
-        3.79,
-        3.76,
-        3.77,
-        3.78
-      ],
-      "source": "U.S. Treasury",
-      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"
-    },
-    {
-      "id": "us-treasury-30y",
-      "kind": "yield",
-      "name": {
-        "ko": "미국 국채 30년",
-        "en": "US Treasury 30Y"
-      },
-      "value": "4.45",
-      "previous": "4.42",
-      "history": [
-        4.42,
-        4.42,
-        4.41,
-        4.4,
-        4.41,
-        4.42,
-        4.43,
-        4.42,
-        4.43,
-        4.44,
-        4.45,
-        4.44,
-        4.44,
-        4.43,
-        4.42,
-        4.43,
-        4.43,
-        4.44,
-        4.45,
-        4.46,
-        4.47,
-        4.46,
-        4.46,
-        4.45,
-        4.44,
-        4.44,
-        4.45,
-        4.46,
-        4.45,
-        4.45
-      ],
-      "source": "U.S. Treasury",
-      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"
-    },
-    {
-      "id": "us-treasury-5y",
-      "kind": "yield",
-      "name": {
-        "ko": "미국 국채 5년",
-        "en": "US Treasury 5Y"
-      },
-      "value": "3.95",
-      "previous": "3.97",
-      "history": [
-        3.97,
-        3.97,
-        3.97,
-        3.97,
-        3.96,
-        3.96,
-        3.96,
-        3.97,
-        3.96,
-        3.96,
-        3.96,
-        3.96,
-        3.95,
-        3.95,
-        3.96,
-        3.96,
-        3.95,
-        3.95
-      ]
+      }
     }
   ],
   "preIpo": [
@@ -217,26 +34,7 @@
         "ko": "OpenAI",
         "en": "OpenAI"
       },
-      "pair": "OPENAI/USDT",
-      "contract": "OPENAIUSDT",
-      "value": "620.00",
-      "previous": "600.00",
-      "history": [
-        600,
-        606,
-        603,
-        610,
-        605,
-        611,
-        608,
-        615,
-        612,
-        618,
-        616,
-        620
-      ],
-      "source": "Binance",
-      "url": "https://www.binance.com/en/support/announcement/detail/94f88766c6c84d68a07f006bc076ba6a"
+      "pair": "OPENAI/USDT"
     },
     {
       "id": "anthropic-pre-ipo",
@@ -247,73 +45,17 @@
         "en": "Anthropic"
       },
       "pair": "ANT/USDT",
-      "contract": "ANTUSDT",
-      "icon": "ANTHROPIC",
-      "value": "480.00",
-      "previous": "490.00",
-      "history": [
-        490,
-        487,
-        491,
-        486,
-        488,
-        483,
-        486,
-        481,
-        484,
-        478,
-        482,
-        480
-      ],
-      "source": "Binance",
-      "url": "https://www.binance.com/en/support/announcement/detail/2b9ff1e1acf8433793bc40c59a0cb852"
+      "icon": "ANTHROPIC"
     },
     {
       "id": "demo-spacex-candidate",
       "kind": "stock",
       "symbol": "SPCX",
       "icon": "SPACEX",
-      "candidate": false,
       "name": {
         "ko": "SpaceX",
         "en": "SpaceX"
-      },
-      "value": "215.00",
-      "previous": "208.00",
-      "history": [
-        208.0,
-        207.5,
-        207.23,
-        209.13,
-        208.71,
-        207.47,
-        207.72,
-        207.86,
-        208.45,
-        208.13,
-        209.41,
-        209.95,
-        212.17,
-        212.68,
-        212.92,
-        214.17,
-        214.95,
-        214.3,
-        215.02,
-        214.46,
-        215.55,
-        215.06,
-        215.39,
-        214.73,
-        215.04,
-        216.27,
-        217.29,
-        216.75,
-        215.6,
-        216.24,
-        215.66,
-        215.0
-      ]
+      }
     }
   ]
 }

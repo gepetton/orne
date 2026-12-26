@@ -37,12 +37,5 @@
 }
 .price-guide-popover::backdrop { background: transparent; }
 .price-guide-popover h2 { margin: 0 0 6px; font-size: 13px; font-weight: 650; }
-.price-guide-popover-content { display: grid; gap: 8px; }
 .price-guide-popover p { margin: 0; color: var(--ob-text-muted); font: inherit; }
-.price-guide-popover-link { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: var(--ob-text); font-size: 12px; cursor: pointer; }
-.price-guide-popover-link:focus-visible { outline: 2px solid var(--orne-brand-steel); outline-offset: 4px; }
-.applied-fx-details h3 { margin:0 0 4px; font-size:12px; font-weight:600; }
-.applied-fx-details dl { margin:6px 0 0; font-size:11px; color:var(--ob-text-muted); }
-.applied-fx-details dl > div { display:flex; justify-content:space-between; gap:8px; }
-.applied-fx-details dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
 }

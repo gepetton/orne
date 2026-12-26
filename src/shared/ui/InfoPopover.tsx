@@ -17,7 +17,8 @@ export function InfoPopover({ label, title, className = '', iconOnly = false, ho
     const panel = panelRef.current
     if (!trigger || !panel) return
     const anchor = trigger.getBoundingClientRect()
-    if (anchor.bottom < 64 || anchor.top > window.innerHeight) {
+    const header = parseFloat(getComputedStyle(trigger).getPropertyValue('--ob-header')) || 64
+    if (anchor.bottom < header || anchor.top > window.innerHeight) {
       panel.hidePopover()
       return
     }

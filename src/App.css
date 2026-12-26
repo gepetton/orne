@@ -6,7 +6,6 @@
 @import './shared/site/shell.css';
 @import './features/account/appearance.css';
 @import './features/market/market-cards.css';
-@import './features/market/macro-panel.css';
 @import './features/market/detail-metrics.css';
 
 /* Keep the handoff tokens as the source for both themes. */
@@ -50,24 +49,22 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     --ob-header: 56px;
-    --ob-home-nav-height: 56px;
     --ob-market-up: var(--orne-rise);
     --ob-market-down: var(--orne-fall);
     --ob-soft-glass-fill: color-mix(in srgb, var(--orne-paper) 70%, transparent);
     --ob-soft-glass-edge: color-mix(in srgb, var(--orne-paper) 72%, transparent);
     --ob-soft-glass-sheen: linear-gradient(145deg, color-mix(in srgb, var(--orne-paper) 12%, transparent), transparent 65%);
     --ob-soft-glass-shadow: inset 0 1px 0 color-mix(in srgb, var(--orne-paper) 55%, transparent), 0 4px 16px color-mix(in srgb, var(--orne-accent-84) 1.8%, transparent);
-    --ob-control-glass-fill: color-mix(in srgb, var(--orne-paper) 46%, transparent);
-    --ob-control-glass-edge: color-mix(in srgb, var(--orne-paper) 72%, transparent);
-    --ob-control-glass-shadow: inset 0 1px 0 color-mix(in srgb, var(--orne-paper) 65%, transparent), 0 3px 12px color-mix(in srgb, var(--orne-accent-84) 2.5%, transparent);
     --ob-marker-fill: color-mix(in srgb, var(--orne-surface-45) 3.5%, transparent);
-    --ob-home-ambient: radial-gradient(ellipse at 10% 22%, color-mix(in srgb, var(--orne-accent-26) 10%, transparent), transparent 48%), radial-gradient(ellipse at 90% 55%, color-mix(in srgb, var(--orne-accent-22) 9%, transparent), transparent 45%), radial-gradient(ellipse at 48% 88%, color-mix(in srgb, var(--orne-accent-27) 6%, transparent), transparent 40%);
   }
   body {
     @apply min-w-80 text-[14px] leading-[1.5];
   }
   html {
     scroll-padding-top: 92px;
+  }
+  @media (min-width: 768px) {
+    html { scroll-padding-top: calc(var(--ob-header) + 28px); }
   }
   html[lang='ko'] body {
     @apply break-keep;
@@ -130,28 +127,13 @@
       color-mix(in srgb, var(--orne-accent-01) 70%, transparent),
       color-mix(in srgb, var(--orne-surface-18) 55%, transparent)
     );
-    --ob-ambient:
-      radial-gradient(
-        ellipse at 20% 12%,
-        color-mix(in srgb, var(--orne-accent-25) 14%, transparent),
-        transparent 55%
-      ),
-      radial-gradient(
-        ellipse at 90% 80%,
-        color-mix(in srgb, var(--orne-paper) 72%, transparent),
-        transparent 65%
-      );
   }
   [data-theme='dark'] {
     --ob-soft-glass-fill: color-mix(in srgb, var(--orne-surface-56) 68%, transparent);
     --ob-soft-glass-edge: color-mix(in srgb, var(--orne-paper) 9%, transparent);
     --ob-soft-glass-sheen: linear-gradient(145deg, color-mix(in srgb, var(--orne-accent-10) 2.5%, transparent), transparent 65%);
     --ob-soft-glass-shadow: inset 0 1px 0 color-mix(in srgb, var(--orne-accent-10) 7%, transparent), 0 4px 16px color-mix(in srgb, var(--orne-ink) 4.5%, transparent);
-    --ob-control-glass-fill: color-mix(in srgb, var(--orne-surface-50) 54%, transparent);
-    --ob-control-glass-edge: color-mix(in srgb, var(--orne-border-04) 14%, transparent);
-    --ob-control-glass-shadow: inset 0 1px 0 color-mix(in srgb, var(--orne-accent-10) 9%, transparent), 0 3px 12px color-mix(in srgb, var(--orne-ink) 7%, transparent);
     --ob-marker-fill: color-mix(in srgb, var(--orne-surface-14) 4.5%, transparent);
-    --ob-home-ambient: radial-gradient(ellipse at 10% 22%, color-mix(in srgb, var(--orne-accent-49) 8.5%, transparent), transparent 48%), radial-gradient(ellipse at 90% 55%, color-mix(in srgb, var(--orne-accent-48) 5.5%, transparent), transparent 45%), radial-gradient(ellipse at 48% 88%, color-mix(in srgb, var(--orne-accent-50) 3.5%, transparent), transparent 40%);
     --ob-market-up: var(--orne-rise-01);
     --ob-market-down: var(--orne-fall-01);
     --ob-glass-fill: color-mix(in srgb, var(--orne-surface-58) 64%, transparent);
@@ -168,17 +150,6 @@
       color-mix(in srgb, var(--orne-accent-05) 35%, transparent),
       color-mix(in srgb, var(--orne-surface-17) 6%, transparent)
     );
-    --ob-ambient:
-      radial-gradient(
-        ellipse at 18% 18%,
-        color-mix(in srgb, var(--orne-accent-68) 6.6%, transparent),
-        transparent 55%
-      ),
-      radial-gradient(
-        ellipse at 95% 85%,
-        color-mix(in srgb, var(--orne-accent-51) 3.5%, transparent),
-        transparent 65%
-      );
   }
   body {
     background: var(--ob-background);

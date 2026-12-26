@@ -1,8 +1,4 @@
-import { requiredFixture } from './required-fixture'
 import { expect, marketFixtures, test } from './market-browser-fixture'
-import { detailAssets } from '../src/lib/detail-assets'
-import { demoCandles } from '../src/lib/demo-candles'
-import { seriesFor } from '../src/lib/demo-series'
 import { exponentialAverage, macdValues, relativeStrength } from '../src/lib/chart-indicators'
 import { aggregateCandles, movingAverage } from '../src/lib/candle-data'
 
@@ -14,32 +10,19 @@ test('OHLC aggregation preserves extrema, missing volume and averages', () => {
 })
 test('absent history and undefined indicator windows stay absent', () => {
   const bar = { time: 60, open: 1, high: 1, low: 1, close: 1 }
-  expect(seriesFor('unknown-market', '24H')).toEqual([])
   expect(movingAverage([bar], 0)).toEqual([])
   expect(relativeStrength([bar, bar], 0)).toEqual([])
   expect(exponentialAverage([], 0)).toEqual([])
   expect(macdValues([bar], 2, 1, 1)).toEqual({ line: [], signal: [], histogram: [] })
 })
 
-test('synthetic fixtures preserve OHLC, currency input and last quote', () => {
-  for (const id of ['demo-smsn-usdc', 'demo-sk-hynix', 'demo-soxl-usd', 'demo-koru-usd', 'demo-usd-krw']) {
-    const asset = requiredFixture(detailAssets.find(item => item.id === id))
-    const fixture = demoCandles(asset)
-    expect(fixture).toEqual(demoCandles(asset))
-    for (const bars of [fixture.minute, fixture.daily]) {
-      expect(requiredFixture(bars.at(-1)).close).toBe(Number(asset.price))
-      const invalid = bars.filter((bar, i) => bar.high < Math.max(bar.open, bar.close) || bar.low > Math.min(bar.open, bar.close) || bar.low <= 0 || (i > 0 && bar.time <= bars[i - 1].time))
-      expect(invalid).toEqual([])
-    }
-  }
-})
-test('candle controls, keyboard, expansion, mobile and macro separation', async ({ page }) => {
+test('candle controls, keyboard, expansion, mobile and summary-only separation', async ({ page }) => {
   test.setTimeout(60_000)
   await marketFixtures(page)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.setViewportSize({ width: 1440, height: 1050 })
-  await page.goto('/markets/demo-aapl-usdc')
+  await page.goto('/markets/apple')
   const chart = page.getByRole('region', { name: '캔들 차트', exact: true })
   await expect(chart.locator('canvas').first()).toBeVisible()
   await expect(chart).toHaveAttribute('data-volume', 'true')
@@ -77,7 +60,7 @@ test('candle controls, keyboard, expansion, mobile and macro separation', async 
   await expect(chart).not.toHaveClass(/is-expanded/)
   await page.goto('/settings')
   await page.locator('.theme-option:has(.theme-thumbnail.dark)').click()
-  await page.goto('/markets/demo-aapl-usdc')
+  await page.goto('/markets/apple')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(chart.locator('canvas').first()).toBeVisible()
   await page.getByRole('group', { name: '봉 주기 선택', exact: true }).getByRole('button', { name: '월', exact: true }).click()
@@ -87,9 +70,5 @@ test('candle controls, keyboard, expansion, mobile and macro separation', async 
   await page.goto('/markets/demo-usd-krw')
   await expect(page).toHaveURL('/')
   await expect(page.locator('.candle-chart')).toHaveCount(0)
-  await page.goto('/markets/demo-us-cpi-yoy')
-  await expect(page.locator('h1')).toBeVisible()
-  await expect(page.getByRole('region', { name: '캔들 차트' })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: '관측값 차트' })).toBeVisible()
   expect(errors).toEqual([])
 })

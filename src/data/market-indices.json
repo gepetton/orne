@@ -1,76 +1,6 @@
 {
-  "basis": "Synthetic UI fixtures only. No live observations, source timestamp or comparison interval. Original SPX and NDX values came from the supplied design reference; additions are authored examples.",
+  "basis": "Names and units only; no quotes.",
   "indices": [
-    {
-      "id": "demo-sp500",
-      "symbol": "SPX",
-      "name": {
-        "ko": "S&P 500",
-        "en": "S&P 500"
-      },
-      "value": "5175.27",
-      "previous": "5143.38",
-      "history": [
-        5143.38,
-        5146,
-        5150,
-        5156,
-        5161,
-        5157,
-        5152,
-        5158,
-        5164,
-        5160,
-        5165,
-        5171,
-        5176,
-        5172,
-        5167,
-        5170,
-        5173,
-        5175.27
-      ],
-      "unit": "pt",
-      "decimals": 2,
-      "changeUnit": "%",
-      "category": "marketIndex",
-      "basis": "indexBasis"
-    },
-    {
-      "id": "demo-nasdaq100",
-      "symbol": "NDX",
-      "name": {
-        "ko": "나스닥 100",
-        "en": "Nasdaq 100"
-      },
-      "value": "18362.14",
-      "previous": "18142.61",
-      "history": [
-        18142.61,
-        18165,
-        18195,
-        18230,
-        18205,
-        18194,
-        18224,
-        18208,
-        18254,
-        18291,
-        18273,
-        18265,
-        18302,
-        18334,
-        18308,
-        18345,
-        18328,
-        18362.14
-      ],
-      "unit": "pt",
-      "decimals": 2,
-      "changeUnit": "%",
-      "category": "marketIndex",
-      "basis": "indexBasis"
-    },
     {
       "id": "demo-kospi",
       "symbol": "KOSPI",
@@ -78,80 +8,9 @@
         "ko": "코스피 추정",
         "en": "KOSPI Estimate"
       },
-      "value": "2687.45",
-      "previous": "2665.10",
-      "history": [
-        2665.1,
-        2668.2,
-        2670.1,
-        2667.3,
-        2663.8,
-        2661.4,
-        2666.2,
-        2670.4,
-        2674.9,
-        2673.1,
-        2671.6,
-        2676.8,
-        2680.3,
-        2678.4,
-        2676.2,
-        2679.1,
-        2682.8,
-        2686.7,
-        2689.1,
-        2684.3,
-        2680.8,
-        2683.2,
-        2686.4,
-        2685.9,
-        2689.4,
-        2691.1,
-        2688.6,
-        2685.2,
-        2686.3,
-        2687.45
-      ],
       "unit": "pt",
       "decimals": 2,
-      "changeUnit": "%",
-      "category": "marketIndex",
-      "basis": "indexBasis"
-    },
-    {
-      "id": "demo-russell2000",
-      "symbol": "RUT",
-      "name": {
-        "ko": "러셀 2000",
-        "en": "Russell 2000"
-      },
-      "value": "2074.31",
-      "previous": "2090.83",
-      "history": [
-        2090.83,
-        2088.54,
-        2090.21,
-        2091.88,
-        2082.98,
-        2084.65,
-        2086.32,
-        2087.99,
-        2079.09,
-        2080.76,
-        2082.43,
-        2084.11,
-        2075.2,
-        2076.88,
-        2078.55,
-        2080.22,
-        2071.32,
-        2074.31
-      ],
-      "unit": "pt",
-      "decimals": 2,
-      "changeUnit": "%",
-      "category": "marketIndex",
-      "basis": "indexBasis"
+      "category": "marketIndex"
     },
     {
       "id": "demo-usd-krw",
@@ -160,19 +19,9 @@
         "ko": "미국 달러 (1달러)",
         "en": "US dollar (1 USD)"
       },
-      "value": "1375.5",
-      "previous": "1371.2",
-      "history": [
-        1371.2,
-        1372.49,
-        1374.0,
-        1375.5
-      ],
       "unit": "KRW",
       "decimals": 2,
-      "changeUnit": "%",
-      "category": "currenciesFx",
-      "basis": "fxBasis"
+      "category": "currenciesFx"
     },
     {
       "id": "demo-jpy-krw",
@@ -181,19 +30,9 @@
         "ko": "일본 엔 (100엔)",
         "en": "Japanese yen (100 JPY)"
       },
-      "value": "925.3",
-      "previous": "928.1",
-      "history": [
-        928.1,
-        927.26,
-        926.28,
-        925.3
-      ],
       "unit": "KRW",
       "decimals": 2,
-      "changeUnit": "%",
-      "category": "currenciesFx",
-      "basis": "fxBasis"
+      "category": "currenciesFx"
     },
     {
       "id": "demo-eur-krw",
@@ -202,19 +41,9 @@
         "ko": "유로 (1유로)",
         "en": "Euro (1 EUR)"
       },
-      "value": "1492.6",
-      "previous": "1488.4",
-      "history": [
-        1488.4,
-        1489.66,
-        1491.13,
-        1492.6
-      ],
       "unit": "KRW",
       "decimals": 2,
-      "changeUnit": "%",
-      "category": "currenciesFx",
-      "basis": "fxBasis"
+      "category": "currenciesFx"
     },
     {
       "id": "demo-cny-krw",
@@ -223,19 +52,9 @@
         "ko": "중국 위안 (1위안)",
         "en": "Chinese yuan (1 CNY)"
       },
-      "value": "193.25",
-      "previous": "192.8",
-      "history": [
-        192.8,
-        192.94,
-        193.09,
-        193.25
-      ],
       "unit": "KRW",
       "decimals": 2,
-      "changeUnit": "%",
-      "category": "currenciesFx",
-      "basis": "fxBasis"
+      "category": "currenciesFx"
     }
   ]
 }

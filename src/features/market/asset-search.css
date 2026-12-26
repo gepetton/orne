@@ -1,4 +1,0 @@
-@layer feature-components {
-.asset-search { --search-field:var(--orne-surface-04); --search-line:var(--orne-border-03); --search-hover:var(--orne-surface-04); }
-[data-theme='dark'] .asset-search { --search-field:color-mix(in srgb, var(--orne-paper) 7%, transparent); --search-line:var(--orne-border-31); --search-hover:color-mix(in srgb, var(--orne-paper) 6%, transparent); }
-}

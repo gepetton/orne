@@ -7,7 +7,7 @@ export function currencyLabel(currency?: string | null) {
 }
 
 /** Attach the display unit after formatting a decimal, preserving its sign. */
-export function withCurrency(number: string, currency: string) {
+function withCurrency(number: string, currency: string) {
   if (currency === 'USD') return number.startsWith('-') ? `-$${number.slice(1)}` : `$${number}`
   if (currency === 'KRW') return `${number}원`
   return currency ? `${number} ${currency}` : number

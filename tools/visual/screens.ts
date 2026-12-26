@@ -4,13 +4,11 @@ import { adminSession } from '../../tests/admin-fixture'
 
 const screens = [
   { name: 'market', path: '/', ready: '.market-featured-item [data-price-value]' },
-  { name: 'detail', path: '/markets/demo-aapl-usdc', ready: '.candle-legend time' },
-  { name: 'category', path: '/markets/category/stocks', ready: '.home-asset-grid' },
-  { name: 'macro', path: '/macro', ready: '.macro-full' },
+  { name: 'detail', path: '/markets/apple', ready: '.candle-legend time' },
   { name: 'settings', path: '/settings', ready: '.theme-option' },
   { name: 'login', path: '/login', ready: 'button[aria-label="카카오 로그인"]' },
   { name: 'practice-gate', path: '/practice', ready: '.feature-login-panel', settled: '.guest-trading-market .asset-detail' },
-  { name: 'arena', path: '/competitions/trade?contest=' + contestId, ready: '.arena-equity', settled: '.candle-toolbar' },
+  { name: 'arena', path: '/arena/trade?contest=' + contestId, ready: '[aria-label="내 계좌"]', settled: '.candle-toolbar' },
   { name: 'my-page', path: '/me', ready: '.my-contest-row' },
   { name: 'account', path: '/me/account', ready: '.account-section' },
   { name: 'friends', path: '/friends', ready: '.friends-layout' },

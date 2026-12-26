@@ -157,9 +157,9 @@ async function samplePractice(page: Page) {
 
 const shots = [
   { name: 'market', path: '/', ready: '.market-featured-item [data-price-value]' },
-  { name: 'detail', path: '/markets/demo-nvda-usdc', ready: '.candle-legend time' },
+  { name: 'detail', path: '/markets/nvidia', ready: '.candle-legend time' },
   { name: 'practice', path: '/practice', ready: '.personal-trading-page', sample: samplePractice },
-  { name: 'arena', path: '/competitions?contest=' + contestId, ready: 'main', sample: sampleArena },
+  { name: 'arena', path: '/arena?contest=' + contestId, ready: 'main', sample: sampleArena },
 ]
 
 for (const [device, viewport] of [['pc', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]] as const) {

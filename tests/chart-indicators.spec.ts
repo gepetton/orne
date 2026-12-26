@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => { await marketFixtures(page) })
 test('five chart indicators toggle, persist and remove their panes', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('/markets/demo-aapl-usdc')
+  await page.goto('/markets/apple')
   const chart = page.locator('.candle-chart')
   await expect(chart.locator('canvas').first()).toBeVisible()
   const originalCanvas = await chart.locator('canvas').first().elementHandle()
@@ -31,7 +31,7 @@ test('five chart indicators toggle, persist and remove their panes', async ({ pa
   await expect.poll(() => chart.locator('canvas').count()).toBe(originalCount)
   await page.reload()
   await expect(chart).toHaveAttribute('data-indicators', '')
-  await page.goto('/markets/demo-naver')
+  await page.goto('/markets/naver')
   await expect(chart).toHaveAttribute('data-indicators', '')
   await page.locator('.candle-indicator-settings summary').click()
   await page.getByRole('switch', { name: 'RSI', exact: true }).focus()
@@ -43,7 +43,7 @@ test('five chart indicators toggle, persist and remove their panes', async ({ pa
 test('line visibility, color, width and periods persist with validation and reset', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('/markets/demo-aapl-usdc')
+  await page.goto('/markets/apple')
   await page.locator('.candle-indicator-settings summary').click()
   const stored = () => page.evaluate(() => {
     const saved = localStorage.getItem('orne:chart-indicator-settings')

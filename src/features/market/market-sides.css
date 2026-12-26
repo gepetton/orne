@@ -1,0 +1,16 @@
+@layer feature-components {
+/* The disclosures and the chat hang from the tape on either edge of the window. Only the page between them scrolls, with the footer at its end. */
+body:has([data-market-frame]) { --board-side:clamp(302px, 19vw, 342px); --board-chat:316px; --board-tape:32px; --board-top:calc(var(--ob-header) + var(--board-tape)); --rail-left:0px; --rail-right:0px; }
+/* On a laptop the chat is narrow; past that it takes what the page can spare, up to 400px. */
+@media (min-width:1537px) { body:has([data-market-frame]) { --board-chat:clamp(302px, 100vw - 1172px, 400px); } }
+@media (min-width:1537px) { body:has([data-market-frame][data-news]) { --board-chat:clamp(302px, 100vw - 1080px, 400px); } }
+@media (min-width:1840px) { body:has([data-market-frame][data-news]) { --board-chat:clamp(344px, 100vw - 1496px, 400px); } }
+body:has([data-market-frame][data-news]) { --rail-left:var(--board-side); }
+body:has([data-market-frame][data-chat]) { --rail-right:var(--board-chat); }
+body:has([data-market-frame]) .site-footer { margin-inline:var(--rail-left) var(--rail-right); }
+/* No room for three: the news lies under the board, and the page of an asset goes without it. */
+@media (max-width:1379px) {
+  body:has([data-market-frame][data-news][data-chat]) { --rail-left:0px; }
+}
+.market-sides :is(a, button, ul):focus-visible { outline:2px solid var(--board-steel); outline-offset:-2px; }
+}

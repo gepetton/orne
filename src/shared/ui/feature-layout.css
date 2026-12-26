@@ -203,8 +203,6 @@
 [data-theme='dark'] .calendar-month-grid button { color:var(--orne-dark-text); }
 [data-theme='dark'] .calendar-month-grid button:hover { background:var(--orne-accent-94); }
 [data-theme='dark'] .calendar-month-grid button[aria-pressed=true] { background:var(--orne-dark-text); color:var(--orne-dark-page); }
-[data-theme='dark'] .participant-popover { background:var(--orne-accent-94); border-color:var(--orne-border-31); color:var(--orne-dark-text); }
-[data-theme='dark'] .participant-popover > header button:hover { background:var(--orne-border-31); }
 [data-theme='dark'] .feature-page :is(.my-identity, .my-side, .my-contest-actions, .my-friends-people > button + button, .my-friend-invite, .account-section, .feature-input, dl > div, .feature-table th, .feature-table td, .calendar-week, .calendar-page .calendar-week, .arena-content-tabs, .arena-disclosure) { border-color:var(--orne-border-31); }
 [data-theme='dark'] .feature-page .arena-terminal { --terminal-line:var(--orne-border-31); }
 }

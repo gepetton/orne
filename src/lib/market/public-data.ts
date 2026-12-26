@@ -35,7 +35,7 @@ const productionApi = 'https://api.xn--950bq1nn2k.kr'
 const productionData = 'https://data.xn--950bq1nn2k.kr'
 const configured = import.meta.env.VITE_PUBLIC_DATA_BASE_URL?.trim()
 // On by default for the production API host. 'off' turns it off; an https origin replaces it.
-export const dataOrigin = configured === 'off' ? null
+const dataOrigin = configured === 'off' ? null
   : configured ? httpsOrigin(configured)
     : apiOrigin === productionApi ? productionData : null
 let fallbackUntil = 0
@@ -49,7 +49,7 @@ function fallBack() {
   try { sessionStorage.setItem(fallbackKey, String(fallbackUntil)) } catch { /* memory only */ }
 }
 
-export function cdnPath(path: string): boolean {
+function cdnPath(path: string): boolean {
   return cdnRoutes.some(route => route.test(path.split('?')[0] ?? path))
 }
 

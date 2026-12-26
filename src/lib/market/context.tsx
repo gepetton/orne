@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { readLiveQuote, unavailableQuote, marketBinding, comparisonDay, keptOnFailure, pastDelay, type LiveQuote } from './api'
 import { MarketContext, MarketQuoteStore } from './state'
+import { holdStore } from './held-quotes'
 import { MarketRateLimitError } from './http'
 import { subscribeMarketQuotes } from './stream'
 import { domesticMarketInstrument } from './domestic-stock-quotes'
@@ -69,6 +70,7 @@ export function MarketDataProvider({ ids, children, includeKrw = false, marketDi
     return { ids, includeKrw, marketDisplay, domestic, store: new MarketQuoteStore() }
   }, [idSignature, includeKrw, marketDisplay])
   const { store } = scope
+  useEffect(() => holdStore(store), [store])
   const visibility = useMemo(() => lazy ? new QuoteVisibility(id => store.consumes(id)) : undefined, [lazy, store])
   useEffect(() => () => visibility?.dispose(), [visibility])
   const byReference = useDomesticReferenceOpen(scope.domestic.length > 0)

@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, type RefObject } from 'react'
  * the server's 60-second row retention covers a later re-add. Detail, order and holding providers
  * are not lazy and keep every key.
  */
-export const leaveGraceMs = 8000
+const leaveGraceMs = 8000
 const viewportMargin = 200
 
 type Tracked = { id: string; visible: boolean | undefined }

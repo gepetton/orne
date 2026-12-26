@@ -1,5 +1,7 @@
 import { marketPageAssets, type MarketAssetIdentity } from '../../lib/detail-assets'
 import { useServedEquities } from '../../lib/market/served-equities'
+import { bitgetEquities } from '../../lib/market/bitget-equities'
+import { marketBinding } from '../../lib/market/api'
 
 export type BoardGroup = 'domestic' | 'overseas' | 'etf' | 'commodities' | 'crypto'
 export type BoardGroups = Record<BoardGroup, MarketAssetIdentity[]>
@@ -21,3 +23,8 @@ export function useBoardGroups(): BoardGroups {
   const { equities } = useServedEquities()
   return { ...groups, domestic: [...domestic, ...equities] }
 }
+
+const groupByInstrument = new Map(Object.entries({ ...groups, domestic: [...domestic, ...bitgetEquities] })
+  .flatMap(([group, assets]) => assets.map(asset => [marketBinding(asset.id)?.instrumentId, group as BoardGroup] as const)))
+/** The group an instrument stands in on the market. */
+export const boardGroupOf = (instrumentId: string) => groupByInstrument.get(instrumentId)

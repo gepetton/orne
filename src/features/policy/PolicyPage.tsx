@@ -10,7 +10,7 @@ import { useDocumentVersion } from '../../lib/auth/document-version'
 import { DocumentVersionNotice } from '../../shared/site/DocumentVersionNotice'
 import { isSignupDocumentPage, readSignupDocument, signupDocumentPath } from '../../lib/policies/signup-documents'
 
-import { policyPages, withBitgetSource, type PriceGuideDetails } from '../../lib/policy-content'
+import { policyPages, withBitgetSource } from '../../lib/policy-content'
 import { useServedEquities } from '../../lib/market/served-equities'
 
 const policyLayout = 'policy-page mx-auto mt-8 mb-15 max-w-180 [@media(max-width:640px)]:mt-6'
@@ -40,8 +40,6 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
     : policyPages[page])
   const isDataSources = page === 'data-sources'
   const { equities } = useServedEquities(isDataSources)
-  const state = location.state as { priceGuideDetails?: PriceGuideDetails } | null
-  const priceDetails = isDataSources ? state?.priceGuideDetails : undefined
   if (signupPage && !draft && version === null && documents.status !== 'known') return <article className={policyLayout}>
     <h1 className={policyTitle}>{drafts[signupPage].title}</h1><DocumentVersionNotice status={documents.status} onRetry={retry} />
   </article>
@@ -56,14 +54,6 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
     {signupPage && !draft && version === null && <PolicyParagraph kind="status"><Link to={`/${signupPage}?draft=1`}>시행 전 개정안 보기</Link></PolicyParagraph>}
     {content.temporary && <PolicyParagraph kind="status">현재 문의처 <a href={contactMailto}>{contactEmail}</a></PolicyParagraph>}
     {content.introduction && <PolicyParagraph kind="intro">{content.introduction}</PolicyParagraph>}
-    {priceDetails && <section aria-labelledby="price-context-title">
-      <h2 className={policyHeading} id="price-context-title">{priceDetails.title} 가격 기준</h2>
-      <PolicyParagraph>가격 안내 링크를 누른 시점의 화면 기준입니다.</PolicyParagraph>
-      {priceDetails.source && <PolicyParagraph>{priceDetails.sourceUrl
-        ? <a href={priceDetails.sourceUrl} target="_blank" rel="noreferrer">{priceDetails.source}</a>
-        : priceDetails.source}</PolicyParagraph>}
-      {priceDetails.notes.map(note => <PolicyParagraph key={note}>{note}</PolicyParagraph>)}
-    </section>}
     {content.sections.map((section, index) => isDataSources && index === 0 && equities.length
       ? withBitgetSource(section, equities.map(asset => asset.name.ko)) : section).map(section => <section key={section.title}>
       <h2 className={policyHeading}>{section.title}</h2>

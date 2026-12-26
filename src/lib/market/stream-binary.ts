@@ -6,7 +6,7 @@
  * key reference after a key's first use; domestic views are `[view, snapshot, data, unavailable]`.
  * Replies (ack, pong, error) stay JSON text frames.
  */
-export const binaryFormat = 1
+const binaryFormat = 1
 
 // Append only: the server's UnifiedStreamBinary.FIELDS, index = wire code.
 const fields = ['v', 'id', 'limits', 'items', 'views', 'maintenance', 'version', 'encoding', 'key', 'value', 'currency',
@@ -23,7 +23,7 @@ const extNumber = 1
 const text = new TextDecoder('utf-8', { fatal: true })
 
 /** Reads one MessagePack value of the subset the server writes. Throws on anything else. */
-export function unpack(bytes: Uint8Array): unknown {
+function unpack(bytes: Uint8Array): unknown {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   let at = 0
   const take = (n: number) => {
@@ -83,7 +83,7 @@ export function unpack(bytes: Uint8Array): unknown {
   return value
 }
 
-export type BinaryEvent = { type: string; seq: number; data: unknown }
+type BinaryEvent = { type: string; seq: number; data: unknown }
 
 /** One per connection: key references continue across the connection's frames. */
 export function createBinaryDecoder() {

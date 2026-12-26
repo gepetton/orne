@@ -6,7 +6,7 @@ import memberDataPolicy from '../../data/signup-policy-member-data-v4.json'
 const publishedSignupPolicies = new Map([previousSignupPolicy, fixedNicknamePolicy, trialSignupPolicy, memberDataPolicy].map(policy => [policy.version, policy]))
 const documentKeys = { terms: 'terms', privacy: 'privacy', 'privacy-collection': 'collection' } as const
 
-export type SignupDocumentPage = keyof typeof documentKeys
+type SignupDocumentPage = keyof typeof documentKeys
 /** What a server that does not name a document registers members with. */
 export const trialPolicyVersion = trialSignupPolicy.version
 export const memberDataPolicyVersion = memberDataPolicy.version

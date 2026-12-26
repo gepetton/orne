@@ -1,13 +1,8 @@
-import type { DetailAsset } from './detail-assets'
-
 export const upColor = '#f04452'
 export const downColor = '#3182f6'
 
 export interface Candle { time: number; open: number; high: number; low: number; close: number; volume?: number }
 export type CandleInterval = '1m' | '3m' | '5m' | '10m' | '15m' | '30m' | '60m' | '120m' | '240m' | '1d' | '1w' | '1M' | '1y'
-export function hasCandles(asset: DetailAsset) {
-  return !!asset.market || (!!asset.overview && asset.overview.kind !== 'yield') || !!asset.index && ['marketIndex', 'currenciesFx'].includes(asset.category)
-}
 function candleStart(seconds: number, interval: CandleInterval) {
   if (interval === '1M' || interval === '1y') {
     const date = new Date(seconds * 1000)

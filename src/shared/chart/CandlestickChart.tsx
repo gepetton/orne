@@ -4,13 +4,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Decimal from 'decimal.js'
 import { CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineSeries, LineStyle, createChart } from 'lightweight-charts'
 import type { AutoscaleInfo, IChartApi, ISeriesApi, UTCTimestamp, Time } from 'lightweight-charts'
-import { aggregateCandles, candlePriceLineColor, downColor, movingAverage, upColor } from '../../lib/candle-data'
+import { candlePriceLineColor, downColor, movingAverage, upColor } from '../../lib/candle-data'
 import { bollingerBands, chartIndicators, exponentialAverage, macdValues, relativeStrength } from '../../lib/chart-indicators'
 import { chartSettingsKey, isIndicatorVisible, readChartSettings } from '../../lib/chart-indicator-settings'
 import type { IndicatorLine } from '../../lib/chart-indicator-settings'
 import ChartIndicatorSettings from './ChartIndicatorSettings'
 import type { Candle, CandleInterval } from '../../lib/candle-data'
-import type { demoCandles } from '../../lib/demo-candles'
 import type { DetailAsset } from '../../lib/detail-assets'
 import { assetUnit } from '../../lib/detail-assets'
 import { usePreferences } from '../../lib/preferences-context'
@@ -50,7 +49,7 @@ function updatesTail(previous: Candle[], bars: Candle[]) {
   })
 }
 export type LiveChartData = { bars: Candle[]; interval: CandleInterval; onInterval: (interval: CandleInterval) => void; loading: boolean; error?: string; retry: () => void; converted: boolean; supportedIntervals?: CandleInterval[]; retentionLimitHint?: string; provisionalTime?: number; history?: { nextBefore: string | null; loading: boolean; error?: string; from?: string; to?: string; manual?: boolean; more: () => void } }
-export default function CandlestickChart({ asset, fixture, instrumentDetail = false, volumeUnit = '계약', averageEntryPrice, currentPriceLine, live }: { asset: Pick<DetailAsset, 'id' | 'currency' | 'unit' | 'rate' | 'decimals'>; fixture?: ReturnType<typeof demoCandles>; instrumentDetail?: boolean; volumeUnit?: '주' | '계약' | '단위'; averageEntryPrice?: number; currentPriceLine?: { price: string | null; asOf: string | null }; live?: LiveChartData }) {
+export default function CandlestickChart({ asset, instrumentDetail = false, volumeUnit = '계약', averageEntryPrice, currentPriceLine, live }: { asset: Pick<DetailAsset, 'id' | 'currency' | 'unit' | 'rate' | 'decimals'>; instrumentDetail?: boolean; volumeUnit?: '주' | '계약' | '단위'; averageEntryPrice?: number; currentPriceLine?: { price: string | null; asOf: string | null }; live?: LiveChartData }) {
   const { theme, timezone } = usePreferences()
   const [narrowViewport, setNarrowViewport] = useState(() => window.matchMedia('(max-width: 767px)').matches)
   useEffect(() => {
@@ -96,9 +95,9 @@ export default function CandlestickChart({ asset, fixture, instrumentDetail = fa
       const scaled = value * Number(asset.rate)
       return Number.isFinite(scaled) ? new Decimal(scaled).toDecimalPlaces(asset.decimals, Decimal.ROUND_HALF_UP).toNumber() : scaled
     }
-    return (liveBars ?? (fixture ? aggregateCandles(intraday ? fixture.minute : fixture.daily, interval) : []))
+    return (liveBars ?? [])
       .map(bar => ({ ...bar, open: shown(bar.open), high: shown(bar.high), low: shown(bar.low), close: shown(bar.close) }))
-  }, [fixture, interval, intraday, asset.rate, asset.decimals, liveBars])
+  }, [asset.rate, asset.decimals, liveBars])
   const barsRef = useRef(bars)
   useEffect(() => { barsRef.current = bars }, [bars])
   const lastVolumeBar = bars.findLast(bar => bar.volume !== undefined)

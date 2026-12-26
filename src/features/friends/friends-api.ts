@@ -1,12 +1,12 @@
 import { memberApi } from '../../lib/account/api'
-export type FriendStatus = 'none' | 'friend' | 'incoming' | 'outgoing' | 'blocked'
+type FriendStatus = 'none' | 'friend' | 'incoming' | 'outgoing' | 'blocked'
 export type FriendAction = 'request' | 'accept' | 'decline' | 'cancel' | 'remove' | 'block' | 'unblock'
 export type FriendPerson = { memberId: string; nickname: string | null; relationship: FriendStatus; requestId: string | null }
-export type FriendRequest = { id: string; status: string; peer: FriendPerson }
+type FriendRequest = { id: string; status: string; peer: FriendPerson }
 export type FriendPage = { items: FriendPerson[]; nextCursor: string | null }
 export type FriendSummary = { friends: number; incoming: number; outgoing: number; blocked: number }
 export type Competition = { id: string; name: string; status: string }
-export type FriendRank = { memberId: string; participantId: string; nickname: string | null; rank: number | null; returnPercent: string | null; valuationStatus: string }
+type FriendRank = { memberId: string; participantId: string; nickname: string | null; rank: number | null; returnPercent: string | null; valuationStatus: string }
 export type FriendBoard = { items: FriendRank[]; eligibleCount: number; evaluatedCount: number; nextOffset: number | null; status: string; provisional: boolean; haltedQuoteAt?: string | null; pendingReason?: string | null }
 export async function friendPage(view: string, direction: string, q: string, after: string | null, signal: AbortSignal): Promise<FriendPage> {
   const params = new URLSearchParams({ limit: '20' })

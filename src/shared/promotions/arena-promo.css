@@ -1,7 +1,7 @@
 @layer feature-components {
-.arena-promo { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-width: 0; min-height: 175px; margin: 16px 0 0; padding: 20px 28px; border-radius: 12px; overflow: hidden; color: var(--orne-paper); background: var(--orne-surface-52); }
-.arena-promo:not(.is-compact) > picture { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.arena-promo-art { top: 0; right: 155px; width: 390px; object-position: center 43%; opacity: .65; mask-image: linear-gradient(90deg, transparent, black 25%, black 75%, transparent); }
+.arena-promo { isolation: isolate; min-height: 175px; margin: 16px 0 0; padding: 20px 28px; border-radius: 12px; background: var(--orne-surface-52); }
+.arena-promo > picture { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.arena-promo-art { right: 155px; width: 390px; object-position: center 43%; opacity: .65; mask-image: linear-gradient(90deg, transparent, black 25%, black 75%, transparent); }
 .arena-promo-copy { max-width: 65%; }
 .arena-promo-name { gap: 10px; margin-bottom: 8px; font-size: 11px; }
 .arena-promo-name > span:first-child { font-size: 13px; font-weight: 700; color: var(--orne-paper); }
@@ -10,31 +10,22 @@
 .arena-promo-cta { min-height: 40px; padding: 0 16px; color: var(--orne-text-85); background: var(--orne-paper); font-size: 13px; font-weight: 700; transition: background-color 150ms; }
 .arena-promo-cta:hover { background: var(--orne-surface-13); }
 .arena-promo-cta:focus-visible { outline: 2px solid var(--orne-paper); outline-offset: 4px; }
-.arena-promo.is-compact { flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; min-height: 156px; margin: 0; padding: 16px 20px; }
-.arena-promo.is-compact .arena-promo-copy { max-width: 100%; }
-.arena-promo.is-compact .arena-promo-art { right: 0; width: 68%; opacity: .5; mask-image: linear-gradient(90deg, transparent, black 65%); }
-.arena-promo.is-compact h2 { font-size: 20px; }
-.arena-promo.is-compact .arena-promo-cta { min-height: 32px; padding: 0 12px; font-size: 12px; }
 @media (max-width: 767px) {
-  .arena-promo:not(.is-compact) {
+  .arena-promo {
     flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 0;
     min-height: 108px;
-    margin-top: 10px;
     padding: 10px 14px 8px;
     border-radius: 10px;
     background: var(--orne-surface-63);
   }
-  .arena-promo:not(.is-compact) .arena-promo-copy { max-width: min(62%, 230px); }
-  .arena-promo:not(.is-compact) .arena-promo-name { flex-wrap: wrap; gap: 1px 6px; margin-bottom: 3px; font-size: 10px; }
-  .arena-promo:not(.is-compact) .arena-promo-name > span:first-child { font-size: 11px; }
-  .arena-promo:not(.is-compact) .arena-brand-word { font-size: 14px; }
-  .arena-promo:not(.is-compact) h2 { font-size: 16px; line-height: 1.25; }
-  .arena-promo:not(.is-compact) .arena-promo-copy > p { display: none; }
-  .arena-promo:not(.is-compact) .arena-promo-art { width: 100%; right: 0; object-position: right center; opacity: 1; mask-image: none; }
-  .arena-promo:not(.is-compact) .arena-promo-cta {
+  .arena-promo .arena-promo-copy { max-width: min(62%, 230px); }
+  .arena-promo .arena-promo-name { flex-wrap: wrap; gap: 1px 6px; margin-bottom: 3px; font-size: 10px; }
+  .arena-promo .arena-promo-name > span:first-child { font-size: 11px; }
+  .arena-promo .arena-brand-word { font-size: 14px; }
+  .arena-promo h2 { font-size: 16px; line-height: 1.25; }
+  .arena-promo .arena-promo-copy > p { display: none; }
+  .arena-promo .arena-promo-art { width: 100%; right: 0; object-position: right center; opacity: 1; mask-image: none; }
+  .arena-promo .arena-promo-cta {
     gap: 5px;
     min-height: 44px;
     padding: 0 8px 0 0;
@@ -43,8 +34,8 @@
     font-size: 12px;
     white-space: nowrap;
   }
-  .arena-promo:not(.is-compact) .arena-promo-cta::after { content: "›" / ""; font-size: 17px; line-height: 1; }
-  .arena-promo:not(.is-compact) .arena-promo-cta:hover { text-decoration: underline; }
+  .arena-promo .arena-promo-cta::after { content: "›" / ""; font-size: 17px; line-height: 1; }
+  .arena-promo .arena-promo-cta:hover { text-decoration: underline; }
 }
 @media (prefers-reduced-motion: reduce) { .arena-promo-cta { transition: none; } }
 

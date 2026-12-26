@@ -41,6 +41,12 @@
   [data-theme='dark'] .app-header { --header-ink:var(--orne-dark-card); --ob-text:var(--orne-paper); --ob-text-muted:var(--orne-accent-36); }
 }
 body:has(.app-header) { --ob-header: 64px; }
+/* On a PC the header is 52px with its line. What stands in it is 32px high and is pressed over the whole height. */
+@media (min-width:768px) {
+  html:has(.app-header, .l2-header), body:has(.app-header, .l2-header), .app-header { --ob-header:52px; }
+  .app-header :is(.brand, .header-about, .header-login, .header-profile-trigger, [role='switch']) { position:relative; }
+  .app-header :is(.brand, .header-about, .header-login, .header-profile-trigger, [role='switch'])::after { content:''; position:absolute; inset:-10px 0; }
+}
 .app-header .brand { width: auto; flex-shrink: 0; }
 .app-header .app-brand-lockup { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
 .app-header .app-brand-lockup img { width: 28px; height: 28px; }

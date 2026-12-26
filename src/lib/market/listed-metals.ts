@@ -4,7 +4,7 @@ export const listedMetals = [
   { id: 'copper-spot', symbol: 'COPPER', name: { ko: '구리', en: 'Copper' }, category: 'commodities', icon: 'copper-coil', decimals: 3, contractUnit: { ko: '파운드', en: 'pound' } },
 ] as const
 
-export function listedMetal(id: string) {
+function listedMetal(id: string) {
   return listedMetals.find(market => id === market.id || id === `binance:${market.symbol}USDT`)
 }
 

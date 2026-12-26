@@ -25,9 +25,7 @@ async function loadImage(path: string | undefined) {
 
 // Light-theme badge colors of orne-icons.css, read from the color tokens so the card matches the market list.
 const badgeTokens: Partial<Record<OrneIconCategory, [ink: string, background: string]>> = {
-  indices: ['--orne-accent-65', '--orne-accent-04'], rates: ['--orne-accent-61', '--orne-accent-02'], fx: ['--orne-accent-57', '--orne-accent-08'],
-  energy: ['--orne-accent-53', '--orne-accent-13'], inflation: ['--orne-accent-56', '--orne-accent-14'], employment: ['--orne-accent-60', '--orne-accent-11'],
-  sentiment: ['--orne-accent-63', '--orne-accent-17'], growth: ['--orne-accent-58', '--orne-accent-16'], utility: ['--orne-accent-69', '--orne-accent-03'],
+  indices: ['--orne-accent-65', '--orne-accent-04'], fx: ['--orne-accent-57', '--orne-accent-08'], utility: ['--orne-accent-69', '--orne-accent-03'],
 }
 type Badge = { url: string; background: string }
 

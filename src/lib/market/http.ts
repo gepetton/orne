@@ -57,7 +57,7 @@ export function marketRetryDelay(path: string): number {
   return pause ? Math.min(2_147_483_647, Math.max(0, pause.retryAt - Date.now())) : 0
 }
 
-export async function marketResponse(path: string, init: RequestInit & { signal: AbortSignal }): Promise<Response> {
+async function marketResponse(path: string, init: RequestInit & { signal: AbortSignal }): Promise<Response> {
   init.signal.throwIfAborted()
   if (!marketOrigin) throw new Error('API_NOT_CONFIGURED')
   const groups = scopes(path)

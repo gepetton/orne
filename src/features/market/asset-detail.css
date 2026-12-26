@@ -20,11 +20,6 @@
 /* On the trading screens the chart follows the notice row directly, as on the PC detail page. */
 .terminal-quote.detail-redesign + .candle-chart { margin-top: 0; }
 .detail-redesign .detail-change-basis { font-size: 11px; }
-.detail-redesign .detail-stats { margin-top: 20px; background: transparent; border: 0; border-top: 1px solid var(--ob-border); border-bottom: 1px solid var(--ob-border); border-radius: 0; box-shadow: none; }
-.detail-redesign .detail-stats > div { padding: 16px 12px; }
-.detail-redesign .detail-stats > div:first-child { padding-left: 0; }
-.detail-redesign .detail-stats dt { font-size: 11px; margin-bottom: 7px; }
-.detail-redesign .detail-stats dd { font-size: 17px; }
 @media (max-width: 1023px) { .detail-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
 @media (max-width: 640px) { .detail-redesign .detail-identity :is(h1, h2) { font-size: 24px; } .detail-redesign :is(.detail-price, .terminal-current-quote .market-featured-value) { font-size: 34px; } .detail-redesign .detail-price-row { gap: 8px; } }
 .detail-redesign .detail-share { flex-shrink: 0; background: transparent; border: 1px solid var(--ob-border); border-radius: 6px; }
@@ -125,7 +120,6 @@
     cursor: pointer;
   }
   .market-detail-back:focus-visible { outline: 2px solid var(--orne-brand-steel); }
-  .detail-observation-identity { display: flex; align-items: center; gap: 8px; }
   .main-content:has(.asset-detail) + .site-footer {
     padding-inline: var(--mobile-page-gutter);
   }

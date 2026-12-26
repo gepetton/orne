@@ -1,9 +1,7 @@
 import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { MarketDetailBack } from './MarketDetailBack'
-import { AppliedFxDetails, PricingDetails } from './AppliedFxDetails'
-import { domesticMarketInstrument, domesticPriceAttribution, marketTimeKst } from '../../lib/market/domestic-stock-quotes'
+import { domesticMarketInstrument } from '../../lib/market/domestic-stock-quotes'
 import { domesticSourceNames, hyperliquidDomesticSource } from '../../lib/market/domestic-stock-view-format'
-import type { LiveQuote } from '../../lib/market/api'
 import { LiveMarketQuote } from './LiveMarketQuote'
 import { KrwEquivalent } from './KrwEquivalent'
 import { AnimatedMarketPrice } from './AnimatedMarketPrice'
@@ -15,7 +13,7 @@ import { loadChunk } from '../../lib/lazy-with-reload'
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import type { MarketAssetIdentity } from '../../lib/detail-assets'
 import { aggregateDomesticMinutes, aggregateCandles, type Candle, type CandleInterval } from '../../lib/candle-data'
-import { marketBinding, liveChange, liveNumber, marketPriceDecimals, unavailableQuote } from '../../lib/market/api'
+import { marketBinding, liveChange, marketPriceDecimals, unavailableQuote } from '../../lib/market/api'
 import { bitgetEquity } from '../../lib/market/bitget-equities'
 import { metalContractUnit } from '../../lib/market/listed-metals'
 import { MarketDataProvider } from '../../lib/market/context'
@@ -24,40 +22,21 @@ import { useReferenceCandles } from '../../lib/market/reference-candles'
 import { readDomesticMinutePage, useDomesticMinuteHistory } from '../../lib/market/domestic-minute-history'
 import { readFiveMinuteBars } from '../../lib/market/candles'
 import { HomeAssetIcon } from './HomeAssetIcon'
+import { AssetNews } from './AssetNews'
 import { AssetShareActions } from './AssetShareActions'
-import { PriceGuidePopover } from './PriceGuidePopover'
+import { PriceTime } from './PriceTime'
 import { usePreferences } from '../../lib/preferences-context'
 import './asset-detail.css'
 const CandlestickChart = lazy(() => loadChunk('candlestick-chart', () => import('../../shared/chart/CandlestickChart')))
 const DomesticHistoryChart = lazy(() => loadChunk('domestic-history-chart', () => import('./DomesticHistoryChart')))
-function DomesticPriceDetails({ quote, unified }: { quote: LiveQuote; unified: boolean }) {
-  const evidence = quote.domesticMarket
-  const { formula, timeLabel } = domesticPriceAttribution(false, evidence?.fxSource)
-  return <section className="applied-fx-details mt-3 pt-2.5 [border-top:1px_solid_var(--ob-line)]" aria-label="국내 주식 가격 근거">
-    <h3>원화 추정가 산식</h3>
-    {quote.value !== null && !evidence?.lastDisplayOnly && <p>{formula}</p>}
-    {evidence && <dl>
-      {quote.asOf && <div><dt>종목 관측</dt><dd><time dateTime={quote.asOf}>{marketTimeKst(quote.asOf)}</time></dd></div>}
-      {evidence.fxObservedAt && <div><dt>{evidence.lastDisplayOnly && !evidence.fxSource ? '적용 환율 시각' : timeLabel}</dt><dd><time dateTime={evidence.fxObservedAt}>{marketTimeKst(evidence.fxObservedAt)}</time></dd></div>}
-      {evidence.baselineKrw && evidence.closesAt && <>
-        <div><dt>마감 기준가</dt><dd>{liveNumber(evidence.baselineKrw, 0)}원</dd></div>
-        <div><dt>마감 시각</dt><dd><time dateTime={evidence.closesAt}>{marketTimeKst(evidence.closesAt)}</time></dd></div>
-        <div><dt>마감 환율</dt><dd>{evidence.basisFxSource === 'manual' ? '수동 지정' : '제공처 관측'}</dd></div>
-      </>}
-    </dl>}
-    <p>분봉의 거래량은 Binance 원본 선물 계약의 체결 수량입니다. 수량을 확인한 구간만 표시합니다.</p>
-    {unified && <p>분봉은 주 환율로 환산해 수집한 원화 관측값을 표시합니다.</p>}
-  </section>
-}
-
 type ChartAsset = Pick<MarketAssetIdentity, 'id' | 'name' | 'symbol' | 'icon'>
-type ViewProps = { asset: ChartAsset; trading?: boolean; sharedQuote?: boolean; averageEntryPrice?: number; onBack?: () => void }
+type ViewProps = { asset: ChartAsset; trading?: boolean; news?: boolean; sharedQuote?: boolean; averageEntryPrice?: number; onBack?: () => void }
 
 export default function LiveAssetDetail(props: ViewProps) {
   if (props.sharedQuote) return <Content {...props} />
   return <MarketDataProvider marketDisplay="detail" ids={[props.asset.id]} includeKrw><Content {...props} /></MarketDataProvider>
 }
-function Content({ asset, trading = false, averageEntryPrice, onBack }: ViewProps) {
+function Content({ asset, trading = false, news = false, averageEntryPrice, onBack }: ViewProps) {
   const liveQuote = useLiveQuote(asset.id)
   const binding = marketBinding(asset.id)
   const { locale, t } = usePreferences()
@@ -120,17 +99,10 @@ function Content({ asset, trading = false, averageEntryPrice, onBack }: ViewProp
     price: quote.value,
     asOf: quote.asOf,
   }
-  const chartNote = streamMinute || hyperliquid || longHistorySources
-    ? streamMinute && minuteHistory.approximate ? '일부 과거 분봉은 일별 환율로 환산한 추정값입니다.' : undefined
-    : candles.retentionNotice
-  const guide = <ErrorBoundary message="가격 근거를 표시할 수 없습니다.">
-    <PriceDetails assetId={asset.id} name={asset.name[locale]} quote={quote} chartNote={chartNote}
-      domestic={domestic} hyperliquid={Boolean(hyperliquid)} unified={unified} currency={binding?.currency} />
-  </ErrorBoundary>
-  // One notice row under the current price on every detail screen; the guide button stays fixed at its right end.
+  // One notice row under the current price on every detail screen, with the time of an old price at its right end. Its height leaves room for both to wrap.
   // The trading screens share the row with the order ticket, so they keep the short notice below 1024px.
-  const priceNotice = <div className="detail-price-notice flex min-w-0 items-center gap-3">
-    <p className="m-0 min-w-0 flex-1 text-[11px] leading-4 text-muted"><span className={trading ? 'lg:hidden' : 'md:hidden'}>{t('marketPriceNoticeShort')}</span><span className={trading ? 'hidden lg:inline' : 'hidden md:inline'}>{t('marketPriceNotice')}</span></p>{guide}
+  const priceNotice = <div className="detail-price-notice flex min-h-11 min-w-0 items-center gap-3 lg:min-h-8">
+    <p className="m-0 min-w-0 flex-1 text-[11px] leading-4 text-muted"><span className={trading ? 'lg:hidden' : 'md:hidden'}>{t('marketPriceNoticeShort')}</span><span className={trading ? 'hidden lg:inline' : 'hidden md:inline'}>{t('marketPriceNotice')}</span></p>{quote.value !== null && quote.asOf && <PriceTime asOf={quote.asOf} />}
   </div>
   const chartProps = { asset: chartAsset, instrumentDetail: !trading, averageEntryPrice, currentPriceLine }
   const chart = binding && <ChartErrorBoundary><Suspense fallback={<ChartSkeleton className={trading ? 'h-[350px]' : undefined} />}>
@@ -160,7 +132,7 @@ function Content({ asset, trading = false, averageEntryPrice, onBack }: ViewProp
         <div className="detail-price numerals whitespace-nowrap" data-testid="quote-price" data-delayed-as-of={quote.delayed ? quote.asOf ?? undefined : undefined}>{quote.currency === 'USD' && <small>$</small>}<AnimatedMarketPrice key={`${asset.id}:${quote.currency}`} value={quote.value} decimals={decimals} />{quote.currency !== 'USD' && <small>{currencyLabel(quote.currency)}</small>}</div>
         {quote.currency === 'USD' && <KrwEquivalent id={asset.id} />}
         {((!domesticStock && !bitget) || quote.percent !== null) && <div className={`detail-change-row numerals ${direction}`}>
-          {quote.absolute !== null && <span data-testid="quote-absolute">{liveChange(quote.absolute, '', decimals)}</span>}<span data-testid="quote-change">{quote.percent === null ? '' : `(${liveChange(quote.percent)})`}</span><span className="detail-change-basis opacity-[.72]">{quote.delayed && quote.percent === null ? '' : quote.percent === null ? (quote.comparisonUnavailable ?? '비교 기준 미확보') : quote.comparison}</span>
+          {quote.absolute !== null && <span data-testid="quote-absolute">{liveChange(quote.absolute, '', decimals)}</span>}<span data-testid="quote-change">{quote.percent === null ? '' : `(${liveChange(quote.percent)})`}</span><span className="detail-change-basis">{quote.delayed && quote.percent === null ? '' : quote.percent === null ? (quote.comparisonUnavailable ?? '비교 기준 미확보') : quote.comparison}</span>
         </div>}
         </>}
       </div>}
@@ -176,35 +148,7 @@ function Content({ asset, trading = false, averageEntryPrice, onBack }: ViewProp
       {priceNotice}
       {chart}
       {!binding && <div className="feature-empty text-center [background:var(--orne-surface-02)]">차트 연결 준비 중</div>}
+      {news && binding && <AssetNews assetId={asset.id} name={asset.name[locale]} ruled />}
     </div></div>
   </article>
-}
-
-function PriceDetails({ assetId, name, quote, chartNote, domestic, hyperliquid, unified, currency }: {
-  assetId: string; name: string; quote: LiveQuote; chartNote?: string; domestic: boolean; hyperliquid: boolean
-  unified: boolean; currency?: string
-}) {
-  const evidence = quote.domesticMarket
-  const notes = hyperliquid ? [] : [...(quote.comparisonNotices ?? [])]
-  if (hyperliquid) {
-    const { formula, timeLabel } = domesticPriceAttribution(true, evidence?.fxSource)
-    if (quote.value !== null && !evidence?.lastDisplayOnly) notes.push(formula)
-    if (quote.asOf) notes.push(`종목 관측: ${marketTimeKst(quote.asOf)}`)
-    if (evidence?.fxObservedAt) {
-      notes.push(`${evidence.lastDisplayOnly && !evidence.fxSource ? '적용 환율 시각' : timeLabel}: ${marketTimeKst(evidence.fxObservedAt)}`)
-    }
-    if (evidence?.baselineKrw) notes.push(`마감 기준가: ${liveNumber(evidence.baselineKrw, 0)}원`)
-    if (evidence?.closesAt) notes.push(`마감 시각: ${marketTimeKst(evidence.closesAt)}`)
-    if (evidence?.basisFxSource) notes.push(`마감 환율: ${evidence.basisFxSource === 'manual' ? '수동 지정' : '제공처 관측'}`)
-    if (chartNote) notes.push(chartNote)
-  }
-  return <PriceGuidePopover className="shrink-0" chartNote={hyperliquid ? undefined : chartNote} details={currency ? {
-    title: name, source: quote.source, sourceUrl: quote.sourceUrl,
-    notes: [...notes, '차트 시간대는 한국 표준시(KST)입니다.'],
-  } : undefined}>
-    {hyperliquid ? null : domestic ? <DomesticPriceDetails quote={quote} unified={unified} />
-      : quote.pricing || bitgetEquity(assetId) ? <PricingDetails quote={quote} bitget={Boolean(bitgetEquity(assetId))} />
-      : currency === 'KRW' && <AppliedFxDetails key={assetId} id={assetId}
-        blocked={quote.reasons.some(reason => reason.includes('POLICY') || reason.includes('DISABLED'))} />}
-  </PriceGuidePopover>
 }

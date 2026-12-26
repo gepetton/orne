@@ -4,7 +4,7 @@ import { marketBinding, marketGet } from './api'
 import { readHistoryPage } from './history-read'
 import { readCandleReply, type CandleReply } from './candle-reply'
 const noBars: Candle[] = []
-export const apiInterval = (interval: CandleInterval) => ({ '60m': '1h', '120m': '2h', '240m': '4h' }[interval as '60m'] ?? interval)
+const apiInterval = (interval: CandleInterval) => ({ '60m': '1h', '120m': '2h', '240m': '4h' }[interval as '60m'] ?? interval)
 type CandleState = { key: string; data?: CandleReply; error?: string; historyError?: string; loadingMore: boolean; from?: string; to?: string }
 const mergeItems = (older: CandleReply['items'], newer: CandleReply['items']) =>
   [...new Map([...older, ...newer].map(row => [Date.parse(row.openTime), row])).values()].sort((a, b) => Date.parse(a.openTime) - Date.parse(b.openTime))
@@ -145,15 +145,13 @@ export function useMarketCandles(id: string, interval: CandleInterval, currency:
   const bars = data?.items ?? noBars
   const retention = data?.retention?.policy === 'market-history-v1' ? data.retention : undefined
   const guidance = retention?.days ? retentionGuidance[retention.days] : undefined
-  const retentionNotice = !retention ? undefined
-    : guidance && `현재 주기는 최근 ${guidance.period}까지 조회할 수 있습니다. 이전 구간은 ${guidance.nextInterval} 이상을 선택하세요.`
   const cutoff = Date.parse(retention?.retainedFrom ?? '')
   const oldest = Date.parse(data?.items[0]?.openTime ?? '')
   // The server cutoff is midnight UTC and the rolling query can start later on that day.
   const retentionLimitHint = guidance && data?.nextBefore === null
     && oldest >= cutoff && oldest < cutoff + 86_400_000
     ? `${guidance.period} 이전을 보려면 ${guidance.nextInterval} 이상을 선택하세요.` : undefined
-  return { bars, retentionNotice, retentionLimitHint, loading: !current, error: current?.error, data, retry: () => { if (actions.current?.key === key) actions.current.retry() },
+  return { bars, retentionLimitHint, loading: !current, error: current?.error, data, retry: () => { if (actions.current?.key === key) actions.current.retry() },
     history: { nextBefore: data?.nextBefore ?? null, loading: current?.loadingMore ?? false, error: current?.historyError,
       from: current?.from, to: current?.to, more: () => { if (actions.current?.key === key) actions.current.more() } } }
 }

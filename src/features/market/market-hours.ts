@@ -37,7 +37,7 @@ function session(hours: Hours, day: string) {
   return { opensAt: instant(hours.zone, day, special?.opens ?? hours.opens), closesAt: instant(hours.zone, day, special?.closes ?? hours.closes) }
 }
 
-export type MarketState = { state: 'open' | 'closed' | 'holiday'; until?: number; since?: number }
+type MarketState = { state: 'open' | 'closed' | 'holiday'; until?: number; since?: number }
 /** `holiday` is a whole day without trading. `until` is the next close or opening, `since` the close earlier today. */
 export function marketState(hours: Hours, now: number): MarketState | null {
   const local = wall(hours.zone, now), today = dayOf(local)

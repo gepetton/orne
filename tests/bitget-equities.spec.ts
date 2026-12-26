@@ -42,7 +42,7 @@ async function market(page: Page, state: { open: boolean }) {
 
 test('nothing names the stocks while the server does not list them', async ({ page }) => {
   const f = await market(page, { open: false })
-  for (const path of ['/', '/markets/category/domestic', '/markets/category/stocks', '/data-sources']) {
+  for (const path of ['/', '/data-sources']) {
     const read = page.waitForResponse(response => response.url().endsWith('/api/v1/instruments'))
     await page.goto(path)
     await read
@@ -66,12 +66,9 @@ test('listed stocks show price, change and chart like other Korean stocks, witho
   await page.clock.runFor(500)
   await expect(card('kakao').locator('[data-price-value]')).toHaveAttribute('data-price-value', '104642')
   await expect(card('kakao')).toContainText('+0.67%')
-  await page.goto('/markets/category/domestic')
-  const tiles = page.locator('.macro-tile-name')
-  await expect(tiles).toHaveText(['삼성전자', 'SK하이닉스', '현대자동차', 'NAVER', 'LG전자', '한미반도체', '삼성전기', ...names, 'KODEX 200 ETF'])
 
   await page.goto('/markets/kakao')
-  await expect(page).toHaveTitle('카카오 | 오르네')
+  await expect(page).toHaveTitle('카카오 24시간 시세, 야간·주말 실시간 차트 | 오르네')
   await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('104,642원')
   await expect(page.locator('.detail-pair')).toHaveText('KAKAO/USDT')
   await expect(page.getByTestId('quote-change')).toHaveText('(+0.67%)')
@@ -79,10 +76,9 @@ test('listed stocks show price, change and chart like other Korean stocks, witho
   expect(f.intervals).toContain('1m')
   await expect(page.locator('main').getByRole('button', { name: /매수|매도|주문/ })).toHaveCount(0)
   await expect(page.locator('main')).not.toContainText(/체결 건수|1주/)
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: '추정가 안내' })).toContainText('Bitget USDT-M Futures 가격 × 바이낸스 USDT/USD × Open Exchange Rates USD/KRW (시간당)')
   await page.goto('/data-sources')
   await expect(page.getByRole('link', { name: 'Bitget USDT-M Futures' })).toBeVisible()
+  await expect(page.locator('.policy-facts')).toContainText([/Bitget USDT-M Futures 호가 중간값에 Binance 현물 USDT\/USD와 Open Exchange Rates의 시간당 USD\/KRW를 곱합니다\./])
 
   await page.goto('/markets/kia')
   await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('104,642원')
@@ -103,7 +99,7 @@ test('practice and Arena never list the stocks', async ({ page }) => {
   await arenaFixture(page, { joined: true })
   await page.route('**/spot-products*', route => route.fulfill({ json: { items: [arenaProduct, ...listed.map(({ id, symbol }) => ({
     ...arenaProduct, id: symbol, code: `${symbol}USDT`, assetId: symbol.toLowerCase(), marketId: `bitget-${symbol.toLowerCase()}`, instrumentId: id, assetCategory: 'equity' }))], nextCursor: null } }))
-  await page.goto(`/competitions/trade?contest=${contestId}`)
+  await page.goto(`/arena/trade?contest=${contestId}`)
   await expect(list.locator('.terminal-instrument-heading strong')).toHaveText(['삼성전자'])
   await expect(list).not.toContainText(/DOOS|KBFG|LGENERGY|SSBIO|KIA|KAKAO/)
 })

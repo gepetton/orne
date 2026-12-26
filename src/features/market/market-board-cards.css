@@ -1,10 +1,7 @@
 @layer feature-components {
-/* The surfaces of the cards are greys; red and blue belong to changes and their lines alone.
-   On the white page the edge of a card runs on from its head. */
-.market-board { --card-head:var(--orne-border-light); --card-head-soft:var(--orne-accent-71); --card-top:var(--orne-dark-card); --card-line:var(--orne-border-09); --card-chip:var(--orne-paper); --card-edge:var(--card-head); }
-[data-theme='dark'] .market-board { --card-head:var(--orne-dark-raised); --card-head-soft:var(--orne-accent-36); --card-line:var(--board-line); --card-chip:var(--orne-brand-graphite); --card-edge:transparent; }
-/* On the dark summary every ink is the light one. */
-[data-theme='light'] .market-summary { --ob-text:var(--orne-paper); --ob-text-muted:var(--orne-accent-36); --ob-market-up:var(--orne-rise-01); --ob-market-down:var(--orne-fall-01); --board-hover:var(--orne-dark-raised); }
+/* The surfaces of the cards are greys; red and blue belong to changes and their lines alone. */
+.market-board { --card-head:var(--orne-surface-04); --card-line:var(--orne-border-light); --card-chip:var(--orne-paper); --card-edge:var(--card-line); }
+[data-theme='dark'] .market-board { --card-head:var(--orne-dark-raised); --card-line:var(--board-line); --card-chip:var(--orne-brand-graphite); --card-edge:transparent; }
 
 /* Below is only what the shared price and icon draw inside themselves; everything else is in the markup. */
 .market-board .home-asset-icon { zoom:.7; }
@@ -14,12 +11,15 @@
 .market-board .is-ticker .etf-icon-face:not([data-second-line])::before { font-size:calc(var(--mark-first) * .9); }
 
 .market-board .market-board-main .market-featured-change { font-weight:600; }
-.market-board :is(.market-summary, .market-lead) .market-headline-quote { display:flex; justify-content:flex-start; gap:8px; }
-.market-board .market-lead .market-headline-quote { align-items:center; }
-.market-board :is(.market-summary, .market-lead) .market-headline-value { font-size:20px; font-weight:700; line-height:26px; letter-spacing:-.02em; }
+.market-board .market-lead .market-headline-quote { display:flex; align-items:center; justify-content:flex-start; gap:8px; }
+.market-board .market-lead .market-headline-value { font-size:22px; font-weight:700; line-height:28px; letter-spacing:-.02em; }
 .market-lead .market-featured-change:is(.market-up, .market-down) { padding:0 6px; border-radius:4px; }
 .market-board .market-lead .market-featured-change.market-up { color:var(--card-chip); background:var(--ob-market-up); }
 .market-board .market-lead .market-featured-change.market-down { color:var(--card-chip); background:var(--ob-market-down); }
+
+/* Room for one more digit, so a longer number moves nothing beside it. */
+.market-board .market-rates .market-headline-quote { grid-template-columns:minmax(74px,auto) minmax(50px,auto); justify-items:end; column-gap:6px; }
+.market-board .market-rates .market-headline-value { font-size:15px; font-weight:700; }
 
 .market-board .market-board-row .market-headline-quote { grid-column:span 2; grid-template-columns:subgrid; justify-content:stretch; text-align:right; }
 .market-board-row .quote-skeleton { grid-column:1 / -1; justify-content:flex-end; }

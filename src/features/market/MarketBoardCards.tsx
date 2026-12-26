@@ -5,6 +5,7 @@ import { liveChange } from '../../lib/market/api'
 import { MarketContext, type MarketQuoteStore } from '../../lib/market/state'
 import { usePreferences } from '../../lib/preferences-context'
 import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
+import { marketPath } from '../../lib/site/page-paths'
 import type { BoardGroup, BoardGroups } from './board-groups'
 import { useDayLine, type DayLinePoints } from './day-lines'
 import { HomeAssetIcon } from './HomeAssetIcon'
@@ -67,51 +68,54 @@ function AssetLinkBody({ asset, className, children }: { asset: MarketAssetIdent
     stores.set(asset.id, store)
     return () => { if (stores.get(asset.id) === store) stores.delete(asset.id) }
   }, [asset.id, store, stores])
-  return <Link to={`/markets/${asset.id}`} className={className} data-market-card={asset.id} aria-label={`${asset.name[locale]} 상세 정보`}>{children}</Link>
+  return <Link to={marketPath(asset.id)} className={className} data-market-card={asset.id} aria-label={`${asset.name[locale]} 상세 정보`}>{children}</Link>
 }
 function AssetLink(props: { asset: MarketAssetIdentity; className: string; children: ReactNode }) {
   const { locale } = usePreferences()
   return <ErrorBoundary message={`${props.asset.name[locale]} 시세를 표시할 수 없습니다.`}><ServedQuote id={props.asset.id}><AssetLinkBody {...props} /></ServedQuote></ErrorBoundary>
 }
-function Name({ asset, weight = 'font-medium' }: { asset: MarketAssetIdentity; weight?: string }) {
+function Name({ asset, look = 'text-[14px]/5 font-medium' }: { asset: MarketAssetIdentity; look?: string }) {
   const { locale } = usePreferences()
-  return <span className={`market-board-name min-w-0 truncate text-[14px]/5 ${weight}`} title={asset.name[locale]}>{asset.name[locale]}{asset.id === 'openai-pre-ipo' && <small className="ml-[5px] text-[13px] font-normal text-muted">IPO 예정</small>}</span>
+  return <span className={`market-board-name min-w-0 truncate ${look}`} title={asset.name[locale]}>{asset.name[locale]}{asset.id === 'openai-pre-ipo' && <small className="ml-[5px] text-[13px] font-normal text-muted">IPO 예정</small>}</span>
 }
 
-const minuteMs = 60_000
-/** Reads every change of a card at one moment, again after `everyMs`. Nothing is said about a card until most of its prices are in. */
-function useMoves(ids: string, stores: Stores, everyMs: number, onRead: (moves: { id: string; change: number }[]) => boolean) {
-  const read = useRef(onRead)
-  useEffect(() => { read.current = onRead })
+/**
+ * The asset that moved most, read from every change of the card at one moment. It is named once most of the prices are in, among those
+ * that have a change: some stocks have a price and no change. It changes at most once a minute, and never under the pointer or the keyboard.
+ */
+function useMover(assets: MarketAssetIdentity[], stores: Stores, card: RefObject<HTMLElement | null>) {
+  const [id, setId] = useState<string>()
+  const ids = assets.map(asset => asset.id).join(',')
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>
+    let named = false
+    let waited = 0
     const all = ids.split(',')
     const next = () => {
-      const moves = all.flatMap(id => {
+      const priced = all.flatMap(id => {
         const quote = stores.get(id)?.get(id)
         // As printed: a change that rounds to 0.00% has no direction.
         const change = Math.round(Number.parseFloat((quote?.displayChange === undefined ? quote?.percent : quote.displayChange) ?? '') * 100) / 100
-        return quote && quote.value !== null && Number.isFinite(change) ? [{ id, change }] : []
+        return quote && quote.value !== null ? [{ id, change }] : []
       })
-      timer = setTimeout(next, moves.length >= all.length * .8 && read.current(moves) ? everyMs : 1000)
+      const moves = priced.filter(({ change }) => Number.isFinite(change))
+      const enough = moves.length > 0 && priced.length >= all.length * .8 && !(named && card.current?.matches(':hover, :focus-within'))
+      // A last price can come without its change, which follows with the next quote: a few seconds for it, or the wrong asset stands for a minute.
+      const ready = enough && (moves.length === priced.length || waited++ >= 3)
+      if (ready) {
+        waited = 0
+        const most = moves.reduce((top, move) => Math.abs(move.change) > Math.abs(top.change) ? move : top)
+        named = most.change !== 0
+        setId(named ? most.id : undefined)
+      }
+      timer = setTimeout(next, ready ? 60_000 : 1000)
     }
     timer = setTimeout(next, 600)
     return () => clearTimeout(timer)
-  }, [ids, stores, everyMs])
-}
-/** The asset that moved most. It changes at most once a minute, and never under the pointer or the keyboard. */
-function useMover(assets: MarketAssetIdentity[], stores: Stores, card: RefObject<HTMLElement | null>) {
-  const [id, setId] = useState<string>()
-  useMoves(assets.map(asset => asset.id).join(','), stores, minuteMs, moves => {
-    if (id && card.current?.matches(':hover, :focus-within')) return false
-    const most = moves.reduce((top, move) => Math.abs(move.change) > Math.abs(top.change) ? move : top)
-    setId(most.change ? most.id : undefined)
-    return true
-  })
+  }, [ids, stores, card])
   return assets.find(asset => asset.id === id)
 }
 
-const title = 'text-[14px]/5 font-bold tracking-[-.01em]'
 type Part = { id: BoardGroup; assets: MarketAssetIdentity[] }
 const titles: Record<BoardGroup, { ko: string; en: string }> = {
   domestic: { ko: '국내주식', en: 'Korean stocks' }, overseas: { ko: '해외주식', en: 'US stocks' }, etf: { ko: 'ETF', en: 'ETFs' },
@@ -119,6 +123,11 @@ const titles: Record<BoardGroup, { ko: string; en: string }> = {
 }
 function Card({ id, children, card }: { id: BoardGroup; children: ReactNode; card?: RefObject<HTMLElement | null> }) {
   return <section ref={card} className="flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-(--board-panel) outline-1 -outline-offset-1 outline-(--card-edge)" aria-labelledby={`market-board-${id}`} data-home-section={id}>{children}</section>
+}
+/** The same band heads every card. */
+function CardHead({ id }: { id: BoardGroup }) {
+  const { locale } = usePreferences()
+  return <header className="flex h-10 flex-none items-center bg-(--card-head) px-3.5"><h2 id={`market-board-${id}`} className="text-[18px]/6 font-bold tracking-[-.015em]">{titles[id][locale]}</h2></header>
 }
 /** A list under the asset that moved most, which then leaves the list. Until that is known the first asset stands there. */
 function ListCard({ id, assets, columns = 1 }: Part & { columns?: 1 | 2 }) {
@@ -129,13 +138,13 @@ function ListCard({ id, assets, columns = 1 }: Part & { columns?: 1 | 2 }) {
   const lead = mover ?? assets[0]
   if (!lead) return null
   return <CardStores value={stores}><Card id={id} card={card}>
-    <div className="market-lead relative flex-none bg-(--card-head) [--ob-text-muted:var(--card-head-soft)]">
-      {/* The heading lies over the link. */}
-      <h2 id={`market-board-${id}`} className={`pointer-events-none absolute top-2 left-3.5 z-1 ${title}`}>{titles[id][locale]}{mover && <small className="ml-1 text-[13px] font-normal text-muted">{locale === 'ko' ? '변동 1위' : 'Biggest move'}</small>}</h2>
-      <AssetLink key={lead.id} asset={lead} className="market-lead-link relative grid h-[88px] content-start px-3.5 pt-[29px] hover:bg-foreground/5">
-        <span className="flex min-w-0 items-center gap-2 leading-6"><HomeAssetIcon symbol={lead.icon} size={24} /><Name asset={lead} weight="font-semibold" /></span>
+    <CardHead id={id} />
+    <div className="market-lead flex-none border-b border-(--card-line)">
+      {/* The room on the right is the line's. */}
+      <AssetLink key={lead.id} asset={lead} className="market-lead-link relative grid h-[88px] content-center gap-y-[5px] pr-[136px] pl-3.5 hover:bg-(--board-hover)">
+        <span className="flex min-w-0 items-center gap-2 leading-6"><HomeAssetIcon symbol={lead.icon} size={24} /><Name asset={lead} look="text-[15px]/6 font-semibold" />{mover && <small className="-ml-0.5 flex-none text-[13px] text-muted">{locale === 'ko' ? '변동 1위' : 'Biggest move'}</small>}</span>
         <LiveMarketQuote id={lead.id} compact />
-        <DayLine id={lead.id} width={150} height={56} filled className="absolute right-0 bottom-0" />
+        <DayLine id={lead.id} width={128} height={66} filled className="absolute right-0 bottom-0" />
       </AssetLink>
     </div>
     {/* The rows of a shorter list open up to reach the end of the card beside it. */}
@@ -144,29 +153,16 @@ function ListCard({ id, assets, columns = 1 }: Part & { columns?: 1 | 2 }) {
     </AssetLink></li>)}</ul>
   </Card></CardStores>
 }
-function Counts({ assets, stores }: { assets: MarketAssetIdentity[]; stores: Stores }) {
-  const { locale } = usePreferences()
-  const [counts, setCounts] = useState<string>()
-  useMoves(assets.map(asset => asset.id).join(','), stores, 5000, moves => {
-    setCounts(`${moves.filter(move => move.change > 0).length},${moves.filter(move => move.change < 0).length}`)
-    return true
-  })
-  if (!counts) return null
-  const [up, down] = counts.split(',')
-  return <span className="numerals flex gap-2.5 text-[13px]/5 text-muted"><span>{locale === 'ko' ? '상승' : 'Up'} <b className="font-semibold text-foreground">{up}</b></span><span>{locale === 'ko' ? '하락' : 'Down'} <b className="font-semibold text-foreground">{down}</b></span></span>
-}
 const cellColumns = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }
 /** Short names and few of them: two lines each, side by side. */
 function CellCard({ id, assets, across }: Part & { across: 2 | 3 | 4 }) {
-  const { locale } = usePreferences()
-  const [stores] = useState<Stores>(() => new Map())
-  return <CardStores value={stores}><Card id={id}>
-    <header className="flex h-[38px] flex-none items-center justify-between bg-(--card-head) px-3.5 [--ob-text-muted:var(--card-head-soft)]"><h2 id={`market-board-${id}`} className={title}>{titles[id][locale]}</h2><Counts assets={assets} stores={stores} /></header>
+  return <Card id={id}>
+    <CardHead id={id} />
     {/* The change stands over the line, the price under the name. */}
     <ul className={`grid flex-1 auto-rows-[minmax(48px,1fr)] gap-px bg-(--card-line) ${cellColumns[across]}`}>{assets.map(asset => <li key={asset.id} className="grid min-w-0 bg-(--board-panel)"><AssetLink asset={asset} className="market-board-cell grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[20px_20px] content-center items-center px-3.5 py-[3px] hover:bg-(--board-hover)">
       <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5"><HomeAssetIcon symbol={asset.icon} size={24} /><Name asset={asset} /></span><DayLine id={asset.id} width={48} height={18} className="col-start-2 row-start-2 justify-self-end" /><LiveMarketQuote id={asset.id} compact />
     </AssetLink></li>)}</ul>
-  </Card></CardStores>
+  </Card>
 }
 
 /** Every row of cards ends on one line, with 7 or 14 domestic stocks. */

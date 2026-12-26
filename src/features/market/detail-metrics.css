@@ -18,23 +18,4 @@
   .detail-change-basis {
     @apply text-[11px] font-normal text-muted;
   }
-  .asset-detail .detail-stats {
-    @apply grid grid-cols-2 p-0 rounded-[16px] overflow-hidden;
-  }
-  .detail-stats > div {
-    @apply min-w-0 px-4 py-3;
-  }
-  .detail-stats > div:nth-child(even) {
-    @apply border-l border-line/60;
-  }
-  .detail-stats > div:nth-child(n+3) { @apply border-t border-line/60; }
-  .detail-stats dt {
-    @apply text-[11px] text-muted mb-1;
-  }
-  .detail-stats dt span {
-    @apply text-[10px];
-  }
-  .detail-stats dd {
-    @apply m-0 text-[18px] font-semibold tabular-nums tracking-[-.5px] leading-tight whitespace-nowrap;
-  }
 }

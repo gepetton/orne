@@ -47,16 +47,12 @@
     :root, [data-theme] {
       --ob-soft-glass-fill: var(--ob-surface);
       --ob-soft-glass-edge: var(--ob-border);
-      --ob-control-glass-fill: var(--ob-surface);
-      --ob-control-glass-edge: var(--ob-border);
     }
   }
   @media (prefers-reduced-transparency: reduce) {
     :root, [data-theme] {
       --ob-soft-glass-fill: var(--ob-surface);
       --ob-soft-glass-edge: var(--ob-border);
-      --ob-control-glass-fill: var(--ob-surface);
-      --ob-control-glass-edge: var(--ob-border);
     }
   }
 }

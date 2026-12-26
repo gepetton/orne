@@ -54,10 +54,10 @@ async function practice(page: Page) {
 
 const screens: { name: string; setup?: (page: Page) => Promise<void>; path: string }[] = [
   { name: 'market-home', path: '/' },
-  { name: 'detail-overseas', path: '/markets/wti-spot' },
-  { name: 'detail-domestic', path: '/markets/demo-hyundai' },
+  { name: 'detail-overseas', path: '/markets/wti' },
+  { name: 'detail-domestic', path: '/markets/hyundai-motor' },
   { name: 'practice', setup: practice, path: '/practice' },
-  { name: 'arena', setup: arena, path: `/competitions/trade?contest=${contestId}` },
+  { name: 'arena', setup: arena, path: `/arena/trade?contest=${contestId}` },
 ]
 
 async function record(testInfo: TestInfo, result: Record<string, unknown>) {

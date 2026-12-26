@@ -1,6 +1,6 @@
 import { retryAfterMs } from '../retry-after'
-import { liveNumber, unavailableQuote, type LiveQuote } from './api'
-import { domesticPriceAttribution, marketTimeKst } from './domestic-stock-quotes'
+import { unavailableQuote, type LiveQuote } from './api'
+import { domesticPriceAttribution } from './domestic-stock-quotes'
 import { domesticCloseReplaced, nextDomesticCloseCheck } from './domestic-closes'
 import { domesticDailySeconds } from './domestic-stock-history-format'
 import {
@@ -226,13 +226,6 @@ function createFeed(instrument?: string, onEmpty?: () => void, poll = false) {
         sourceInstrument, sampledBars: bars[sourceInstrument], dailyBars: dailyBars[sourceInstrument],
         // The polled list keeps the fallback display: stored charts, no retained last price.
         ...(!poll && { unifiedStream: true as const }),
-        fxSource: row?.fxSource, fxObservedAt: row?.fxObservedAt ?? null, closesAt: current?.closesAt ?? null,
-        baselineKrw: current?.baselineKrw ?? null, basisFxSource: current?.basisFxSource ?? null,
-      }
-      const closeNotes: string[] = []
-      if (current?.baselineKrw && current.closesAt) {
-        closeNotes.push(`마감 기준: ${marketTimeKst(current.closesAt)} · ${liveNumber(current.baselineKrw, 0)}원`)
-        if (current.basisFxSource === 'manual') closeNotes.push('마감 기준가에는 수동 지정 환율을 적용했습니다.')
       }
       const unavailable = { ...unavailableQuote('unavailable'), currency: 'KRW', domesticMarket: market }
       if (!row || row.state === 'retained' || deadline <= now) {
@@ -240,21 +233,19 @@ function createFeed(instrument?: string, onEmpty?: () => void, poll = false) {
         const { source, sourceUrl } = domesticPriceAttribution(sourceInstrument.startsWith('hyperliquid:'), row.fxSource)
         updated[id] = {
           ...unavailable, status: 'delayed', delayed: true, value: row.value, asOf: row.asOf, source, sourceUrl,
-          ...(kept && { absolute: kept.absolute, percent: kept.percent, comparison: '마감 대비', sessionCloseComparison: true, notices: closeNotes, comparisonNotices: closeNotes }),
-          domesticMarket: { ...market, lastDisplayOnly: true, ...(!kept && { baselineKrw: null, closesAt: null, basisFxSource: null }) },
+          ...(kept && { absolute: kept.absolute, percent: kept.percent, comparison: '마감 대비', sessionCloseComparison: true }),
+          domesticMarket: { ...market, lastDisplayOnly: true },
         }
         continue
       }
       const hyperliquid = sourceInstrument.startsWith('hyperliquid:')
-      const { formula, source, sourceUrl, timeLabel } = domesticPriceAttribution(hyperliquid, row.fxSource)
-      const notes = [formula, `${timeLabel}: ${marketTimeKst(row.fxObservedAt)}`, ...closeNotes]
+      const { source, sourceUrl } = domesticPriceAttribution(hyperliquid, row.fxSource)
       const delayed = row.state === 'delayed'
       updated[id] = {
         ...unavailable, status: delayed ? 'delayed' : 'single_market', delayed,
         value: row.value, asOf: row.asOf, displayExpiresAt: row.expiresAt,
         absolute: row.absolute, percent: row.percent, comparison: '마감 대비', sessionCloseComparison: row.percent !== null,
         source, sourceUrl,
-        notices: notes, comparisonNotices: notes,
       }
     }
     if (Object.keys(updated).length) {

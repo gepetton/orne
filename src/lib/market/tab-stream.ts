@@ -12,9 +12,9 @@ import { createBinaryDecoder } from './stream-binary'
  * MessagePack binary frames (`?encoding=msgpack`) unless `VITE_MARKET_STREAM_ENCODING=json`; a
  * server without binary support answers JSON text, which is always accepted.
  */
-export type TabRow = Record<string, unknown> & { key: string }
+type TabRow = Record<string, unknown> & { key: string }
 export type QuoteSink = { rows: (rows: TabRow[], sentAt?: number) => void; down: () => void; disabled: () => void }
-export type ViewSink = {
+type ViewSink = {
   frame: (snapshot: boolean, data: unknown) => void
   unavailable: (code: string) => void
   down: () => void
@@ -77,6 +77,18 @@ const views = new Map<string, ViewSink>()
 let chat: ChatSink | undefined
 let connection: AbortController | undefined
 let connectionId: string | undefined
+const openListeners = new Set<() => void>()
+function setConnectionId(id: string | undefined) {
+  const changed = (id === undefined) !== (connectionId === undefined)
+  connectionId = id
+  if (changed) openListeners.forEach(notify => notify())
+}
+/** Whether the socket is open and greeted. Reading it opens nothing. */
+export const tabStreamOpen = () => connectionId !== undefined
+export function subscribeTabStream(listener: () => void) {
+  openListeners.add(listener)
+  return () => { openListeners.delete(listener) }
+}
 let socket: WebSocket | undefined
 const replies = new Map<string, { ws: WebSocket; settle: (reply: Reply) => void }>()
 let requestCount = 0
@@ -145,7 +157,7 @@ function receive(type: string, packet: unknown) {
   if (event.v !== format) throw new Error('INVALID_TAB_EVENT')
   if (type === 'hello') {
     if (typeof event.id !== 'string' || !/^[A-Za-z0-9_-]{22}$/.test(event.id)) throw new Error('INVALID_TAB_EVENT')
-    connectionId = event.id
+    setConnectionId(event.id)
     failures = 0
     scheduleChange()
     openChat()
@@ -175,7 +187,7 @@ async function connect() {
   if (wait > 0) { retry = setTimeout(() => { void connect() }, Math.min(wait, 2_147_483_647)); return }
   const controller = new AbortController()
   connection = controller
-  connectionId = undefined
+  setConnectionId(undefined)
   rows = new Map()
   lastEvent = Date.now()
   try {
@@ -185,7 +197,7 @@ async function connect() {
   } finally {
     if (connection === controller) {
       connection = undefined
-      connectionId = undefined
+      setConnectionId(undefined)
       controller.abort()
       // Consumers read REST snapshots until the next connection delivers rows.
       quoteSink?.down()
@@ -290,7 +302,7 @@ function close() {
   clearTimeout(changeTimer); changeTimer = undefined
   const current = connection
   connection = undefined
-  connectionId = undefined
+  setConnectionId(undefined)
   current?.abort()
 }
 

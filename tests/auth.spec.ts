@@ -217,7 +217,7 @@ test('new Google member explicitly consents, registers and returns to trading', 
     registered = true; writes++
     await route.fulfill({ json: { member, provider: 'google' } })
   })
-  await page.goto(`/competitions?contest=${contestId}`)
+  await page.goto(`/arena?contest=${contestId}`)
   // The Arena main page opens to guests; joining is what asks for login.
   await expect(page.locator('.feature-login-gate')).toHaveCount(0)
   await page.getByRole('link', { name: '참가하기', exact: true }).click()
@@ -232,7 +232,7 @@ test('new Google member explicitly consents, registers and returns to trading', 
   await page.goto('/auth/callback?code=test-code')
   await expect(page).toHaveURL(/\/signup$/)
   await expect(page.getByRole('heading', { name: '시작하기 전에 확인해 주세요' })).toBeVisible()
-  expect(await page.evaluate(() => sessionStorage.getItem('orne:auth:return'))).toBe(`/competitions?contest=${contestId}`)
+  expect(await page.evaluate(() => sessionStorage.getItem('orne:auth:return'))).toBe(`/arena?contest=${contestId}`)
   expect(writes).toBe(0)
   await page.reload()
   await expect(page.getByRole('button', { name: '동의하고 가입하기' })).toBeDisabled()
@@ -247,7 +247,7 @@ test('new Google member explicitly consents, registers and returns to trading', 
   await expect(page.getByRole('button', { name: '가입하지 않고 나가기', exact: true })).toBeDisabled()
   await expect(page.getByText('종료하는 중…', { exact: true })).toHaveCount(0)
   finishSignup()
-  await expect(page).toHaveURL(new RegExp(`/competitions\\?contest=${contestId}$`))
+  await expect(page).toHaveURL(new RegExp(`/arena\\?contest=${contestId}$`))
   expect(writes).toBe(1); expect(logins).toBe(0)
   await page.reload()
   await page.getByRole('button', { name: '참가하기', exact: true }).click()
@@ -364,7 +364,7 @@ test('my page opens actual leaderboard and account as separate destinations', as
   await expect(page).toHaveURL(/view=leaderboard/)
   await page.goto('/me')
   await page.getByRole('link', { name: '내 계좌', exact: true }).click()
-  await expect(page).toHaveURL(new RegExp(`/competitions/trade\\?contest=${contestId}$`))
+  await expect(page).toHaveURL(new RegExp(`/arena/trade\\?contest=${contestId}$`))
   await expect(page.getByRole('form', { name: '대회 주문' })).toBeVisible()
 })
 
@@ -557,7 +557,7 @@ test('friends leaderboard keeps global rank, uses real competition and handles u
 
 test('Arena participation returns from login to explicit nickname consent without auto-enrollment', async ({ page }) => {
   await fixtures(page)
-  await page.goto(`/competitions?contest=${contestId}`)
+  await page.goto(`/arena?contest=${contestId}`)
   // The Arena main page opens to guests; joining is what asks for login.
   await expect(page.locator('.feature-login-gate')).toHaveCount(0)
   await page.getByRole('link', { name: '참가하기', exact: true }).click()
@@ -565,7 +565,7 @@ test('Arena participation returns from login to explicit nickname consent withou
   await page.getByRole('button', { name: 'Google로 로그인', exact: true }).click()
   await page.waitForURL(`${AUTH}/authorize**`)
   await page.goto('/auth/callback?code=test-code')
-  await expect(page).toHaveURL(new RegExp(`/competitions\\?contest=${contestId}$`))
+  await expect(page).toHaveURL(new RegExp(`/arena\\?contest=${contestId}$`))
   await page.getByRole('button', { name: '참가하기', exact: true }).click()
   await expect(page.getByRole('button', { name: '공개에 동의하고 참가하기' })).toBeEnabled()
   await page.getByRole('button', { name: '공개에 동의하고 참가하기' }).click()
@@ -576,7 +576,7 @@ test('Arena participation returns from login to explicit nickname consent withou
 test('Arena tabs retain the selected competition and show frozen rules', async ({ page }) => {
   await fixtures(page)
   await page.addInitScript(data => localStorage.setItem('orne:auth:v1', JSON.stringify(data)), session())
-  await page.goto('/competitions?view=leaderboard')
+  await page.goto('/arena?view=leaderboard')
   const tabs = page.getByRole('navigation', { name: '대회 내용' })
   await tabs.getByRole('link', { name: '대회 규칙' }).click()
   await expect(page.getByRole('heading', { name: '참가 조건' })).toBeVisible()
@@ -592,8 +592,8 @@ test('Arena tabs retain the selected competition and show frozen rules', async (
 test('Arena legacy portfolio link preserves the competition and requires explicit admission', async ({ page }) => {
   await fixtures(page)
   await page.addInitScript(data => localStorage.setItem('orne:auth:v1', JSON.stringify(data)), session())
-  await page.goto(`/competitions?contest=${contestId}&view=portfolio`)
-  await expect(page).toHaveURL(new RegExp(`/competitions/trade\\?contest=${contestId}$`))
+  await page.goto(`/arena?contest=${contestId}&view=portfolio`)
+  await expect(page).toHaveURL(new RegExp(`/arena/trade\\?contest=${contestId}$`))
   await expect(page.getByRole('heading', { name: '이 대회에 아직 참가하지 않았어요.' })).toBeVisible()
   await expect(page.getByRole('switch', { name: '보유 종목·포지션 공개' })).toHaveCount(0)
 })
@@ -700,7 +700,7 @@ test('Arena account loads actual order ticket without automatically submitting o
   await page.addInitScript(data => localStorage.setItem('orne:auth:v1', JSON.stringify(data)), session())
   const orders: string[] = []
   page.on('request', request => { if (request.method() === 'POST' && /orders/.test(request.url())) orders.push(request.url()) })
-  await page.goto('/competitions/trade')
+  await page.goto('/arena/trade')
   await expect(page.getByRole('form', { name: '대회 주문' })).toBeVisible()
   await expect(page.getByRole('button', { name: '매수 주문', exact: true })).toBeVisible()
   expect(orders).toEqual([])

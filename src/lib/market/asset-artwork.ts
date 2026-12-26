@@ -1,6 +1,6 @@
 // Companies and crypto show their name or ticker on a circle in the company's representative color,
 // so no third-party logo artwork is bundled, hotlinked or drawn into shared images.
-export type TickerMark = { label: string; secondLine?: string; background: string; color?: string }
+type TickerMark = { label: string; secondLine?: string; background: string; color?: string }
 export const tickerMarks: Record<string, TickerMark> = {
   SMSN: { label: '삼성', secondLine: '전자', background: '#1428a0' },
   '000660': { label: '하이닉스', background: '#ea002c' },
@@ -38,7 +38,7 @@ export function markSizes(mark: TickerMark) {
   return { first: markLineSize(mark.label, lineMax), second: markLineSize(mark.secondLine ?? '', lineMax) }
 }
 
-export function markLineSize(text: string, max: number) {
+function markLineSize(text: string, max: number) {
   const width = Array.from(text).reduce((sum, char) => sum + (/[\u3131-\uD7A3]/.test(char) ? 1 : /[A-Z0-9]/.test(char) ? .68 : .56), 0)
   return Math.min(max, 94 / Math.max(width, 1))
 }

@@ -8,7 +8,6 @@ export interface Preferences {
   locale: Locale
   theme: Theme; setTheme: (value: Theme) => void
   timezone: 'Asia/Seoul'
-  saved: string[]; toggleSaved: (id: string) => void
   t: (key: TextKey) => string
 }
 export const Context = createContext<Preferences | null>(null)

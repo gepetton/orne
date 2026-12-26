@@ -6,7 +6,7 @@ type Packet = { full?: boolean; sentAt?: string; items: (ReferenceResponse & { k
 
 type Binding = NonNullable<ReturnType<typeof marketBinding>>
 /** A list provider's viewport demand. `wanted` takes a binding id (`x` or `x|KRW`). */
-export type QuoteDemand = { wanted: (id: string) => boolean; onChange: () => void }
+type QuoteDemand = { wanted: (id: string) => boolean; onChange: () => void }
 type Subscriber = { bindings: Map<string, { id: string; binding: Binding }>; update: (quotes: Record<string, LiveQuote>) => void; demand?: QuoteDemand }
 // Joins arriving within this window share one reconnect. The first subscription starts at once.
 const regroupDelayMs = 200

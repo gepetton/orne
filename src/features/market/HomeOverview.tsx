@@ -1,180 +1,54 @@
 import { ErrorBoundary } from '../../shared/ui/ErrorBoundary'
 import { listedEquities } from '../../lib/market/listed-equities'
-import { bitgetEquity } from '../../lib/market/bitget-equities'
 import { useServedEquities, withServed } from '../../lib/market/served-equities'
 import { listedMetals } from '../../lib/market/listed-metals'
 import { MarketDataProvider } from '../../lib/market/context'
 import { HomeUsdKrw } from './HomeUsdKrw'
 import { kospiEstimateId } from '../../lib/market/kospi-estimate'
-import { isSummaryOnlyMarket } from '../../lib/market/api'
 import { LiveMarketQuote } from './LiveMarketQuote'
 import './market-overview.css'
 import { MarketPromotions } from './MarketPromotions'
-import { PriceGuidePopover } from './PriceGuidePopover'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { ReactNode } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
-import { indicators, preIpo } from '../../lib/home-overview'
-import type { OverviewItem } from '../../lib/home-overview'
+import { Link } from 'react-router-dom'
 import type { MarketAssetIdentity } from '../../lib/detail-assets'
 import { marketPageAssets } from '../../lib/detail-assets'
 import { markets } from '../../lib/market-data'
 import { usePreferences } from '../../lib/preferences-context'
-import { useTouchFeedback } from '../../lib/use-touch-feedback'
-import { AssetCardGrid, MarketGrid, ServedQuote } from './MarketPanels'
-import { Icon } from '../../shared/ui/ui'
+import { ServedQuote } from './MarketPanels'
 import { HomeAssetIcon } from './HomeAssetIcon'
 import { MarketBoard } from './MarketBoard'
-import type { TextKey } from '../../lib/preferences-context'
-
-function OverviewCards({ items }: { items: OverviewItem[]; compact?: boolean }) {
-  const { locale } = usePreferences()
-  return <MarketDataProvider marketDisplay lazy ids={items.map(item => item.id)}><AssetCardGrid>{items.map(item => <Link key={item.id} to={`/markets/${item.id}`} className="ob-card home-asset-card relative min-w-0"><strong>{item.name[locale]}</strong><LiveMarketQuote id={item.id} /></Link>)}</AssetCardGrid></MarketDataProvider>
-}
+import { marketPath } from '../../lib/site/page-paths'
 
 const indicatorGroups = [
-  { section: 'indices', title: 'majorIndices', ids: ['demo-sp500', 'demo-nasdaq100', kospiEstimateId, 'demo-russell2000'] },
-  { section: 'treasury', title: 'usTreasuryRates', ids: ['us-treasury-2y', 'us-treasury-5y', 'us-treasury-10y', 'us-treasury-30y'] },
-  { section: 'overseas', title: 'overseasMarket', ids: [...markets.filter(market => market.category === 'us').map(market => market.id), ...listedEquities.filter(asset => asset.category === 'usStocks').map(asset => asset.id)] },
-  { section: 'domestic', title: 'koreanStocks', ids: [...markets.filter(market => market.category === 'korea').map(market => market.id), ...listedEquities.filter(asset => asset.category === 'koreanStocks').map(asset => asset.id)] },
-  { section: 'rates-commodities', title: 'currenciesFx', ids: ['demo-usd-krw', 'demo-jpy-krw', 'demo-eur-krw', 'demo-cny-krw'] },
-  { section: 'oil', title: 'commodities', ids: ['wti-spot', 'brent-spot', 'demo-gold-usdc', 'henry-hub-gas', ...listedMetals.map(asset => asset.id)] },
-  { section: 'monetary-policy', title: 'monetaryPolicy', ids: ['demo-us-effr', 'demo-us-sofr', 'demo-bok-policy'] },
-  { section: 'inflation', title: 'inflation', ids: ['demo-us-cpi-yoy', 'demo-us-core-cpi-yoy', 'demo-us-core-pce-yoy', 'demo-us-pce-yoy', 'demo-kr-cpi-yoy'] },
-  { section: 'employment', title: 'employment', ids: ['demo-us-unemployment'] },
+  { section: 'indices', title: 'majorIndices', ids: [kospiEstimateId] },
+  { section: 'rates-commodities', title: 'currenciesFx', ids: ['demo-usd-krw'] },
 ] as const
-
-const expandedSectionsKey = 'orne:expanded-indicators'
-const homePreviewCount = 4
-function readExpandedSections(): string[] {
-  try {
-    const saved: unknown = JSON.parse(sessionStorage.getItem(expandedSectionsKey) ?? '[]')
-    return Array.isArray(saved) ? saved.filter((item): item is string => typeof item === 'string' && (indicatorGroups.some(group => group.section === item) || ['domestic', 'overseas', 'pre-ipo', 'crypto'].includes(item))) : []
-  } catch { return [] }
-}
-
-const homeSections = ['indicators', 'pre-ipo', 'stocks', 'other-assets', 'market-snapshot', ...indicatorGroups.map(group => group.section)] as const
-type HomeSection = typeof homeSections[number]
-const sectionTitles: Record<HomeSection, TextKey> = {
-  domestic: 'koreanStocks', overseas: 'overseasMarket', indicators: 'keyIndicators', 'pre-ipo': 'preIpo', stocks: 'stocks', 'other-assets': 'globalAssets', 'market-snapshot': 'marketSnapshot',
-  oil: 'commodities', treasury: 'usTreasuryRates', indices: 'majorIndices', inflation: 'inflation', employment: 'employment', 'monetary-policy': 'monetaryPolicy', 'rates-commodities': 'currenciesFx',
-}
 
 const kospiMarketName = { ko: '코스피', en: 'KOSPI' }
 function hasMarketIcon(asset: MarketAssetIdentity) {
   return Boolean(asset.category === 'koreanStocks' || asset.category === 'usStocks' || asset.category === 'commodities' || asset.market || asset.overview?.kind === 'stock' || asset.overview?.kind === 'pre-ipo' || asset.overview?.kind === 'oil' || asset.overview?.kind === 'gas')
 }
 
-function IndicatorTiles({ assets, inherited = false }: { assets: MarketAssetIdentity[]; inherited?: boolean }) {
-  const { t, locale } = usePreferences()
-  const content = <div className="macro-tile-grid">{assets.map(asset => {
-    const isKospi = asset.id === kospiEstimateId
-    const homeFx = inherited && asset.id === 'demo-usd-krw'
-    const name = homeFx ? 'USD/KRW' : isKospi ? kospiMarketName[locale] : asset.name[locale]
-    const quote = <>
-      <span className="macro-tile-identity">{hasMarketIcon(asset) && <span className="macro-tile-icon"><HomeAssetIcon symbol={asset.icon} /></span>}<span className="macro-tile-label"><span className="macro-tile-name block">{name}</span>{!isKospi && !homeFx && <span className="macro-tile-ticker">{asset.symbol}</span>}</span></span>
-      {homeFx ? <HomeUsdKrw /> : <LiveMarketQuote id={asset.id} compact />}
-    </>
-    if (isSummaryOnlyMarket(asset.id)) return <div key={asset.id} className="macro-tile">{quote}</div>
-    return <ServedQuote key={asset.id} id={asset.id}><Link to={`/markets/${asset.id}`} className="macro-tile" aria-label={`${name} · ${t('mobileDetail')}`}>
-      {quote}<Icon name="chevron-right" className="home-card-chevron" />
-    </Link></ServedQuote>
-  })}</div>
-  return inherited ? content : <MarketDataProvider marketDisplay lazy ids={assets.map(asset => asset.id).filter(id => !bitgetEquity(id))}>{content}</MarketDataProvider>
+function IndicatorTiles({ ids }: { ids: readonly string[] }) {
+  const { locale } = usePreferences()
+  return <div className="macro-tile-grid">{ids.map(id => <div key={id} className="macro-tile">
+    <span className="macro-tile-identity"><span className="macro-tile-label"><span className="macro-tile-name block">{id === kospiEstimateId ? kospiMarketName[locale] : 'USD/KRW'}</span></span></span>
+    {id === kospiEstimateId ? <LiveMarketQuote id={id} compact /> : <HomeUsdKrw />}
+  </div>)}</div>
 }
 
-function IndicatorSection({ group, expanded, onToggle }: { group: typeof indicatorGroups[number]; expanded: boolean; onToggle: () => void }) {
-  const visibleIds = group.section === 'rates-commodities'
-    ? ['demo-usd-krw']
-    : group.section === 'indices' ? [kospiEstimateId] : group.ids
-  const assets = visibleIds.map(id => marketPageAssets.find(asset => asset.id === id)).filter(asset => asset !== undefined)
-  const previewCount = ['oil', 'rates-commodities'].includes(group.section) ? assets.length : Math.min(assets.length, homePreviewCount)
-  return <ExpandableHomeSection section={group.section} title={group.title} indicator hiddenCount={assets.length - previewCount} expanded={expanded} onToggle={onToggle}
-    preview={<IndicatorTiles assets={assets.slice(0, previewCount)} inherited />}
-    extra={<IndicatorTiles assets={assets.slice(previewCount)} inherited />} />
-}
-
-function ExpandableHomeSection({ section, title, indicator = false, hiddenCount, expanded, onToggle, preview, extra }: {
-  section: string; title: TextKey; indicator?: boolean; hiddenCount: number; expanded: boolean; onToggle: () => void; preview: ReactNode; extra: ReactNode
-}) {
+function IndicatorSection({ group }: { group: typeof indicatorGroups[number] }) {
   const { t } = usePreferences()
-  const sectionHeading = useRef<HTMLHeadingElement>(null)
-  const panelId = `indicator-extra-${section}`
-  const toggleLabel = expanded ? t('collapseIndicators') : t('showMoreIndicators').replace('{count}', String(hiddenCount))
-  function handleToggle() {
-    if (expanded) {
-      sectionHeading.current?.focus({ preventScroll: true })
-      sectionHeading.current?.scrollIntoView({ block: 'nearest' })
-    }
-    onToggle()
-  }
-  return <section className={`home-expandable-section ${indicator ? 'indicator-section' : 'home-asset-section'}`} aria-labelledby={`indicator-heading-${section}`} data-home-section={section}>
-    <div className="home-section-heading">
-      <h2 ref={sectionHeading} tabIndex={-1} id={`indicator-heading-${section}`}>{t(title)}</h2>
-      {hiddenCount > 0 && <button type="button" className="indicator-toggle indicator-toggle-heading items-center gap-1.5" aria-expanded={expanded} aria-controls={panelId} aria-label={`${t(title)} · ${toggleLabel}`} onClick={handleToggle}>{toggleLabel}<Icon name="chevron-down" /></button>}
-    </div>
-    <div className="home-section-cards">
-      {preview}
-      {hiddenCount > 0 && <>
-        <div id={panelId} className={`indicator-expansion ${expanded ? 'is-expanded' : ''}`} inert={!expanded} aria-hidden={!expanded}>
-          <div className="indicator-expansion-inner min-h-0">{extra}</div>
-        </div>
-      </>}
-    </div>
+  const headingId = `indicator-heading-${group.section}`
+  return <section className="home-expandable-section indicator-section" aria-labelledby={headingId} data-home-section={group.section}>
+    <div className="home-section-heading"><h2 id={headingId}>{t(group.title)}</h2></div>
+    <div className="home-section-cards"><IndicatorTiles ids={group.ids} /></div>
   </section>
-}
-
-const snapshotAssets = ['demo-sp500', 'demo-nasdaq100', 'demo-gold-usdc'].map(id => marketPageAssets.find(asset => asset.id === id)).filter(asset => asset !== undefined)
-
-function SnapshotCards() { return <IndicatorTiles assets={snapshotAssets} /> }
-
-function SectionContent({ section }: { section: HomeSection }) {
-  const { t } = usePreferences()
-  const { equities } = useServedEquities(section === 'domestic' || section === 'stocks')
-  const group = indicatorGroups.find(item => item.section === section)
-  if (group) return <div className="ob-card indicator-section-card"><IndicatorTiles assets={withServed(group.ids.map(id => marketPageAssets.find(asset => asset.id === id)).filter(asset => asset !== undefined), equities)} /></div>
-  if (section === 'market-snapshot') return <SnapshotCards />
-  if (section === 'indicators') return <OverviewCards items={indicators} compact />
-  if (section === 'pre-ipo') return <OverviewCards items={preIpo.filter(item => item.kind === 'pre-ipo')} />
-  if (section === 'stocks') return (
-    <div className="grid gap-2 xl:grid-cols-2 xl:gap-3">
-      <div className="home-stock-group min-w-0" role="group" aria-labelledby="domestic-stocks-label">
-        <p id="domestic-stocks-label" className="mb-1 text-[12px] leading-4 font-medium text-muted">{t('domestic')}</p>
-        <MarketGrid singleColumn markets={[...markets.filter(market => market.category === 'korea'), ...withServed(listedEquities.filter(asset => asset.category === 'koreanStocks'), equities)]} />
-      </div>
-      <div className="home-stock-group min-w-0" role="group" aria-labelledby="overseas-stocks-label">
-        <p id="overseas-stocks-label" className="mb-1 text-[12px] leading-4 font-medium text-muted">{t('overseas')}</p>
-        <MarketGrid singleColumn markets={[...markets.filter(market => market.category === 'us'), ...listedEquities.filter(asset => asset.category === 'usStocks')]} />
-      </div>
-    </div>
-  )
-  return <MarketGrid markets={markets.filter(market => !['korea', 'us'].includes(market.category))} />
-}
-
-export function MarketCategoryPage() {
-  const { section: requestedSection } = useParams()
-  const section = homeSections.find(item => item === requestedSection)
-  const { t } = usePreferences()
-  const title = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { title.current?.focus({ preventScroll: true }) }, [section])
-  if (!section) return <Navigate to="/" replace />
-  return (
-    <div className="home-route market-category-page min-w-0 [--home-spark-height:32px] [--ob-glass-edge:var(--ob-soft-glass-edge)] [--ob-glass-fill:var(--ob-soft-glass-fill)] [--ob-glass-shadow:var(--ob-soft-glass-shadow)] [--ob-glass-sheen:var(--ob-soft-glass-sheen)]">
-      <div className="mb-3 flex min-h-11 items-center gap-2">
-        <h1 ref={title} tabIndex={-1} id={`${section}-title`} className="text-[19px] font-bold tracking-[-.5px] focus:outline-none md:text-[21px]">{t(sectionTitles[section])}</h1>
-
-      </div>
-      <section aria-labelledby={`${section}-title`} data-home-section={section}>
-        <SectionContent section={section} />
-        {(section === 'indicators' || section === 'treasury') && <Link to="/macro" className="ob-button mt-3">{t('inflationAndRates')}<Icon name="arrow-up-right" /></Link>}
-      </section>
-    </div>
-  )
 }
 
 const spotlightGroups = [
   { section: 'stocks', title: '주요 종목', assets: [...new Set(['demo-smsn-usdc', 'demo-sk-hynix', 'demo-soxl-usd', 'demo-koru-usd', ...markets.filter(market => ['korea', 'us'].includes(market.category)).map(market => market.id), ...listedEquities.map(asset => asset.id), 'anthropic-pre-ipo', 'openai-pre-ipo', 'demo-spacex-candidate'])] },
-  { section: 'oil', title: '원자재', assets: indicatorGroups.find(group => group.section === 'oil')?.ids ?? [] },
+  { section: 'oil', title: '원자재', assets: ['wti-spot', 'brent-spot', 'demo-gold-usdc', 'henry-hub-gas', ...listedMetals.map(asset => asset.id)] },
   { section: 'crypto', title: '가상자산', assets: markets.filter(market => market.category === 'crypto').map(market => market.id) },
 ].map(group => ({ ...group, assets: group.assets.map(id => marketPageAssets.find(asset => asset.id === id)).filter(asset => asset !== undefined) }))
 
@@ -183,7 +57,7 @@ function FeaturedMarketCard({ asset, animatePrice }: { asset: MarketAssetIdentit
   const name = asset.name[locale]
   const preIpo = asset.overview?.kind === 'pre-ipo'
   return <ErrorBoundary message={`${name} 시세를 표시할 수 없습니다.`}>
-    <ServedQuote id={asset.id}><Link to={`/markets/${asset.id}`} aria-label={`${name} 상세 정보`}
+    <ServedQuote id={asset.id}><Link to={marketPath(asset.id)} aria-label={`${name} 상세 정보`}
       data-market-card={asset.id} data-pre-ipo={preIpo || undefined}
       className="market-featured-item flex min-w-0 cursor-pointer flex-col items-stretch gap-3 rounded-lg text-left lg:gap-2 [@media(max-width:767px)]:relative [@media(max-width:767px)]:gap-[3px]">
       <span className="market-featured-identity flex min-h-8 items-center gap-2.5 lg:min-h-6 [@media(max-width:767px)]:min-h-[22px] [@media(max-width:767px)]:gap-1.5">
@@ -280,16 +154,8 @@ export function HomeOverview() {
 }
 function HomeOverviewContent() {
   const { locale, t } = usePreferences()
-  const touchFeedbackRef = useTouchFeedback()
-  const [expandedSections, setExpandedSections] = useState(readExpandedSections)
-  useEffect(() => {
-    try { sessionStorage.setItem(expandedSectionsKey, JSON.stringify(expandedSections)) } catch { /* Expansion still works when storage is unavailable. */ }
-  }, [expandedSections])
-  function toggleSection(section: string) {
-    setExpandedSections(current => current.includes(section) ? current.filter(item => item !== section) : [...current, section])
-  }
   return (
-    <div ref={touchFeedbackRef} className="markets-page home-route home-tabs-page market-redesign min-w-0 [--home-spark-height:32px] [--ob-glass-edge:var(--ob-soft-glass-edge)] [--ob-glass-fill:var(--ob-soft-glass-fill)] [--ob-glass-shadow:var(--ob-soft-glass-shadow)] [--ob-glass-sheen:var(--ob-soft-glass-sheen)]">
+    <div className="markets-page home-route home-tabs-page market-redesign min-w-0 [--ob-glass-edge:var(--ob-soft-glass-edge)] [--ob-glass-fill:var(--ob-soft-glass-fill)] [--ob-glass-shadow:var(--ob-soft-glass-shadow)] [--ob-glass-sheen:var(--ob-soft-glass-sheen)]">
       <h1 className="sr-only">마켓</h1>
       <ErrorBoundary message="마켓 소식을 표시할 수 없습니다."><MarketPromotions /></ErrorBoundary>
       <div className="home-market-status flex min-h-11 items-center justify-end gap-2 text-[12px] text-muted">
@@ -297,7 +163,6 @@ function HomeOverviewContent() {
           <span className="max-[359px]:text-[11px] md:hidden">{t('marketPriceNoticeShort')}</span>
           <span className="hidden md:inline">{t('marketPriceNotice')}</span>
         </p>
-        <PriceGuidePopover />
       </div>
       <ErrorBoundary message="주요 종목을 표시할 수 없습니다."><MarketSpotlight /></ErrorBoundary>
       <div className="market-bottom-summary">
@@ -305,7 +170,7 @@ function HomeOverviewContent() {
           <div className="home-section-heading market-summary-heading"><h2>{locale === 'ko' ? '주요 지수·환율' : 'Indices & FX'}</h2></div>
           <div className="market-summary-columns" aria-hidden="true"><span /><span>{locale === 'ko' ? '현재값' : 'Value'}</span><span>{locale === 'ko' ? '등락률' : 'Change'}</span></div>
           <div className="home-sections home-indicator-sections">
-            {indicatorGroups.filter(group => ['indices', 'rates-commodities'].includes(group.section)).map(group => <ErrorBoundary key={group.section} message={`${t(group.title)} 정보를 표시할 수 없습니다.`}><IndicatorSection group={group} expanded={expandedSections.includes(group.section)} onToggle={() => toggleSection(group.section)} /></ErrorBoundary>)}
+            {indicatorGroups.map(group => <ErrorBoundary key={group.section} message={`${t(group.title)} 정보를 표시할 수 없습니다.`}><IndicatorSection group={group} /></ErrorBoundary>)}
           </div>
         </div>
       </div>

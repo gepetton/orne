@@ -6,6 +6,7 @@ import { parseDomesticMinutePage } from '../src/lib/market/domestic-stock-view-f
 import { marketViewResponse } from '../edge/market-fx-view'
 import { parseMarketFxView } from '../src/lib/market/market-fx-view-format'
 import { quotePriceText } from './quote-price'
+import { marketPath } from '../src/lib/site/page-paths'
 const API = 'https://api.orne.test/api/v1'
 const homeFxUrl = 'https://api.exchangerate.dev/v1/latest/USD?symbols=KRW'
 const homeFxObservedAt = '2026-11-20T21:59:59Z'
@@ -27,24 +28,16 @@ async function setTabVisible(page: Page, visible: boolean) {
   }, visible)
 }
 
-test('historical closing anchor shows calculated change and truthful price-guide provenance', async ({ page }) => {
+test('historical closing anchor shows calculated change', async ({ page }) => {
   await sources(page)
   await page.route(`${API}/instruments/**/reference-price?**`, route => route.fulfill({ json: {
     value: '165000', currency: 'USD', status: 'single_market', reasons: [], asOf: new Date().toISOString(),
     changeBasis: { kind: 'regular_session_close_estimate', sessionDate: '2026-11-12', captureMethod: 'historical_trade_close', recoveredAt: new Date().toISOString() },
     change: { absolute: '25000', percent: '17.857142857142857143', baselineValue: '140000' },
   } }))
-  await page.goto('/markets/demo-aapl-usdc')
+  await page.goto('/markets/apple')
   await expect(page.locator('.detail-change-basis')).toHaveText('마감 대비')
   await expect(page.getByTestId('quote-change')).toContainText('17.86%')
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  const guide = page.getByRole('dialog', { name: '추정가 안내' })
-  await expect(guide).not.toContainText('기준 거래일')
-  await guide.getByRole('link', { name: '데이터 출처와 가격 안내' }).click()
-  const detail = page.getByRole('region', { name: '애플 가격 기준' })
-  await expect(detail).toContainText('기준 거래일: 2026-11-12')
-  await expect(detail).toContainText('과거봉 복원 기준:')
-  await expect(detail).toContainText('기준 시각 직전 1분봉 종가')
 })
 async function sources(page: Page, empty = false) {
   const paths: string[] = []
@@ -69,7 +62,7 @@ test.describe('market time display', () => {
   test('shows KST even with a previously saved UTC preference', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('orne:timezone', 'UTC'))
     await sources(page)
-    await page.goto('/markets/demo-naver')
+    await page.goto('/markets/naver')
     await expect(page.locator('.candle-legend time')).toHaveText('11. 05. 19:01')
     await page.goto('/settings')
     await expect(page.locator('#settings-timezone')).toHaveText('한국 표준시 (KST)')
@@ -116,14 +109,8 @@ test('home uses real response currencies and preserves unavailable KOSPI', { tag
   for (const label of ['코스피', 'USD/KRW']) await expect(headline.getByRole('listitem').filter({ hasText: label }).getByRole('link')).toHaveCount(0)
   await expect(page.getByText('ECB daily reference. Not executable.')).not.toBeVisible()
   await expect(page.getByText('Binance USD-M Futures · 국내 계약 참고가격은', { exact: false })).not.toBeVisible()
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  const guide = page.getByRole('dialog', { name: '추정가 안내' })
-  await expect(guide).not.toContainText('ECB daily reference. Not executable.')
-  await expect(guide.locator('.price-guide-popover-content p')).toHaveCount(2)
-  await expect(guide).toContainText('실제 거래가격과 다를 수 있어요.')
-  await expect(guide.getByRole('link', { name: '데이터 출처와 가격 안내' })).toHaveAttribute('href', '/data-sources')
-  await page.keyboard.press('Escape')
-  await expect(guide).not.toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('실시간 마켓')
+  await expect(page.locator('.market-board-main').getByText('모든 가격은 추정가로, 실거래가와 다를 수 있어요.', { exact: true })).toBeVisible()
   await page.getByRole('contentinfo').getByRole('link', { name: '데이터 출처와 가격 안내' }).click()
   await expect(page.getByRole('heading', { name: '데이터 출처와 가격 안내', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'ECB 유로 외환 기준환율' })).toBeVisible()
@@ -356,20 +343,9 @@ test('KOSPI and FX remain readable without detail links or history requests', as
   await kospi.click()
   await headline.getByText('USD/KRW', { exact: false }).first().click()
   await expect(page).toHaveURL('/')
-  await expect(page.getByRole('link', { name: '삼성전자 상세 정보' })).toHaveAttribute('href', '/markets/demo-smsn-usdc')
+  await expect(page.getByRole('link', { name: '삼성전자 상세 정보' })).toHaveAttribute('href', '/markets/samsung-electronics')
 
   for (const id of ['demo-kospi', 'demo-usd-krw', 'demo-jpy-krw', 'demo-eur-krw', 'demo-cny-krw']) {
-    const category = id === 'demo-kospi' ? 'indices' : 'rates-commodities'
-    await page.goto(`/markets/category/${category}`)
-    await expect(page.getByRole('contentinfo')).not.toContainText('한국거래소 통계정보')
-    await expect(page.getByRole('link', { name: 'Rates by Exchangerate.dev' })).toHaveCount(0)
-    if (id === 'demo-usd-krw') {
-      const ecb = page.locator(`[data-live-quote="${id}"]`)
-      await expect(ecb.getByRole('img', { name: '1,350.12' })).toBeVisible()
-      await expect(ecb).toContainText('+0.17%')
-    }
-    await expect(page.locator(`.macro-tile:has([data-live-quote="${id}"])`)).toBeVisible()
-    await expect(page.locator(`a[href="/markets/${id}"]`)).toHaveCount(0)
     await page.goto(`/markets/${id}`)
     await expect(page).toHaveURL('/')
     await expect(page.locator('.asset-detail')).toHaveCount(0)
@@ -378,11 +354,11 @@ test('KOSPI and FX remain readable without detail links or history requests', as
   await expect(page.getByRole('link', { name: '한국거래소 통계정보', exact: true })).toBeVisible()
   expect(paths.filter(path => /\/kospi-estimate\/history|\/fx\/reference-rates\/[^/]+\/observations/.test(path))).toEqual([])
 })
-test('Anthropic leaves the IPO category and keeps ANT quotes and chart', async ({ page }) => {
+test('Anthropic has no IPO label and keeps ANT quotes and chart', async ({ page }) => {
   const paths = await sources(page)
   await page.goto('/')
   const anthropic = page.getByRole('link', { name: '앤트로픽 상세 정보' })
-  await expect(anthropic).toHaveAttribute('href', '/markets/anthropic-pre-ipo')
+  await expect(anthropic).toHaveAttribute('href', '/markets/anthropic')
   await expect(anthropic.getByText('IPO 예정')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'OpenAI 상세 정보' }).getByText('IPO 예정')).toBeVisible()
   // Companies show a ticker badge, never bundled or hotlinked logo artwork.
@@ -400,9 +376,6 @@ test('Anthropic leaves the IPO category and keeps ANT quotes and chart', async (
   expect(requested.some(path => path.includes('/binance:ANTUSDT/reference-price?currency=USD'))).toBe(true)
   expect(requested.some(path => path.includes('/binance:ANTUSDT/reference-bars?'))).toBe(true)
   expect(requested.some(path => path.includes('ANTHROPICUSDT'))).toBe(false)
-  await page.goto('/markets/category/pre-ipo')
-  await expect(page.locator('a[href="/markets/anthropic-pre-ipo"]')).toHaveCount(0)
-  await expect(page.locator('a[href="/markets/openai-pre-ipo"]')).toBeVisible()
 })
 for (const { id, name, contract, icon, unit, price, tick, width } of [
   { id: 'silver-spot', name: '은', contract: 'XAG', icon: 'silver-ingot', unit: '트로이온스당 달러', price: '71.45', tick: '0.01', width: 390 },
@@ -419,7 +392,7 @@ for (const { id, name, contract, icon, unit, price, tick, width } of [
     const commodities = page.locator(width < 1180 ? '[data-home-section="oil"]' : '[data-home-section="commodities"]')
     await expect(commodities.locator('[data-market-card]')).toHaveCount(6)
     const card = commodities.getByRole('link', { name: `${name} 상세 정보` })
-    await expect(card).toHaveAttribute('href', `/markets/${id}`)
+    await expect(card).toHaveAttribute('href', marketPath(id))
     await expect(card.locator('img')).toHaveAttribute('src', `/assets/commodity-icons/${icon}.webp`)
     await expect(card.getByRole('img', { name: price, exact: true })).toBeVisible()
     await expect(card.getByTestId('quote-absolute')).toHaveText(`+${tick}`)
@@ -427,7 +400,7 @@ for (const { id, name, contract, icon, unit, price, tick, width } of [
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
     await expect(page.locator('.detail-pair')).toHaveText(`${contract}/USDT · ${unit}`)
     await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe(`$${price}`)
-    await expect(page.getByTestId('quote-absolute')).toHaveText(`+${tick}`)
+    await expect(page.locator('.asset-detail').getByTestId('quote-absolute')).toHaveText(`+${tick}`)
     await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '2')
     await expect(page.locator('.candle-legend b').last()).toHaveText(contract === 'COPPER' ? '123.000' : '123.00')
     expect(paths.map(decodeURIComponent).some(path => path.includes(`/binance:${contract}USDT/reference-bars?`))).toBe(true)
@@ -436,7 +409,7 @@ for (const { id, name, contract, icon, unit, price, tick, width } of [
 
 test('USD chart requests converted history and preserves volume', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message))
-  const paths = await sources(page); await page.goto('/markets/wti-spot')
+  const paths = await sources(page); await page.goto('/markets/wti')
   await expect.poll(() => quotePriceText(page.locator('[data-testid="quote-price"]'))).toContain('$123.45')
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '2')
   await expect(page.locator('[data-chart-skeleton]')).toHaveCount(0)
@@ -485,9 +458,9 @@ test('converted detail exposes week, month and year without substituting missing
     await expect(chart.locator('option[value="120m"]')).toBeDisabled()
   }
 })
-test('KRW detail shows only estimated bars and puts provenance in a popover', async ({ page }) => {
+test('KRW detail shows only estimated bars', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message))
-  const paths = await sources(page); await page.goto('/markets/demo-naver')
+  const paths = await sources(page); await page.goto('/markets/naver')
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '2')
   await expect(page.locator('[data-chart-skeleton]')).toHaveCount(0)
   await expect(page.getByText('일부 선을 표시하기에 봉이 부족합니다.', { exact: false })).toHaveCount(0)
@@ -499,25 +472,14 @@ test('KRW detail shows only estimated bars and puts provenance in a popover', as
   const copy = page.getByRole('button', { name: '링크 복사', exact: true })
   await expect(copy.locator('svg path').first()).toBeAttached()
   await expect(copy).toHaveText('')
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  const guide = page.getByRole('dialog', { name: '추정가 안내' })
-  await expect(guide).toBeVisible()
-  await expect(guide).not.toContainText('Binance USD-M Futures · Upbit')
-  await expect(guide).toContainText('실제 거래가격과 다를 수 있어요.')
-  expect(await guide.evaluate(el => el.getBoundingClientRect().width)).toBe(300)
-  await page.keyboard.press('Escape')
-  await expect(guide).not.toBeVisible()
+  await expect(page.getByRole('button', { name: '가격 안내' })).toHaveCount(0)
   expect(paths.some(path => path.includes('/candles?'))).toBe(false)
   await expect.poll(() => quotePriceText(page.locator('[data-testid="quote-price"]'))).toContain('원')
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  await guide.getByRole('link', { name: '데이터 출처와 가격 안내' }).click()
-  await expect(page.getByRole('region', { name: 'NAVER 가격 기준' })).toContainText('Exchangerate.dev')
-  await expect(page.getByText('주·월·년봉에는 해당 기간에 수집한 값만 들어갑니다.', { exact: false })).toBeVisible()
   expect(errors).toEqual([])
 })
 test('empty candles never use mock points or crash chart', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message))
-  await sources(page, true); await page.goto('/markets/wti-spot')
+  await sources(page, true); await page.goto('/markets/wti')
   await expect(page.locator('[data-chart-skeleton]')).toBeVisible()
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '0')
   await page.getByRole('combobox', { name: '봉 주기', exact: true }).selectOption('3m')
@@ -550,7 +512,7 @@ async function candlePages(page: Page, rows = candleRows(1200)) {
 test('native history cursor merges pages, preserves inspected time, and ends without duplicates', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message))
   const api = await candlePages(page)
-  await page.goto('/markets/wti-spot')
+  await page.goto('/markets/wti')
   const chart = page.locator('.candle-chart')
   await expect(chart).toHaveAttribute('data-bars', '500')
   const canvas = page.getByRole('group', { name: '가격과 거래량 차트.', exact: false })
@@ -581,7 +543,7 @@ test('native history cursor merges pages, preserves inspected time, and ends wit
 })
 
 test('failed history retries the same cursor and preserves existing bars', async ({ page }) => {
-  const api = await candlePages(page); await page.goto('/markets/wti-spot')
+  const api = await candlePages(page); await page.goto('/markets/wti')
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '500')
   api.fail(true)
   await page.getByRole('group', { name: '가격과 거래량 차트.', exact: false }).press('Home')
@@ -609,7 +571,7 @@ test('candle history keeps its cursor and viewport through a capacity wait and r
     }
     return route.fallback()
   })
-  await page.goto('/markets/wti-spot')
+  await page.goto('/markets/wti')
   const chart = page.locator('.candle-chart')
   await expect(chart).toHaveAttribute('data-bars', '500')
   const denied = page.waitForResponse(reply => reply.status() === 503 && reply.url().includes('before='))
@@ -644,7 +606,7 @@ test('a limited candle poll keeps the visible bars and reopens its rolling windo
       'Retry-After': '40', 'Access-Control-Expose-Headers': 'Retry-After',
     }, json: { code: 'READ_GROUP_CAPACITY' } }) : route.fallback()
   })
-  await page.goto('/markets/wti-spot')
+  await page.goto('/markets/wti')
   const chart = page.locator('.candle-chart')
   await expect(chart).toHaveAttribute('data-bars', '20')
   waiting = true
@@ -664,67 +626,12 @@ test('a limited candle poll keeps the visible bars and reopens its rolling windo
   expect(Date.parse(requiredFixture(requiredFixture(attempts.at(-1)).searchParams.get('to'))) - Date.parse(deniedWindow)).toBeGreaterThanOrEqual(40_000)
 })
 
-test('observations recover an initial quota refusal and preserve their quote and change during a later capacity wait', async ({ page }) => {
-  await page.clock.install()
-  await sources(page)
-  let blockHistory = true, blockSnapshot = false, sourceUnavailable = false
-  const history: string[] = []
-  let snapshotReads = 0
-  const observation = { periodStart: '2026-11-05', value: '4.90', valueStatus: 'available', publishedAt: null }
-  const source = { status: 'available', reasons: [], attribution: 'Test fixture', sourceUrl: '', sourceNotices: [] }
-  const headers = { 'Retry-After': '20', 'Access-Control-Expose-Headers': 'Retry-After' }
-  await page.route(`${API}/macro/series/us-treasury-10y/observations?**`, route => {
-    history.push(route.request().url())
-    if (blockHistory) return route.fulfill({ status: 429, headers, json: { code: 'READ_GROUP_CAPACITY' } })
-    return route.fulfill({ json: { ...source, items: [observation], nextBefore: null } })
-  })
-  await page.route(`${API}/macro/snapshot?seriesId=us-treasury-10y`, route => {
-    snapshotReads++
-    if (blockSnapshot) return route.fulfill({ status: 503, headers, json: { code: 'READ_GROUP_CAPACITY' } })
-    return route.fulfill({ json: { items: [{ ...source, seriesId: 'us-treasury-10y', unit: 'percent', frequency: 'daily',
-      status: sourceUnavailable ? 'unavailable' : 'available', latest: sourceUnavailable ? null : observation,
-      previous: null, absoluteChange: sourceUnavailable ? null : '-0.05', basisPointChange: sourceUnavailable ? null : '-5',
-      changeStatus: sourceUnavailable ? 'unavailable' : 'available' }] } })
-  })
-  const refused = page.waitForResponse(reply => reply.status() === 429 && reply.url().includes('/observations?'))
-  await page.goto('/markets/us-treasury-10y')
-  await refused
-  const price = page.getByTestId('quote-price')
-  const change = page.getByTestId('quote-change')
-  const chart = page.getByRole('region', { name: '관측값 차트', exact: true })
-  await expect.poll(() => quotePriceText(price)).toContain('4.90')
-  await expect(change).toHaveText('-5.00 bp')
-  const first = history.length
-  blockHistory = false
-  await page.clock.fastForward(10_000)
-  expect(history).toHaveLength(first)
-  await page.clock.fastForward(11_000)
-  await expect(chart).toHaveAttribute('data-points', '1')
-  expect(history.at(-1)).toBe(history[0])
-  blockSnapshot = true
-  const paused = page.waitForResponse(reply => reply.status() === 503 && reply.url().includes('/macro/snapshot'))
-  await page.clock.fastForward(300_000)
-  await paused
-  await expect.poll(() => quotePriceText(price)).toContain('4.90')
-  await expect(change).toHaveText('-5.00 bp')
-  const reads = snapshotReads
-  blockSnapshot = false
-  sourceUnavailable = true
-  await page.clock.fastForward(10_000)
-  expect(snapshotReads).toBe(reads)
-  await expect.poll(() => quotePriceText(price)).toContain('4.90')
-  await page.clock.fastForward(11_000)
-  await expect(page.getByRole('status').filter({ hasText: '가격 제공 준비 중' })).toBeVisible()
-  await expect(price).toHaveCount(0)
-  expect(snapshotReads).toBe(reads + 1)
-})
-
 test('refresh keeps loaded history and viewport while updating overlapping candles', async ({ page }) => {
   // The 1m refresh window is relative to now; pin now just after the fixture's newest bar.
   const end = Date.UTC(2026, 10, 5, 12)
   await page.clock.install({ time: end + 30000 })
   const rows = candleRows(1200, end)
-  const api = await candlePages(page, rows); await page.goto('/markets/wti-spot')
+  const api = await candlePages(page, rows); await page.goto('/markets/wti')
   const chart = page.locator('.candle-chart')
   await expect(chart).toHaveAttribute('data-bars', '500')
   await page.getByRole('group', { name: '가격과 거래량 차트.', exact: false }).press('Home')
@@ -742,7 +649,7 @@ test('refresh keeps loaded history and viewport while updating overlapping candl
 })
 
 test('interval change discards an in-flight history request', async ({ page }) => {
-  const api = await candlePages(page); await page.goto('/markets/demo-naver')
+  const api = await candlePages(page); await page.goto('/markets/naver')
   const chart = page.locator('.candle-chart')
   await expect(chart).toHaveAttribute('data-bars', '500')
   api.hold()
@@ -758,7 +665,7 @@ test('interval change discards an in-flight history request', async ({ page }) =
 })
 
 test('historical policy denial clears cached chart instead of retaining forbidden points', async ({ page }) => {
-  const api = await candlePages(page); await page.goto('/markets/demo-naver')
+  const api = await candlePages(page); await page.goto('/markets/naver')
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '500')
   api.block()
   await page.getByRole('group', { name: '가격과 거래량 차트.', exact: false }).press('Home')
@@ -779,7 +686,7 @@ test('missing and invalid reference volumes do not crash the price chart', async
       open: '120', high: '124', low: '119', close: '123', sourceVolume,
     })),
   } }))
-  await page.goto('/markets/demo-naver')
+  await page.goto('/markets/naver')
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '3')
   // A genuine zero is a valid observation; missing/invalid quantities are omitted.
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-volume', 'true')
@@ -790,7 +697,7 @@ test('missing and invalid reference volumes do not crash the price chart', async
 
 test('dragging toward older candles automatically loads history without extra controls', async ({ page }) => {
   const api = await candlePages(page)
-  await page.goto('/markets/wti-spot')
+  await page.goto('/markets/wti')
   const chart = page.locator('.candle-chart')
   await expect(chart).toHaveAttribute('data-bars', '500')
   const bounds = requiredFixture((await page.locator('.candle-canvas').boundingBox()))
@@ -828,7 +735,7 @@ for (const reduced of [false, true]) test(`market price rolls by tick direction,
   await expect(number).not.toHaveAttribute('data-price-direction')
   expect(await flow.evaluate(el => el.shadowRoot?.getAnimations().length ?? 0)).toBe(0)
   // The stock leaves the head of its card once the one that moved most is known.
-  await expect(page.locator('[data-home-section="domestic"] h2')).toContainText('변동 1위')
+  await expect(page.locator('[data-home-section="domestic"] .market-lead-link')).toContainText('변동 1위')
   await page.evaluate(() => document.fonts.ready)
   const unitX = requiredFixture((await quote.locator('small').boundingBox())).x
   const refresh = () => stream.send('quotes', sample())
@@ -982,7 +889,7 @@ test('USD without a conversion route stays skeleton and never displays native nu
   const paths = await sources(page)
   await page.route(/\/reference-price\?/, route => route.fulfill({ json: { value: null, currency: 'USD', status: 'unavailable', reasons: ['CONVERSION_ROUTE_UNAVAILABLE'], asOf: null, changeBasis: { kind: 'utc_day_estimate', sessionDate: '2026-11-13' }, change: null } }))
   await page.route(/\/reference-bars\?/, route => route.fulfill({ json: { status: 'unavailable', reasons: ['CONVERSION_ROUTE_UNAVAILABLE'], nextBefore: null, barType: 'sampled_converted_reference', items: [] } }))
-  await page.goto('/markets/wti-spot')
+  await page.goto('/markets/wti')
   await expect(page.locator('[data-testid="quote-price"]')).toHaveCount(0)
   await expect(page.locator('[data-chart-skeleton]')).toBeVisible()
   expect(paths.some(path => path.includes('/candles?'))).toBe(false)
@@ -991,7 +898,7 @@ test('USD without a conversion route stays skeleton and never displays native nu
 test('a native currency response cannot masquerade as the requested USD quote', async ({ page }) => {
   await sources(page)
   await page.route(/\/reference-price\?/, route => route.fulfill({ json: { value: '123.45', currency: 'USDT', status: 'single_market', reasons: [], asOf: new Date().toISOString(), changeBasis: { kind: 'utc_day_estimate', sessionDate: '2026-11-13' }, change: { absolute: '1', percent: '1' } } }))
-  await page.goto('/markets/wti-spot')
+  await page.goto('/markets/wti')
   await expect(page.locator('[data-testid="quote-price"]')).toHaveCount(0)
 })
 
@@ -1070,10 +977,10 @@ test('the stock that moved most heads its card and leaves the list, once most pr
   const card = page.locator('[data-home-section="domestic"]')
   await expect(card.locator('[data-price-value]')).toHaveCount(2)
   await page.waitForTimeout(1200)
-  await expect(card.getByRole('heading')).toHaveText('국내주식')
+  await expect(card.locator('.market-lead-link')).not.toContainText('변동 1위')
   await expect(card.locator('.market-lead-link')).toHaveAttribute('data-market-card', 'demo-smsn-usdc')
   await stream.send('quotes', { SAMSUNG: moved('0.50'), SKHYNIX: moved('-4.00'), HYUNDAI: moved('1.00'), NAVER: moved('2.00'), LGELECTRONICS: moved('0.10'), HANMI: moved('0.20'), SAMSUNGEM: moved('0.00') })
-  await expect(card.getByRole('heading')).toHaveText('국내주식변동 1위')
+  await expect(card.locator('.market-lead-link')).toContainText('변동 1위')
   await expect(card.locator('.market-lead-link')).toHaveAttribute('data-market-card', 'demo-sk-hynix')
   await expect(card.locator('[data-market-card="demo-sk-hynix"]')).toHaveCount(1)
   await expect(card.locator('[data-market-card]')).toHaveCount(7)
@@ -1103,6 +1010,34 @@ test('the day lines stay through a failed read and are asked for again', async (
   await page.clock.runFor(76_000)
   await expect(drawn).toHaveCount(2)
   expect(reads).toBe(4)
+})
+
+test('the page scrolls with the wheel and the keyboard, without a bar', async ({ page }) => {
+  await sources(page)
+  await page.setViewportSize({ width: 1440, height: 700 })
+  await page.goto('/')
+  await expect(page.locator('.market-board-main')).toBeVisible()
+  await expect(page.locator('[data-page-scrollbar]')).toHaveCount(0)
+  const bar = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), top = () => page.evaluate(() => scrollY)
+  expect(await bar()).toBe('none')
+  await page.mouse.move(600, 400)
+  await page.mouse.wheel(0, 200)
+  await expect.poll(top).toBeGreaterThan(100)
+  await page.keyboard.press('Home')
+  await expect.poll(top).toBe(0)
+  for (const key of ['ArrowDown', 'Space', 'PageDown']) {
+    const before = await top()
+    await page.keyboard.press(key)
+    await expect.poll(top).toBeGreaterThan(before)
+    await page.keyboard.press('Home')
+    await expect.poll(top).toBe(0)
+  }
+  await page.keyboard.press('End')
+  await expect.poll(() => page.evaluate(() => Math.abs(document.documentElement.scrollHeight - innerHeight - scrollY))).toBeLessThanOrEqual(1)
+  await page.setViewportSize({ width: 1024, height: 700 })
+  await expect.poll(bar).toBe('none')
+  await page.setViewportSize({ width: 1000, height: 700 })
+  await expect.poll(bar).toBe('auto')
 })
 
 test('a desktop card refits when its change amount arrives after the price', async ({ page }) => {
@@ -1183,11 +1118,11 @@ test('domestic market fills all seven stocks from the list view without polling'
   await expect(card('demo-naver')).not.toContainText('%')
   for (const id of ['lg-electronics', 'hanmi-semiconductor', 'samsung-electro-mechanics']) {
     await expect(card(id)).toContainText('+2.88%')
-    await expect(page.locator(`a[href="/markets/${id}"]`).first()).toBeVisible()
+    await expect(page.locator(`a[href="${marketPath(id)}"]`).first()).toBeVisible()
   }
   await expect(page.getByRole('link', { name: 'SOXS 상세 정보' })).toHaveAttribute('href', '/markets/soxs')
   for (const [id, symbol] of [['tqqq', 'TQQQ'], ['sqqq', 'SQQQ']]) {
-    await expect(page.getByRole('link', { name: `${symbol} 상세 정보` })).toHaveAttribute('href', `/markets/${id}`)
+    await expect(page.getByRole('link', { name: `${symbol} 상세 정보` })).toHaveAttribute('href', marketPath(id))
     await expect(card(id)).toBeVisible()
   }
   expect(reads).toBe(0)
@@ -1265,8 +1200,8 @@ test('Samsung price line follows the selected candle open while the header stays
       original.call(this, pattern)
     }
   })
-  await page.goto('/markets/demo-smsn-usdc')
-  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:SAMSUNGUSDT' })])
+  await page.goto('/markets/samsung-electronics')
+  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:SAMSUNGUSDT' }), ''])
   const source = 'hyperliquid:xyz:SMSN', minute = Math.floor(now / 60000) * 60
   const row = { instrumentId: 'binance:SAMSUNGUSDT', sourceInstrument: source, state: 'available',
     value: '172000', asOf: new Date(now).toISOString(), expiresAt: new Date(now + 29000).toISOString(),
@@ -1292,8 +1227,8 @@ test('domestic last display survives expiry and reconnect, and stops on withdraw
   await page.clock.install()
   const stream = await controlDomesticKrwStream(page)
   const send = (event: 'snapshot' | 'quotes', packet: Record<string, unknown>) => stream.send(event, packet, 'binance:HYUNDAIUSDT')
-  await page.goto('/markets/demo-hyundai')
-  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:HYUNDAIUSDT' })])
+  await page.goto('/markets/hyundai-motor')
+  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:HYUNDAIUSDT' }), ''])
   const now = await page.evaluate(() => Date.now())
   const source = 'hyperliquid:xyz:HYUNDAI'
   const identity = { instrumentId: 'binance:HYUNDAIUSDT', sourceInstrument: source }
@@ -1305,10 +1240,6 @@ test('domestic last display survives expiry and reconnect, and stops on withdraw
   const price = page.getByTestId('quote-price')
   await expect.poll(() => quotePriceText(price)).toBe('272,330원')
   await expect(price).toHaveAttribute('data-delayed-as-of', lastDisplay.asOf)
-  const guideButton = page.getByRole('button', { name: '가격 안내', exact: true })
-  await guideButton.click()
-  await expect(page.getByRole('dialog', { name: '추정가 안내' })).not.toContainText('환율 게시')
-  await page.keyboard.press('Escape')
   await send('quotes', { items: [{ ...held, displayInvalidated: true }] })
   await expect(price).toHaveCount(0)
   await send('quotes', { items: [], bars })
@@ -1322,7 +1253,7 @@ test('domestic last display survives expiry and reconnect, and stops on withdraw
   await expect(price).toHaveAttribute('data-delayed-as-of', fresh.asOf)
   await expect.poll(() => quotePriceText(price)).toBe('272,450원')
   await expect.poll(stream.connections).toBe(2)
-  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:HYUNDAIUSDT' })])
+  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:HYUNDAIUSDT' }), ''])
   await send('snapshot', { items: [{ ...identity, state: 'unavailable', displayInvalidated: true }], bars })
   await expect(price).toHaveCount(0)
 })
@@ -1331,8 +1262,8 @@ test('hourly close uses the matching OXR publication and falls back to the legac
   await sources(page)
   const stream = await controlDomesticKrwStream(page)
   const send = (event: 'snapshot' | 'quotes', packet: Record<string, unknown>) => stream.send(event, packet, 'binance:SKHYNIXUSDT')
-  await page.goto('/markets/demo-sk-hynix')
-  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:SKHYNIXUSDT' })])
+  await page.goto('/markets/sk-hynix')
+  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:SKHYNIXUSDT' }), ''])
   const now = await page.evaluate(() => Date.now())
   const iso = (ms: number) => new Date(now + ms).toISOString()
   const source = 'hyperliquid:xyz:SKHX'
@@ -1359,12 +1290,12 @@ test('hourly close uses the matching OXR publication and falls back to the legac
   await expect(change).toContainText('+10.00%')
 })
 
-test('domestic detail switches FX attribution and its timestamp with the displayed price', async ({ page }) => {
+test('domestic detail follows a price converted with the other rate, and the sources name both', async ({ page }) => {
   await sources(page)
   const stream = await controlDomesticKrwStream(page)
   const send = (event: 'snapshot' | 'quotes', packet: Record<string, unknown>) => stream.send(event, packet, 'binance:SKHYNIXUSDT')
-  await page.goto('/markets/demo-sk-hynix')
-  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:SKHYNIXUSDT' })])
+  await page.goto('/markets/sk-hynix')
+  await expect.poll(stream.requests).toEqual(['?' + new URLSearchParams({ instrument: 'binance:SKHYNIXUSDT' }), ''])
   const now = await page.evaluate(() => Date.now())
   const source = 'hyperliquid:xyz:SKHX'
   const row = {
@@ -1375,18 +1306,11 @@ test('domestic detail switches FX attribution and its timestamp with the display
   await send('snapshot', { items: [row], bars: { [source]: [] }, dailyBars: { [source]: [] } })
   const price = page.getByTestId('quote-price')
   await expect.poll(() => quotePriceText(price)).toBe('170,000원')
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  const guide = page.getByRole('dialog', { name: '추정가 안내' })
-  await expect(guide).not.toContainText('원화 추정가 산식')
-  await expect(guide.locator('p')).toHaveCount(2)
   const hourly = { ...row, state: 'delayed', value: '171000', fxSource: 'open_exchange_rates',
     fxTimeKind: 'published_at', fxObservedAt: new Date(now - 3600000).toISOString() }
   await send('quotes', { items: [hourly] })
   await expect.poll(() => quotePriceText(price)).toBe('171,000원')
-  await page.getByRole('dialog', { name: '추정가 안내' }).getByRole('link', { name: '데이터 출처와 가격 안내' }).click()
-  const context = page.getByRole('region', { name: 'SK하이닉스 가격 기준' })
-  await expect(context.getByRole('link', { name: /Open Exchange Rates · 시간당/ })).toHaveAttribute('href', 'https://openexchangerates.org/')
-  await expect(context).toContainText('환율 게시')
+  await page.getByRole('contentinfo').getByRole('link', { name: '데이터 출처와 가격 안내' }).click()
   await expect(page.getByText('국내 주식 과거 차트', { exact: true })).toBeVisible()
   await expect(page.getByText(/Arena 선물/)).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Open Exchange Rates 시간당 USD/KRW', exact: true })).toBeVisible()
@@ -1428,9 +1352,9 @@ test('unified domestic detail keeps Binance minutes separate and applies bar-onl
     return route.fulfill({ json: { instrument: source, currency: 'KRW', interval: '1m',
       bars: [[before - 60, 165000, 167000, 164000, 166000]], approximate: [], nextBefore: null } })
   })
-  await page.goto('/markets/demo-naver')
+  await page.goto('/markets/naver')
   const search = '?' + new URLSearchParams({ instrument: source })
-  await expect.poll(stream.requests).toEqual([search])
+  await expect.poll(stream.requests).toEqual([search, ''])
   const chart = page.getByRole('region', { name: '캔들 차트' })
   const close = chart.locator('.candle-legend b').last()
   await send('snapshot', { items: [row],
@@ -1455,7 +1379,7 @@ test('unified domestic detail keeps Binance minutes separate and applies bar-onl
   expect(historyReads).toEqual([open - 60])
   await stream.close()
   await expect.poll(stream.connections, { timeout: 5500 }).toBe(2)
-  await expect.poll(stream.requests).toEqual([search])
+  await expect.poll(stream.requests).toEqual([search, ''])
   await send('snapshot', { items: [row],
     bars: { [source]: [[open, 168000, 171000, 168000, 169000]] }, approximate: { [source]: [] } })
   await expect(chart).toHaveAttribute('data-bars', '3')
@@ -1466,30 +1390,24 @@ test('unified domestic detail keeps Binance minutes separate and applies bar-onl
   expect(requested.filter(path => path.includes('/reference-bars?')).every(path => path.includes('interval=1d'))).toBe(true)
 })
 
-test('domestic detail shows the market formula and close source, and keeps stored chart bars separate', async ({ page }) => {
+test('domestic detail follows the price and its change, and keeps stored chart bars separate', async ({ page }) => {
   await sources(page)
   let stock: StockFixture = { value: '165000', comparison: { baseline: '160000', absolute: '5000', percent: '3.13', source: 'manual' } }
   await page.clock.install()
   await mockDomesticStocks(page, () => ({ NAVER: stock }))
-  await page.goto('/markets/demo-naver')
+  await page.goto('/markets/naver')
   const ohlc = page.locator('.candle-chart .candle-legend b').nth(3)
   await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('165,000원')
-  await expect(page.getByTestId('quote-absolute')).toHaveText('+5,000')
+  await expect(page.locator('.asset-detail').getByTestId('quote-absolute')).toHaveText('+5,000')
   await expect(page.getByTestId('quote-change')).toHaveText('(+3.13%)')
   await expect(ohlc).toHaveText('123')
   await expect(page.locator('.candle-chart').getByText('원화', { exact: true })).toBeVisible()
   await expect(page.getByText(/과거 차트.*업비트/)).toHaveCount(0)
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  const guide = page.getByRole('region', { name: '국내 주식 가격 근거' })
-  await expect(guide).toContainText('Exchangerate.dev')
-  await expect(guide).not.toContainText('업비트')
-  await expect(guide).toContainText('수동')
   stock = { value: '164500' }
   await page.clock.fastForward(20100)
   await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('164,500원')
-  await expect(page.getByTestId('quote-absolute')).toHaveCount(0)
+  await expect(page.locator('.asset-detail').getByTestId('quote-absolute')).toHaveCount(0)
   await expect(page.getByTestId('quote-change')).toHaveCount(0)
-  await expect(guide).not.toContainText('수동')
   await expect(ohlc).toHaveText('123')
 })
 
@@ -1510,7 +1428,7 @@ test('domestic chart marks the live price separately from the stored candle at e
     status: 'available', reasons: [], barType: 'sampled_converted_reference', nextBefore: null,
     items: [{ openTime: '2026-11-24T12:00:00Z', open: '174500', high: '175150', low: '174400', close: '174968' }],
   } }))
-  await page.goto('/markets/demo-naver')
+  await page.goto('/markets/naver')
   const chart = page.getByRole('region', { name: '캔들 차트' })
   const price = page.getByTestId('quote-price')
   const close = chart.locator('.candle-legend b').last()
@@ -1547,7 +1465,7 @@ test('domestic row expires on its own deadline and never falls back to available
     deadline ??= now + 4000
     return { NAVER: { value: '155000', state: 'delayed', observedAt: deadline - 69000, expiresAt: deadline } }
   })
-  await page.goto('/markets/demo-naver')
+  await page.goto('/markets/naver')
   const price = page.getByTestId('quote-price')
   await expect.poll(() => quotePriceText(price)).toBe('155,000원')
   await expect(page.locator('.detail-price-row')).not.toContainText('지연')
@@ -1562,7 +1480,7 @@ test('domestic display replaces reconnect snapshots, merges minute updates and m
   await page.clock.install({ time })
   const stream = await controlDomesticStockStream(page)
   const snapshot = await mockDomesticStocks(page)
-  await page.goto('/markets/demo-sk-hynix')
+  await page.goto('/markets/sk-hynix')
   await expect.poll(stream.connections).toBe(1)
   const price = page.getByTestId('quote-price')
   const chart = page.getByRole('region', { name: '캔들 차트' })
@@ -1621,21 +1539,14 @@ test('domestic minute history loads on left navigation and keeps the viewport af
     const bars = nextBefore ? Array.from({ length: 120 }, (_, i) => row(nextBefore + i * 60)) : [row(before - 60)]
     return route.fulfill({ json: { instrument, currency: 'KRW', interval: '1m', bars, approximate: [bars[0][0]], nextBefore } })
   })
-  await page.goto('/markets/demo-sk-hynix')
+  await page.goto('/markets/sk-hynix')
   await expect.poll(stream.connections).toBe(1)
   await stream.send('snapshot', {}, { [instrument]: live }, {})
   const chart = page.getByRole('region', { name: '캔들 차트' })
   const canvas = chart.getByRole('group', { name: /가격과 거래량 차트/ })
-  const note = page.getByText('일부 과거 분봉은 일별 환율로 환산한 추정값입니다.', { exact: true })
   await expect(chart).toHaveAttribute('data-bars', '120')
   expect(reads).toEqual([])
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  await expect(note).toHaveCount(0)
-  await page.keyboard.press('Escape')
   await stream.send('quotes', {}, { [instrument]: live.slice(-1) }, { [instrument]: [latest] })
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  await expect(note).toHaveCount(0)
-  await page.keyboard.press('Escape')
   await canvas.press('Home')
   await expect(chart).toHaveAttribute('data-bars', '240')
   expect(reads).toEqual([first])
@@ -1646,9 +1557,6 @@ test('domestic minute history loads on left navigation and keeps the viewport af
   await expect(chart).toHaveAttribute('data-bars', '240')
   await expect(chart).toHaveAttribute('data-visible-from', requiredFixture(visibleFrom))
   expect(reads).toEqual([first])
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  await expect(note).toHaveCount(0)
-  await page.keyboard.press('Escape')
   await canvas.press('Home')
   await expect(page.getByText('이전 차트를 불러오지 못했습니다.', { exact: false })).toBeVisible()
   await canvas.press('End')
@@ -1707,7 +1615,8 @@ test('an open detail page moves to the new source without joining bars of the tw
   await sources(page)
   const day = Date.UTC(2026, 10, 25) / 1000, time = Date.parse('2026-11-25T06:00:00Z'), minute = time / 1000
   await page.clock.install({ time })
-  const stream = await controlDomesticKrwStream(page)
+  const asked: string[] = []
+  const stream = await controlDomesticKrwStream(page, view => { asked.push(view) })
   const id = 'binance:SAMSUNGUSDT', earlier = 'hyperliquid:xyz:SMSN'
   const packet = async (moved: boolean, closes: number[]) => {
     const source = moved ? id : earlier
@@ -1726,8 +1635,8 @@ test('an open detail page moves to the new source without joining bars of the tw
   await page.route(`**${domesticDailyPath}`, route => route.fulfill({ contentType: 'text/html', body: movedDocument
     ? domesticDailyView(Object.fromEntries(['SAMSUNG', 'SKHYNIX', 'HYUNDAI'].map(key => [`binance:${key}USDT`, domesticDailyBars.slice(1)])), 'binance-krw-daily-ohlc-v1')
     : domesticDailyView() }))
-  await page.goto('/markets/demo-smsn-usdc')
-  await expect.poll(stream.views).toEqual([`domestic-krw:${id}`])
+  await page.goto('/markets/samsung-electronics')
+  await expect.poll(stream.views).toEqual([`domestic-krw:${id}`, 'domestic-krw'])
   await stream.send('snapshot', await packet(false, [182000, 182100, 182200]), id)
   const price = page.getByTestId('quote-price'), pair = page.locator('.detail-pair')
   const chart = page.getByRole('region', { name: '캔들 차트' }), close = chart.locator('.candle-legend b').last()
@@ -1743,8 +1652,9 @@ test('an open detail page moves to the new source without joining bars of the tw
   await page.clock.runFor(200)
   await expect.poll(() => quotePriceText(price)).toBe('182,200원')
   await expect(chart).toHaveAttribute('data-bars', '4')
-  await expect.poll(async () => { await page.clock.runFor(500); return stream.connections() }).toBe(2)
-  await expect.poll(stream.views).toEqual([`domestic-krw:${id}`])
+  // The tape keeps the socket open, so the view is asked for again on it.
+  await expect.poll(async () => { await page.clock.runFor(500); return asked.filter(view => view === `domestic-krw:${id}`).length }).toBe(2)
+  expect(stream.connections()).toBe(1)
   await stream.send('snapshot', await packet(true, [180900, 181000]), id)
   await expect.poll(() => quotePriceText(price)).toBe('181,000원')
   await expect(pair).toHaveText('SAMSUNG/USDT')
@@ -1756,11 +1666,6 @@ test('an open detail page moves to the new source without joining bars of the tw
   await chart.getByRole('group', { name: /가격과 거래량 차트/ }).press('Home')
   await expect(chart).toHaveAttribute('data-bars', '3')
   expect(reads).toEqual([earlier, id])
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  const guide = page.getByRole('dialog', { name: '추정가 안내' })
-  await expect(guide).toContainText('바이낸스 주식 무기한선물 가격 × 바이낸스 USDT/USD × Open Exchange Rates USD/KRW (시간당)')
-  await expect(guide).not.toContainText(/Hyperliquid|업비트/)
-  await page.keyboard.press('Escape')
 
   // The daily document still holds the earlier contract: its bars are not shown under the new price.
   await chart.getByRole('button', { name: '일', exact: true }).click()
@@ -1798,7 +1703,7 @@ test('domestic live minute and long bars follow the quote and retain the low on 
     historyReads++
     return route.fulfill({ contentType: 'text/html', body: domesticDailyView() })
   })
-  await page.goto('/markets/demo-sk-hynix')
+  await page.goto('/markets/sk-hynix')
   await expect.poll(stream.connections).toBe(1)
   const chart = page.getByRole('region', { name: '캔들 차트' })
   const legend = chart.locator('.candle-legend b')
@@ -1943,7 +1848,7 @@ test('a malformed volume leaves the candle and the current quote usable', async 
   })
   for (const [input, hasVolume] of [[1, true], [0, true], [{ invalid: true }, false]] as const) {
     quantity = input
-    await page.goto('/markets/demo-soxl-usd')
+    await page.goto('/markets/soxl')
     await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '1')
     await expect(page.locator('.candle-chart')).toHaveAttribute('data-volume', String(hasVolume))
     await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('123.45')
@@ -1963,12 +1868,10 @@ test('a chart mount failure keeps the detail page interactive and recovers on re
       return append.call(this, child) as T
     }
   })
-  await page.goto('/markets/demo-soxl-usd')
+  await page.goto('/markets/soxl')
   await expect(page.getByRole('button', { name: '다시 시도', exact: true })).toBeVisible()
   await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toContain('123.45')
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(page.locator('.detail-price-notice')).toBeVisible()
   await page.getByRole('button', { name: '다시 시도', exact: true }).click()
   await expect(page.locator('.candle-chart')).toHaveAttribute('data-bars', '2')
 })

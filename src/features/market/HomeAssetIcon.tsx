@@ -10,11 +10,7 @@ function AssetMarker({ label }: { label: string }) {
   return <span className="home-asset-icon is-marker text-[12px] font-semibold" data-initial={Array.from(label)[0]} aria-hidden="true" />
 }
 
-const indicatorIcons = new Set<OrneIconName>([
-  'oil-barrel', 'natural-gas', 'gold-bars', 'treasury', 'dollar-index', 'market-index',
-  'volatility', 'sentiment', 'valuation', 'cpi-basket', 'pce-wallet', 'employment',
-  'wages', 'policy-rate', 'short-rate', 'market-pulse',
-])
+const indicatorIcons = new Set<OrneIconName>(['dollar-index', 'market-index'])
 
 export function HomeAssetIcon({ symbol, size = 24, label }: { symbol: string; size?: number; label?: string }) {
   const etf = etfMarks[symbol]

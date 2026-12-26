@@ -45,21 +45,11 @@ for (const storedLocale of ['ko', 'en']) for (const theme of ['light', 'dark']) 
   })
 }
 
-test('detail price guide restores focus and mobile back returns to the originating list', async ({ page }) => {
+test('mobile back returns from the detail to the originating list', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await page.getByRole('link', { name: '애플 상세 정보' }).tap()
   await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('$123.45')
-  const trigger = page.getByRole('button', { name: '가격 안내', exact: true })
-  await trigger.tap()
-  const guide = page.getByRole('dialog', { name: '추정가 안내' })
-  await expect(guide).toContainText('실제 거래가격과 다를 수 있어요.')
-  await expect(guide.getByRole('link', { name: '데이터 출처와 가격 안내' })).toHaveAttribute('href', '/data-sources')
-  const accessibility = await new AxeBuilder({ page }).include('.price-guide-popover').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
-  expect(accessibility.violations.map(item => item.id)).toEqual([])
-  await page.keyboard.press('Escape')
-  await expect(guide).not.toBeVisible()
-  await expect(trigger).toBeFocused()
   await page.getByRole('button', { name: '뒤로가기' }).tap()
   await expect(page).toHaveURL('/')
   await expect(page.getByRole('link', { name: '애플 상세 정보' })).toBeVisible()
@@ -68,11 +58,11 @@ test('detail price guide restores focus and mobile back returns to the originati
 test('detail share preserves the canonical URL when clipboard access is missing', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }))
-  await page.goto('/markets/demo-naver?tracking=remove')
+  await page.goto('/markets/naver?tracking=remove')
   await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('198,500원')
   await page.getByRole('button', { name: '링크 복사', exact: true }).tap()
   await expect(page.getByRole('alert')).toContainText('주소를 직접 복사해 주세요.')
-  await expect(page.getByRole('alert')).toContainText('/markets/demo-naver')
+  await expect(page.getByRole('alert')).toContainText('/markets/naver')
   await expect(page.getByRole('alert')).not.toContainText('tracking')
 })
 
@@ -81,7 +71,7 @@ test('production share default shows only the link copy without loading social S
   page.on('request', request => { if (/kakaocdn|\/assets\/social\//.test(request.url())) social.push(request.url()) })
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 800 })
-    await page.goto('/markets/demo-naver')
+    await page.goto('/markets/naver')
     await expect.poll(() => quotePriceText(page.getByTestId('quote-price'))).toBe('198,500원')
     const copy = page.getByRole('button', { name: '링크 복사', exact: true })
     await expect(copy).toBeVisible()

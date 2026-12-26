@@ -36,10 +36,9 @@ export function marketBinding(id: string) {
 export type LiveQuote = {
   value: string | null; absolute: string | null; percent: string | null; currency: string
   status: string; reasons: string[]; asOf: string | null; source: string; sourceUrl: string
-  domesticMarket?: { fxSource?: 'open_exchange_rates'; fxObservedAt: string | null; closesAt: string | null; baselineKrw: string | null; basisFxSource: 'manual' | 'provider' | null;
-    sourceInstrument?: string; sampledBars?: SampledCandle[]; dailyBars?: SampledCandle[]; unifiedStream?: true; lastDisplayOnly?: true }
+  domesticMarket?: { sourceInstrument?: string; sampledBars?: SampledCandle[]; dailyBars?: SampledCandle[]; unifiedStream?: true; lastDisplayOnly?: true }
   /** Set on every server reference row: `null` is the earlier Upbit conversion. Absent when the value is no such row (a failed read, another feed). */
-  pricing?: { method: string; fxPublishedAt: string | null; closesAt: string | null; baseline: string | null } | null
+  pricing?: { method: string } | null
   /** The server's last value, or a delayed one past its 300 seconds. Shown until a new row; never an input to an order. */
   lastValue?: true
   /** A domestic stock drawn from the reference feed, like an overseas one, instead of its own display feed. */
@@ -49,19 +48,19 @@ export type LiveQuote = {
   delayed?: boolean; displayExpiresAt?: string;
   comparisonIdentity?: string; comparisonTimeZone?: string; comparisonDay?: string; displayComparisonProvided?: boolean;
   sessionCloseComparison?: boolean;
-  comparisonUnavailable?: string; comparisonNotices?: string[]; notices: string[]; comparison: string; symbol?: string; displayChange?: string | null; changeUnit?: string; neutral?: boolean
+  comparisonUnavailable?: string; notices: string[]; comparison: string; symbol?: string; displayChange?: string | null; changeUnit?: string; neutral?: boolean
 }
 export const unavailableQuote = (status = 'loading'): LiveQuote => ({ value: null, absolute: null, percent: null, currency: '', status, reasons: [], asOf: null, source: '', sourceUrl: '', notices: [], comparison: '' })
 export type ReferenceChange = { absolute: string; percent: string; baselineValue?: string; sessionDate?: string; closesAt?: string; comparison?: string; currentAsOf?: string }
-export type ReferenceBasis = { kind: string; market?: string; timeZone?: string; sessionDate?: string | null; closesAt?: string | null; reason?: string | null; captureMethod?: 'observed_book_midpoint' | 'historical_trade_close'; recoveredAt?: string | null }
+type ReferenceBasis = { kind: string; market?: string; timeZone?: string; sessionDate?: string | null; closesAt?: string | null; reason?: string | null; captureMethod?: 'observed_book_midpoint' | 'historical_trade_close'; recoveredAt?: string | null }
 export type DelayedReferenceDisplay = { state: string; value: string; currency: string; asOf: string; expiresAt: string; usage: string; unit?: string; routeId?: string; methodVersion?: string; change?: ReferenceChange | null; changeBasis?: ReferenceBasis | null }
-export type ReferencePricing = { method: string; fxSource?: string; fxPublishedAt: string | null; fxExpiresAt?: string | null }
-export type LastReferenceDisplay = { value: string; currency: string; asOf: string; fxPublishedAt: string | null; usage: string; change: ReferenceChange | null; changeBasis: ReferenceBasis | null }
+type ReferencePricing = { method: string; fxSource?: string; fxPublishedAt: string | null; fxExpiresAt?: string | null }
+type LastReferenceDisplay = { value: string; currency: string; asOf: string; fxPublishedAt: string | null; usage: string; change: ReferenceChange | null; changeBasis: ReferenceBasis | null }
 export type ReferenceResponse = { pricing?: ReferencePricing | null; lastDisplay?: LastReferenceDisplay | null; change?: ReferenceChange | null; changeBasis?: ReferenceBasis; display?: DelayedReferenceDisplay | null; value: string | null; currency: string; status: string; reasons: string[]; asOf: string | null }
 export function comparisonDay(timeZone: string) {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(Date.now())
 }
-export const oxrPricingMethod = 'usdt_usd_oxr_v1'
+const oxrPricingMethod = 'usdt_usd_oxr_v1'
 const delayedLifetimeMs = 300_000
 /** A delayed value nobody has renewed for 300 seconds is the last value. Only rows with `pricing` have that state. */
 export const pastDelay = (quote: LiveQuote) => !!quote.pricing && !!quote.delayed && !quote.lastValue && quote.asOf !== null && Date.now() - Date.parse(quote.asOf) >= delayedLifetimeMs
@@ -138,14 +137,13 @@ export function referenceQuote(binding: NonNullable<ReturnType<typeof marketBind
   const conversionNotice = !pricing ? ['Upbit USDT/KRW 호가로 환산한 계약 단위 참고가격입니다.']
     : oxr ? ['USDT/USD 호가와 Open Exchange Rates 달러 환율로 환산한 계약 단위 참고가격입니다.'] : []
   const quote: LiveQuote = { ...unavailableQuote(data.status), value: last ? last.value : delayed ? d.value : data.value, absolute: change?.absolute ?? null, percent: change?.percent ?? null, currency: data.currency, reasons: data.reasons, asOf: last ? last.asOf : delayed ? d.asOf : data.asOf, symbol: binding.symbol,
-      pricing: pricing && { method: pricing.method ?? '', fxPublishedAt: (last ? last.fxPublishedAt : pricing.fxPublishedAt) ?? null, closesAt: change?.closesAt ?? null, baseline: change?.baselineValue ?? null },
+      pricing: pricing && { method: pricing.method ?? '' },
       displayComparisonProvided, comparisonIdentity, comparisonTimeZone, comparisonDay: comparisonDay(comparisonTimeZone), sessionCloseComparison: sessionClose,
       ...(delayed ? { delayed: true, displayExpiresAt: d.expiresAt, status: 'delayed' } : {}),
       ...(bitget ? { referenceFeed: true as const } : {}),
       ...(last ? { delayed: true, lastValue: true as const, status: 'delayed' } : {}),
       source: bitget ? `${bitgetSource}${oxr ? ' · Binance USDT/USD · Open Exchange Rates' : ''}` : pricing ? `Binance 선물${oxr ? ' · USDT/USD · Open Exchange Rates' : ''}` : binding.currency === 'KRW' ? 'Binance USD-M Futures · Upbit' : 'Binance USD-M Futures', sourceUrl: bitget ? bitgetSourceUrl : 'https://www.binance.com/en/futures', comparison: (delayed || last) && !change ? '마지막 정상값' : comparison,
       comparisonUnavailable: sessionClose ? (basis?.reason === 'SESSION_CALENDAR_UNAVAILABLE' ? '거래일 달력 확인 필요' : '마감 비교 기준 미확보') : '일일 비교 기준 미확보',
-      comparisonNotices,
       notices: [...comparisonNotices, '무기한선물 계약 호가 기반 참고가격이며 실제 주식·현물 가격이 아닙니다.', ...(binding.currency === 'KRW' ? conversionNotice : ['USDT/USD 환율로 환산한 달러 참고가격입니다. 원본 계약의 주문·체결 통화와 표시 통화는 다를 수 있습니다.'])] }
   return pastDelay(quote) ? { ...quote, lastValue: true, displayExpiresAt: undefined } : quote
 }

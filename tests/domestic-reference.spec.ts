@@ -93,7 +93,7 @@ test('the limit price is filled from a normal or delayed row only, and a holding
     value: { netProceeds: '190000', unrealizedNet: '-10000', netReturnPercent: '-5' },
     reporting: { status: 'available', rate: '1', netProceedsKrw: '190000', unrealizedNetKrw: '-10000', assetPnlKrw: null, fxPnlKrw: null, history: { remainingBasisKrw: '200000' } } }], nextCursor: null } }))
   await page.goto('/practice')
-  const form = page.getByRole('form', { name: '개인 모의매매 주문' }), price = form.getByLabel('주문가격 (원)'), holding = page.locator('.activity-holding-rows tr')
+  const form = page.getByRole('form', { name: '개인 모의매매 주문' }), price = form.getByLabel('주문 가격 (원)'), holding = page.locator('[aria-label="보유 수익률"] li')
   await expect(holding).toContainText('206,000원')
   const fill = async (next: typeof row, worth: string) => {
     row = next
@@ -174,12 +174,6 @@ test('the open switch moves list, detail and chart to the reference feed and bac
   await expect(chart.locator('.candle-legend b').last()).toHaveText('182,454')
   await expect(chart).toHaveAttribute('data-bars', '4')
   await expect.poll(async () => { await page.clock.runFor(100); return f.stream.views() }).toEqual([])
-  await page.getByRole('button', { name: '가격 안내', exact: true }).click()
-  const guide = page.getByRole('dialog', { name: '추정가 안내' })
-  await expect(guide).toContainText('바이낸스 주식 무기한선물 가격 × 바이낸스 USDT/USD × Open Exchange Rates USD/KRW (시간당)')
-  await expect(guide).toContainText('10:59:59 KST')
-  await expect(guide).not.toContainText(/Hyperliquid|업비트|Upbit/)
-  await page.keyboard.press('Escape')
 
   // The conversion goes back: the live price does not extend bars of the other one, the chart is read again.
   const reads = f.charts.length

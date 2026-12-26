@@ -4,8 +4,8 @@ import './toast.css'
 
 type Tone = 'info' | 'error'
 type Toast = { id: number; message: string; tone: Tone; duration: number }
-export type ShowToast = (message: string, tone?: Tone, duration?: number) => void
-export type HideToast = (message?: string) => void
+type ShowToast = (message: string, tone?: Tone, duration?: number) => void
+type HideToast = (message?: string) => void
 
 const defaultDuration = 4000
 const ToastContext = createContext<{ show: ShowToast; hide: HideToast }>({ show: () => {}, hide: () => {} })

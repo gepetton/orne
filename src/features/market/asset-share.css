@@ -14,7 +14,7 @@
   .detail-instrument .detail-copy-link > .detail-link-glyph { display:block; width:20px; height:20px; }
 }
 @media (min-width:1024px) {
-  :is(.detail-redesign,.activity-summary-header) .detail-share-actions .detail-share { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; padding:0; border:0; background:transparent; box-shadow:none; }
+  .detail-redesign .detail-share-actions .detail-share { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; padding:0; border:0; background:transparent; box-shadow:none; }
   .detail-share-actions .detail-social-share img { width:32px; height:32px; object-fit:contain; filter:none; }
   .detail-share-actions .detail-share svg { width:24px; height:24px; }
 }

@@ -1,6 +1,6 @@
 @layer feature-components {
-[data-theme="light"] { --footer-background:var(--ob-background,var(--orne-paper)); --footer-text:var(--orne-brand-graphite); --footer-muted:var(--orne-text-66); --footer-border:var(--orne-border-09); --footer-accent:var(--orne-text-74); }
-[data-theme="dark"] { --footer-background:var(--ob-background,var(--orne-dark-page)); --footer-text:var(--orne-border-08); --footer-muted:var(--orne-text-16); --footer-border:var(--orne-border-30); --footer-accent:var(--orne-accent-33); }
+[data-theme="light"] { --footer-background:var(--ob-background,var(--orne-paper)); --footer-text:var(--orne-brand-graphite); --footer-muted:var(--orne-text-66); --footer-accent:var(--orne-text-74); }
+[data-theme="dark"] { --footer-background:var(--ob-background,var(--orne-dark-page)); --footer-text:var(--orne-border-08); --footer-muted:var(--orne-text-16); --footer-accent:var(--orne-accent-33); }
 #root:has(> main + .site-footer) {
   display: flex;
   flex-direction: column;

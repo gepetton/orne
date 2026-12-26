@@ -32,8 +32,8 @@ export function HeaderProfileMenu({ onSignOut }: { onSignOut: () => void }) {
   return <div ref={root} className="header-profile relative" onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
   }}>
-    <button ref={trigger} type="button" className="header-profile-trigger flex size-11 cursor-pointer items-center justify-center rounded-full p-1.25" aria-label="프로필 메뉴" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
-      <ProfileAvatar profile={profile} className="header-avatar" />
+    <button ref={trigger} type="button" className="header-profile-trigger flex size-11 cursor-pointer items-center justify-center rounded-full p-1.25 md:size-8 md:p-0" aria-label="프로필 메뉴" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
+      <ProfileAvatar profile={profile} className="header-avatar md:size-[26px] md:text-[12px]" />
     </button>
     {open && <div id={id} className="header-profile-dropdown absolute w-46 [box-shadow:0_12px_36px_color-mix(in_srgb,var(--orne-brand-graphite)_12%,transparent)]">
       <div className="header-profile-identity mb-1.25 items-center gap-2.75"><ProfileAvatar profile={profile} className="header-avatar" /><strong>{profile.name || '닉네임 확인 불가'}</strong></div>

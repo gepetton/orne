@@ -1,31 +1,31 @@
 @layer feature-components {
-/* The disclosures and the chat hang from the tape on either edge of the window. Only the board between them scrolls, with the footer at its end. */
-body:has(.market-board) { --board-side:clamp(302px, 19vw, 342px); --board-chat:316px; --board-top:calc(var(--ob-header) + 40px); --rail-left:0px; --rail-right:0px; } /* 300px inside, the width of the banner */
-/* On a laptop the chat is narrow; past that it takes what the columns of the board can spare, up to 400px. */
-@media (min-width:1537px) { body:has(.market-board) { --board-chat:clamp(302px, 100vw - 1172px, 400px); } }
-@media (min-width:1537px) { body:has(.market-board[data-news]) { --board-chat:clamp(302px, 100vw - 1080px, 400px); } }
-@media (min-width:1840px) { body:has(.market-board[data-news]) { --board-chat:clamp(344px, 100vw - 1496px, 400px); } }
-body:has(.market-board[data-news]) { --rail-left:var(--board-side); }
-body:has(.market-board[data-chat]) { --rail-right:var(--board-chat); }
-body:has(.market-board) .site-footer { margin-inline:var(--rail-left) var(--rail-right); }
 /* A breath darker than the white of the cards and of both sides; the footer goes on in the same colour. */
-body:has(.market-board) { --board-page:color-mix(in srgb, var(--orne-surface-02) 50%, var(--orne-paper)); }
-[data-theme='dark'] body:has(.market-board) { --board-page:var(--ob-background); }
-#root > main:has(.market-board), body:has(.market-board) .site-footer { background:var(--board-page); }
+body:has([data-market-frame='board']) { --board-page:color-mix(in srgb, var(--orne-surface-02) 50%, var(--orne-paper)); }
+[data-theme='dark'] body:has([data-market-frame='board']) { --board-page:var(--ob-background); }
+#root > main:has([data-market-frame='board']), body:has([data-market-frame='board']) .site-footer { background:var(--board-page); }
 
 .market-board :is(a, button, ul):focus-visible { outline:2px solid var(--board-steel); outline-offset:-2px; }
 
 /* A price and its change always take the same two columns. */
-.market-board .market-headline-quote { display:grid; grid-template-columns:auto auto; align-items:baseline; justify-content:end; column-gap:8px; white-space:nowrap; }
-.market-board .market-headline-value { font-size:14px; font-weight:600; line-height:20px; }
-.market-board .market-headline-value small { font-size:inherit; font-weight:inherit; color:inherit; }
-.market-board .market-featured-change { font-size:13px; line-height:20px; }
-.market-board :is(.quote-change-prefix, .quote-change-suffix, [data-home-fx-amount]) { display:none; }
+:is(.market-board, .market-tape) .market-headline-quote { display:grid; grid-template-columns:auto auto; align-items:baseline; justify-content:end; column-gap:8px; white-space:nowrap; }
+:is(.market-board, .market-tape) .market-headline-value { font-size:14px; font-weight:600; line-height:20px; }
+:is(.market-board, .market-tape) .market-headline-value small { font-size:inherit; font-weight:inherit; color:inherit; }
+:is(.market-board, .market-tape) .market-featured-change { font-size:13px; line-height:20px; }
+:is(.market-board, .market-tape) :is(.quote-change-prefix, .quote-change-suffix, [data-home-fx-amount]) { display:none; }
 
-.market-board-promotions .market-promotions { margin-top:0; }
-
-/* No room for three: the news lies under the board. */
-@media (max-width:1379px) {
-  body:has(.market-board[data-news][data-chat]) { --rail-left:0px; }
-}
+/* The shared banners as one more card, low and wide. An outside one of 728×90 fits in it too: the main column is never narrower than that. */
+.market-board .market-board-promotions .market-promotions { margin-top:0; }
+.market-board .market-board-promotions :is(.market-promo-viewport, .arena-promo, .market-share-banner) { height:104px; min-height:0; border-radius:14px; }
+.market-board .market-board-promotions :is(.arena-promo, .market-share-banner) { margin:0; padding:0 56px; }
+.market-board .market-board-promotions .arena-promo-art { right:170px; width:400px; object-position:center 47%; }
+.market-board .market-board-promotions .arena-promo-copy { max-width:none; }
+.market-board .market-board-promotions .arena-promo-name { margin-bottom:2px; font-size:13px; line-height:20px; }
+.market-board .market-board-promotions :is(.arena-promo h2, .market-share-copy h2) { font-size:22px; line-height:28px; }
+.market-board .market-board-promotions :is(.arena-promo-copy > p, .market-share-copy p) { margin:2px 0 0; font-size:13px; line-height:20px; }
+.market-board .market-board-promotions .arena-promo-cta { min-height:36px; }
+.market-board .market-board-promotions .market-share-copy { display:grid; grid-template-columns:auto auto; align-items:center; column-gap:32px; }
+.market-board .market-board-promotions .market-share-copy strong { grid-area:1 / 2 / span 2; }
+.market-board .market-board-promotions .market-share-card { width:auto; height:92px; }
+/* In the corner, where no text runs. */
+.market-board .market-board-promotions .market-promo-controls { justify-self:end; margin:0 56px 5px 0; }
 }

@@ -84,7 +84,7 @@ export function useDomesticMinuteHistory(instrument?: string, live = emptyBars, 
   }
 
   return {
-    bars, approximate: bars.some(bar => bar.approximate),
+    bars,
     history: { nextBefore: nextBefore === null ? null : String(nextBefore), loading: !!current?.loading,
       error: current?.error, manual: true, more },
   }

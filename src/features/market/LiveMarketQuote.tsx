@@ -96,8 +96,3 @@ export function LiveMarketQuote({ id, compact = false, summary = false, fitCard 
     </>}
   </span>
 }
-
-export function LiveMarketNotices({ id }: { id: string }) {
-  const quote = useLiveQuote(id)
-  return <div>{quote.notices.map(notice => <p className="feature-footnote" key={notice}>{notice}</p>)}</div>
-}

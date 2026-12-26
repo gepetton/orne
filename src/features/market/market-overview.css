@@ -7,8 +7,6 @@
   --market-card-hover-border: var(--orne-border-14);
   max-width: 1200px;
 }
-.market-redesign .home-tabs { gap: 32px; overflow-x: auto; }
-.market-redesign .home-tabs [role='tab'] { font-size: 15px; flex-shrink: 0; }
 .market-spotlight-group + .market-spotlight-group { margin-top: 28px; }
 .market-featured-item { padding: 18px; box-shadow: inset 0 0 0 1px var(--market-card-border); transition: background-color 150ms, box-shadow 150ms; }
 .market-featured-value { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.6px; overflow-wrap: anywhere; }
@@ -17,10 +15,8 @@
 .market-featured-item:focus-visible { outline: 2px solid var(--orne-brand-steel); outline-offset: -2px; }
 .market-featured-item > .home-asset-icon { flex-shrink: 0; }
 .market-redesign .home-indicator-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 48px; align-items: start; }
-.market-redesign .home-section-heading,
-.market-redesign .home-expandable-section .home-section-heading:has(.indicator-toggle-heading) { margin-bottom: 12px; min-height: 36px; }
+.market-redesign .home-section-heading { margin-bottom: 12px; min-height: 36px; }
 .market-redesign .home-section-heading h2 { font-size: 22px; line-height: 30px; font-weight: 600; letter-spacing: -.6px; }
-.market-redesign .home-section-heading .indicator-toggle-heading { background: transparent; border: 0; box-shadow: none; font-size: 12px; }
 .market-redesign .macro-tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
 .market-redesign .indicator-section .macro-tile,
 .market-redesign .indicator-section .macro-tile:first-child {
@@ -30,19 +26,9 @@
   box-shadow: none; backdrop-filter: none; transform: none;
   transition: background-color 150ms;
 }
-.market-redesign .indicator-section :where(a).macro-tile:hover { background: var(--market-hover); box-shadow: none; transform: none; }
 .market-redesign .macro-tile:focus-visible { outline: 2px solid var(--orne-brand-steel); outline-offset: -2px; }
 .market-redesign .indicator-section .macro-tile-identity { display: flex; align-items: center; gap: 9px; padding: 0; }
 .market-redesign .indicator-section .macro-tile-name { font-size: 14px; line-height: 20px; font-weight: 500; white-space: normal; overflow: visible; }
-.market-redesign .macro-tile-icon { display: flex; flex-shrink: 0; }
-.market-redesign .macro-tile-icon .home-asset-icon.is-semantic { width: 28px; height: 28px; }
-.market-redesign .macro-tile-icon .home-asset-icon.is-semantic svg { width: 18px; height: 18px; }
-.market-redesign .macro-tile-icon .home-asset-icon[data-category='gold'] { color: var(--orne-text-40); background: var(--orne-surface-10); }
-.market-redesign .macro-tile > .home-card-chevron, .market-redesign .indicator-toggle::after { display: none; }
-.market-redesign .indicator-expansion .macro-tile-grid { padding-top: 0; }
-.market-redesign .home-asset-card { background: transparent; background-image: none; border: 0; border-bottom: 1px solid var(--market-line); border-radius: 0; box-shadow: none; padding: 16px; min-height: 108px; backdrop-filter: none; }
-.market-redesign .home-asset-card:hover { background: var(--market-hover); box-shadow: none; transform: none; }
-.market-redesign .home-asset-identity .market-name { font-size: 14px; line-height: 20px; }
 [data-theme='dark'] .market-redesign {
   --market-line: var(--orne-border-31);
   --market-hover: var(--orne-accent-94);
@@ -54,8 +40,6 @@
 
 }
 @media (max-width: 640px) {
-    .market-redesign .home-tabs { gap: 22px; }
-  .market-redesign .home-tabs [role='tab'] { font-size: 13px; }
   .market-redesign .home-indicator-sections { grid-template-columns: 1fr; gap: 32px; }
   .market-redesign .home-section-heading h2 { font-size: 20px; }
   .market-redesign .macro-tile-grid { gap: 0 12px; }
@@ -95,13 +79,10 @@
   }
   .market-redesign .indicator-section .home-section-cards { min-width: 0; }
   .market-redesign .macro-tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; }
-  .market-redesign .home-section-heading,
-  .market-redesign .home-expandable-section .home-section-heading:has(.indicator-toggle-heading) { min-height: 30px; margin-bottom: 6px; }
+  .market-redesign .home-section-heading { min-height: 30px; margin-bottom: 6px; }
   .market-redesign .home-section-heading h2 { font-size: 18px; line-height: 26px; }
   .market-redesign .indicator-section .macro-tile,
   .market-redesign .indicator-section .macro-tile:first-child { min-height: 100px; padding: 10px 6px; gap: 7px; }
-  .market-redesign .macro-tile-icon .home-asset-icon.is-semantic { width: 24px; height: 24px; }
-  .market-redesign .home-asset-card { min-height: 88px; padding: 10px 12px; }
 }
 
 .market-featured-item { container-type: inline-size; }
@@ -119,7 +100,7 @@
   .market-featured-item .market-featured-value > .text-muted { position: absolute; top: 12px; right: 10px; margin: 0; }
   .market-featured-item .market-featured-change { font-size: clamp(11px, 7.5cqi, 12px); line-height: 15px; }
   /* Mobile market cards show the percent only; the change amount stays on PC. */
-  :is(.market-featured-item, .market-headline-estimate, .macro-tile, .home-asset-card, .macro-card) :is(.quote-change-prefix, .quote-change-suffix, [data-home-fx-amount]) { display: none; }
+  :is(.market-featured-item, .market-headline-estimate, .macro-tile) :is(.quote-change-prefix, .quote-change-suffix, [data-home-fx-amount]) { display: none; }
   .market-featured-quote [data-quote-skeleton] { max-width: 100%; }
 }
 .market-redesign .indicator-section .macro-tile-identity { min-height: 28px; }
@@ -135,8 +116,6 @@
   .market-redesign { --market-secondary: var(--orne-accent-66); }
   [data-theme='dark'] .market-redesign { --market-secondary: var(--orne-accent-41); }
   .market-redesign .market-featured-value small { font-size: 12px; color: var(--market-secondary); }
-  .market-redesign .home-section-heading .indicator-toggle-heading { color: var(--market-secondary); }
-  .market-redesign .home-section-heading .indicator-toggle-heading { font-size: 13px; }
   .market-redesign .home-asset-icon.is-brand { width: 28px; height: 28px; flex-shrink: 0; }
   .market-redesign .home-asset-icon.is-brand img { width: 24px; height: 24px; max-width: none; max-height: none; object-fit: contain; }
 }

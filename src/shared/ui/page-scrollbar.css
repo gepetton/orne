@@ -1,0 +1,7 @@
+@layer components {
+/* PageScrollbar draws the bar of the page where there is a mouse. */
+@media (hover:hover) and (pointer:fine) {
+  html:has([data-page-scrollbar]) { scrollbar-width:none; }
+  html:has([data-page-scrollbar])::-webkit-scrollbar { display:none; }
+}
+}
