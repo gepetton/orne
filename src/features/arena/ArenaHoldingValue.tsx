@@ -26,8 +26,10 @@ export function ArenaHoldingQuotes({ rows, selectedId, snapshot, children }: {
   const context = useMemo(() => ({ id: shared, store: chart }), [shared, chart])
   const followed = followedArena(snapshot, rows)
   const ids = followed.map(item => item.id.replace('|KRW', ''))
+  // Only a won holding of a dollar instrument reads a won quote; dollars are converted at the server's rate.
+  const wonQuotes = followed.some(item => item.id.endsWith('|KRW'))
   return <HoldingChartContext.Provider value={context}>
-    <MarketDataProvider ids={ids.filter(id => id !== shared)} includeKrw>
+    <MarketDataProvider ids={ids.filter(id => id !== shared)} includeKrw={wonQuotes}>
       <LivePricesProvider items={followed}>{children}</LivePricesProvider>
     </MarketDataProvider>
   </HoldingChartContext.Provider>

@@ -90,12 +90,13 @@ for (const width of [390, 1440]) test(`Arena values holdings the same way and ad
   await page.setViewportSize({ width, height: 900 })
   await page.goto(`/arena/trade?contest=${contestId}`)
   const row = page.locator(width === 390 ? '.mobile-holdings li' : '[aria-label="보유 수익률"] li')
-  if (width === 390) await expect(row).toContainText('280,000원')
+  // The market's won quote says 1,400; the row and the total use the 1,300 the server ranks with.
+  if (width === 390) await expect(row).toContainText('260,000원')
   for (const text of ['$200.00', '+$20.00', ...(width === 390 ? ['현재가 $100.00', '예약 1', '매도 가능 1'] : ['$89.00'])]) await expect(row).toContainText(text)
   // Nothing is wider than the screen or its list.
   expect(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('.mobile-holdings, .terminal-market')].every(element => element.scrollWidth <= element.clientWidth))).toBe(true)
-  // 99,000,000 + $10 × 1,400 + 280,000.
-  await expect(page.locator(width === 390 ? '.mobile-account-card' : '[aria-label="내 계좌"]')).toContainText('99,294,000원')
+  // 99,000,000 + $10 × 1,300 + 260,000.
+  await expect(page.locator(width === 390 ? '.mobile-account-card' : '[aria-label="내 계좌"]')).toContainText('99,273,000원')
 })
 
 for (const width of [390, 1440]) test(`a domestic stock is worth the price orders fill at, the same in practice and Arena, not its display price (${width}px)`, async ({ page, context }) => {
@@ -179,6 +180,6 @@ test('amounts: totals of won and dollar rows, halted and unpriced holdings, a ch
     more: '20', halted: '197', before: '197',
     // 280,001 + 5,000 as the rows read; the cost is 250,000 + 5,000.
     total: { netProceedsKrw: '285001', unrealizedNetKrw: '30001', netReturnPercent: expect.stringMatching(/^11\.765/) }, partial: null, unpriced: null,
-    equity: '295000.63', unknownCash: '7', same: true, moved: false, haltedLeg: '197',
+    equity: '274000', unknownCash: '7', same: true, moved: false, haltedLeg: '197',
   })
 })
