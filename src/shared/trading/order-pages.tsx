@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactEl
 type Layout = { ids: string[]; starts: number[]; tops: number[] }
 const nothing: Layout = { ids: [], starts: [], tops: [0] }
 export type OrderPages = {
-  size?: number; layout: Layout; setLayout: (layout: Layout) => void; pagerBox: RefObject<HTMLDivElement | null>
+  size?: number; layout: Layout; setLayout: (layout: Layout) => void
   /** Around a failed read under the rows. The pages stay as they were and scroll while it is there. */
   noticeBox: RefObject<HTMLDivElement | null>
   /** From zero. */
@@ -20,7 +20,7 @@ export function useOrderPages({ feed, hasMore, more, size }: { feed: string; has
   const { layout, anchor } = view.feed === feed ? view : { layout: nothing, anchor: null }
   if (view.feed !== feed) setView({ feed, layout, anchor })
   const setLayout = useCallback((next: Layout) => setView(current => current.feed !== feed || JSON.stringify(current.layout) === JSON.stringify(next) ? current : { ...current, layout: next }), [feed])
-  const pagerBox = useRef<HTMLDivElement>(null), noticeBox = useRef<HTMLDivElement>(null)
+  const noticeBox = useRef<HTMLDivElement>(null)
   const { ids, starts } = layout
   const row = anchor?.id === undefined ? -1 : ids.indexOf(anchor.id)
   const page = !anchor || !starts.length ? 0 : row < 0 ? Math.min(anchor.page, starts.length - 1) : starts.filter(start => start <= row).length - 1
@@ -31,14 +31,14 @@ export function useOrderPages({ feed, hasMore, more, size }: { feed: string; has
     const start = starts[to]
     setView(current => ({ ...current, anchor: to <= 0 ? null : { id: start === undefined ? undefined : ids[start], page: to } }))
   }
-  return { size, layout, setLayout, pagerBox, noticeBox, page, count, hasMore, go, next: () => { go(page + 1); if (page + 1 >= count && hasMore) more() } }
+  return { size, layout, setLayout, noticeBox, page, count, hasMore, go, next: () => { go(page + 1); if (page + 1 >= count && hasMore) more() } }
 }
 
 /** The rows of one page. Beside the chart all of them stay laid out, those of other pages unseen, so their real heights decide what fits. */
 export function OrderRows({ pages, children }: { pages?: OrderPages; children: ReactElement[] }) {
   const view = useRef<HTMLDivElement>(null), list = useRef<HTMLUListElement>(null)
   const measure = useRef(() => {})
-  const size = pages?.size, setLayout = pages?.setLayout, pagerBox = pages?.pagerBox, noticeBox = pages?.noticeBox
+  const size = pages?.size, setLayout = pages?.setLayout, noticeBox = pages?.noticeBox
   const from = pages?.layout.starts[pages.page] ?? 0, to = pages?.layout.starts[pages.page + 1] ?? children.length
   useLayoutEffect(() => {
     measure.current = () => {
@@ -47,13 +47,11 @@ export function OrderRows({ pages, children }: { pages?: OrderPages; children: R
       if (size) { setLayout({ ids, starts: ids.flatMap((_, index) => index % size ? [] : [index]), tops: [0] }); return }
       if (!view.current || !list.current) { setLayout(nothing); return }
       const heights = Array.from(list.current.children, row => row.getBoundingClientRect().height)
-      // Without its numbers the only page has their room as well.
-      const total = heights.reduce((sum, height) => sum + height, 0), room = view.current.clientHeight + (noticeBox?.current?.offsetHeight ?? 0) + .5
-      const single = total <= room + (pagerBox?.current?.offsetHeight ?? 0)
+      const room = view.current.clientHeight + (noticeBox?.current?.offsetHeight ?? 0) + .5
       const starts = [0], tops = [0]
       let end = 0
       heights.forEach((height, index) => {
-        if (!single && index > (starts.at(-1) ?? 0) && end + height - (tops.at(-1) ?? 0) > room) { starts.push(index); tops.push(end) }
+        if (index > (starts.at(-1) ?? 0) && end + height - (tops.at(-1) ?? 0) > room) { starts.push(index); tops.push(end) }
         end += height
       })
       setLayout({ ids, starts, tops: [...tops, end] })
@@ -80,9 +78,15 @@ export function OrderRows({ pages, children }: { pages?: OrderPages; children: R
 }
 
 const shownNumbers = 5
-/** `이전 1 2 3 다음`: five numbers at most, which follow the page in view. The dots say that older orders are still to be read. */
-export function OrderPager({ pages: { page, count, hasMore, go, next }, disabled = false }: { pages: OrderPages; disabled?: boolean }) {
-  if (count < 2 && !hasMore) return null
+type PagerState = Pick<OrderPages, 'page' | 'count' | 'hasMore' | 'go' | 'next'>
+const onlyPage: PagerState = { page: 0, count: 1, hasMore: false, go: () => {}, next: () => {} }
+/**
+ * `이전 1 2 3 다음`: five numbers at most, which follow the page in view. The dots say that older orders are still to be read.
+ * With `always` it stays for a single page, for no orders and during a read, so the list over it keeps its height.
+ */
+export function OrderPager({ pages = onlyPage, disabled = false, always = false }: { pages?: PagerState; disabled?: boolean; always?: boolean }) {
+  const { page, hasMore, go, next } = pages, count = always ? Math.max(1, pages.count) : pages.count
+  if (!always && count < 2 && !hasMore) return null
   const first = Math.max(0, Math.min(page - 2, count - shownNumbers))
   return <nav className="activity-order-pages flex items-center justify-center gap-1 text-[12px]" aria-label="주문 내역 페이지">
     <button type="button" disabled={page === 0} onClick={() => go(page - 1)}>이전</button>
