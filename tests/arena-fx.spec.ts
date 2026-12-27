@@ -84,6 +84,20 @@ test('only explicitly retries the previous manual conversion with its original b
   expect(f.manualReads).toEqual([])
 })
 
+test('reads a conversion at the published rate and refuses an unknown mode', async ({ page }) => {
+  await fxFixture(page)
+  const read = await page.evaluate(async () => {
+    const load = (path: string) => import(/* @vite-ignore */ path)
+    const { MemberApiError } = await load('/src/lib/account/api.ts'), { fxError, fxPendingKey, readPendingFx } = await load('/src/lib/arena/fx.ts')
+    const pending = (mode: string) => {
+      sessionStorage.setItem(fxPendingKey('m', 'c'), JSON.stringify({ body: { clientKey: 'k', quoteId: 'q', sourceAmount: '1', mode }, preview: { quoteId: 'q', mode } }))
+      try { return readPendingFx('m', 'c').body.mode } catch (error) { return (error as Error).message }
+    }
+    return [pending('usd_krw_publication'), pending('market_reference'), pending('later'), fxError(new MemberApiError(409, 'FX_ORDER_CONVERSION_ONLY'))]
+  })
+  expect(read).toEqual(['usd_krw_publication', 'market_reference', 'INVALID_PENDING_FX', '달러 환전은 주문할 때만 할 수 있어요.'])
+})
+
 test('missing auto FX quote leaves the order unsubmitted', async ({ page }) => {
   const options = { unavailable: true }
   const f = await fxFixture(page, options)

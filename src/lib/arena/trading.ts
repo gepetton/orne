@@ -36,7 +36,7 @@ export async function submitOrder(id: string, pending: PendingOrder): Promise<Re
 }
 export function tradingError(e: unknown, reservedOpen = false) {
   if (e instanceof MemberApiError) {
-    const messages: Record<string, string> = { ...orderPriceMessages(reservedOpen), ORDERS_PAUSED: '지금은 신규 주문을 잠시 받지 않아요. 조회와 미체결 주문 취소는 그대로 할 수 있어요.', 
+    const messages: Record<string, string> = { ...orderPriceMessages(reservedOpen), EXECUTION_FX_PUBLICATION_UNAVAILABLE: '지금은 환율을 확인할 수 없어 주문할 수 없어요.', ORDERS_PAUSED: '지금은 신규 주문을 잠시 받지 않아요. 조회와 미체결 주문 취소는 그대로 할 수 있어요.', 
       ARENA_ASSET_CLOSE_ONLY: '이 종목은 기존 보유분만 정리할 수 있어요.',
       INSUFFICIENT_POSITION_QUANTITY: '보유 포지션 수량이 부족해요. 최신 보유 수량을 확인해 주세요.', INSUFFICIENT_SPOT_QUANTITY: '매도 가능한 수량이 부족해요. 미체결 주문의 예약 수량을 확인해 주세요.', INSUFFICIENT_AVAILABLE_BALANCE: '주문 통화의 가용 잔액이 부족해요.', INSUFFICIENT_CASH: '주문 통화의 가용 잔액이 부족해요.', INVALID_SPOT_QUANTITY: '수량 단위와 최대 수량을 확인해 주세요.', ORDER_EXPIRED: '주문 확인 시간이 지났어요. 현재 호가로 다시 확인해 주세요.', SIMULATION_QUOTE_STALE: '최신 호가를 확인하지 못했어요. 잠시 후 다시 확인해 주세요.', SOURCE_POLICY_UNRESOLVED: '이 상품의 모의매매가 아직 활성화되지 않았어요.' }
     return messages[e.code] ?? `${arenaError(e)} (${e.code})`

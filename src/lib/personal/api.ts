@@ -87,7 +87,7 @@ export function personalError(error: unknown, reservedOpen = false) {
     if (['EXECUTION_FX_STALE', 'EXECUTION_FX_MISSING', 'EXECUTION_FX_INPUT_TIME_SKEW', 'PERSONAL_FX_STALE', 'PERSONAL_FX_MISSING', 'PERSONAL_FX_INPUT_TIME_SKEW'].includes(error.code)) {
       return '환율 갱신을 기다리고 있어요. 잠시 후 다시 주문해 주세요.'
     }
-    const messages: Record<string, string> = { ...orderPriceMessages(reservedOpen), ORDERS_PAUSED: '지금은 신규 주문을 잠시 받지 않아요. 조회와 미체결 주문 취소는 그대로 할 수 있어요.', PERSONAL_PRODUCT_DISABLED: '거래가 중지된 상품이에요.', PERSONAL_BUY_SCOPE_EXCLUDED: '신규 매수는 상장 주식·ETF·OpenAI 추종 상품만 가능해요. 보유 수량은 매도할 수 있어요.', INSUFFICIENT_PERSONAL_AVAILABLE_QUANTITY: '매도 가능한 수량이 부족해요. 미체결 주문의 예약 수량을 확인해 주세요.', INVALID_PERSONAL_QUANTITY: '상품의 최소 단위와 최대 수량을 확인해 주세요.', PERSONAL_ORDER_KEY_CONFLICT: '기존 주문과 요청 내용이 달라요. 주문 내역을 확인해 주세요.' }
+    const messages: Record<string, string> = { ...orderPriceMessages(reservedOpen), ORDERS_PAUSED: '지금은 신규 주문을 잠시 받지 않아요. 조회와 미체결 주문 취소는 그대로 할 수 있어요.', EXECUTION_FX_PUBLICATION_UNAVAILABLE: '지금은 환율을 확인할 수 없어 주문할 수 없어요.', PERSONAL_FX_PUBLICATION_UNAVAILABLE: '지금은 환율을 확인할 수 없어 살 수 없어요.', PERSONAL_PRODUCT_DISABLED: '거래가 중지된 상품이에요.', PERSONAL_BUY_SCOPE_EXCLUDED: '신규 매수는 상장 주식·ETF·OpenAI 추종 상품만 가능해요. 보유 수량은 매도할 수 있어요.', INSUFFICIENT_PERSONAL_AVAILABLE_QUANTITY: '매도 가능한 수량이 부족해요. 미체결 주문의 예약 수량을 확인해 주세요.', INVALID_PERSONAL_QUANTITY: '상품의 최소 단위와 최대 수량을 확인해 주세요.', PERSONAL_ORDER_KEY_CONFLICT: '기존 주문과 요청 내용이 달라요. 주문 내역을 확인해 주세요.' }
     return messages[error.code] ?? `${memberError(error)} (${error.code})`
   }
   return '응답을 확인하지 못했어요. 같은 주문으로 다시 확인해 주세요.'

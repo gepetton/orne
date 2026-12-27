@@ -104,6 +104,7 @@ function PersonalTradeReceipt({ id, products, nav }: { id: string; products?: Pr
           {fx.method !== 'identity' && <ReceiptRow label={`체결 당시 환율 (${receiptValue('1', trade.currency)})`} value={fx.rate} format={value => detailDecimal(value, 4)} unit="KRW" />}
         </dl>
         {fx.method === 'direct_midpoint_reference' && <p>환율 출처 {fx.marketId}<br />관측 시각 {arenaDate(fx.sourceAt)}</p>}
+        {fx.method === 'usd_krw_publication_reference' && <p>환율 출처 Open Exchange Rates<br />발표 시각 {arenaDate(fx.sourceAt)}</p>}
       </>}
     </details>
   </div>

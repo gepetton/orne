@@ -19,7 +19,7 @@ export function followedHoldings(items: readonly Valuation[]): Followed[] {
 /**
  * What a holding is worth at the price orders fill at: price × quantity, before any sell fee. The server
  * gives the quantity and the cost (from one answer, so they always belong together), the whole value
- * of a halted holding, and the value until the first price arrives.
+ * of a halted holding, the value until the first price arrives, and the won value while there is no rate.
  */
 export function valuedHolding({ position: p, value, evidence, reporting }: Valuation, { price, rate }: LivePrice) {
   const live = isHalted(evidence) ? null : price
@@ -29,7 +29,7 @@ export function valuedHolding({ position: p, value, evidence, reporting }: Valua
   const pnl = cost && proceeds.minus(cost)
   return {
     proceeds: proceeds.toFixed(), pnl: pnl?.toFixed(), percent: pnl && cost?.gt(0) ? pnl.div(cost).mul(100).toFixed() : null,
-    krw: p.currency === 'KRW' ? proceeds.toFixed() : rate ? proceeds.mul(rate).toFixed() : null,
+    krw: p.currency === 'KRW' ? proceeds.toFixed() : rate ? proceeds.mul(rate).toFixed() : reporting?.netProceedsKrw,
   }
 }
 

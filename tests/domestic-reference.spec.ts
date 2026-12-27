@@ -53,6 +53,23 @@ test('a row reads as one of four states by its fields, never by its reasons', as
   })
 })
 
+test('KODEX 200 and the won beside a dollar price name the rate the row was made with', async ({ page }) => {
+  await controlDomesticKrwStream(page)
+  await page.goto('/')
+  const now = Date.now()
+  const read = await page.evaluate(async rows => {
+    const load = (path: string) => import(/* @vite-ignore */ path)
+    const { referenceQuote, marketBinding } = await load('/src/lib/market/api.ts')
+    return ['kodex-200', 'demo-nvda-usdc'].map(id => rows.map(row => {
+      const q = referenceQuote({ ...marketBinding(id), currency: 'KRW' }, row)
+      return [q.value, q.source, q.notices.at(-1)]
+    }))
+  }, [normal(now - 1000), last(now - 3_600_000), upbit(now - 1000, '184000')])
+  const published = ['182453.8', 'Binance 선물 · USDT/USD · Open Exchange Rates', 'USDT/USD 호가와 Open Exchange Rates 달러 환율로 환산한 계약 단위 참고가격입니다.']
+  const rows = [published, published, ['184000', 'Binance USD-M Futures · Upbit', 'Upbit USDT/KRW 호가로 환산한 계약 단위 참고가격입니다.']]
+  expect(read).toEqual([rows, rows])
+})
+
 test('a row the server could not read keeps the price before it, which ages as usual', async ({ page }) => {
   await controlDomesticKrwStream(page)
   await page.goto('/')

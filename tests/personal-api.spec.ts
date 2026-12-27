@@ -869,7 +869,7 @@ test('personal receipt loads only on request and preserves native and historical
     { price: '110.000000000000000001', quantity: '0.5', notional: '55.0000000000000000005' },
     { price: '112.999999995', quantity: '0.500000005', notional: '56.4999999999999999995' },
   ] }
-  await page.route(`${api}/me/personal-account/trades/${earlierId}**`, route => route.fulfill({ json: route.request().url().endsWith('/reporting') ? { ...historicalFx, tradeId: earlierId } : earlier }))
+  await page.route(`${api}/me/personal-account/trades/${earlierId}**`, route => route.fulfill({ json: route.request().url().endsWith('/reporting') ? { ...historicalFx, tradeId: earlierId, method: 'usd_krw_publication_reference', marketId: null, sourceAt: '2026-11-05T08:59:13Z' } : earlier }))
   await page.route(`${api}/me/personal-account/trades/${receiptId}**`, route => {
     reads++; expect(route.request().headers().authorization).toMatch(/^Bearer /)
     return route.fulfill({ json: route.request().url().endsWith('/reporting') ? historicalFx : detail })
@@ -894,6 +894,8 @@ test('personal receipt loads only on request and preserves native and historical
   const trades = dialog.getByRole('group', { name: '체결 건' })
   await expect(trades).toContainText('2 / 2'); await expect(trades.getByRole('button', { name: '다음 체결' })).toBeDisabled()
   await trades.getByRole('button', { name: '이전 체결' }).click(); await expect(trades).toContainText('1 / 2')
+  await dialog.getByText('적용 환율 및 원화 손익', { exact: true }).click()
+  await expect(dialog).toContainText('환율 출처 Open Exchange Rates발표 시각'); await expect(dialog).not.toContainText('upbit-usdt-krw')
   await expect(dialog.getByText('평균 체결가', { exact: true })).toBeVisible()
   await expect(dialog.getByLabel('체결 내역').getByTitle('111.5').first()).toHaveText('111.5 USDT')
   await dialog.getByText('호가별 체결 내역', { exact: true }).click()
@@ -903,6 +905,15 @@ test('personal receipt loads only on request and preserves native and historical
   expect(tradeListReads).toBe(0)
   expect(f.submitted).toHaveLength(0); expect(f.opens()).toBe(0)
   await dialog.getByRole('button', { name: '닫기', exact: true }).click(); await expect(dialog).toHaveCount(0)
+})
+
+test('a dollar buy without a published rate says so', async ({ page }) => {
+  await fixture(page); await page.goto('/practice')
+  expect(await page.evaluate(async () => {
+    const load = (path: string) => import(/* @vite-ignore */ path)
+    const { MemberApiError } = await load('/src/lib/account/api.ts'), { personalError } = await load('/src/lib/personal/api.ts')
+    return personalError(new MemberApiError(409, 'PERSONAL_FX_PUBLICATION_UNAVAILABLE'))
+  })).toBe('지금은 환율을 확인할 수 없어 살 수 없어요.')
 })
 
 test('personal FX absence and request failure never become zero or use current FX', async ({ page }) => {

@@ -10,7 +10,7 @@ const pairSkewMs = 2000
 export type LivePrice = { price: Decimal | null; rate: Decimal | null }
 /** `seed`: the server's exchange rate, used only until the first won quote. */
 export type Followed = { id: string; currency: string; inWon?: boolean; seed?: string | null }
-type Quote = Pick<LiveQuote, 'value' | 'currency' | 'asOf' | 'pricing'>
+type Quote = Pick<LiveQuote, 'value' | 'currency' | 'asOf' | 'pricing' | 'lastValue'>
 type QuoteSource = { get: (id: string) => Quote; subscribe: (id: string, listener: () => void) => () => void }
 
 const empty: LivePrice = { price: null, rate: null }
@@ -55,7 +55,8 @@ export class LivePrices {
     if (current && method !== undefined) this.methods.set(id, method)
     let rate = before.rate ?? (inWon && seed != null ? new Money(seed) : none)
     const won = inWon ? store.get(`${id}|KRW`) : undefined
-    if (won?.value != null && won.currency === 'KRW' && current?.gt(0)
+    // The last won value of a row without a rate belongs to an earlier dollar price: the rate stays the last one, or the server's.
+    if (won?.value != null && !won.lastValue && won.currency === 'KRW' && current?.gt(0)
       && (!this.paired.has(id) || Math.abs(Date.parse(won.asOf ?? '') - Date.parse(quote.asOf ?? '')) <= pairSkewMs)) {
       rate = new Money(won.value).div(current)
       this.paired.add(id)
