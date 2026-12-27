@@ -10,8 +10,9 @@ import { useDocumentVersion } from '../../lib/auth/document-version'
 import { DocumentVersionNotice } from '../../shared/site/DocumentVersionNotice'
 import { isSignupDocumentPage, readSignupDocument, signupDocumentPath } from '../../lib/policies/signup-documents'
 
-import { policyPages, withBitgetSource } from '../../lib/policy-content'
+import { newsSourcesTitle, policyPages, withAiSummaries, withBitgetSource } from '../../lib/policy-content'
 import { useServedEquities } from '../../lib/market/served-equities'
+import { useHasAiSummaries } from '../market/market-news'
 
 const policyLayout = 'policy-page mx-auto mt-8 mb-15 max-w-180 [@media(max-width:640px)]:mt-6'
 const policyTitle = 'mb-5 text-[28px] leading-tight font-[650] tracking-[-.8px] [@media(max-width:640px)]:text-[25px]'
@@ -40,6 +41,7 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
     : policyPages[page])
   const isDataSources = page === 'data-sources'
   const { equities } = useServedEquities(isDataSources)
+  const hasAiSummaries = useHasAiSummaries(isDataSources)
   if (signupPage && !draft && version === null && documents.status !== 'known') return <article className={policyLayout}>
     <h1 className={policyTitle}>{drafts[signupPage].title}</h1><DocumentVersionNotice status={documents.status} onRetry={retry} />
   </article>
@@ -55,7 +57,7 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
     {content.temporary && <PolicyParagraph kind="status">현재 문의처 <a href={contactMailto}>{contactEmail}</a></PolicyParagraph>}
     {content.introduction && <PolicyParagraph kind="intro">{content.introduction}</PolicyParagraph>}
     {content.sections.map((section, index) => isDataSources && index === 0 && equities.length
-      ? withBitgetSource(section, equities.map(asset => asset.name.ko)) : section).map(section => <section key={section.title}>
+      ? withBitgetSource(section, equities.map(asset => asset.name.ko)) : hasAiSummaries && section.title === newsSourcesTitle ? withAiSummaries(section) : section).map(section => <section key={section.title}>
       <h2 className={policyHeading}>{section.title}</h2>
       {section.facts?.length ? <dl className="policy-facts">
         {section.facts.map(fact => <div key={fact.label}>

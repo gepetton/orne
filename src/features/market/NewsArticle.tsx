@@ -5,6 +5,7 @@ import { liveChange, marketPriceDecimals } from '../../lib/market/api'
 import { useHeldQuote } from '../../lib/market/held-quotes'
 import { usePreferences } from '../../lib/preferences-context'
 import { marketPath } from '../../lib/site/page-paths'
+import { AiSummary } from './AiSummary'
 import { AnimatedMarketPrice } from './AnimatedMarketPrice'
 import { isSameAsset, type NewsItem } from './market-news'
 import { newsDigest } from './news-digest'
@@ -28,10 +29,14 @@ function Related({ asset }: { asset: MarketAssetIdentity }) {
 export function NewsArticle({ item, about }: { item: NewsItem; about?: string }) {
   const { original } = newsDigest(item, false)
   const related = useNewsAssets().allOf(item).filter(asset => !about || !isSameAsset(asset.id, about)).slice(0, mostRelated)
-  return <div className="flex-auto overflow-x-hidden overflow-y-auto overscroll-contain px-6 pb-6 wrap-anywhere">
-    {original && <p className="mb-4 text-[14px] leading-[22px] text-muted" lang="en">{original}</p>}
-    {item.summary && <p className="mb-5 text-[15px] leading-[25px] whitespace-pre-line">{item.summary}</p>}
-    {related.length > 0 && <ul className="mb-4 rounded-[10px] bg-(--ob-feature-well) p-1" aria-label="관련 종목">{related.map(asset => <Related key={asset.id} asset={asset} />)}</ul>}
-    <a className="flex min-h-11 items-center justify-center rounded-[10px] bg-foreground/6 px-4 text-[14px] font-semibold hover:bg-foreground/10" href={item.url} target="_blank" rel="noopener noreferrer">{item.kind === 'news' ? '원문 기사 보기' : `${item.publisher} 원문`}</a>
+  // On a wide screen only the text scrolls and the way to the original stays at the foot; on a phone all of it scrolls.
+  return <div className="flex-auto overflow-x-hidden overflow-y-auto overscroll-contain px-6 pb-6 wrap-anywhere md:flex md:min-h-0 md:flex-col md:overflow-hidden md:px-0 md:pb-8">
+    <div className="md:min-h-0 md:flex-auto md:overflow-y-auto md:overscroll-contain md:px-8">
+      {original && <p className="mb-4 text-[14px] leading-[22px] text-muted md:text-[15px] md:leading-6" lang="en">{original}</p>}
+      <AiSummary lines={item.aiSummary} />
+      {item.summary && <p className="mb-5 text-[15px] leading-[25px] whitespace-pre-line md:mb-6 md:text-[17px] md:leading-[30px]">{item.summary}</p>}
+      {related.length > 0 && <ul className="mb-4 rounded-[10px] bg-(--ob-feature-well) p-1" aria-label="관련 종목">{related.map(asset => <Related key={asset.id} asset={asset} />)}</ul>}
+    </div>
+    <a className="flex min-h-11 items-center justify-center rounded-[10px] bg-foreground/6 px-4 text-[14px] font-semibold hover:bg-foreground/10 md:mx-8 md:flex-none" href={item.url} target="_blank" rel="noopener noreferrer">{item.kind === 'news' ? '원문 기사 보기' : `${item.publisher} 원문`}</a>
   </div>
 }

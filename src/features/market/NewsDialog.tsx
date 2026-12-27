@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
+import { AiSummary } from './AiSummary'
 import { readableWon, useFiling, type Filing } from './market-filing'
 import { newsMoment, type NewsItem } from './market-news'
 import { newsDigest } from './news-digest'
@@ -30,8 +31,9 @@ function Row({ label, value, group }: { label: string; value: string; group?: st
 }
 
 /** What a company filed, in its own words. */
-function FilingText({ filing, item }: { filing: Filing | null | undefined; item?: NewsItem }) {
-  return <div className="min-h-32 flex-auto overflow-x-hidden overflow-y-auto overscroll-contain px-6 pb-6 text-[14px] leading-[22px] wrap-anywhere" aria-busy={filing === undefined}>
+function FilingText({ filing, item, aiSummary }: { filing: Filing | null | undefined; item?: NewsItem; aiSummary?: readonly string[] }) {
+  return <div className="min-h-32 flex-auto overflow-x-hidden overflow-y-auto overscroll-contain px-6 pb-6 text-[14px] leading-[22px] wrap-anywhere md:px-8 md:pb-8" aria-busy={filing === undefined}>
+    <AiSummary lines={aiSummary} />
     {filing === null && <p role="alert">내용을 불러오지 못했습니다</p>}
     {filing && filing.highlights.length > 0 && <dl className="m-0 mb-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-x-6 gap-y-4 rounded-[10px] bg-(--ob-feature-well) p-4">
       {filing.highlights.map(({ label, value }, index) => { const long = value.length > figureLength || value.includes('\n'), figure = !long && /^-?\d/.test(value); return <div key={index} className={`block border-0 p-0 ${long ? 'col-span-full' : ''}`}>
@@ -60,14 +62,16 @@ export function NewsDialog({ id, line, about, onClose }: { id: string; line?: Ne
   const bare = line !== undefined && !line.hasBody
   const filing = useFiling(bare ? undefined : id)
   const item = filing?.item ?? line
+  // The list is read again every minute, a filing only once.
+  const aiSummary = line?.aiSummary ?? filing?.item.aiSummary
   const article = bare || filing?.bare ? item : undefined
   const asset = item && !article && assetOf(item)
-  return <FeatureDialog title={article ? newsDigest(article, false).title : item?.title ?? '뉴스'} onClose={onClose} className="w-[620px] flex-col overflow-hidden border-(--board-line) bg-(--ob-feature-card) text-foreground open:flex">
-    {item && <div className="flex flex-none items-center gap-1.5 px-6 pt-2 pb-4 text-[13px] leading-5 text-muted">
+  return <FeatureDialog title={article ? newsDigest(article, false).title : item?.title ?? '뉴스'} onClose={onClose} className={`w-[620px] flex-col overflow-hidden border-(--board-line) bg-(--ob-feature-card) text-foreground open:flex md:w-[760px] md:[&>header]:px-8 md:[&>header]:pt-8 md:[&>header_h2]:text-[24px] ${article?.summary ? 'md:min-h-[min(440px,calc(100dvh-40px))]' : ''}`}>
+    {item && <div className="flex flex-none items-center gap-1.5 px-6 pt-2 pb-4 text-[13px] leading-5 text-muted md:px-8 md:pb-6">
       <KindBadge item={item} />{asset && <AssetBadge asset={asset} others={othersOf(item)} />}
       {article?.kind === 'news' && <span className="min-w-0 truncate">{article.publisher}</span>}
       <time className={`numerals flex-none ${article?.kind === 'news' ? '' : 'ml-0.5'}`} dateTime={article?.publishedAt ?? item.publishedOn}>{article ? newsMoment(article) : item.publishedOn.replaceAll('-', '.')}</time>
     </div>}
-    {article ? <NewsArticle item={article} about={about} /> : <FilingText filing={filing} item={item} />}
+    {article ? <NewsArticle item={{ ...article, aiSummary }} about={about} /> : <FilingText filing={filing} item={item} aiSummary={aiSummary} />}
   </FeatureDialog>
 }

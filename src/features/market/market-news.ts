@@ -5,8 +5,8 @@ import { siteSwitch, watchSiteStatus } from '../../lib/site/shared-status'
 import { boardAssetIds } from './board-groups'
 import { rowsOf, withFilingExamples, type FilingRow } from './market-filing'
 
-/** `hasBody`: the server also has what it says, at `/news/<id>`, and `highlights` are the values that matter most in it. `publishedOn` is the day it came out. `publishedAt` is its time when that is known; `seenAt` is when we first had the line. `topic`: what an article about no one company is about. `summary` is the source's own. */
-export type NewsItem = { id: string; kind: string; source?: string; title: string; publisher: string; url: string; publishedOn: string; seenAt: string; publishedAt?: string | null; assetId?: string | null; assetIds?: readonly string[]; hasBody?: boolean; highlights?: readonly FilingRow[]; topic?: string; summary?: string }
+/** `hasBody`: the server also has what it says, at `/news/<id>`, and `highlights` are the values that matter most in it. `publishedOn` is the day it came out. `publishedAt` is its time when that is known; `seenAt` is when we first had the line. `topic`: what an article about no one company is about. `summary` is the source's own; `aiSummary` are the lines a model made of the original. */
+export type NewsItem = { id: string; kind: string; source?: string; title: string; publisher: string; url: string; publishedOn: string; seenAt: string; publishedAt?: string | null; assetId?: string | null; assetIds?: readonly string[]; hasBody?: boolean; highlights?: readonly FilingRow[]; topic?: string; summary?: string; aiSummary?: readonly string[] }
 /** The lines read past the first page. `load` answers whether it brought another page. */
 export type OlderNews = { ids: ReadonlySet<string>; more: boolean; load: () => Promise<boolean> }
 /** `read`: the lines are the server's answer, even when there are none. */
@@ -55,15 +55,20 @@ function webAddress(value: unknown) {
   if (!text(value)) return false
   try { return ['http:', 'https:'].includes(new URL(value).protocol) } catch { return false }
 }
+function aiLines(value: unknown) {
+  const lines = (value as { lines?: unknown } | null | undefined)?.lines
+  const said = Array.isArray(lines) ? lines.filter(text).map(line => line.trim()).slice(0, 3) : []
+  return said.length ? said : undefined
+}
 /** Only complete lines that lead to a web page; anything else is left out. */
 export function readNews(reply: unknown): NewsItem[] {
   const items = (reply as { items?: unknown } | null)?.items
   if (!Array.isArray(items)) throw new Error('NEWS_REPLY_INVALID')
-  return items.flatMap((item: Partial<Omit<NewsItem, 'source'>> & { source?: { id?: unknown } | null } | null) => {
+  return items.flatMap((item: Partial<Omit<NewsItem, 'source' | 'aiSummary'>> & { source?: { id?: unknown } | null; aiSummary?: unknown } | null) => {
     if (!item || !text(item.title) || !text(item.publisher) || !text(item.kind) || !text(item.url) || !webAddress(item.url) || !text(item.seenAt) || !Number.isFinite(Date.parse(item.seenAt))) return []
     const publishedAt = text(item.publishedAt) && Number.isFinite(Date.parse(item.publishedAt)) ? item.publishedAt : null
     const publishedOn = text(item.publishedOn) && /^\d{4}-\d{2}-\d{2}$/.test(item.publishedOn) && Number.isFinite(Date.parse(item.publishedOn)) ? item.publishedOn : seoulDate.format(new Date(publishedAt ?? item.seenAt))
-    return [{ id: text(item.id) ? item.id : item.url, kind: item.kind, source: text(item.source?.id) ? item.source.id : undefined, title: item.title, publisher: item.publisher, url: item.url, publishedOn, seenAt: item.seenAt, publishedAt, assetId: item.assetId, assetIds: Array.isArray(item.assetIds) ? item.assetIds.filter(text) : [], hasBody: typeof item.hasBody === 'boolean' ? item.hasBody && text(item.id) : undefined, highlights: Array.isArray(item.highlights) ? rowsOf(item.highlights) : undefined, topic: text(item.topic) ? item.topic : undefined, summary: text(item.summary) ? item.summary.trim() : undefined }]
+    return [{ id: text(item.id) ? item.id : item.url, kind: item.kind, source: text(item.source?.id) ? item.source.id : undefined, title: item.title, publisher: item.publisher, url: item.url, publishedOn, seenAt: item.seenAt, publishedAt, assetId: item.assetId, assetIds: Array.isArray(item.assetIds) ? item.assetIds.filter(text) : [], hasBody: typeof item.hasBody === 'boolean' ? item.hasBody && text(item.id) : undefined, highlights: Array.isArray(item.highlights) ? rowsOf(item.highlights) : undefined, topic: text(item.topic) ? item.topic : undefined, summary: text(item.summary) ? item.summary.trim() : undefined, aiSummary: aiLines(item.aiSummary) }]
   })
 }
 async function readPage({ before, kind, assetId }: { before?: string; kind?: string; assetId?: string }, signal = new AbortController().signal) {
@@ -170,6 +175,12 @@ export function useNews(shown: boolean, enabled: boolean): News {
 /** Asked for by themselves: among the many articles of a day they would be pages apart. A server that does not know kinds sends the others too. */
 export function useDisclosures(shown: boolean): News {
   return useSyncExternalStore(shown ? disclosures.followLines : followNothing, disclosures.get)
+}
+
+/** Whether the server sends summaries made by a model: seen in the latest filings, or in the lines a screen before this one read. */
+export function useHasAiSummaries(asked: boolean) {
+  const { items } = useNews(false, asked), filings = useDisclosures(asked).items
+  return asked && [...items, ...filings].some(item => item.aiSummary)
 }
 
 const useNewsOpen = siteSwitch(newsOpen)

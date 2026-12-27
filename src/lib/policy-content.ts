@@ -9,6 +9,9 @@ type Section = {
 }
 export const priceSourcesPath = '/data-sources'
 export const priceSourcesTitle = '데이터 출처와 가격 안내'
+export const newsSourcesTitle = '뉴스와 공시'
+/** Only while the server sends such summaries. */
+export const withAiSummaries = (section: Section): Section => ({ ...section, paragraphs: ['AI 요약은 Anthropic의 Claude로 만듭니다.', ...section.paragraphs ?? []] })
 /** Added to the first section of the data sources only while the server lists these stocks. */
 export const withBitgetSource = (section: Section, names: string[]): Section => ({
   ...section,
@@ -95,7 +98,7 @@ export const policyPages: Record<string, { title: string; introduction: string; 
         ],
       },
       {
-        title: '뉴스와 공시',
+        title: newsSourcesTitle,
         facts: [
           { label: '국내 공시', value: '금융감독원 전자공시시스템(DART)에서 가져옵니다.' },
           { label: '미국 공시', value: '미국 증권거래위원회(SEC)의 EDGAR에서 가져옵니다.' },

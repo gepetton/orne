@@ -1,7 +1,13 @@
 /* DEVELOPMENT ONLY: answers like the server from news-sample.local/news-sample.json, which git ignores. Without the file there are no lines. */
 const files = import.meta.glob<unknown>('./news-sample.local/news-sample.json', { eager: true, import: 'default' })
 type Line = { id: string; kind: string; assetIds?: string[] }
-const lines = (Object.values(files)[0] as { items: Line[] } | undefined)?.items ?? []
+const madeAt = '2026-12-26T00:00:00Z', model = 'sample'
+// One article and one filing with a summary by a model. The filing takes the id of the one filing-sample.json has the text of.
+const summarised: Record<string, object> = {
+  'fda7773e-4c20-592e-8a27-3f434fb5382a': { aiSummary: { model, madeAt, lines: ['트럼프 미국 대통령이 이란에 강경한 경고를 이어가고 있습니다.', '이란은 공습이 다시 시작되면 역내 에너지 공급이 수년간 멈출 수 있다고 맞섰습니다.'] } },
+  'b4a6b610-6bd4-59ac-a13a-dc1d3b8d20e5': { id: '527e700a-3394-595f-a4fc-856dedf76018', hasBody: true, aiSummary: { model, madeAt, lines: ['SK하이닉스가 AI와 반도체 펀드에 13.4조원(100억 달러)을 출자하기로 했습니다.', '출자 기간은 2027년 1월부터 12월까지이고 현금을 분기마다 나누어 냅니다.', '금액과 기간은 투자 진행과 경영환경에 따라 바뀔 수 있습니다.'] } },
+}
+const lines = ((Object.values(files)[0] as { items: Line[] } | undefined)?.items ?? []).map(line => ({ ...line, ...summarised[line.id] }))
 
 export function sampleReply(query: URLSearchParams) {
   const kind = query.get('kind'), assetId = query.get('assetId'), limit = Number(query.get('limit'))
