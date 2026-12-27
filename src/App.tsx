@@ -23,7 +23,6 @@ import { logout, safeLoginReturn, savedLoginReturn, startLogin, dropSuspendedLog
 import { SignupPage } from './features/auth/SignupPage'
 import { LoginPage } from './features/auth/LoginPage'
 import { HeaderProfileMenu } from './features/account/HeaderProfileMenu'
-import { domesticMarketInstrument } from './lib/market/domestic-stock-quotes'
 import { ThemeSwitch } from './shared/site/ThemeSwitch'
 import { SiteFooter } from './shared/site/SiteFooter'
 import { PolicyPage } from './features/policy/PolicyPage'
@@ -254,7 +253,6 @@ export default function App() {
   }
   const isHome = pathname === '/markets' || pathname === '/'
   const marketDetailId = marketIdOf(pathname)
-  const showDomesticFxCredit = /^\/(?:practice|arena\/trade)\/?$/.test(pathname) || Boolean(marketDetailId && domesticMarketInstrument(marketDetailId))
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return <><ScrollMemory /><ErrorBoundary key={pathname} homeLink><Suspense fallback={null}><AdminApp /></Suspense></ErrorBoundary></>
   if (import.meta.env.DEV && pathname === '/preview/withdrawal') return <WithdrawalDialog preview suspended={new URLSearchParams(search).has('suspended')} onClose={() => navigate('/')} />
   if (pathname === '/signup' && !closedArea) {
@@ -327,7 +325,7 @@ export default function App() {
         </ErrorBoundary></BesideMarket>
         {chatBeside && <TradeChat ticket={!/^\/arena\/?$/.test(pathname)} />}
       </main>
-      <SiteFooter inert={loginGateVisible} homeFx={pathname === '/' && !closedArea} domesticFx={showDomesticFxCredit && !closedArea}>
+      <SiteFooter inert={loginGateVisible} homeFx={isHome && !closedArea}>
         <Link className="mobile-about-link" to="/about">서비스 소개</Link>
       </SiteFooter>
     </FriendsProvider>
