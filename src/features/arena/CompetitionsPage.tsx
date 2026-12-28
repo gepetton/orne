@@ -1,6 +1,7 @@
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { competitionPeriod, arenaNumber, arenaPercent, accountPath, competitionHref, competitionStatus, tradeHref, type Account, type Competition } from '../../lib/arena/api'
 import { useArenaRead, useCompetition } from '../../lib/arena/use-arena'
+import { capitalLabel } from '../../lib/currency'
 import { ArenaAdmission } from './ArenaAdmission'
 import { ArenaPublicLeaderboard } from './ArenaPublicLeaderboard'
 import { ArenaRules } from './ArenaRules'
@@ -30,7 +31,7 @@ function ArenaWorkspace({ competition: c, signedIn }: { competition: Competition
   if (arenaEntry && account.loading) return null
   if (arenaEntry && account.data) return <Navigate replace to={tradeHref(c.id)} />
   return <section className="arena-workspace min-w-0" aria-labelledby="arena-contest-title">
-    <header className="arena-feature-banner relative overflow-hidden text-[white] [background:var(--orne-surface-52)]"><div className="arena-banner-copy min-w-0"><span className="arena-status">{competitionStatus(c.status)}</span><h2 id="arena-contest-title">{c.name.replace(/월간 대회$/, '월간 모의매매대회')}</h2><div className="arena-banner-facts text-(--orne-text-09)"><span>{competitionPeriod(c.startsAt, c.endsAt, c.timeZone)}</span><span>시작 가상자금 {arenaNumber(c.initialCapital, 0)} {c.initialCurrency}</span></div></div><img src="/assets/arena/human-ai-duel.jpg" alt="" /><div className="arena-banner-actions">{facts.remaining && <p className="arena-banner-remaining"><span>{facts.remaining.label}</span> <strong>{facts.remaining.value}</strong></p>}<ArenaAdmission competition={c} signedIn={signedIn} account={account} banner
+    <header className="arena-feature-banner relative overflow-hidden text-[white] [background:var(--orne-surface-52)]"><div className="arena-banner-copy min-w-0"><span className="arena-status">{competitionStatus(c.status)}</span><h2 id="arena-contest-title">{c.name.replace(/월간 대회$/, '월간 모의매매대회')}</h2><div className="arena-banner-facts text-(--orne-text-09)"><span>{competitionPeriod(c.startsAt, c.endsAt, c.timeZone)}</span><span>시작 자금 {capitalLabel(c.initialCapital, c.initialCurrency)}</span></div></div><img src="/assets/arena/human-ai-duel.jpg" alt="" /><div className="arena-banner-actions">{facts.remaining && <p className="arena-banner-remaining"><span>{facts.remaining.label}</span> <strong>{facts.remaining.value}</strong></p>}<ArenaAdmission competition={c} signedIn={signedIn} account={account} banner
       onJoined={arenaEntry ? () => setParams({ contest: c.id }, { replace: true }) : undefined} /></div></header>
     <nav className="arena-content-tabs flex items-center gap-6.75" aria-label="대회 내용">{[{ id: 'leaderboard', label: '리더보드' }, { id: 'rules', label: '대회 규칙' }].map(tab => <Link key={tab.id} to={`${competitionHref(c.id)}&view=${tab.id}${filter !== 'all' ? `&filter=${filter}` : ''}`} state={{ preserveScroll: true }} aria-current={view === tab.id ? 'page' : undefined}>{tab.label}</Link>)}</nav>
     <div className="arena-content min-h-92.5">{view === 'rules' ? <ArenaRules competition={c} /> : <>

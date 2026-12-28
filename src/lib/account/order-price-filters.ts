@@ -31,13 +31,15 @@ export const orderPriceMessages = (reservedOpen: boolean) => reservedOpen
   : orderPriceErrors
 
 type QuantityProduct = OrderPriceFilters & { quantityStep: string; maxQuantity: string }
+/** Orders are in whole units, also where an older contest still states a smaller step. */
+export const orderStep = (product: { quantityStep: string }) => Exact.max(1, product.quantityStep).toFixed()
 export function quantityError(product: QuantityProduct, quantity: string, type: 'market' | 'limit', reducing: boolean) {
   const q = new Exact(quantity)
   const min = type === 'market' ? product.marketMinQuantity : product.minQuantity
   const max = type === 'market' ? product.marketMaxQuantity ?? product.maxQuantity : product.maxQuantity
   // A fraction only comes from selling the whole of a holding.
-  const step = Exact.max(1, product.quantityStep)
-  if (!q.gt(0) || q.isInteger() && !q.mod(step).isZero()) return `수량은 ${step.toFixed()} 단위로 입력해 주세요.`
+  const step = orderStep(product)
+  if (!q.gt(0) || q.isInteger() && !q.mod(step).isZero()) return `수량은 ${step} 단위로 입력해 주세요.`
   if (q.gt(max)) return `${type === 'market' ? '시장가' : '지정가'} 최대 주문 수량 ${max} 이하로 입력해 주세요.`
   if (!reducing && min != null && q.lt(min)) return `${type === 'market' ? '시장가' : '지정가'} 최소 주문 수량 ${min} 이상으로 입력해 주세요.`
   return null

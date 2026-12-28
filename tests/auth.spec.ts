@@ -579,7 +579,7 @@ test('Arena tabs retain the selected competition and show frozen rules', async (
   await page.goto('/arena?view=leaderboard')
   const tabs = page.getByRole('navigation', { name: '대회 내용' })
   await tabs.getByRole('link', { name: '대회 규칙' }).click()
-  await expect(page.getByRole('heading', { name: '참가 조건' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '참가', exact: true })).toBeVisible()
   await expect(page).toHaveURL(new RegExp(`contest=${contestId}&view=rules`))
   await tabs.getByRole('link', { name: '리더보드' }).click()
   await expect(page.locator('.leaderboard')).toBeVisible()

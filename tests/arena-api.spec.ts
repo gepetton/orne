@@ -164,7 +164,7 @@ test('running leaderboard refreshes the selected AI page without user input', as
   await expect(page.getByRole('button', { name: 'AI', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('public rules filter coin contracts and keep navigation to the next eligible product', async ({ page }) => {
+test('public rules filter coin contracts and show the products of every page at once', async ({ page }) => {
   await arenaSession(page)
   await arenaFixture(page, { joined: true })
   await page.route('**/competitions/*/*-products?**', route => {
@@ -178,28 +178,31 @@ test('public rules filter coin contracts and keep navigation to the next eligibl
     return route.fulfill({ json: { items, nextCursor: nextPage ? null : 'page2' } })
   })
   await page.goto(`/arena?contest=${contestId}&view=rules`)
-  const paging = page.getByRole('navigation', { name: '상품 페이지' })
-  const section = page.locator('.arena-product-rules').filter({ has: paging })
-  await expect(section.getByRole('table')).toHaveCount(0)
-  await paging.getByRole('button', { name: '다음' }).click()
-  await expect(section.getByRole('table')).toContainText('삼성전자')
-  await expect(section.getByRole('table')).toContainText('신규 주식')
-  // Silver sold in fractions is a futures price rule, which the server refuses as a spot order.
-  await expect(section.getByRole('table')).not.toContainText('은')
+  // Both pages are read at once. Silver sold in fractions is a futures price rule, which the server refuses as a spot order.
+  const rules = page.locator('.arena-rules')
+  await expect(rules.getByRole('region', { name: '국내 종목' }).getByRole('listitem')).toHaveText(['삼성전자'])
+  await expect(rules.getByRole('region', { name: '기타 종목' }).getByRole('listitem')).toContainText(['신규 주식'])
+  await expect(rules.getByRole('region', { name: '거래 종목' }).getByRole('region')).toHaveCount(2)
+  await expect(rules.getByRole('navigation')).toHaveCount(0)
 })
 
 test('frozen product rules and per-competition visibility use actual APIs', async ({ page }) => {
   await arenaSession(page); const f = await arenaFixture(page, { joined: true })
   await page.goto(`/arena?contest=${contestId}&view=rules`)
-  await expect(page.getByRole('cell', { name: '0.02%', exact: true })).toHaveCount(1)
-  await expect(page.getByRole('table', { name: '상품별 조건' }).getByRole('cell', { name: '0.001주' })).toBeVisible()
   const rules = page.getByRole('region', { name: '11월 월간 대회 규칙' })
+  // The contest states 0.001; an order is taken in whole shares.
+  await expect(rules).toContainText('1주 단위로 주문합니다.')
+  await expect(rules).not.toContainText('0.001')
+  await expect(rules).toContainText('가상자금 1억원으로 시작해 11월 1일부터 11월 30일까지')
+  await expect(rules).toContainText('체결 수수료는 0.02%, 상금은')
+  await expect(rules).toContainText('11월 30일 24:00(한국 시간)에')
+  await expect(rules).toContainText('체결 수수료가 있는 종목은 그 수수료도 손익에 반영됩니다.')
+  await expect(rules.getByText('공동 1위가 두 명이면 다음은 3위입니다.')).toBeVisible()
   await expect(rules).not.toContainText(/선물|펀딩|증거금|청산|레버리지/)
-  await expect(rules).toContainText('공동 1위가 두 명이면 다음은 3위입니다.')
   await expect(rules.getByRole('link', { name: '운영자에게 문의' })).toHaveAttribute('href', 'mailto:support@orne.kr')
   await expect(rules.getByRole('navigation')).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(rules.getByRole('table', { name: '상품별 조건' })).toBeVisible()
+  await expect(rules.getByRole('region', { name: '국내 종목' })).toBeVisible()
   expect(await rules.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   await page.goto(`/arena/trade?contest=${contestId}#positions-visibility`)
   const toggle = page.locator('.arena-activity-header').getByRole('switch', { name: '내 포지션 공개' })
