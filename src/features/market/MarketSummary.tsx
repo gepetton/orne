@@ -10,7 +10,7 @@ import { marketHours, marketState } from './market-hours'
 const stateNames = { pre: '프리마켓', open: '정규장', after: '애프터마켓', overnight: '데이마켓', closed: '마감', holiday: '휴장' }
 const untilNames = { pre: '개장', open: '마감', after: '종료', overnight: '개장', closed: '개장', holiday: '개장' }
 // The regular session is filled; those around it are open too, in a light tone of the same colour.
-const openLook = 'bg-(--orne-accent-64) text-(color:--orne-paper)', aroundLook = 'bg-(--orne-accent-64)/14 text-(color:--orne-accent-64) dark:bg-(--orne-accent-64)/40 dark:text-(color:--orne-accent-18)', shutLook = 'bg-(--card-line) text-foreground/70'
+const openLook = 'bg-(--orne-accent-64) text-(color:--orne-paper)', aroundLook = 'bg-(--orne-accent-64)/12 text-(color:--orne-accent-64) dark:bg-(--orne-accent-64)/40 dark:text-(color:--orne-accent-18)', shutLook = 'bg-(--card-line) text-foreground/70'
 const stateLooks = { pre: aroundLook, open: openLook, after: aroundLook, overnight: aroundLook, closed: shutLook, holiday: shutLook }
 const label = 'text-[13px]/[18px] font-medium text-muted'
 /** Whole minutes, rounded up, so the time that is left ends at the bell. */
