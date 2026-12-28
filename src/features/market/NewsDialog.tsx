@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
 import { AiSummary } from './AiSummary'
 import { readableWon, useFiling, type Filing } from './market-filing'
-import { newsMoment, type NewsItem } from './market-news'
+import { isPressArticle, newsMoment, type NewsItem } from './market-news'
 import { newsDigest } from './news-digest'
 import { NewsArticle } from './NewsArticle'
 import { AssetBadge, KindBadge } from './NewsBadges'
@@ -66,6 +66,8 @@ export function NewsDialog({ id, line, about, onClose }: { id: string; line?: Ne
   const aiSummary = line?.aiSummary ?? filing?.item.aiSummary
   const article = bare || filing?.bare ? item : undefined
   const asset = item && !article && assetOf(item)
+  // An address may name an article of a newspaper, which has no dialog; until the answer says what it names, nothing opens.
+  if (item ? isPressArticle(item) : filing === undefined) return null
   return <FeatureDialog title={article ? newsDigest(article, false).title : item?.title ?? '뉴스'} onClose={onClose} className={`w-[620px] flex-col overflow-hidden border-(--board-line) bg-(--ob-feature-card) text-foreground open:flex md:w-[760px] md:[&>header]:px-8 md:[&>header]:pt-8 md:[&>header_h2]:text-[24px] ${article?.summary ? 'md:min-h-[min(440px,calc(100dvh-40px))]' : ''}`}>
     {item && <div className="flex flex-none items-center gap-1.5 px-6 pt-2 pb-4 text-[13px] leading-5 text-muted md:px-8 md:pb-6">
       <KindBadge item={item} />{asset && <AssetBadge asset={asset} others={othersOf(item)} />}

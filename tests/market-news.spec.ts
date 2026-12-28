@@ -11,6 +11,7 @@ test('disclosures show while the server has it, as plain text with safe links, a
     { ...line, id: 'a', title: '삼성전자, <b>제목</b>', url: 'https://example.com/a', assetId: 'samsung-binance' },
     { ...line, id: 'b', title: '열 수 없는 주소', url: 'javascript:alert(1)' },
     { ...line, id: 'c', title: 'FOMC statement', url: 'https://example.com/c', source: { id: 'fed-press' }, publishedOn: '2026-12-24', publishedAt: '2026-12-23T19:00:00Z' },
+    { ...line, id: 'e', kind: 'news', title: '새 칩 공개', originalTitle: 'New Chip Unveiled', titleTranslation: { model: 'm', madeAt: '2026-12-24T00:00:00Z' }, url: 'https://example.com/e', source: { id: 'gdelt-en' }, publisher: 'Example Times', publishedOn: '2026-12-23' },
     { ...line, id: 'd', kind: 'news', title: '휴전 연장', url: 'https://example.com/d', source: { id: 'gdelt' }, publisher: '한국신문', publishedOn: '2026-12-23', topic: 'world', summary: '요약 글' },
   ] } }) : route.fulfill({ status: 503, json: { code: 'FEATURE_CLOSED' } }))
   await page.goto('/')
@@ -20,24 +21,35 @@ test('disclosures show while the server has it, as plain text with safe links, a
   open = true
   await page.reload()
   const lines = news.getByRole('listitem')
-  await expect(lines).toHaveCount(3)
+  await expect(lines).toHaveCount(4)
   await expect(lines.first()).toContainText('<b>제목</b>')
   await expect(lines.first().locator('time')).toHaveText('오늘')
   await expect(lines.first().getByRole('link', { name: '삼성전자' })).toHaveAttribute('href', '/markets/samsung-electronics')
   await expect(lines.nth(1).locator('time')).toHaveText('12.24 04:00')
-  await expect(lines.last()).toHaveText('휴전 연장해외한국신문12.23')
+  await expect(lines.last()).toHaveText('휴전 연장 새 탭에서 열림해외한국신문12.23↗︎')
+  await expect(lines.nth(2).locator('p')).toHaveText('Example TimesAI 번역12.23↗︎')
+  await expect(lines.nth(2).getByRole('link', { name: '새 칩 공개 New Chip Unveiled 새 탭에서 열림' })).toHaveAttribute('title', 'New Chip Unveiled')
+  await expect(news.getByText('AI 번역')).toHaveCount(1)
   await expect(page.getByRole('link', { name: 'GDELT Project' })).toHaveCount(0)
   await expect(lines.first()).not.toContainText('삼성전자, ')
   await news.getByRole('button', { name: '뉴스', exact: true }).click()
-  await expect(lines).toHaveCount(2)
+  await expect(lines).toHaveCount(3)
   // This server does not know kinds and answers with every line.
   const asked = page.waitForRequest(/\/news\?.*kind=disclosure/)
   await news.getByRole('button', { name: '공시' }).click()
   await asked
   await expect(lines).toHaveCount(1)
   await news.getByRole('button', { name: '전체' }).click()
-  await expect(lines).toHaveCount(3)
-  await expect(news.locator('a[target="_blank"]')).toHaveCount(0)
+  await expect(lines).toHaveCount(4)
+  // Only the newspaper's line leaves the site, and its address opens no dialog.
+  const away = news.locator('a[target="_blank"]')
+  await expect(away).toHaveCount(2)
+  await expect(away.first()).toHaveAttribute('href', 'https://example.com/e')
+  await expect(away.last()).toHaveAttribute('href', 'https://example.com/d')
+  await expect(away.last()).toHaveAttribute('rel', 'noopener')
+  await page.goto('/?filing=d')
+  await expect(lines).toHaveCount(4)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   open = false
   await page.clock.fastForward(76_000)
   await expect(news).toHaveCount(0)

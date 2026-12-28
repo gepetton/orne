@@ -102,9 +102,9 @@ export const policyPages: Record<string, { title: string; introduction: string; 
           { label: '국내 공시', value: '금융감독원 전자공시시스템(DART)에서 가져옵니다.' },
           { label: '미국 공시', value: '미국 증권거래위원회(SEC)의 EDGAR에서 가져옵니다.' },
           { label: '연준 발표', value: '미국 연방준비제도이사회에서 가져옵니다.' },
-          { label: '언론사 기사', value: 'GDELT Project의 공개 자료에서 국내 언론사 기사의 제목과 링크를 가져옵니다.' },
+          { label: '해외 기사', value: 'GDELT Project의 공개 자료에서 해외 매체 기사의 제목과 링크를 가져오고, 제목은 AI가 한국어로 옮깁니다. 국내 신문 기사는 쓰지 않습니다.' },
           { label: 'VOA 한국어', value: 'VOA 한국어에서 제목과 요약을 가져옵니다.' },
-          { label: '제목', value: '공시와 연준 발표의 제목은 오르네가 짧게 다듬었고, 기사 제목은 원문 그대로입니다. 정확한 내용은 원문에서 확인해 주세요.' },
+          { label: '제목', value: '공시와 연준 발표의 제목은 오르네가 짧게 다듬었고, 해외 기사 제목은 AI가 옮겼으며, VOA 한국어 제목은 원문 그대로입니다. 정확한 내용은 원문에서 확인해 주세요.' },
         ],
         paragraphs: ['오르네는 이 기관과 언론사의 제휴나 보증을 받지 않습니다.'],
         sources: [
