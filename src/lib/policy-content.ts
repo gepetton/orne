@@ -30,10 +30,11 @@ export const policyPages: Record<string, { title: string; introduction: string; 
           { label: '원본 가격', value: '선물 계약의 최우선 매수·매도 호가를 평균합니다. 국내 주식 외의 종목에는 Binance USD-M Futures의 무기한선물을 사용합니다.' },
           { label: '국내 주식', value: 'Binance 주식 무기한선물의 호가 중간값에 Binance 현물 USDT/USD와 Open Exchange Rates의 시간당 USD/KRW를 차례로 곱합니다.' },
           { label: '원화 환율의 기준 시각', value: 'Open Exchange Rates의 USD/KRW는 제공사가 게시한 시각이 기준이며 한 시간마다 바뀝니다.' },
-          { label: 'KODEX 200 ETF', value: 'Binance 선물 호가 중간값에 업비트의 USDT/KRW 호가 중간값을 곱합니다. 환율은 업비트 호가를 받은 시각이 기준입니다.' },
+          { label: 'KODEX 200 ETF', value: 'Binance 선물 호가 중간값에 Binance 현물 USDT/USD와 Open Exchange Rates의 시간당 USD/KRW를 차례로 곱합니다.' },
           { label: '국내 주식 과거 차트', value: '분봉은 수집 당시의 원화 추정가를 집계합니다. 과거 구간에는 당시의 선물 가격과 환율로 환산한 이력을 사용하며, 일부 분봉은 일별 환율로 환산한 추정값입니다.' },
           { label: '달러 추정가', value: '계약 호가 중간값 × Binance 현물시장의 테더 1개당 미국 달러 호가 중간값입니다. 테더(USDT)의 실제 환산율을 사용하므로 달러와 일대일로 고정되지 않습니다.' },
-          { label: '달러 옆의 원화 금액', value: '같은 계약 호가를 업비트의 원화 환율로 따로 계산합니다. 두 환율의 관측 시각과 시장이 달라 일별 달러 기준환율로 환산한 결과와 차이가 날 수 있습니다.' },
+          { label: '달러 옆의 원화 금액', value: '달러 추정가에 Open Exchange Rates의 시간당 USD/KRW를 곱합니다.' },
+          { label: 'Arena 환전', value: '12월과 1월 대회는 업비트 환율로 끝나고, 2월 대회부터 공식 환율(Open Exchange Rates의 시간당 USD/KRW)을 사용합니다. 환전 수수료는 없습니다.' },
           { label: '계약 단위', value: '표시값은 추종 계약 한 단위의 금액입니다. 기초 주식 한 주의 체결가, ETF의 순자산가치, 원자재 현물 인도가격과 차이가 날 수 있습니다. 개인 모의매매의 ‘주’는 주식·ETF의 모의 보유 수량을 세는 단위입니다. 주식의 의결권·배당권은 부여되지 않습니다.' },
         ],
         sources: [
@@ -41,7 +42,7 @@ export const policyPages: Record<string, { title: string; introduction: string; 
           { label: 'Binance USD-M Futures', href: 'https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/ws-streams' },
           { label: 'Binance 현물 시세', href: 'https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams' },
           { label: 'Open Exchange Rates 시간당 USD/KRW', href: 'https://openexchangerates.org/' },
-          { label: '업비트 호가', href: 'https://docs.upbit.com/kr/reference/websocket-orderbook' },
+          { label: '업비트 호가(12월·1월 대회 환율)', href: 'https://docs.upbit.com/kr/reference/websocket-orderbook' },
         ],
       },
       {
@@ -86,7 +87,7 @@ export const policyPages: Record<string, { title: string; introduction: string; 
       {
         title: 'ECB 일별 기준환율',
         facts: [
-          { label: 'USD/KRW', value: '유럽중앙은행(ECB)이 같은 관측일에 발표한 유로당 원화 금액을 유로당 달러 금액으로 나눕니다. 오르네가 계산한 1달러당 원화 금액이며, 종목 추정가에 사용하는 실시간 테더 환율과 별도로 표시합니다.' },
+          { label: 'USD/KRW', value: '유럽중앙은행(ECB)이 같은 관측일에 발표한 유로당 원화 금액을 유로당 달러 금액으로 나눕니다. 오르네가 계산한 1달러당 원화 금액이며, 종목 추정가에 사용하는 환율과 별도로 표시합니다.' },
           { label: '갱신과 비교', value: 'ECB는 통상 영업일에 하루 한 번 기준환율을 공표합니다. 화면의 날짜는 관측일이며 등락은 직전 저장 관측일 대비입니다. 주말·휴일에는 이전 영업일 수치가 남을 수 있습니다.' },
         ],
         paragraphs: ['ECB 원자료는 아래에서 무료로 확인할 수 있습니다. ECB는 기준환율을 정보 제공용으로 공표하며 실제 거래에 사용하지 말 것을 강력히 권고합니다. 오르네는 ECB의 제휴 또는 보증을 받지 않습니다.'],
