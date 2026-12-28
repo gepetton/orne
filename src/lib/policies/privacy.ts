@@ -59,12 +59,14 @@ export const privacyDraft = {
       title: '외부 서비스와 데이터 전달 경로',
       facts: [
         { label: 'Vercel Inc.', value: '웹페이지와 파일을 전달하고 요청 경로를 처리합니다. 접속 시 IP 주소와 페이지·파일 요청 정보가 네트워크 요청으로 전달됩니다. 오르네 프로젝트의 기본 함수 실행 지역은 미국 워싱턴 D.C.입니다. 콘텐츠 전송망의 접속 지점은 접속 환경에 따라 달라집니다. 제공처 개인정보 연락처는 privacy@vercel.com입니다.' },
+        { label: '방문 통계', value: '방문자 수와 많이 본 화면을 세기 위해 Vercel Web Analytics를 사용합니다. 쿠키는 사용하지 않으며, 접속 요청 정보로 만든 하루짜리 식별값으로 방문자를 구분합니다. 방문 시각, 화면 주소(쿼리 제외), 이전 페이지 주소, 대략적인 지역, 기기와 브라우저 종류가 전달됩니다. 이 통계는 회원 정보와 연결하지 않습니다. 통계 화면에서는 최근 1개월의 기록을 볼 수 있습니다.' },
         { label: 'Supabase Auth', value: supabaseAuthNotice },
         { label: 'Oracle Cloud Infrastructure', value: '오르네 API와 서비스 데이터베이스는 대한민국 춘천 리전에서 운영합니다. 계정, 친구, 개인 모의매매와 대회 기록을 이 인프라에서 처리합니다.' },
         { label: '마켓 홈 환율', value: '마켓 홈의 환율 표시를 오르네에서 불러올 수 없으면 브라우저가 Exchangerate.dev(Nusantara Ventures, LLC)에 USD/KRW 환율을 직접 요청합니다. 이때 IP 주소, 요청 시각과 요청한 통화쌍이 제공처에 전달됩니다. 제공처는 요청 정보를 호출 횟수 관리와 보안에 사용합니다. 요청에는 오르네 회원 식별자, 쿠키, 방문 페이지 주소를 첨부하지 않습니다.' },
         { label: '공유 기능', value: '카카오 공유 기능이 켜진 페이지에서는 공유 전에 공유 프로그램을 불러올 수 있습니다. 외부 파일을 요청하면 업체에 IP 주소와 파일 요청 정보가 전달됩니다. 실제 공유를 선택하면 공유할 내용이 이용자가 고른 앱에서 처리됩니다.' },
         { label: '문의 메일', value: 'support@orne.kr 문의는 Lark Mail에서 수신합니다. Gmail로 자동 전달하는 설정을 사용하는 동안에는 발신 주소·제목·본문·첨부파일 등 전달된 문의 정보가 두 메일 시스템에서 처리될 수 있습니다.' },
       ],
+      sources: [{ label: 'Vercel Web Analytics의 개인정보 안내', href: 'https://vercel.com/docs/analytics/privacy-policy' }],
     },
     {
       title: '처리위탁·제3자 제공·국외 이전',
