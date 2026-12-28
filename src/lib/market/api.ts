@@ -1,5 +1,7 @@
 import { listedEquities } from './listed-equities'
-import { bitgetEquity, bitgetInstrument, bitgetSource, bitgetSourceUrl, isBitgetInstrument } from './bitget-equities'
+import { bitgetSource, bitgetSourceUrl, isBitgetInstrument } from './bitget-equities'
+import { isDomesticEquity, optionalEquities, optionalEquity, optionalInstrument } from './optional-equities'
+import { exampleInstrument } from './stock-example'
 import { listedMetals } from './listed-metals'
 export { marketPriceDecimals } from './listed-metals'
 import Decimal from 'decimal.js'
@@ -23,11 +25,11 @@ const symbols: Record<string, string> = {
   'openai-pre-ipo': 'OPENAI', 'anthropic-pre-ipo': 'ANT', 'demo-spacex-candidate': 'SPCX',
 }
 // Display currency follows the asset, while source symbols retain the original contract.
-const contractSymbols = new Set([...Object.values(symbols), 'IWM', 'ANTHROPIC'])
+const contractSymbols = new Set([...Object.values(symbols), ...optionalEquities.filter(asset => asset.venue === 'binance').map(asset => asset.symbol), 'IWM', 'ANTHROPIC'])
 const domesticSymbols = new Set(['SAMSUNG', 'SKHYNIX', 'HYUNDAI', 'NAVER', ...listedEquities.filter(asset => asset.category === 'koreanStocks').map(asset => asset.symbol)])
 export function marketBinding(id: string) {
-  const bitget = bitgetEquity(id)
-  if (bitget) return { instrumentId: bitgetInstrument(bitget), symbol: `${bitget.symbol}/USDT`, nativeCurrency: 'USDT', currency: 'KRW' }
+  const optional = optionalEquity(id)
+  if (optional) return { instrumentId: exampleInstrument(id) ?? optionalInstrument(optional), symbol: `${optional.symbol}/USDT`, nativeCurrency: 'USDT', currency: isDomesticEquity(optional) ? 'KRW' : 'USD' }
   const contract = /^binance:([A-Z0-9]+)USDT$/.exec(id)?.[1]
   const symbol = contract && contractSymbols.has(contract) ? contract : symbols[id]
   if (!symbol) return null
@@ -118,7 +120,7 @@ export function referenceQuote(binding: NonNullable<ReturnType<typeof marketBind
     ? (validDisplayChange ? dc : null)
     : data.value !== null && (sessionClose || utcDay) && matchesAfterMarket(data.change, data.asOf) ? data.change : null
   const sessionDate = basis?.sessionDate
-  const comparisonTimeZone = sessionClose ? (binding.currency === 'KRW' ? 'Asia/Seoul' : 'America/New_York') : 'UTC'
+  const comparisonTimeZone = sessionClose ? (basis?.market === 'JP' ? 'Asia/Tokyo' : binding.currency === 'KRW' ? 'Asia/Seoul' : 'America/New_York') : 'UTC'
   const comparisonIdentity = basis && (sessionClose || utcDay) && (!afterMarket || !!change) && sessionDate && /^\d{4}-\d{2}-\d{2}$/.test(sessionDate)
     ? JSON.stringify([binding.instrumentId, data.currency, basis.kind, sessionDate, basis?.closesAt ?? change?.closesAt ?? null]) : undefined
   const recovered = basis?.captureMethod === 'historical_trade_close'

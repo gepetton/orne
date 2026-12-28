@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { build } from 'vite'
-import { bitgetEquities } from '../src/lib/market/bitget-equities'
+import { optionalEquities } from '../src/lib/market/optional-equities'
 import { movedPages, movedPath } from '../src/lib/site/page-paths'
 import { marketPageAssets } from '../src/lib/detail-assets'
 
@@ -23,6 +23,7 @@ test('the build gives public pages their own title and canonical, and a sitemap 
   for (const [path, expected] of [
     ['/markets/samsung-electronics', '삼성전자 24시간 시세, 야간·주말 실시간 차트 | 오르네'],
     ['/markets/nvidia', '엔비디아 24시간 시세, 주말 실시간 차트 | 오르네'],
+    ['/markets/micron', '마이크론 24시간 시세, 주말 실시간 차트 | 오르네'],
     ['/markets/koru', 'KORU(코루) 실시간 시세, 24시간 차트 | 오르네'],
     ['/markets/kodex-200', 'KODEX 200 ETF 실시간 시세, 24시간 차트 | 오르네'],
     ['/markets/openai', 'OpenAI 주식 가격, 상장 전 24시간 추정가 | 오르네'],
@@ -43,13 +44,13 @@ test('the build gives public pages their own title and canonical, and a sitemap 
   expect(canonical(other)).toEqual([])
 
   const listed = [...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map(match => (match[1] ?? '').replace(site, ''))
-  expect(listed).toEqual(expect.arrayContaining(['/', '/about', '/data-sources', '/markets/sk-hynix']))
+  expect(listed).toEqual(expect.arrayContaining(['/', '/about', '/data-sources', '/markets/sk-hynix', '/markets/micron', '/markets/sandisk', '/markets/intel']))
   expect(new Set(listed).size).toBe(listed.length)
   for (const path of listed) {
     expect(path).toMatch(/^\/(?:about|data-sources|markets\/[a-z0-9-]+)?$/)
     expect(canonical(read(`${path}/index.html`)), path).toEqual([site + path])
   }
-  for (const { id } of bitgetEquities) {
+  for (const { id } of optionalEquities.filter(asset => asset.venue === 'bitget')) {
     expect(listed).not.toContain(`/markets/${id}`)
     expect(existsSync(join(dist, 'markets', id))).toBe(false)
   }
@@ -60,7 +61,7 @@ test('every earlier address goes to its page of today in one permanent step', ()
   const { redirects } = JSON.parse(readFileSync('vercel.json', 'utf8')) as { redirects: { source: string; destination: string; permanent: boolean }[] }
   expect(redirects).toEqual([...movedPages].map(([source, destination]) => ({ source, destination, permanent: true })))
   expect(new Set(movedPages.values()).size).toBe(movedPages.size)
-  const ids = new Set([...marketPageAssets, ...bitgetEquities].map(asset => `/markets/${asset.id}`))
+  const ids = new Set([...marketPageAssets, ...optionalEquities].map(asset => `/markets/${asset.id}`))
   for (const [from, to] of movedPages) {
     expect(movedPath(`${from}/`)).toBe(to)
     expect(movedPath(to), to).toBeUndefined()

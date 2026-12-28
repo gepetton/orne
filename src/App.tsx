@@ -40,7 +40,7 @@ import { FriendsPage } from './features/friends/FriendsPage'
 import { FriendRequestBadge } from './features/friends/FriendRequestBadge'
 import { FriendsProvider } from './features/friends/FriendsProvider'
 import { marketAsset } from './lib/detail-assets'
-import { bitgetEquity } from './lib/market/bitget-equities'
+import { optionalEquity } from './lib/market/optional-equities'
 import { useServedEquities } from './lib/market/served-equities'
 import { isSummaryOnlyMarket } from './lib/market/api'
 import { usePreferences } from './lib/preferences-context'
@@ -135,12 +135,12 @@ function Header({ signedIn, onSignOut, features, authPending = false, loginGate 
 }
 function MarketsPage() {
   const id = marketIdOf(useLocation().pathname)
-  const bitget = bitgetEquity(id)
-  const served = useServedEquities(bitget !== undefined)
+  const optional = optionalEquity(id)
+  const served = useServedEquities(optional !== undefined)
   if (!id) return <HomeOverview />
   if (isSummaryOnlyMarket(id)) return <Navigate to="/" replace />
-  if (bitget && !served.known) return null
-  const chosen = bitget && !served.equities.includes(bitget) ? undefined : marketAsset(id)
+  if (optional && !served.known) return null
+  const chosen = optional && !served.equities.includes(optional) ? undefined : marketAsset(id)
   if (!chosen) return <NotFound />
   return <AssetDetail key={chosen.id} asset={chosen} />
 }
@@ -216,8 +216,8 @@ export default function App() {
   const { t } = usePreferences()
   const { pathname, search, hash, state: navigationState } = useLocation()
   const navigate = useNavigate()
-  const bitget = bitgetEquity(marketIdOf(pathname))
-  const servedEquities = useServedEquities(bitget !== undefined).equities
+  const served = useServedEquities(optionalEquity(marketIdOf(pathname)) !== undefined)
+  const servedEquities = served.known ? served.equities : undefined
   useEffect(() => {
     applyPageMeta(pageMeta(pathname, servedEquities))
   }, [pathname, servedEquities])

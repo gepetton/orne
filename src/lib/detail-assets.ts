@@ -1,6 +1,6 @@
 import { listedEquities } from './market/listed-equities'
 import { listedMetals } from './market/listed-metals'
-import { bitgetEquity, type BitgetEquity } from './market/bitget-equities'
+import { optionalEquity, type OptionalEquity } from './market/optional-equities'
 import { indicators, preIpo } from './home-overview'
 import type { OverviewItem } from './home-overview'
 import { marketCurrency, markets } from './market-data'
@@ -51,10 +51,10 @@ export const detailAssets: DetailAsset[] = [
 ]
 
 export type MarketAssetIdentity = Pick<DetailAsset, 'id' | 'symbol' | 'name' | 'category' | 'icon' | 'market' | 'overview'>
-type ListedAsset = ((typeof listedEquities | typeof listedMetals)[number] | BitgetEquity) & { market?: never; overview?: never }
+type ListedAsset = ((typeof listedEquities | typeof listedMetals)[number] | OptionalEquity) & { market?: never; overview?: never }
 export const marketPageAssets: (DetailAsset | ListedAsset)[] = [...detailAssets, ...listedEquities, ...listedMetals]
-/** Any asset a market screen can draw. The Bitget stocks are not in `marketPageAssets`: a caller passes one only while the server lists it. */
-export const marketAsset = (id: string): DetailAsset | ListedAsset | undefined => marketPageAssets.find(asset => asset.id === id) ?? bitgetEquity(id)
+/** Any asset a market screen can draw. The optional stocks are not in `marketPageAssets`: a caller passes one only while the server lists it. */
+export const marketAsset = (id: string): DetailAsset | ListedAsset | undefined => marketPageAssets.find(asset => asset.id === id) ?? optionalEquity(id)
 
 export function assetUnit(asset: Pick<DetailAsset, 'unit'>, locale: Locale) {
   return locale === 'ko' && asset.unit === 'KRW' ? '원' : locale === 'ko' && asset.unit === 'USD' ? '$' : asset.unit

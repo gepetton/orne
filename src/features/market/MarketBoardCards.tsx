@@ -57,7 +57,7 @@ function DayLine({ id, width, height, filled = false, className = '' }: { id: st
   </svg>
 }
 
-/** The store each asset of a card reads. The Bitget stocks have their own, so a card cannot ask one store for all. */
+/** The store each asset of a card reads. The optional stocks have their own, so a card cannot ask one store for all. */
 type Stores = Map<string, MarketQuoteStore>
 const CardStores = createContext<Stores>(new Map())
 function AssetLinkBody({ asset, className, children }: { asset: MarketAssetIdentity; className: string; children: ReactNode }) {
@@ -118,7 +118,7 @@ function useMover(assets: MarketAssetIdentity[], stores: Stores, card: RefObject
 
 type Part = { id: BoardGroup; assets: MarketAssetIdentity[] }
 const titles: Record<BoardGroup, { ko: string; en: string }> = {
-  domestic: { ko: '국내주식', en: 'Korean stocks' }, overseas: { ko: '해외주식', en: 'US stocks' }, etf: { ko: 'ETF', en: 'ETFs' },
+  domestic: { ko: '국내주식', en: 'Korean stocks' }, overseas: { ko: '해외주식', en: 'Overseas stocks' }, etf: { ko: 'ETF', en: 'ETFs' },
   commodities: { ko: '원자재', en: 'Commodities' }, crypto: { ko: '가상자산', en: 'Crypto' },
 }
 function Card({ id, children, card }: { id: BoardGroup; children: ReactNode; card?: RefObject<HTMLElement | null> }) {

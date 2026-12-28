@@ -14,7 +14,7 @@ import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import type { MarketAssetIdentity } from '../../lib/detail-assets'
 import { aggregateDomesticMinutes, aggregateCandles, type Candle, type CandleInterval } from '../../lib/candle-data'
 import { marketBinding, liveChange, marketPriceDecimals, unavailableQuote } from '../../lib/market/api'
-import { bitgetEquity } from '../../lib/market/bitget-equities'
+import { isBitgetInstrument } from '../../lib/market/bitget-equities'
 import { metalContractUnit } from '../../lib/market/listed-metals'
 import { MarketDataProvider } from '../../lib/market/context'
 import { useLiveQuote } from '../../lib/market/state'
@@ -43,7 +43,7 @@ function Content({ asset, trading = false, news = false, averageEntryPrice, onBa
   const [interval, setInterval] = useState<CandleInterval>('1m')
   const chartCurrency = binding?.currency ?? ''
   const domesticStock = domesticMarketInstrument(asset.id)
-  const bitget = Boolean(bitgetEquity(asset.id))
+  const bitget = isBitgetInstrument(binding?.instrumentId)
   // From the reference feed a domestic stock is read and charted like an overseas one.
   const domesticInstrument = liveQuote.referenceFeed ? null : domesticStock
   const domestic = Boolean(domesticInstrument)

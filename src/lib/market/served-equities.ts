@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
-import { bitgetEquities, bitgetInstrument, type BitgetEquity } from './bitget-equities'
 import { marketGet } from './http'
+import { isDomesticEquity, optionalEquities, optionalInstrument, type OptionalEquity } from './optional-equities'
+import { exampleInstrument } from './stock-example'
 
-type Served = { known: boolean; equities: readonly BitgetEquity[] }
+type Served = { known: boolean; equities: readonly OptionalEquity[] }
 const none: Served = { known: false, equities: [] }
 const lifetimeMs = 60_000, retryMs = 15_000
 let served = none
@@ -11,7 +12,7 @@ let reading = false
 let timer: ReturnType<typeof setInterval> | undefined
 const listeners = new Set<() => void>()
 
-function publish(equities: readonly BitgetEquity[]) {
+function publish(equities: readonly OptionalEquity[]) {
   if (served.known && served.equities.length === equities.length && equities.every((asset, index) => asset === served.equities[index])) return
   served = { known: true, equities }
   for (const listener of listeners) listener()
@@ -23,7 +24,7 @@ async function check() {
     const { items } = await marketGet<{ items: { id: string }[] }>('/instruments', new AbortController().signal)
     const ids = new Set(items.map(item => item.id))
     nextAt = Date.now() + lifetimeMs
-    publish(bitgetEquities.filter(asset => ids.has(bitgetInstrument(asset))))
+    publish(optionalEquities.filter(asset => ids.has(optionalInstrument(asset)) || exampleInstrument(asset.id)))
   } catch {
     // A failed read keeps the last answer; without one, nothing is listed.
     nextAt = Date.now() + retryMs
@@ -54,8 +55,8 @@ export function useServedEquities(enabled = true): Served {
   return useSyncExternalStore(enabled ? subscribe : idle, () => enabled ? served : none, () => none)
 }
 
-/** Puts them behind the other Korean companies, ahead of the ETFs. */
-export function withServed<T extends { id: string }>(assets: readonly T[], equities: readonly BitgetEquity[]): (T | BitgetEquity)[] {
-  const at = assets.findIndex(asset => asset.id === 'samsung-electro-mechanics') + 1
-  return at ? [...assets.slice(0, at), ...equities, ...assets.slice(at)] : [...assets]
+/** Puts them behind the other companies: the Korean ones ahead of the ETFs, the others behind Amazon. */
+export function withServed<T extends { id: string }>(assets: readonly T[], equities: readonly OptionalEquity[]): (T | OptionalEquity)[] {
+  return assets.flatMap((asset): (T | OptionalEquity)[] => asset.id === 'samsung-electro-mechanics' ? [asset, ...equities.filter(isDomesticEquity)]
+    : asset.id === 'demo-amzn-usdc' ? [asset, ...equities.filter(equity => !isDomesticEquity(equity))] : [asset])
 }

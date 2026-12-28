@@ -12,6 +12,8 @@ import { isSignupDocumentPage, readSignupDocument, signupDocumentPath } from '..
 
 import { newsSourcesTitle, policyPages, withAiSummaries, withBitgetSource } from '../../lib/policy-content'
 import { useServedEquities } from '../../lib/market/served-equities'
+import { optionalInstrument } from '../../lib/market/optional-equities'
+import { isBitgetInstrument } from '../../lib/market/bitget-equities'
 import { useHasAiSummaries } from '../market/market-news'
 
 const policyLayout = 'policy-page mx-auto mt-8 mb-15 max-w-180 [@media(max-width:640px)]:mt-6'
@@ -41,6 +43,7 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
     : policyPages[page])
   const isDataSources = page === 'data-sources'
   const { equities } = useServedEquities(isDataSources)
+  const bitgetNames = equities.filter(asset => isBitgetInstrument(optionalInstrument(asset))).map(asset => asset.name.ko)
   const hasAiSummaries = useHasAiSummaries(isDataSources)
   if (signupPage && !draft && version === null && documents.status !== 'known') return <article className={policyLayout}>
     <h1 className={policyTitle}>{drafts[signupPage].title}</h1><DocumentVersionNotice status={documents.status} onRetry={retry} />
@@ -56,8 +59,8 @@ export function PolicyPage({ page }: { page: keyof typeof policyPages }) {
     {signupPage && !draft && version === null && <PolicyParagraph kind="status"><Link to={`/${signupPage}?draft=1`}>시행 전 개정안 보기</Link></PolicyParagraph>}
     {content.temporary && <PolicyParagraph kind="status">현재 문의처 <a href={contactMailto}>{contactEmail}</a></PolicyParagraph>}
     {content.introduction && <PolicyParagraph kind="intro">{content.introduction}</PolicyParagraph>}
-    {content.sections.map((section, index) => isDataSources && index === 0 && equities.length
-      ? withBitgetSource(section, equities.map(asset => asset.name.ko)) : hasAiSummaries && section.title === newsSourcesTitle ? withAiSummaries(section) : section).map(section => <section key={section.title}>
+    {content.sections.map((section, index) => isDataSources && index === 0 && bitgetNames.length
+      ? withBitgetSource(section, bitgetNames) : hasAiSummaries && section.title === newsSourcesTitle ? withAiSummaries(section) : section).map(section => <section key={section.title}>
       <h2 className={policyHeading}>{section.title}</h2>
       {section.facts?.length ? <dl className="policy-facts">
         {section.facts.map(fact => <div key={fact.label}>

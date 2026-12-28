@@ -1,5 +1,6 @@
 import { marketPageAssets, type MarketAssetIdentity } from '../detail-assets'
 import { isSummaryOnlyMarket } from '../market/api'
+import { optionalEquities } from '../market/optional-equities'
 import { priceSourcesTitle } from '../policy-content'
 import { arenaPath, arenaTradePath, marketIdOf, marketPath, movedPath } from './page-paths'
 
@@ -64,20 +65,25 @@ export type PageMeta = {
 }
 const withSite = (title: string) => `${title} | ${siteName}`
 
-export function pageMeta(pathname: string, servedEquities: readonly NamedAsset[] = []): PageMeta {
+// The American stocks among the optional ones are built with their own first HTML, so a search engine may keep them.
+const searchedEquities = optionalEquities.filter(asset => asset.venue === 'binance')
+
+/** `servedEquities`: the optional stocks the server lists, or undefined while that is not known. */
+export function pageMeta(pathname: string, servedEquities?: readonly NamedAsset[]): PageMeta {
   const path = pathname.replace(/\/+$/, '') || '/'
   if (path === '/' || path === '/markets') return { title: homeTitle, description: homeDescription, canonical: `${siteOrigin}/` }
   const canonical = siteOrigin + path
   const id = movedPath(path) ? undefined : marketIdOf(path)
   const listed = marketPageAssets.find(item => item.id === id && !isSummaryOnlyMarket(item.id))
-  const asset = listed ?? servedEquities.find(item => item.id === id)
+  const searched = searchedEquities.some(item => item.id === id)
+  const asset = listed ?? (servedEquities ?? searchedEquities).find(item => item.id === id)
   if (asset) {
     const text = assetText(asset), name = searchNames[asset.symbol] ?? asset.name.ko
     return {
       title: withSite(text.title(name)),
       description: text.description(name),
-      // A stock shown only while the server lists it cannot be promised to a search engine.
-      canonical: listed ? canonical : null,
+      // The other stocks shown only while the server lists them cannot be promised to a search engine.
+      canonical: listed || searched ? canonical : null,
     }
   }
   const publicTitle = publicTitles[path]
@@ -86,7 +92,7 @@ export function pageMeta(pathname: string, servedEquities: readonly NamedAsset[]
   return { title: privateTitle ? withSite(privateTitle) : siteName, description: defaultDescription, canonical: null }
 }
 
-const assetPaths = marketPageAssets.filter(asset => !isSummaryOnlyMarket(asset.id)).map(asset => marketPath(asset.id))
+const assetPaths = [...marketPageAssets.filter(asset => !isSummaryOnlyMarket(asset.id)), ...searchedEquities].map(asset => marketPath(asset.id))
 /** Pages the build writes with their own first HTML. */
 export const builtPaths = ['/', '/markets', ...Object.keys(publicTitles), ...assetPaths]
 export const sitemapPaths = ['/', '/about', '/data-sources', ...assetPaths]

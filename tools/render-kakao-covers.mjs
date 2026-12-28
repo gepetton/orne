@@ -8,6 +8,7 @@ const server = await createServer({ configFile: false, envDir: false, server: { 
 const browser = await chromium.launch()
 try {
   const { marketPageAssets } = await server.ssrLoadModule('/src/lib/detail-assets.ts')
+  const { optionalEquities } = await server.ssrLoadModule('/src/lib/market/optional-equities.ts')
   const { marketBinding } = await server.ssrLoadModule('/src/lib/market/api.ts')
   const page = await browser.newPage({ viewport: { width: 800, height: 440 } })
   const font = await readFile('public/assets/fonts/Geist-Variable.woff2', 'base64')
@@ -29,7 +30,7 @@ try {
     crypto: ['#dceae3', '#b8d2c4'], commodities: ['#f0e5d6', '#d9c5a9'],
     preIpo: ['#e7e2f0', '#d0c4df'],
   }
-  const covers = marketPageAssets.filter(asset => marketBinding(asset.id)).map(asset => {
+  const covers = [...marketPageAssets, ...optionalEquities.filter(asset => asset.venue === 'binance')].filter(asset => marketBinding(asset.id)).map(asset => {
     const ticker = /^\d{6}$/.test(asset.symbol) ? asset.symbol : marketBinding(asset.id).symbol.split('/')[0]
     const domestic = asset.category === 'koreanStocks'
     return { id: asset.id, headline: domestic ? asset.name.en : ticker,

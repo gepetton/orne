@@ -4,6 +4,7 @@ import type { OrderPriceFilters } from "../account/order-price-filters"
 import { memberApi, MemberApiError, memberError } from '../account/api'
 import { marketPageAssets } from '../detail-assets'
 import { marketBinding } from '../market/api'
+import { optionalEquities } from '../market/optional-equities'
 import { socketOrderCommand } from './private-socket'
 import type { Reserved, ReservedRequest } from '../trading/reserved-order'
 export const personalPath = '/me/personal-account'
@@ -37,7 +38,7 @@ function tradingAsset(instrumentId: string) {
   const binding = marketBinding(instrumentId)
   if (!binding) return undefined
   // The old contract keeps its own identifier and symbol in trade records.
-  const asset = marketPageAssets.find(asset => instrumentId === 'binance:ANTHROPICUSDT'
+  const asset = [...marketPageAssets, ...optionalEquities].find(asset => instrumentId === 'binance:ANTHROPICUSDT'
     ? asset.id === 'anthropic-pre-ipo' : marketBinding(asset.id)?.instrumentId === instrumentId)
   // Keep the retired IWM product readable in trading history.
   const retiredIwm = instrumentId === 'binance:IWMUSDT'
