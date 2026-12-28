@@ -7,11 +7,15 @@ import { HomeUsdKrw } from './HomeUsdKrw'
 import { LiveMarketQuote } from './LiveMarketQuote'
 import { marketHours, marketState } from './market-hours'
 
-const stateNames = { open: '정규장', closed: '마감', holiday: '휴장' }
+const stateNames = { pre: '프리마켓', open: '정규장', after: '애프터마켓', overnight: '데이마켓', closed: '마감', holiday: '휴장' }
+const untilNames = { pre: '개장', open: '마감', after: '종료', overnight: '개장', closed: '개장', holiday: '개장' }
+// The regular session is filled; those around it are open too, in a light tone of the same colour.
+const openLook = 'bg-(--orne-accent-64) text-(color:--orne-paper)', aroundLook = 'bg-(--orne-accent-64)/14 text-(color:--orne-accent-64) dark:bg-(--orne-accent-64)/40 dark:text-(color:--orne-accent-18)', shutLook = 'bg-(--card-line) text-foreground/70'
+const stateLooks = { pre: aroundLook, open: openLook, after: aroundLook, overnight: aroundLook, closed: shutLook, holiday: shutLook }
 const label = 'text-[13px]/[18px] font-medium text-muted'
-/** Whole minutes; the time that is left is rounded up, so it ends at the bell. */
-function length(ms: number, left: boolean) {
-  const minutes = Math.max(0, left ? Math.ceil(ms / 60_000) : Math.floor(ms / 60_000))
+/** Whole minutes, rounded up, so the time that is left ends at the bell. */
+function length(ms: number) {
+  const minutes = Math.max(0, Math.ceil(ms / 60_000))
   const days = Math.floor(minutes / 1440), hours = Math.floor(minutes % 1440 / 60)
   if (days) return `${days}일${hours ? ` ${hours}시간` : ''}`
   return hours ? `${hours}시간${minutes % 60 ? ` ${minutes % 60}분` : ''}` : `${minutes}분`
@@ -32,17 +36,16 @@ function useSecond() {
   return now
 }
 // On a line too short for everything the time that is left goes first.
-const left = 'text-[13px]/[18px] font-normal text-muted @max-[700px]:hidden'
+const left = 'numerals text-[13px]/[18px] font-normal text-muted @max-[700px]:hidden'
 // Rounded to whole pixels a bold 1 is narrower than the other digits, which moved the line with every second.
 function MarketClock({ name, hours, now }: { name: string; hours: typeof marketHours.korea | typeof marketHours.us; now: number }) {
   const market = marketState(hours, now)
   const time = new Intl.DateTimeFormat('ko-KR', { timeZone: hours.zone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(now)
   return <div className="flex items-baseline gap-1.5 not-first:border-l not-first:border-(--card-line) not-first:pl-3">
     <span className={label}>{name}</span>
-    {market && <strong data-state={market.state} className="rounded-[4px] bg-(--card-line) px-1.5 text-[12px]/[18px] font-semibold text-foreground/70 data-[state=open]:bg-(--orne-accent-64) data-[state=open]:text-(color:--orne-paper)">{stateNames[market.state]}</strong>}
+    {market && <strong data-state={market.state} className={`rounded-[4px] px-1.5 text-[12px]/[18px] font-semibold ${stateLooks[market.state]}`}>{stateNames[market.state]}</strong>}
     <time className="numerals inline-block w-[59px] text-[13px]/[18px] font-bold [text-rendering:geometricPrecision]">{time}</time>
-    {market?.since !== undefined ? <small className={left}>마감 {length(now - market.since, false)} 지남</small>
-      : market?.until !== undefined && <small className={left}>{market.state === 'open' ? '마감' : '개장'}까지 {length(market.until - now, true)}</small>}
+    {market?.until !== undefined && <small className={left}>{untilNames[market.state]}까지 {length(market.until - now)}</small>}
   </div>
 }
 function MarketClocks() {
