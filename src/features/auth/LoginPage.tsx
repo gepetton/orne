@@ -28,7 +28,7 @@ export function LoginPage({ onSignIn, busy = false, error = null, notice, onLeav
           <img src={`/assets/brand/logo-${theme}.svg`} width="128" height="50" alt="" />
         </span>
       </h1>
-      <p className="login-description mt-3 text-[15px] leading-6">대회에 참가하고 내 순위를 확인하세요</p>
+      <p className="login-description mt-3 text-[15px] leading-6">모의매매로 연습하고 내 수익률을 확인하세요</p>
 
       <div className="mt-6 flex flex-col gap-3">
         {signupAgeConfirmationRequired && <label className="mx-auto inline-flex min-h-11 items-center gap-2 text-sm">
