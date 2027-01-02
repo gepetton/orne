@@ -1,4 +1,4 @@
-import { apiOrigin } from '../auth/client'
+import { apiOrigin, localApi } from '../auth/client'
 
 // Cacheable public GETs served by the data CDN. Keep this list equal to the edge allowlist:
 // the CDN answers every other path with 403, so member, admin, auth, stream, site-status,
@@ -35,7 +35,8 @@ const productionApi = 'https://api.xn--950bq1nn2k.kr'
 const productionData = 'https://data.xn--950bq1nn2k.kr'
 const configured = import.meta.env.VITE_PUBLIC_DATA_BASE_URL?.trim()
 // On by default for the production API host. 'off' turns it off; an https origin replaces it.
-const dataOrigin = configured === 'off' ? null
+// Answers to the developer key belong to one person, so that page never reads the shared copies.
+const dataOrigin = localApi || configured === 'off' ? null
   : configured ? httpsOrigin(configured)
     : apiOrigin === productionApi ? productionData : null
 let fallbackUntil = 0

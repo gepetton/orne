@@ -14,7 +14,9 @@ function origin(value: string | undefined): string | null {
     return parsed.origin
   } catch { return null }
 }
-export const apiOrigin = origin(api)
+// With a developer key the dev server passes API calls on (tools/local-api.ts). A build never takes this branch.
+export const localApi = import.meta.env.DEV && !!import.meta.env.ORNE_LOCAL_API && typeof window !== 'undefined'
+export const apiOrigin = localApi ? window.location.origin : origin(api)
 const supabaseOrigin = origin(url)
 export const authClient = apiOrigin && supabaseOrigin && key?.startsWith('sb_publishable_')
   ? createClient(supabaseOrigin, key, {
