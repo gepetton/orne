@@ -1,7 +1,7 @@
 import { movedPath } from '../site/page-paths'
 import type { Session } from '@supabase/supabase-js'
 import { apiOrigin, authClient, authStorageKey } from './client'
-import { memberDataPolicyVersion } from '../policies/signup-documents'
+import { isMemberDataPolicy } from '../policies/signup-documents'
 import { previewDocuments, readDocumentVersion } from './document-version'
 import type { SignupConsent } from './signup-contract'
 
@@ -102,14 +102,14 @@ async function validate(session: Session | null, register = false) {
       const documents = await readDocumentVersion()
       if (version !== generation) return
       if (documents.status === 'failed') { update({ user: null, needsSignup: false, needsRejoin: false, error: message(null), loading: false }); return }
-      const fresh = documents.status === 'unknown' || documents.version === memberDataPolicyVersion
+      const fresh = documents.status === 'unknown' || isMemberDataPolicy(documents.version)
       update({ user: null, needsSignup: fresh, needsRejoin: !fresh, error: null, loading: false })
       return
     }
     if (error instanceof AuthFailure && error.message === 'MEMBER_SUSPENDED' && signInPage()) {
       const documents = await readDocumentVersion()
       if (version !== generation) return
-      if (signInPage() && documents.status === 'known' && documents.version === memberDataPolicyVersion) {
+      if (signInPage() && documents.status === 'known' && isMemberDataPolicy(documents.version)) {
         update({ user: null, needsSignup: false, needsRejoin: false, suspended: true, error: message(error), loading: false })
         return
       }

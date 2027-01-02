@@ -2,19 +2,19 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { withdrawAccount, withdrawalNotices } from '../../lib/auth/session'
 import { useDocumentVersion } from '../../lib/auth/document-version'
-import { memberDataPolicyVersion, signupDocumentPath } from '../../lib/policies/signup-documents'
+import { isMemberDataPolicy, signupDocumentPath } from '../../lib/policies/signup-documents'
 import { DocumentVersionNotice } from '../../shared/site/DocumentVersionNotice'
 import { FeatureDialog } from '../../shared/ui/FeatureDialog'
 
-/** Facts of the documents the member signs up with today; the two versions treat a withdrawn account differently. */
+/** Facts of the documents the member signs up with today; the trial document and the later ones treat a withdrawn account differently. */
 function WithdrawalFacts({ version, suspended }: { version: string; suspended: boolean }) {
   const policy = <Link to={signupDocumentPath('privacy', version)} target="_blank" rel="noopener" className="underline">개인정보 처리방침</Link>
-  return version === memberDataPolicyVersion ? <>
+  return isMemberDataPolicy(version) ? <>
     {suspended && <div className="withdraw-fact"><h3>운영자가 확인한 뒤 처리해요</h3><p>이용정지 중이라 요청을 접수하면 운영자가 확인한 뒤 탈퇴를 처리해요. 아래 내용은 탈퇴가 처리될 때 적용돼요. 남은 정지 기간(최대 1년) 동안에는 다시 가입할 수 없어요.</p></div>}
-    <div className="withdraw-fact"><h3>바로 지워지고 되돌릴 수 없어요</h3><p>로그인 계정과 닉네임, 친구·차단 정보, 가입 동의 기록이 바로 삭제돼요. 일시적인 오류로 로그인 계정을 바로 지우지 못하면 5일 이내에 삭제해요.</p></div>
-    <div className="withdraw-fact"><h3>거래·대회 기록은 이름을 뗀 채 남아요</h3><p>대회 순위와 장부를 유지하기 위해 닉네임과 로그인 정보를 떼어 내고 보관해요. 내부 회원 번호와 가입·마지막 로그인·탈퇴 날짜는 기록과 함께 남아요.</p></div>
+    <div className="withdraw-fact"><h3>바로 지워지고 되돌릴 수 없어요</h3><p>로그인 계정과 닉네임, 친구와 차단 정보, 채팅에 쓴 글, 가입 동의 기록이 바로 삭제돼요. 오류로 로그인 계정을 바로 지우지 못하면 5일 안에 삭제해요.</p></div>
+    <div className="withdraw-fact"><h3>거래와 대회 기록은 이름을 뗀 채 남아요</h3><p>대회 순위와 장부를 유지하기 위해 닉네임과 로그인 정보를 떼어 내고 보관해요. 내부 회원 번호와 가입일, 마지막 로그인 날짜, 탈퇴일은 기록과 함께 남아요.</p></div>
     <div className="withdraw-fact"><h3>다시 가입하면 새 회원이에요</h3><p>이전 거래 기록과 대회 성적은 새 계정으로 옮길 수 없어요. 끝나지 않은 대회에 참가했다면 다시 가입해도 그 대회에는 다시 참가할 수 없어요.</p></div>
-    <div className="withdraw-fact"><h3>카카오·Google 연결</h3><p>카카오로 가입했다면 카카오 연결도 끊겨요. Google 계정에 남은 연결 표시는 Google 계정 설정에서 지울 수 있어요.</p>{policy}</div>
+    <div className="withdraw-fact"><h3>카카오와 Google 연결</h3><p>카카오로 가입했다면 카카오 연결도 끊겨요. Google 계정에 남은 연결 표시는 Google 계정 설정에서 지울 수 있어요.</p>{policy}</div>
   </> : <>
     <div className="withdraw-fact"><h3>계정 이용과 공개 프로필</h3><p>계정 접근이 차단되고 닉네임이 삭제돼요. 대회 공개 닉네임과 보유 종목 공개 설정도 해제돼요. 친구 관계와 대기 중인 친구 요청은 정리돼요.</p></div>
     <div className="withdraw-fact"><h3>거래 기록은 보존돼요</h3><p>대회 참가·주문·보유·손익과 금융 기록은 보존돼요. 탈퇴가 보유 포지션을 자동 매도하거나 모든 데이터를 삭제하는 것은 아니에요.</p></div>

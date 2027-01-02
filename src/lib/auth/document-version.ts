@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react'
-import { isCurrentPolicyVersion, memberDataPolicyVersion, trialPolicyVersion } from '../policies/signup-documents'
+import { isCurrentPolicyVersion, memberDataPolicyVersion, publicPolicyVersion, trialPolicyVersion } from '../policies/signup-documents'
 import { apiOrigin } from './client'
 
 /** `unknown`: the server names a document this build does not carry. */
 export type DocumentVersion = { status: 'known'; version: string } | { status: 'unknown' } | { status: 'failed' }
 
 /**
- * Development only: `?documents=v3`, `v4` or `unknown` shows that version whatever the server says.
+ * Development only: `?documents=v3`, `v4`, `v6` or `unknown` shows that version whatever the server says.
  * While it is in the address no signup, rejoin or withdrawal request is sent.
  */
 export function previewDocuments(): DocumentVersion | null {
   if (!import.meta.env.DEV) return null
   const name = new URLSearchParams(location.search).get('documents')
   if (name === null) return null
-  return name === 'v3' ? { status: 'known', version: trialPolicyVersion } : name === 'v4' ? { status: 'known', version: memberDataPolicyVersion } : { status: 'unknown' }
+  const version = { v3: trialPolicyVersion, v4: memberDataPolicyVersion, v6: publicPolicyVersion }[name]
+  return version ? { status: 'known', version } : { status: 'unknown' }
 }
 
 export async function readDocumentVersion(signal?: AbortSignal): Promise<DocumentVersion> {

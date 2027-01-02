@@ -43,7 +43,7 @@ function assetText({ symbol, category }: NamedAsset): AssetText {
 
 const publicTitles: Record<string, string> = {
   '/about': '오르네 소개',
-  '/privacy': '개인정보 처리방침', '/privacy-collection': '개인정보 수집·이용 안내', '/terms': '이용약관', '/disclaimer': '면책 안내',
+  '/privacy': '개인정보 처리방침', '/privacy-collection': '개인정보 수집·이용 동의', '/terms': '이용약관', '/disclaimer': '투자 유의 안내',
   '/data-sources': priceSourcesTitle,
 }
 const privateTitles: Record<string, string> = {

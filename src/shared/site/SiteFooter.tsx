@@ -22,7 +22,7 @@ export function SiteFooter({ children, inert = false, homeFx = false }: { childr
         <nav className="site-footer-policies items-center text-(--footer-muted,var(--orne-text-66))" aria-label={children ? '정책' : '정책 및 지원'}>
           <Link className="site-footer-privacy" to="/privacy">개인정보 처리방침</Link>
           <Link to="/terms">이용약관</Link>
-          <Link to="/disclaimer">면책 안내</Link>
+          <Link to="/disclaimer">투자 유의 안내</Link>
           <Link to={priceSourcesPath}>{priceSourcesTitle}</Link>
           {!children && contact}
         </nav>

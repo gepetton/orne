@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePreferences } from '../../lib/preferences-context'
 import { useDocumentVersion } from '../../lib/auth/document-version'
-import { memberDataPolicyVersion, signupDocumentPath } from '../../lib/policies/signup-documents'
+import { isMemberDataPolicy, signupDocumentPath } from '../../lib/policies/signup-documents'
 import { DocumentVersionNotice } from '../../shared/site/DocumentVersionNotice'
-import { signupAgeConfirmationRequired, signupEnabled } from './signup/agreements'
+import { requiresAgeConfirmation, signupEnabled } from './signup/agreements'
 import { completeSignup } from '../../lib/auth/session'
 import './signup/signup.css'
 
@@ -17,10 +17,10 @@ function MemberDataNotice() {
   return <section className="signup-points" aria-labelledby="signup-points-title">
     <h2 id="signup-points-title">동의하기 전에 확인해 주세요</h2>
     <dl>
-      <div><dt>같은 대회 재참가 방지</dt><dd>끝나지 않은 대회에 참가하고 탈퇴하면, Google·카카오 회원번호를 비밀키로 바꾼 값을 그 대회가 끝나거나 취소될 때까지 보관하고 5일 이내에 삭제해요. 다시 가입해도 그 대회에는 참가할 수 없어요.</dd></div>
-      <div><dt>이용정지 중 탈퇴한 회원의 재가입 제한</dt><dd>같은 방법으로 바꾼 값을 남은 정지 기간(최대 1년) 동안 보관하고, 그동안 재가입을 제한해요.</dd></div>
-      <div><dt>접속 기록 3개월</dt><dd>계정 도용과 부정 이용을 확인하려고 가입·로그인·로그아웃·탈퇴 시각과 IP 주소를 3개월 동안 보관해요. 탈퇴하면 회원 식별자를 빼고 남은 기간만 보관해요.</dd></div>
-      <div><dt>동의를 거부할 권리</dt><dd>동의하지 않을 수 있어요. 동의하지 않으면 회원가입을 할 수 없고 모의투자·대회·친구 기능을 쓸 수 없어요. 로그인 없이 공개 마켓은 볼 수 있어요.</dd></div>
+      <div><dt>같은 대회 재참가 방지</dt><dd>끝나지 않은 대회에 참가한 뒤 탈퇴하면 Google 또는 카카오 회원번호를 비밀키로 바꾼 값을 대회가 끝날 때까지 보관하고 5일 안에 지워요. 다시 가입해도 그 대회에는 참가할 수 없어요.</dd></div>
+      <div><dt>이용정지 중 탈퇴한 회원의 재가입 제한</dt><dd>같은 방법으로 바꾼 값을 남은 정지 기간(최대 1년) 동안 보관하고, 그동안 다시 가입할 수 없어요.</dd></div>
+      <div><dt>접속 기록 3개월</dt><dd>계정 도용과 부정 이용을 확인하려고 가입, 로그인, 로그아웃, 탈퇴한 시각과 IP 주소를 3개월 동안 보관해요. 탈퇴하면 회원 번호를 떼고 남은 기간만 보관해요.</dd></div>
+      <div><dt>동의를 거부할 권리</dt><dd>동의하지 않을 수 있어요. 그러면 가입할 수 없어 모의매매, 대회, 친구 기능을 쓸 수 없어요. 마켓은 로그인하지 않아도 볼 수 있어요.</dd></div>
     </dl>
   </section>
 }
@@ -39,7 +39,8 @@ export function SignupPage({ preview = false, busy = false, error, onCancel }: {
   const documentVersion = documents.status === 'known' ? documents.version : null
   const allRef = useRef<HTMLInputElement>(null)
   const all = terms && collection
-  const eligible = !signupAgeConfirmationRequired || ageConfirmed
+  const ageRequired = requiresAgeConfirmation(documentVersion)
+  const eligible = !ageRequired || ageConfirmed
   useEffect(() => { if (allRef.current) allRef.current.indeterminate = terms !== collection }, [terms, collection, documentVersion])
   return <div className="signup-shell grid-rows-[auto_1fr_auto] [background:var(--signup-paper)]">
     <a className="skip-link fixed z-100 bg-accent text-accent-foreground" href="#signup-main">본문으로 건너뛰기</a>
@@ -58,13 +59,13 @@ export function SignupPage({ preview = false, busy = false, error, onCancel }: {
         if (preview) { setNotice(true); return }
         setPendingAction('signup')
         try {
-          if (await completeSignup({ documentVersion, termsAccepted: terms, collectionAccepted: collection, ...(signupAgeConfirmationRequired && ageConfirmed ? { ageConfirmed: true } : {}) }) === 'documents-changed') { setTerms(false); setCollection(false); setAgeConfirmed(false); setVersionChanged(true) }
+          if (await completeSignup({ documentVersion, termsAccepted: terms, collectionAccepted: collection, ...(ageRequired && ageConfirmed ? { ageConfirmed: true } : {}) }) === 'documents-changed') { setTerms(false); setCollection(false); setAgeConfirmed(false); setVersionChanged(true) }
         } finally { setPendingAction(null) }
       }}>
-        {documents.version === memberDataPolicyVersion && <MemberDataNotice />}
+        {isMemberDataPolicy(documents.version) && <MemberDataNotice />}
         <fieldset disabled={working || !enabled || versionChanged}>
           <legend className="sr-only">가입 필수 약관 동의</legend>
-          {signupAgeConfirmationRequired && <label className="signup-select-all flex cursor-pointer items-center gap-3">
+          {ageRequired && <label className="signup-select-all flex cursor-pointer items-center gap-3">
             <input type="checkbox" required checked={ageConfirmed} onChange={event => setAgeConfirmed(event.target.checked)} />
             <span>만 14세 이상입니다</span>
           </label>}
